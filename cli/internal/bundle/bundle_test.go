@@ -1,0 +1,283 @@
+package bundle
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"qst-web/cli/internal/graph"
+	"qst-web/cli/internal/quiz"
+	"qst-web/cli/internal/quizzes"
+)
+
+func createSampleWorkspace(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+
+	writeFile(t, filepath.Join(root, "qst.yaml"), `title: Sample Graph
+description: Test workspace for qst-web compiler
+scopes:
+  - definition
+  - explanation
+adherences:
+  - strict
+tours:
+  - name: Intro Tour
+    guides:
+      - variables
+      - Foo Bar
+`)
+
+	writeFile(t, filepath.Join(root, "images", "diagram.png"), "PNGDATA-BYTES")
+
+	writeFile(t, filepath.Join(root, "guides", "variables.md"), `---
+scope: definition
+tags:
+  - basics
+---
+# Variables
+
+See diagram: ![Memory layout](../images/diagram.png "Memory")
+And HTML: <img src="../images/diagram.png" alt="mem" />
+And external: ![ext](https://example.com/pic.png)
+And escape attempt: ![bad](../../../../etc/passwd)
+`)
+
+	// Intentionally test slug collision between "Foo Bar" and "foo-bar"
+	writeFile(t, filepath.Join(root, "guides", "Foo Bar.md"), `---
+scope: explanation
+prerequisites:
+  - variables
+sub_guides:
+  - guide: variables
+    adherence: strict
+    segment: 1-2
+---
+# Foo Bar
+Line two.
+`)
+
+	writeFile(t, filepath.Join(root, "guides", "foo-bar.md"), `---
+scope: explanation
+---
+# foo-bar lowercase
+`)
+
+	writeFile(t, filepath.Join(root, "items.yaml"), `package_id: sample-items
+title: Sample Items
+items:
+  - id: Q1
+    guide_id: variables
+    segment: 1-3
+    scope: definition
+    type: multiple_choice
+    prompt: "What does this diagram show? ![d](images/diagram.png)"
+    choices:
+      - text: Memory
+        correct: true
+      - text: Disk
+        correct: false
+`)
+
+	writeFile(t, filepath.Join(root, "quizzes", "unit-1", "basics-drill.yaml"), `title: Basics Drill
+description: Quick drill with ![pic](../../images/diagram.png)
+tags:
+  - drill
+related_guides:
+  - variables
+items:
+  - id: QZ1
+    type: numerical
+    prompt: "What is 2 + 2?"
+    numeric:
+      value: 4
+      tolerance: 0
+`)
+
+	return root
+}
+
+func writeFile(t *testing.T, path string, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatalf("mkdir %s: %v", path, err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatalf("write %s: %v", path, err)
+	}
+}
+
+func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
+	ws := createSampleWorkspace(t)
+
+	t1 := time.Date(2026, 12, 6, 5, 0, 0, 0, time.UTC)
+	t2 := t1.Add(2 * time.Hour)
+
+	b1, err := Compile(ws, CompileOptions{Now: func() time.Time { return t1 }})
+	if err != nil {
+		t.Fatalf("Compile #1 failed: %v", err)
+	}
+	b2, err := Compile(ws, CompileOptions{Now: func() time.Time { return t2 }})
+	if err != nil {
+		t.Fatalf("Compile #2 failed: %v", err)
+	}
+
+	if len(b1.ReleaseHash) != 16 {
+		t.Fatalf("expected 16-char release hash, got %q", b1.ReleaseHash)
+	}
+	if b1.ReleaseHash != b2.ReleaseHash {
+		t.Fatalf("release hash should be deterministic across timestamps: %q vs %q", b1.ReleaseHash, b2.ReleaseHash)
+	}
+
+	// Verify expected core files exist
+	for _, required := range []string{"manifest.json", "items.json", "media/images/diagram.png"} {
+		if _, ok := b1.Files[required]; !ok {
+			t.Fatalf("expected file %q in compiled bundle", required)
+		}
+	}
+
+	// Verify manifest counts and unique data paths for colliding guide slugs
+	if len(b1.Manifest.Graph.Guides) != 3 {
+		t.Fatalf("expected 3 guides, got %d", len(b1.Manifest.Graph.Guides))
+	}
+	seenPaths := make(map[string]bool)
+	var variablesPath string
+	for _, g := range b1.Manifest.Graph.Guides {
+		if seenPaths[g.DataPath] {
+			t.Fatalf("duplicate guide data_path %q", g.DataPath)
+		}
+		seenPaths[g.DataPath] = true
+		if _, ok := b1.Files[g.DataPath]; !ok {
+			t.Fatalf("manifest references missing guide file %q", g.DataPath)
+		}
+		if g.ID == "variables" {
+			variablesPath = g.DataPath
+		}
+	}
+
+	// Verify media links were rewritten and external links preserved
+	var gd graph.GuideDetailDTO
+	if err := json.Unmarshal(b1.Files[variablesPath].Data, &gd); err != nil {
+		t.Fatalf("unmarshal variables guide: %v", err)
+	}
+	if !strings.Contains(gd.Body, `![Memory layout](/data/media/images/diagram.png "Memory")`) {
+		t.Fatalf("expected markdown image to be rewritten, got:\n%s", gd.Body)
+	}
+	if !strings.Contains(gd.Body, `<img src="/data/media/images/diagram.png" alt="mem" />`) {
+		t.Fatalf("expected HTML img src to be rewritten, got:\n%s", gd.Body)
+	}
+	if !strings.Contains(gd.Body, `![ext](https://example.com/pic.png)`) {
+		t.Fatalf("expected external URL to remain unchanged, got:\n%s", gd.Body)
+	}
+	if len(b1.Warnings) == 0 {
+		t.Fatalf("expected warning for workspace-escaping media reference")
+	}
+
+	// Verify items.json media rewrite and count
+	var items []quiz.QuizItemDTO
+	if err := json.Unmarshal(b1.Files["items.json"].Data, &items); err != nil {
+		t.Fatalf("unmarshal items.json: %v", err)
+	}
+	if len(items) != 1 || !strings.Contains(items[0].Prompt, "/data/media/images/diagram.png") {
+		t.Fatalf("unexpected items.json payload: %+v", items)
+	}
+	if b1.Manifest.ItemCountsByGuide["variables"] != 1 {
+		t.Fatalf("expected item_counts_by_guide[variables]=1, got %d", b1.Manifest.ItemCountsByGuide["variables"])
+	}
+
+	// Verify standalone quiz
+	if len(b1.Manifest.StandaloneQuizzes) != 1 {
+		t.Fatalf("expected 1 standalone quiz, got %d", len(b1.Manifest.StandaloneQuizzes))
+	}
+	qSummary := b1.Manifest.StandaloneQuizzes[0]
+	var qDetail quizzes.StandaloneQuizDetailDTO
+	if err := json.Unmarshal(b1.Files[qSummary.DataPath].Data, &qDetail); err != nil {
+		t.Fatalf("unmarshal standalone quiz: %v", err)
+	}
+	if !strings.Contains(qDetail.Description, "/data/media/images/diagram.png") {
+		t.Fatalf("expected standalone quiz description media rewrite, got %q", qDetail.Description)
+	}
+
+	// Modifying content must change release hash
+	writeFile(t, filepath.Join(ws, "guides", "foo-bar.md"), "---\nscope: explanation\n---\n# changed\n")
+	b3, err := Compile(ws, CompileOptions{Now: func() time.Time { return t1 }})
+	if err != nil {
+		t.Fatalf("Compile #3 failed: %v", err)
+	}
+	if b3.ReleaseHash == b1.ReleaseHash {
+		t.Fatalf("expected release hash to change after content edit")
+	}
+}
+
+func TestWriteToDirDataOnlyAndStandalone(t *testing.T) {
+	ws := createSampleWorkspace(t)
+	compiled, err := Compile(ws, CompileOptions{})
+	if err != nil {
+		t.Fatalf("Compile failed: %v", err)
+	}
+
+	// 1. Data-only export
+	dataOut := filepath.Join(t.TempDir(), "data-out")
+	if err := compiled.WriteToDir(dataOut, WriteOptions{Clean: true}); err != nil {
+		t.Fatalf("WriteToDir data-only failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dataOut, "manifest.json")); err != nil {
+		t.Fatalf("expected manifest.json in data-only output: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dataOut, "media", "images", "diagram.png")); err != nil {
+		t.Fatalf("expected media file in data-only output: %v", err)
+	}
+
+	// 2. Standalone export
+	viewerDir := filepath.Join(t.TempDir(), "viewer-dist")
+	writeFile(t, filepath.Join(viewerDir, "index.html"), "<!doctype html><html><body>Viewer</body></html>")
+	writeFile(t, filepath.Join(viewerDir, "assets", "app.js"), "console.log('viewer');")
+
+	standaloneOut := filepath.Join(t.TempDir(), "standalone-out")
+	if err := compiled.WriteToDir(standaloneOut, WriteOptions{
+		Standalone: true,
+		ViewerDir:  viewerDir,
+		Clean:      true,
+	}); err != nil {
+		t.Fatalf("WriteToDir standalone failed: %v", err)
+	}
+
+	for _, expected := range []string{
+		filepath.Join(standaloneOut, "index.html"),
+		filepath.Join(standaloneOut, "assets", "app.js"),
+		filepath.Join(standaloneOut, "data", "manifest.json"),
+		filepath.Join(standaloneOut, "data", "items.json"),
+		filepath.Join(standaloneOut, "data", "media", "images", "diagram.png"),
+	} {
+		if _, err := os.Stat(expected); err != nil {
+			t.Fatalf("expected standalone file %s: %v", expected, err)
+		}
+	}
+}
+
+func TestCompileIntroGraphExample(t *testing.T) {
+	exampleDir := filepath.Clean(filepath.Join("..", "..", "..", "..", "qst-studio", "examples", "intro-graph"))
+	if _, err := os.Stat(filepath.Join(exampleDir, "qst.yaml")); err != nil {
+		t.Skipf("sibling qst-studio intro-graph example not present at %s", exampleDir)
+	}
+
+	compiled, err := Compile(exampleDir, CompileOptions{})
+	if err != nil {
+		t.Fatalf("Compile intro-graph failed: %v", err)
+	}
+	if compiled.Manifest.Graph.Title != "Intro to Quest Graphs" {
+		t.Fatalf("unexpected graph title: %q", compiled.Manifest.Graph.Title)
+	}
+	if len(compiled.Manifest.Graph.Guides) != 2 {
+		t.Fatalf("expected 2 guides in intro-graph, got %d", len(compiled.Manifest.Graph.Guides))
+	}
+	if len(compiled.Manifest.StandaloneQuizzes) != 1 {
+		t.Fatalf("expected 1 standalone quiz in intro-graph, got %d", len(compiled.Manifest.StandaloneQuizzes))
+	}
+	if compiled.Manifest.ItemCountsByGuide["pointers"] != 1 {
+		t.Fatalf("expected 1 item for pointers guide, got %d", compiled.Manifest.ItemCountsByGuide["pointers"])
+	}
+}

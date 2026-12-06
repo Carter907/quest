@@ -1,0 +1,18 @@
+# Build outputs
+dist/
+cli/bin/
+qst-web
+
+# Node / Frontend / Workers
+node_modules/
+viewer/dist/
+.wrangler/
+workers/*/wrangler.toml
+
+# Local secrets / environment
+.env*
+.dev.vars*
+
+# OS & Editor
+.DS_Store
+*.swp

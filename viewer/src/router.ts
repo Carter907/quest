@@ -1,0 +1,96 @@
+export type AppRoute =
+  | {
+      mode: 'graph';
+      guideId?: string;
+      startLine?: number;
+      endLine?: number;
+    }
+  | {
+      mode: 'quizzes';
+      quizId?: string;
+    };
+
+function safeDecode(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function parseRoute(pathname: string, search: string): AppRoute {
+  const cleanPath = (pathname || '/').replace(/\/+$/, '') || '/';
+
+  if (cleanPath === '/quizzes') {
+    return { mode: 'quizzes' };
+  }
+  if (cleanPath.startsWith('/quizzes/')) {
+    const encoded = cleanPath.slice('/quizzes/'.length);
+    const quizId = safeDecode(encoded);
+    return quizId ? { mode: 'quizzes', quizId } : { mode: 'quizzes' };
+  }
+
+  let guideId: string | undefined;
+  if (cleanPath.startsWith('/guide/')) {
+    const encoded = cleanPath.slice('/guide/'.length);
+    const decoded = safeDecode(encoded);
+    if (decoded) {
+      guideId = decoded;
+    }
+  }
+
+  let startLine: number | undefined;
+  let endLine: number | undefined;
+  if (search) {
+    const params = new URLSearchParams(search);
+    const rawLines = (params.get('lines') || '').trim();
+    if (rawLines) {
+      const parts = rawLines.split('-');
+      const s = parseInt(parts[0], 10);
+      const e = parts.length > 1 ? parseInt(parts[1], 10) : s;
+      if (!isNaN(s) && s >= 1) {
+        startLine = s;
+        endLine = !isNaN(e) && e >= s ? e : s;
+      }
+    }
+  }
+
+  return { mode: 'graph', guideId, startLine, endLine };
+}
+
+export function buildRouteUrl(route: AppRoute): string {
+  if (route.mode === 'quizzes') {
+    if (route.quizId) {
+      return `/quizzes/${encodeURIComponent(route.quizId)}`;
+    }
+    return '/quizzes';
+  }
+
+  if (!route.guideId) {
+    return '/';
+  }
+
+  const base = `/guide/${encodeURIComponent(route.guideId)}`;
+  if (route.startLine !== undefined && route.startLine >= 1) {
+    const end = route.endLine !== undefined && route.endLine >= route.startLine ? route.endLine : route.startLine;
+    const range = end > route.startLine ? `${route.startLine}-${end}` : `${route.startLine}`;
+    return `${base}?lines=${range}`;
+  }
+  return base;
+}
+
+export function syncBrowserUrl(route: AppRoute, replace = false): void {
+  if (typeof window === 'undefined' || !window.history) return;
+  const target = buildRouteUrl(route);
+  const current = window.location.pathname + window.location.search;
+  if (target === current) return;
+  try {
+    if (replace) {
+      window.history.replaceState(null, '', target);
+    } else {
+      window.history.pushState(null, '', target);
+    }
+  } catch {
+    // ignore history errors in sandboxed/file origins
+  }
+}

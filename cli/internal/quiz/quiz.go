@@ -1,0 +1,516 @@
+package quiz
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"gopkg.in/yaml.v3"
+)
+
+// NormalizeChoiceKey returns a canonical key for detecting duplicate answer choices.
+func NormalizeChoiceKey(text string) string {
+	s := strings.TrimSpace(text)
+	s = strings.Trim(s, "`'\"$")
+	s = strings.ToLower(strings.TrimSpace(s))
+
+	var b strings.Builder
+	prevSpace := false
+	for _, r := range s {
+		if unicode.IsSpace(r) {
+			if !prevSpace {
+				b.WriteRune(' ')
+				prevSpace = true
+			}
+		} else {
+			b.WriteRune(r)
+			prevSpace = false
+		}
+	}
+	return b.String()
+}
+
+// ParseLineRange parses a "start-end" segment string into 1-based inclusive [start, end] bounds.
+func ParseLineRange(segment string, lineCount int) (int, int, bool) {
+	if lineCount < 1 {
+		lineCount = 1
+	}
+	segment = strings.TrimSpace(segment)
+	if segment == "" || strings.EqualFold(segment, "ALL") {
+		return 1, lineCount, false
+	}
+	if segment == "1-1" && lineCount > 1 {
+		return 1, lineCount, false
+	}
+
+	parts := strings.Split(segment, "-")
+	start, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	end := start
+	var err2 error
+	if len(parts) > 1 {
+		end, err2 = strconv.Atoi(strings.TrimSpace(parts[1]))
+	}
+	if err1 != nil || err2 != nil || start < 1 || start > lineCount {
+		return 1, lineCount, false
+	}
+	if end < start {
+		start, end = end, start
+	}
+	if end > lineCount {
+		end = lineCount
+	}
+	return start, end, true
+}
+
+type QuizChoiceDTO struct {
+	ID       string `json:"id" yaml:"id"`
+	Text     string `json:"text" yaml:"text"`
+	Correct  bool   `json:"correct" yaml:"correct"`
+	Feedback string `json:"feedback,omitempty" yaml:"feedback,omitempty"`
+}
+
+type NumericSpecDTO struct {
+	Value         *float64 `json:"value,omitempty" yaml:"value,omitempty"`
+	Tolerance     *float64 `json:"tolerance,omitempty" yaml:"tolerance,omitempty"`
+	ToleranceType string   `json:"tolerance_type,omitempty" yaml:"tolerance_type,omitempty"`
+	Min           *float64 `json:"min,omitempty" yaml:"min,omitempty"`
+	Max           *float64 `json:"max,omitempty" yaml:"max,omitempty"`
+	Unit          string   `json:"unit,omitempty" yaml:"unit,omitempty"`
+	DisplayAnswer string   `json:"display_answer,omitempty" yaml:"display_answer,omitempty"`
+}
+
+type MathSpecDTO struct {
+	Answer      string   `json:"answer,omitempty" yaml:"answer,omitempty"`
+	Answers     []string `json:"answers,omitempty" yaml:"answers,omitempty"`
+	GradingMode string   `json:"grading_mode,omitempty" yaml:"grading_mode,omitempty"`
+	Variables   []string `json:"variables,omitempty" yaml:"variables,omitempty"`
+}
+
+type BlankDTO struct {
+	Type          string   `json:"type" yaml:"type"`
+	Answers       []string `json:"answers,omitempty" yaml:"answers,omitempty"`
+	Options       []string `json:"options,omitempty" yaml:"options,omitempty"`
+	Correct       string   `json:"correct,omitempty" yaml:"correct,omitempty"`
+	Value         *float64 `json:"value,omitempty" yaml:"value,omitempty"`
+	Tolerance     *float64 `json:"tolerance,omitempty" yaml:"tolerance,omitempty"`
+	ToleranceType string   `json:"tolerance_type,omitempty" yaml:"tolerance_type,omitempty"`
+	Min           *float64 `json:"min,omitempty" yaml:"min,omitempty"`
+	Max           *float64 `json:"max,omitempty" yaml:"max,omitempty"`
+	Unit          string   `json:"unit,omitempty" yaml:"unit,omitempty"`
+	DisplayAnswer string   `json:"display_answer,omitempty" yaml:"display_answer,omitempty"`
+	Answer        string   `json:"answer,omitempty" yaml:"answer,omitempty"`
+	GradingMode   string   `json:"grading_mode,omitempty" yaml:"grading_mode,omitempty"`
+	Variables     []string `json:"variables,omitempty" yaml:"variables,omitempty"`
+}
+
+type MatchingPairDTO struct {
+	Prompt string `json:"prompt" yaml:"prompt"`
+	Target string `json:"target" yaml:"target"`
+}
+
+type QuizItemDTO struct {
+	ID          string              `json:"id" yaml:"id"`
+	Title       string              `json:"title,omitempty" yaml:"title,omitempty"`
+	GuideID     string              `json:"guide_id" yaml:"guide_id"`
+	Segment     string              `json:"segment" yaml:"segment"`
+	Scope       string              `json:"scope" yaml:"scope"`
+	Type        string              `json:"type" yaml:"type"`
+	Points      float64             `json:"points,omitempty" yaml:"points,omitempty"`
+	Prompt      string              `json:"prompt" yaml:"prompt"`
+	Feedback    string              `json:"feedback,omitempty" yaml:"feedback,omitempty"`
+	Choices     []QuizChoiceDTO     `json:"choices,omitempty" yaml:"choices,omitempty"`
+	Blanks      map[string]BlankDTO `json:"blanks,omitempty" yaml:"blanks,omitempty"`
+	Numeric     *NumericSpecDTO     `json:"numeric,omitempty" yaml:"numeric,omitempty"`
+	Math        *MathSpecDTO        `json:"math,omitempty" yaml:"math,omitempty"`
+	Pairs       []MatchingPairDTO   `json:"pairs,omitempty" yaml:"pairs,omitempty"`
+	Distractors []string            `json:"distractors,omitempty" yaml:"distractors,omitempty"`
+	Items       []string            `json:"items,omitempty" yaml:"items,omitempty"`
+	TopLabel    string              `json:"top_label,omitempty" yaml:"top_label,omitempty"`
+	BottomLabel string              `json:"bottom_label,omitempty" yaml:"bottom_label,omitempty"`
+	Solution    string              `json:"solution,omitempty" yaml:"solution,omitempty"`
+	CreatedAt   string              `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+}
+
+type QuizBankFile struct {
+	PackageID string        `yaml:"package_id"`
+	Title     string        `yaml:"title"`
+	Items     []QuizItemDTO `yaml:"items"`
+}
+
+// GetItems returns all saved quiz items from <dirPath>/items.yaml, optionally filtered by guideID.
+func GetItems(dirPath string, guideID string) ([]QuizItemDTO, error) {
+	data, err := os.ReadFile(filepath.Join(dirPath, "items.yaml"))
+	if os.IsNotExist(err) {
+		return []QuizItemDTO{}, nil
+	} else if err != nil {
+		return nil, err
+	}
+
+	var bank QuizBankFile
+	if err := yaml.Unmarshal(data, &bank); err != nil {
+		return nil, fmt.Errorf("failed to parse items.yaml: %w", err)
+	}
+
+	if bank.Items == nil {
+		return []QuizItemDTO{}, nil
+	}
+
+	NormalizeLoadedItems(bank.Items)
+
+	if guideID == "" {
+		return bank.Items, nil
+	}
+
+	filtered := make([]QuizItemDTO, 0)
+	for _, item := range bank.Items {
+		if item.GuideID == guideID {
+			filtered = append(filtered, item)
+		}
+	}
+	return filtered, nil
+}
+
+// NormalizeLoadedItems populates default item types and choice IDs for loaded quiz items.
+func NormalizeLoadedItems(items []QuizItemDTO) {
+	for i := range items {
+		if items[i].Type == "" || items[i].Type == "choice" {
+			items[i].Type = "multiple_choice"
+		} else if items[i].Type == "numeric" {
+			items[i].Type = "numerical"
+		} else if items[i].Type == "math" || items[i].Type == "symbolic" {
+			items[i].Type = "math_expression"
+		}
+		for j := range items[i].Choices {
+			if strings.TrimSpace(items[i].Choices[j].ID) == "" {
+				items[i].Choices[j].ID = fmt.Sprintf("c%d", j+1)
+			}
+		}
+		for tok, blk := range items[i].Blanks {
+			if blk.Type == "numerical" {
+				blk.Type = "numeric"
+				items[i].Blanks[tok] = blk
+			} else if blk.Type == "math_expression" || blk.Type == "symbolic" {
+				blk.Type = "math"
+				items[i].Blanks[tok] = blk
+			}
+		}
+	}
+}
+
+// ValidateAndNormalizeItem validates a quiz item's prompt, type, and type-specific fields, normalizing defaults.
+func ValidateAndNormalizeItem(item *QuizItemDTO) error {
+	if strings.TrimSpace(item.Prompt) == "" {
+		return fmt.Errorf("question prompt cannot be empty")
+	}
+	if item.Type == "" || item.Type == "choice" {
+		item.Type = "multiple_choice"
+	} else if item.Type == "numeric" {
+		item.Type = "numerical"
+	} else if item.Type == "math" || item.Type == "symbolic" {
+		item.Type = "math_expression"
+	}
+	switch item.Type {
+	case "multiple_choice", "true_false":
+		validChoices, err := validateChoices(item.Choices, true)
+		if err != nil {
+			return err
+		}
+		item.Choices = validChoices
+
+	case "multiple_answers":
+		validChoices, err := validateChoices(item.Choices, false)
+		if err != nil {
+			return err
+		}
+		item.Choices = validChoices
+
+	case "fill_in_the_blank":
+		return validateBlanks(item.Blanks)
+
+	case "numerical":
+		return validateNumericSpec(item.Numeric, "numerical question")
+
+	case "math_expression":
+		return validateMathSpec(item.Math, "math_expression question")
+
+	case "matching":
+		cleanPairs, err := validatePairs(item.Pairs)
+		if err != nil {
+			return err
+		}
+		item.Pairs = cleanPairs
+
+	case "ordering":
+		cleanItems, err := validateOrdering(item.Items)
+		if err != nil {
+			return err
+		}
+		item.Items = cleanItems
+
+	case "essay":
+		// Only requires non-empty prompt.
+
+	default:
+		return fmt.Errorf("unsupported question type: %q", item.Type)
+	}
+	return nil
+}
+
+func isFiniteFloat(v *float64) bool {
+	if v == nil {
+		return true
+	}
+	return !math.IsNaN(*v) && !math.IsInf(*v, 0)
+}
+
+func validateNumericSpec(spec *NumericSpecDTO, contextLabel string) error {
+	if spec == nil {
+		return fmt.Errorf("%s requires a numeric specification", contextLabel)
+	}
+	if !isFiniteFloat(spec.Value) || !isFiniteFloat(spec.Tolerance) || !isFiniteFloat(spec.Min) || !isFiniteFloat(spec.Max) {
+		return fmt.Errorf("%s numeric fields must be finite numbers", contextLabel)
+	}
+
+	spec.Unit = strings.TrimSpace(spec.Unit)
+	spec.DisplayAnswer = strings.TrimSpace(spec.DisplayAnswer)
+	spec.ToleranceType = strings.ToLower(strings.TrimSpace(spec.ToleranceType))
+
+	hasValue := spec.Value != nil
+	hasRange := spec.Min != nil || spec.Max != nil
+
+	if hasValue && hasRange {
+		return fmt.Errorf("%s cannot combine value with min/max range", contextLabel)
+	}
+	if !hasValue && !hasRange {
+		return fmt.Errorf("%s requires either a numeric value or a min/max range", contextLabel)
+	}
+
+	if hasRange {
+		if spec.Min == nil || spec.Max == nil {
+			return fmt.Errorf("%s must specify both min and max for range matching", contextLabel)
+		}
+		if *spec.Min > *spec.Max {
+			return fmt.Errorf("%s min (%g) cannot be greater than max (%g)", contextLabel, *spec.Min, *spec.Max)
+		}
+		spec.Tolerance = nil
+		spec.ToleranceType = ""
+		return nil
+	}
+
+	if spec.Tolerance != nil && *spec.Tolerance < 0 {
+		return fmt.Errorf("%s tolerance cannot be negative", contextLabel)
+	}
+	if spec.ToleranceType != "" && spec.ToleranceType != "absolute" && spec.ToleranceType != "percent" {
+		return fmt.Errorf("%s unsupported tolerance_type %q (must be \"absolute\" or \"percent\")", contextLabel, spec.ToleranceType)
+	}
+	if spec.ToleranceType == "percent" && spec.Tolerance == nil {
+		return fmt.Errorf("%s percent tolerance_type requires a tolerance value", contextLabel)
+	}
+	return nil
+}
+
+func validateMathSpec(spec *MathSpecDTO, contextLabel string) error {
+	if spec == nil {
+		return fmt.Errorf("%s requires a math specification", contextLabel)
+	}
+
+	spec.Answer = strings.TrimSpace(spec.Answer)
+	cleanAnswers := make([]string, 0, len(spec.Answers))
+	for _, ans := range spec.Answers {
+		if t := strings.TrimSpace(ans); t != "" {
+			cleanAnswers = append(cleanAnswers, t)
+		}
+	}
+	spec.Answers = cleanAnswers
+
+	if spec.Answer == "" && len(spec.Answers) == 0 {
+		return fmt.Errorf("%s requires an expected math answer (answer or answers)", contextLabel)
+	}
+
+	spec.GradingMode = strings.ToLower(strings.TrimSpace(spec.GradingMode))
+	if spec.GradingMode != "" && spec.GradingMode != "equivalent" && spec.GradingMode != "exact" {
+		return fmt.Errorf("%s unsupported grading_mode %q (must be \"equivalent\" or \"exact\")", contextLabel, spec.GradingMode)
+	}
+
+	if len(spec.Variables) > 0 {
+		seen := make(map[string]bool, len(spec.Variables))
+		cleanVars := make([]string, 0, len(spec.Variables))
+		for _, v := range spec.Variables {
+			if t := strings.TrimSpace(v); t != "" && !seen[t] {
+				seen[t] = true
+				cleanVars = append(cleanVars, t)
+			}
+		}
+		spec.Variables = cleanVars
+	}
+	return nil
+}
+
+func validateBlanks(blanks map[string]BlankDTO) error {
+	if len(blanks) == 0 {
+		return fmt.Errorf("fill_in_the_blank questions require at least one blank token (e.g. [b1] or [d1])")
+	}
+	for tok, blk := range blanks {
+		if strings.TrimSpace(tok) == "" {
+			return fmt.Errorf("blank token cannot be empty")
+		}
+		if blk.Type == "numerical" {
+			blk.Type = "numeric"
+		} else if blk.Type == "math_expression" || blk.Type == "symbolic" {
+			blk.Type = "math"
+		}
+		if blk.Type == "dropdown" {
+			if len(blk.Options) < 2 {
+				return fmt.Errorf("dropdown [%s] requires at least 2 options", tok)
+			}
+			if strings.TrimSpace(blk.Correct) == "" {
+				return fmt.Errorf("dropdown [%s] requires a correct option selected", tok)
+			}
+			continue
+		}
+		if blk.Type == "numeric" {
+			spec := NumericSpecDTO{
+				Value:         blk.Value,
+				Tolerance:     blk.Tolerance,
+				ToleranceType: blk.ToleranceType,
+				Min:           blk.Min,
+				Max:           blk.Max,
+				Unit:          blk.Unit,
+				DisplayAnswer: blk.DisplayAnswer,
+			}
+			if err := validateNumericSpec(&spec, fmt.Sprintf("numeric blank [%s]", tok)); err != nil {
+				return err
+			}
+			blk.Answers = nil
+			blk.Options = nil
+			blk.Correct = ""
+			blk.Answer = ""
+			blk.GradingMode = ""
+			blk.Variables = nil
+			blk.Value = spec.Value
+			blk.Tolerance = spec.Tolerance
+			blk.ToleranceType = spec.ToleranceType
+			blk.Min = spec.Min
+			blk.Max = spec.Max
+			blk.Unit = spec.Unit
+			blk.DisplayAnswer = spec.DisplayAnswer
+			blanks[tok] = blk
+			continue
+		}
+		if blk.Type == "math" {
+			spec := MathSpecDTO{
+				Answer:      blk.Answer,
+				Answers:     blk.Answers,
+				GradingMode: blk.GradingMode,
+				Variables:   blk.Variables,
+			}
+			if err := validateMathSpec(&spec, fmt.Sprintf("math blank [%s]", tok)); err != nil {
+				return err
+			}
+			blk.Options = nil
+			blk.Correct = ""
+			blk.Value = nil
+			blk.Tolerance = nil
+			blk.ToleranceType = ""
+			blk.Min = nil
+			blk.Max = nil
+			blk.Unit = ""
+			blk.DisplayAnswer = ""
+			blk.Answer = spec.Answer
+			blk.Answers = spec.Answers
+			blk.GradingMode = spec.GradingMode
+			blk.Variables = spec.Variables
+			blanks[tok] = blk
+			continue
+		}
+		cleanAnswers := make([]string, 0)
+		for _, ans := range blk.Answers {
+			if t := strings.TrimSpace(ans); t != "" {
+				cleanAnswers = append(cleanAnswers, t)
+			}
+		}
+		if len(cleanAnswers) == 0 {
+			return fmt.Errorf("blank [%s] requires at least one acceptable answer string", tok)
+		}
+		blk.Answers = cleanAnswers
+		blanks[tok] = blk
+	}
+	return nil
+}
+
+func validatePairs(pairs []MatchingPairDTO) ([]MatchingPairDTO, error) {
+	if len(pairs) < 2 {
+		return nil, fmt.Errorf("matching questions require at least 2 pairs")
+	}
+	cleanPairs := make([]MatchingPairDTO, 0, len(pairs))
+	for _, p := range pairs {
+		prompt := strings.TrimSpace(p.Prompt)
+		target := strings.TrimSpace(p.Target)
+		if prompt == "" || target == "" {
+			continue
+		}
+		cleanPairs = append(cleanPairs, MatchingPairDTO{Prompt: prompt, Target: target})
+	}
+	if len(cleanPairs) < 2 {
+		return nil, fmt.Errorf("matching questions require at least 2 complete pairs with non-empty prompt and target")
+	}
+	return cleanPairs, nil
+}
+
+func validateOrdering(items []string) ([]string, error) {
+	cleanItems := make([]string, 0, len(items))
+	for _, it := range items {
+		if t := strings.TrimSpace(it); t != "" {
+			cleanItems = append(cleanItems, t)
+		}
+	}
+	if len(cleanItems) < 2 {
+		return nil, fmt.Errorf("ordering questions require at least 2 items to sequence")
+	}
+	return cleanItems, nil
+}
+
+func validateChoices(choices []QuizChoiceDTO, singleCorrect bool) ([]QuizChoiceDTO, error) {
+	validChoices := make([]QuizChoiceDTO, 0, len(choices))
+	seenKeys := make(map[string]bool)
+	correctCount := 0
+
+	for _, c := range choices {
+		text := strings.TrimSpace(c.Text)
+		if text == "" {
+			continue
+		}
+		key := NormalizeChoiceKey(text)
+		if seenKeys[key] {
+			return nil, fmt.Errorf("duplicate answer choice text %q: all choices must have distinct text", text)
+		}
+		seenKeys[key] = true
+
+		isCorrect := c.Correct
+		if singleCorrect && isCorrect && correctCount >= 1 {
+			isCorrect = false
+		}
+		if isCorrect {
+			correctCount++
+		}
+
+		validChoices = append(validChoices, QuizChoiceDTO{
+			ID:       fmt.Sprintf("c%d", len(validChoices)+1),
+			Text:     text,
+			Correct:  isCorrect,
+			Feedback: strings.TrimSpace(c.Feedback),
+		})
+	}
+
+	if len(validChoices) < 2 {
+		return nil, fmt.Errorf("question must have at least 2 non-empty choices")
+	}
+	if correctCount == 0 {
+		return nil, fmt.Errorf("question must have at least one choice marked as correct")
+	}
+	return validChoices, nil
+}

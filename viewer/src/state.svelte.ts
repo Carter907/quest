@@ -1,0 +1,1085 @@
+import {
+  parseMarkdownBlocksWithLines,
+  type RenderedGuideBlock
+} from './markdown';
+import type { BundleManifest, graph, practice, quiz, quizzes } from './data/models';
+import { FetchDataProvider, type DataProvider } from './data/provider';
+import { buildPracticeDeck, computeLearningPath } from './data/graphAlgo';
+import {
+  PREF_KEYS,
+  clearAllProgress,
+  loadPracticeHistory,
+  loadQuizHistory,
+  parseProgressBackup,
+  readStorage,
+  recordPracticeAttempt,
+  recordQuizAttempt,
+  savePracticeHistory,
+  saveQuizHistory,
+  serializeProgressBackup,
+  writeStorage
+} from './data/storage';
+import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
+import {
+  type RightTab,
+  type PracticeScope,
+  type WorkspaceMode,
+  type DeckStatusFilter,
+  type QuizDeckFilter,
+  type SessionStage,
+  type QuizStage,
+  type CardSnapshot,
+  type QuizCardSnapshot,
+  type AnchorTiming,
+  type PracticeResultState,
+  getQuizRecordKey
+} from './stores/types';
+import { SessionRunner } from './stores/sessionRunner.svelte';
+
+export type {
+  RightTab,
+  PracticeScope,
+  WorkspaceMode,
+  DeckStatusFilter,
+  QuizDeckFilter,
+  SessionStage,
+  QuizStage,
+  CardSnapshot,
+  QuizCardSnapshot,
+  AnchorTiming,
+  PracticeResultState
+};
+
+function parseDeckFilter(raw: string | null): DeckStatusFilter {
+  if (raw === 'unseen' || raw === 'needs_review' || raw === 'all') {
+    return raw;
+  }
+  return 'all';
+}
+
+function parseAnchorTiming(raw: string | null): AnchorTiming {
+  if (raw === 'always' || raw === 'after_check') {
+    return raw;
+  }
+  return 'after_check';
+}
+
+class StudioState {
+  private provider: DataProvider = new FetchDataProvider('/data');
+  private allItems: quiz.QuizItemDTO[] = [];
+  private applyingRoute = false;
+
+  // Loading & Manifest State
+  loading = $state<boolean>(true);
+  loadError = $state<string>('');
+  manifest = $state<BundleManifest | null>(null);
+  graph = $state<graph.GraphDTO | null>(null);
+
+  // Layout & Viewport State
+  isCompactViewport = $state<boolean>(false);
+  workspaceMode = $state<WorkspaceMode>('graph');
+  leftPaneOpen = $state<boolean>(true);
+  rightPaneOpen = $state<boolean>(true);
+  quizSidebarOpen = $state<boolean>(true);
+  activeRightTab = $state<RightTab>('inspector');
+  statusMessage = $state<string>('Loading graph...');
+  showCommandPalette = $state<boolean>(false);
+
+  // Selected Guide & Navigator State
+  selectedGuideId = $state<string>('');
+  selectedGuide = $state<graph.GuideDetailDTO | null>(null);
+  guideBodyLines = $state<string[]>([]);
+  guideRenderedBlocks = $state<RenderedGuideBlock[]>([]);
+  learningPath = $state<string[]>([]);
+  quizItems = $state<quiz.QuizItemDTO[]>([]);
+
+  // Segment Anchoring
+  startLine = $state<number | null>(null);
+  endLine = $state<number | null>(null);
+
+  // Practice Runner State
+  practiceHistory = $state<Record<string, practice.PracticeRecordDTO>>({});
+  practiceScope = $state<PracticeScope>('guide');
+  practiceAnchorGuideId = $state<string>('');
+  practiceTourName = $state<string>('');
+  practiceFilterScopes = $state<string[]>([]);
+  practicePool = $state<quiz.QuizItemDTO[]>([]);
+  practiceAnchorTiming = $state<AnchorTiming>('after_check');
+  practiceSourcePeeked = $state<boolean>(false);
+  practiceSession = new SessionRunner();
+
+  // Standalone Quizzes State
+  standaloneQuizzes = $state<quizzes.StandaloneQuizSummaryDTO[]>([]);
+  standaloneQuizzesError = $state<string>('');
+  selectedQuizId = $state<string>('');
+  selectedQuiz = $state<quizzes.StandaloneQuizDetailDTO | null>(null);
+  quizHistory = $state<Record<string, practice.QuizPracticeRecordDTO>>({});
+  quizSession = new SessionRunner();
+
+  // Zoom & UI Scaling State
+  zoomLevel = $state<number>(100);
+
+  /** Stable per-origin namespace for sidebar UI state. */
+  get storageNamespace(): string {
+    return this.graph?.title || 'qst-web';
+  }
+
+  // --- Practice Session Getters / Setters ---
+  get practiceStage(): SessionStage {
+    return this.practiceSession.stage;
+  }
+  get practiceDeck(): quiz.QuizItemDTO[] {
+    return this.practiceSession.deck;
+  }
+  get practiceIndex(): number {
+    return this.practiceSession.index;
+  }
+  get practiceFilter(): DeckStatusFilter {
+    return this.practiceSession.filter;
+  }
+  set practiceFilter(val: DeckStatusFilter) {
+    this.practiceSession.filter = val;
+    writeStorage(PREF_KEYS.practiceFilter, val);
+  }
+  get practiceShuffled(): boolean {
+    return this.practiceSession.shuffled;
+  }
+  set practiceShuffled(val: boolean) {
+    this.practiceSession.shuffled = val;
+    writeStorage(PREF_KEYS.practiceShuffled, String(val));
+  }
+  get practiceSessionScore() {
+    return this.practiceSession.sessionScore;
+  }
+  get practiceMissedIds(): string[] {
+    return this.practiceSession.missedIds;
+  }
+  get practiceAnswer() {
+    return this.practiceSession.answer;
+  }
+  get practiceChecked(): boolean {
+    return this.practiceSession.checked;
+  }
+  get practiceResult(): PracticeResultState | null {
+    return this.practiceSession.result;
+  }
+
+  setPracticeAnchorTiming(val: AnchorTiming) {
+    this.practiceAnchorTiming = val;
+    writeStorage(PREF_KEYS.practiceAnchorTiming, val);
+  }
+
+  // --- Quiz Session Getters / Setters ---
+  get quizStage(): QuizStage {
+    return this.quizSession.stage;
+  }
+  get quizDeck(): quiz.QuizItemDTO[] {
+    return this.quizSession.deck;
+  }
+  get quizIndex(): number {
+    return this.quizSession.index;
+  }
+  get quizFilter(): QuizDeckFilter {
+    return this.quizSession.filter;
+  }
+  set quizFilter(val: QuizDeckFilter) {
+    this.quizSession.filter = val;
+    writeStorage(PREF_KEYS.quizFilter, val);
+  }
+  get quizShuffled(): boolean {
+    return this.quizSession.shuffled;
+  }
+  set quizShuffled(val: boolean) {
+    this.quizSession.shuffled = val;
+    writeStorage(PREF_KEYS.quizShuffled, String(val));
+  }
+  get quizSessionScore() {
+    return this.quizSession.sessionScore;
+  }
+  get quizMissedIds(): string[] {
+    return this.quizSession.missedIds;
+  }
+  get quizAnswer() {
+    return this.quizSession.answer;
+  }
+  get quizChecked(): boolean {
+    return this.quizSession.checked;
+  }
+  get quizResult(): PracticeResultState | null {
+    return this.quizSession.result;
+  }
+
+  // --- Initialization & Viewport ---
+
+  setViewportWidth(width: number) {
+    const nextCompact = width < 1024;
+    if (nextCompact !== this.isCompactViewport) {
+      this.isCompactViewport = nextCompact;
+      if (nextCompact) {
+        this.leftPaneOpen = false;
+        this.rightPaneOpen = false;
+        this.quizSidebarOpen = false;
+      } else {
+        this.leftPaneOpen = true;
+        this.rightPaneOpen = true;
+        if (this.quizSession.stage !== 'running') {
+          this.quizSidebarOpen = true;
+        }
+      }
+    }
+  }
+
+  toggleLeftPane() {
+    const next = !this.leftPaneOpen;
+    this.leftPaneOpen = next;
+    if (next && this.isCompactViewport) {
+      this.rightPaneOpen = false;
+    }
+  }
+
+  toggleRightPane() {
+    const next = !this.rightPaneOpen;
+    this.rightPaneOpen = next;
+    if (next && this.isCompactViewport) {
+      this.leftPaneOpen = false;
+    }
+  }
+
+  toggleQuizSidebar() {
+    if (this.quizSession.stage === 'running') return;
+    this.quizSidebarOpen = !this.quizSidebarOpen;
+  }
+
+  closeMobileDrawers() {
+    if (this.isCompactViewport) {
+      this.leftPaneOpen = false;
+      this.rightPaneOpen = false;
+      this.quizSidebarOpen = false;
+    }
+  }
+
+  async init() {
+    if (typeof window !== 'undefined') {
+      const compact = window.innerWidth < 1024;
+      this.isCompactViewport = compact;
+      if (compact) {
+        this.leftPaneOpen = false;
+        this.rightPaneOpen = false;
+        this.quizSidebarOpen = false;
+      }
+    }
+    this.initZoom();
+    this.initPreferences();
+    this.practiceHistory = loadPracticeHistory();
+    this.quizHistory = loadQuizHistory();
+    await this.loadBundle();
+  }
+
+  async loadBundle(forceReload = false) {
+    this.loading = true;
+    this.loadError = '';
+    this.statusMessage = 'Loading knowledge graph...';
+    if (forceReload) {
+      this.provider.clearCache();
+    }
+
+    try {
+      const [manifest, items] = await Promise.all([
+        this.provider.loadManifest(),
+        this.provider.loadAllItems()
+      ]);
+
+      this.manifest = manifest;
+      this.graph = manifest.graph;
+      this.allItems = items;
+      this.standaloneQuizzes = manifest.standalone_quizzes || [];
+      this.standaloneQuizzesError = '';
+      this.practiceFilterScopes = [];
+      this.practiceTourName = this.graph.tours?.[0]?.name || '';
+      if (this.practiceScope === 'tour' && (!this.graph.tours || this.graph.tours.length === 0)) {
+        this.practiceScope = 'guide';
+      }
+
+      if (typeof document !== 'undefined' && this.graph.title) {
+        document.title = this.graph.title;
+      }
+
+      const initialRoute: AppRoute =
+        typeof window !== 'undefined'
+          ? parseRoute(window.location.pathname, window.location.search)
+          : { mode: 'graph' };
+
+      await this.applyRoute(initialRoute, true);
+
+      this.statusMessage = `Loaded "${this.graph.title}" (${this.graph.guides.length} guides)`;
+    } catch (err: any) {
+      this.loadError = err?.message || String(err);
+      this.statusMessage = `Error: ${this.loadError}`;
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  async handlePopState() {
+    if (!this.graph || typeof window === 'undefined') return;
+    const route = parseRoute(window.location.pathname, window.location.search);
+    await this.applyRoute(route, false);
+  }
+
+  private async applyRoute(route: AppRoute, replaceUrl: boolean) {
+    if (!this.graph) return;
+    this.applyingRoute = true;
+    try {
+      if (route.mode === 'quizzes') {
+        this.workspaceMode = 'quizzes';
+        if (this.standaloneQuizzes.length > 0) {
+          const targetQuiz =
+            route.quizId && this.standaloneQuizzes.some((q) => q.id === route.quizId)
+              ? route.quizId
+              : this.standaloneQuizzes[0].id;
+          await this.selectStandaloneQuiz(targetQuiz, { skipUrlSync: true });
+        }
+        // Ensure a default guide is still ready when switching back to Graph mode
+        if (!this.selectedGuideId && this.graph.guides.length > 0) {
+          await this.selectGuide(this.graph.guides[0].id, { skipUrlSync: true });
+        }
+        if (replaceUrl) {
+          this.syncUrl(true);
+        }
+        return;
+      }
+
+      this.workspaceMode = 'graph';
+      const guides = this.graph.guides || [];
+      if (guides.length > 0) {
+        const targetGuide =
+          route.guideId && guides.some((g) => g.id === route.guideId)
+            ? route.guideId
+            : guides[0].id;
+        await this.selectGuide(targetGuide, { skipUrlSync: true });
+
+        if (route.startLine !== undefined) {
+          const maxLine = Math.max(1, this.guideBodyLines.length);
+          const s = Math.min(route.startLine, maxLine);
+          const e =
+            route.endLine !== undefined && route.endLine >= s
+              ? Math.min(route.endLine, maxLine)
+              : s;
+          this.startLine = s;
+          this.endLine = e;
+        }
+      } else {
+        this.selectedGuideId = '';
+        this.selectedGuide = null;
+        this.guideBodyLines = [];
+        this.guideRenderedBlocks = [];
+        this.learningPath = [];
+        this.quizItems = [];
+        this.practicePool = [];
+      }
+
+      if (replaceUrl) {
+        this.syncUrl(true);
+      }
+    } finally {
+      this.applyingRoute = false;
+    }
+  }
+
+  private syncUrl(replace = false) {
+    if (this.applyingRoute) return;
+    if (this.workspaceMode === 'quizzes') {
+      syncBrowserUrl({ mode: 'quizzes', quizId: this.selectedQuizId || undefined }, replace);
+      return;
+    }
+    syncBrowserUrl(
+      {
+        mode: 'graph',
+        guideId: this.selectedGuideId || undefined,
+        startLine: this.startLine ?? undefined,
+        endLine: this.endLine ?? undefined
+      },
+      replace
+    );
+  }
+
+  getShareableUrl(): string {
+    const route: AppRoute =
+      this.workspaceMode === 'quizzes'
+        ? { mode: 'quizzes', quizId: this.selectedQuizId || undefined }
+        : {
+            mode: 'graph',
+            guideId: this.selectedGuideId || undefined,
+            startLine: this.startLine ?? undefined,
+            endLine: this.endLine ?? undefined
+          };
+    const path = buildRouteUrl(route);
+    if (typeof window !== 'undefined' && window.location) {
+      return `${window.location.origin}${path}`;
+    }
+    return path;
+  }
+
+  async copyCurrentLink(): Promise<boolean> {
+    const url = this.getShareableUrl();
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        this.statusMessage = 'Copied link to clipboard';
+        return true;
+      }
+    } catch {
+      // fall through
+    }
+    this.statusMessage = `Link: ${url}`;
+    return false;
+  }
+
+  // --- Preferences & Zoom ---
+
+  initPreferences() {
+    this.practiceSession.filter = parseDeckFilter(readStorage(PREF_KEYS.practiceFilter));
+    this.practiceSession.shuffled = readStorage(PREF_KEYS.practiceShuffled) === 'true';
+    this.practiceAnchorTiming = parseAnchorTiming(readStorage(PREF_KEYS.practiceAnchorTiming));
+    this.quizSession.filter = parseDeckFilter(readStorage(PREF_KEYS.quizFilter));
+    this.quizSession.shuffled = readStorage(PREF_KEYS.quizShuffled) === 'true';
+  }
+
+  initZoom() {
+    const saved = readStorage(PREF_KEYS.uiZoom);
+    if (saved) {
+      const parsed = parseInt(saved, 10);
+      if (!isNaN(parsed) && parsed >= 70 && parsed <= 200) {
+        this.zoomLevel = parsed;
+      }
+    }
+    this.applyZoom();
+  }
+
+  zoomIn() {
+    if (this.zoomLevel < 200) {
+      this.zoomLevel = Math.min(200, this.zoomLevel + 10);
+      this.applyZoom();
+    }
+  }
+
+  zoomOut() {
+    if (this.zoomLevel > 70) {
+      this.zoomLevel = Math.max(70, this.zoomLevel - 10);
+      this.applyZoom();
+    }
+  }
+
+  resetZoom() {
+    this.zoomLevel = 100;
+    this.applyZoom();
+  }
+
+  applyZoom() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      (document.documentElement.style as any).zoom = `${this.zoomLevel}%`;
+    }
+    writeStorage(PREF_KEYS.uiZoom, this.zoomLevel.toString());
+  }
+
+  // --- Progress Export / Import / Reset ---
+
+  exportProgressFile() {
+    const jsonText = serializeProgressBackup(
+      this.graph?.title || 'quest-graph',
+      this.practiceHistory,
+      this.quizHistory
+    );
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const slug = (this.graph?.title || 'quest-graph')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug || 'qst'}-progress.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    this.statusMessage = 'Exported study progress JSON';
+  }
+
+  importProgressText(rawText: string): { ok: boolean; message: string } {
+    try {
+      const parsed = parseProgressBackup(rawText);
+      const mergedPractice = { ...this.practiceHistory, ...parsed.practiceHistory };
+      const mergedQuiz = { ...this.quizHistory, ...parsed.quizHistory };
+      this.practiceHistory = mergedPractice;
+      this.quizHistory = mergedQuiz;
+      savePracticeHistory(mergedPractice);
+      saveQuizHistory(mergedQuiz);
+      const msg = `Imported progress (${parsed.practiceCount} practice, ${parsed.quizCount} quiz records)`;
+      this.statusMessage = msg;
+      return { ok: true, message: msg };
+    } catch (err: any) {
+      const msg = `Import failed: ${err?.message || err}`;
+      this.statusMessage = msg;
+      return { ok: false, message: msg };
+    }
+  }
+
+  resetAllProgress() {
+    clearAllProgress();
+    this.practiceHistory = {};
+    this.quizHistory = {};
+    this.statusMessage = 'Cleared local study progress';
+  }
+
+  // --- Workspace Mode & Standalone Quizzes ---
+
+  setWorkspaceMode(mode: WorkspaceMode) {
+    if (this.workspaceMode === mode) return;
+    this.workspaceMode = mode;
+    if (mode === 'quizzes' && !this.selectedQuizId && this.standaloneQuizzes.length > 0) {
+      void this.selectStandaloneQuiz(this.standaloneQuizzes[0].id);
+    } else {
+      this.syncUrl(false);
+    }
+  }
+
+  async reloadStandaloneQuizzes() {
+    await this.loadBundle(true);
+  }
+
+  async selectStandaloneQuiz(quizID: string, options?: { skipUrlSync?: boolean }) {
+    if (!quizID) return;
+    try {
+      this.standaloneQuizzesError = '';
+      this.selectedQuizId = quizID;
+      this.selectedQuiz = await this.provider.loadStandaloneQuiz(quizID);
+      if (!this.isCompactViewport) {
+        this.quizSidebarOpen = true;
+      } else {
+        this.quizSidebarOpen = false;
+      }
+      this.quizSession.resetToOverview();
+      if (!options?.skipUrlSync) {
+        this.syncUrl(false);
+      }
+    } catch (err: any) {
+      this.selectedQuiz = null;
+      this.quizSession.resetToOverview();
+      this.standaloneQuizzesError = err?.message || String(err);
+      this.statusMessage = `Failed to load quiz: ${this.standaloneQuizzesError}`;
+    }
+  }
+
+  private getQuizHistoryRecord = (item: quiz.QuizItemDTO) => {
+    return this.quizHistory[getQuizRecordKey(this.selectedQuizId, item.id)];
+  };
+
+  getFilteredQuizItems(filter: QuizDeckFilter = this.quizFilter): quiz.QuizItemDTO[] {
+    return this.quizSession.getFilteredItems(
+      this.selectedQuiz?.items || [],
+      this.getQuizHistoryRecord,
+      filter
+    );
+  }
+
+  getQuizMasteredCount(): number {
+    return this.quizSession.getMasteredCount(
+      this.selectedQuiz?.items || [],
+      this.getQuizHistoryRecord
+    );
+  }
+
+  startQuizRun(itemsOverride?: quiz.QuizItemDTO[]) {
+    const baseItems = itemsOverride ?? this.getFilteredQuizItems(this.quizFilter);
+    if (!this.quizSession.startRun(baseItems)) return;
+    this.quizSidebarOpen = false;
+  }
+
+  restartQuizRun() {
+    if (!this.quizSession.restartRun()) return;
+    this.quizSidebarOpen = false;
+  }
+
+  retryMissedQuestions() {
+    if (!this.selectedQuiz) return;
+    if (!this.quizSession.retryMissed(this.selectedQuiz.items)) return;
+    this.quizSidebarOpen = false;
+  }
+
+  exitQuizRun() {
+    this.quizSession.exitRun();
+    if (!this.isCompactViewport) {
+      this.quizSidebarOpen = true;
+    }
+  }
+
+  finishQuizRun() {
+    this.quizSession.finishRun();
+    if (!this.isCompactViewport) {
+      this.quizSidebarOpen = true;
+    }
+  }
+
+  nextQuizCard() {
+    this.quizSession.nextCard();
+  }
+
+  prevQuizCard() {
+    this.quizSession.prevCard();
+  }
+
+  private persistQuizAttempt(itemID: string, isCorrect: boolean) {
+    this.quizHistory = recordQuizAttempt(this.quizHistory, this.selectedQuizId, itemID, isCorrect);
+  }
+
+  async submitQuizAnswer() {
+    const outcome = await this.quizSession.submitAnswer();
+    if (outcome.kind === 'recorded') {
+      this.persistQuizAttempt(outcome.card.id, outcome.isCorrect);
+    }
+  }
+
+  async selfGradeQuizEssay(understood: boolean) {
+    const card = this.quizSession.selfGradeEssay(understood);
+    if (card) {
+      this.persistQuizAttempt(card.id, understood);
+    }
+  }
+
+  async jumpToRelatedGuide(guideID: string) {
+    if (!guideID) return;
+    this.workspaceMode = 'graph';
+    await this.selectGuide(guideID);
+  }
+
+  // --- Guide Selection & Segment Anchoring ---
+
+  private parseSegmentBounds(segmentStr: string): [number, number] | null {
+    const trimmed = (segmentStr || '').trim();
+    if (!trimmed || trimmed === 'ALL') {
+      return null;
+    }
+    const maxLine = Math.max(1, this.guideBodyLines.length);
+    if (trimmed === '1-1' && maxLine > 1) {
+      return null;
+    }
+    const parts = trimmed.split('-');
+    const s = parseInt(parts[0], 10);
+    const e = parts.length > 1 ? parseInt(parts[1], 10) : s;
+    if (!isNaN(s) && s >= 1) {
+      const start = Math.min(s, maxLine);
+      const end = !isNaN(e) && e >= start ? Math.min(e, maxLine) : start;
+      return [start, end];
+    }
+    return null;
+  }
+
+  applySegmentRange(segmentStr: string, syncUrlFlag = false) {
+    const bounds = this.parseSegmentBounds(segmentStr);
+    if (bounds) {
+      this.startLine = bounds[0];
+      this.endLine = bounds[1];
+    } else {
+      this.startLine = null;
+      this.endLine = null;
+    }
+    if (syncUrlFlag) {
+      this.syncUrl(true);
+    }
+  }
+
+  clearLineAnchor() {
+    this.startLine = null;
+    this.endLine = null;
+    this.syncUrl(true);
+  }
+
+  async selectGuide(
+    id: string,
+    options?: { preservePractice?: boolean; preserveAnchor?: boolean; skipUrlSync?: boolean }
+  ) {
+    if (!this.graph || !id) return;
+    const preservePractice = options?.preservePractice ?? false;
+    const preserveAnchor = options?.preserveAnchor ?? false;
+
+    this.selectedGuideId = id;
+    if (!preserveAnchor) {
+      this.startLine = null;
+      this.endLine = null;
+    }
+    const practiceRunning = this.practiceSession.stage === 'running';
+    if (!preservePractice && !practiceRunning) {
+      this.practiceAnchorGuideId = id;
+    }
+
+    if (this.isCompactViewport && !preservePractice) {
+      this.leftPaneOpen = false;
+    }
+
+    try {
+      this.selectedGuide = await this.provider.loadGuide(id);
+      this.guideBodyLines = this.selectedGuide?.body ? this.selectedGuide.body.split('\n') : [];
+      this.guideRenderedBlocks = parseMarkdownBlocksWithLines(this.selectedGuide?.body || '');
+      this.quizItems = this.allItems.filter((it) => it.guide_id === id);
+      this.learningPath = computeLearningPath(id, this.graph.guides);
+
+      if (
+        !preservePractice &&
+        !practiceRunning &&
+        this.practiceScope !== 'graph' &&
+        this.practiceScope !== 'tour'
+      ) {
+        if (this.practiceSession.stage === 'summary') {
+          this.practiceSession.exitRun();
+        }
+        this.refreshPracticePool();
+      }
+
+      if (!options?.skipUrlSync && !preservePractice) {
+        this.syncUrl(false);
+      }
+    } catch (err: any) {
+      this.statusMessage = `Failed to load guide: ${err?.message || err}`;
+    }
+  }
+
+  doesBlockOverlapSelection(blk: RenderedGuideBlock): boolean {
+    if (this.startLine === null) return false;
+    const selStart = this.startLine;
+    const selEnd = this.endLine !== null ? this.endLine : this.startLine;
+    return blk.startLine <= selEnd && blk.endLine >= selStart;
+  }
+
+  isLineInSelectedRange(lineNum: number): boolean {
+    if (this.startLine === null) return false;
+    const selEnd = this.endLine !== null ? this.endLine : this.startLine;
+    return lineNum >= this.startLine && lineNum <= selEnd;
+  }
+
+  handleBlockAnchorClick(blk: RenderedGuideBlock, e: MouseEvent) {
+    if (e.shiftKey && this.startLine !== null) {
+      const curEnd = this.endLine ?? this.startLine;
+      this.startLine = Math.min(this.startLine, blk.startLine);
+      this.endLine = Math.max(curEnd, blk.endLine);
+    } else {
+      this.startLine = blk.startLine;
+      this.endLine = blk.endLine;
+    }
+    this.syncUrl(true);
+  }
+
+  getActiveSegment(): string {
+    if (this.startLine !== null && this.endLine !== null) {
+      return `${this.startLine}-${this.endLine}`;
+    }
+    if (this.startLine !== null) {
+      return `${this.startLine}-${this.startLine}`;
+    }
+    const maxLine = Math.max(1, this.guideBodyLines.length);
+    return `1-${maxLine}`;
+  }
+
+  // --- PRACTICE RUNNER METHODS ---
+
+  private getPracticeHistoryRecord = (item: quiz.QuizItemDTO) => {
+    return this.practiceHistory[item.id];
+  };
+
+  getFilteredPracticeItems(filter: DeckStatusFilter = this.practiceFilter): quiz.QuizItemDTO[] {
+    return this.practiceSession.getFilteredItems(
+      this.practicePool,
+      this.getPracticeHistoryRecord,
+      filter
+    );
+  }
+
+  getPracticeMasteredCount(): number {
+    return this.practiceSession.getMasteredCount(
+      this.practicePool,
+      this.getPracticeHistoryRecord
+    );
+  }
+
+  getPracticeMissedItems(): quiz.QuizItemDTO[] {
+    return this.practiceSession.getMissedItems(this.practicePool);
+  }
+
+  async openPracticeTab(
+    scope?: PracticeScope,
+    anchorGuideId?: string,
+    options?: { forceOverview?: boolean }
+  ) {
+    const forceOverview = options?.forceOverview ?? false;
+    this.activeRightTab = 'practice';
+    this.rightPaneOpen = true;
+    if (this.isCompactViewport) {
+      this.leftPaneOpen = false;
+    }
+
+    if (!forceOverview && this.practiceSession.stage === 'running') {
+      return;
+    }
+
+    if (forceOverview) {
+      this.practiceSession.exitRun();
+    }
+    if (scope) {
+      this.practiceScope = scope;
+    }
+    if (anchorGuideId) {
+      this.practiceAnchorGuideId = anchorGuideId;
+    } else if (!this.practiceAnchorGuideId && this.selectedGuideId) {
+      this.practiceAnchorGuideId = this.selectedGuideId;
+    }
+
+    this.refreshPracticePool();
+  }
+
+  async setPracticeScope(scope: PracticeScope, anchorGuideId?: string) {
+    this.practiceScope = scope;
+    if (anchorGuideId) {
+      this.practiceAnchorGuideId = anchorGuideId;
+    } else if (scope !== 'graph' && scope !== 'tour' && this.selectedGuideId) {
+      this.practiceAnchorGuideId = this.selectedGuideId;
+    }
+    if (this.practiceSession.stage !== 'overview') {
+      this.practiceSession.exitRun();
+    }
+    this.refreshPracticePool();
+  }
+
+  refreshPracticePool() {
+    if (!this.graph) {
+      this.practicePool = [];
+      return;
+    }
+    const scope = this.practiceScope;
+    if (scope === 'tour') {
+      const tours = this.graph.tours || [];
+      if (!tours.some((t) => t.name === this.practiceTourName)) {
+        this.practiceTourName = tours[0]?.name || '';
+      }
+    }
+
+    const anchor = this.practiceAnchorGuideId || this.selectedGuideId;
+    if (scope !== 'graph' && scope !== 'tour' && anchor) {
+      this.practiceAnchorGuideId = anchor;
+    }
+
+    this.practicePool = buildPracticeDeck(this.graph, this.allItems, {
+      scope,
+      anchor_guide_id: anchor || '',
+      tour_name: this.practiceTourName || '',
+      filter_scopes: [...this.practiceFilterScopes]
+    });
+  }
+
+  async selectPracticeTour(tourName: string) {
+    this.practiceTourName = tourName;
+    await this.setPracticeScope('tour');
+  }
+
+  async togglePracticeScopeFilter(scopeName: string) {
+    if (this.practiceFilterScopes.includes(scopeName)) {
+      this.practiceFilterScopes = this.practiceFilterScopes.filter((s) => s !== scopeName);
+    } else {
+      this.practiceFilterScopes = [...this.practiceFilterScopes, scopeName];
+    }
+    this.refreshPracticePool();
+  }
+
+  async clearPracticeScopeFilters() {
+    if (this.practiceFilterScopes.length === 0) return;
+    this.practiceFilterScopes = [];
+    this.refreshPracticePool();
+  }
+
+  async startPracticeRun(itemsOverride?: quiz.QuizItemDTO[]) {
+    const baseItems = itemsOverride ?? this.getFilteredPracticeItems(this.practiceFilter);
+    if (!this.practiceSession.startRun(baseItems)) return;
+    this.practiceSourcePeeked = false;
+    await this.syncPracticeCardAnchor();
+  }
+
+  async restartPracticeRun() {
+    if (!this.practiceSession.restartRun()) return;
+    this.practiceSourcePeeked = false;
+    await this.syncPracticeCardAnchor();
+  }
+
+  async retryMissedPracticeQuestions() {
+    if (!this.practiceSession.retryMissed(this.practicePool)) return;
+    this.practiceSourcePeeked = false;
+    await this.syncPracticeCardAnchor();
+  }
+
+  async exitPracticeRun() {
+    this.practiceSession.exitRun();
+    this.practiceSourcePeeked = false;
+    if (
+      this.practiceScope !== 'graph' &&
+      this.practiceScope !== 'tour' &&
+      !this.practiceAnchorGuideId &&
+      this.selectedGuideId
+    ) {
+      this.practiceAnchorGuideId = this.selectedGuideId;
+    }
+    this.refreshPracticePool();
+  }
+
+  finishPracticeRun() {
+    this.practiceSession.finishRun();
+    this.practiceSourcePeeked = false;
+  }
+
+  async syncPracticeCardAnchor(force = false) {
+    const current = this.practiceSession.currentCard;
+    if (!current) {
+      this.startLine = null;
+      this.endLine = null;
+      return;
+    }
+
+    const shouldReveal =
+      force ||
+      this.practiceAnchorTiming === 'always' ||
+      this.practiceSession.checked ||
+      this.practiceSourcePeeked;
+
+    if (!shouldReveal) {
+      this.startLine = null;
+      this.endLine = null;
+      return;
+    }
+
+    if (current.guide_id && current.guide_id !== this.selectedGuideId) {
+      await this.selectGuide(current.guide_id, {
+        preservePractice: true,
+        preserveAnchor: true,
+        skipUrlSync: true
+      });
+    }
+
+    if (current.segment) {
+      this.applySegmentRange(current.segment, false);
+    } else {
+      this.startLine = null;
+      this.endLine = null;
+    }
+  }
+
+  async peekPracticeSource() {
+    this.practiceSourcePeeked = true;
+    await this.syncPracticeCardAnchor(true);
+    if (this.isCompactViewport) {
+      this.rightPaneOpen = false;
+    }
+  }
+
+  async jumpToPracticeCardSource(item: quiz.QuizItemDTO) {
+    if (!item) return;
+    this.workspaceMode = 'graph';
+    if (item.guide_id && item.guide_id !== this.selectedGuideId) {
+      await this.selectGuide(item.guide_id, {
+        preservePractice: true,
+        preserveAnchor: true,
+        skipUrlSync: true
+      });
+    }
+    if (item.segment) {
+      this.applySegmentRange(item.segment, true);
+    } else {
+      this.startLine = null;
+      this.endLine = null;
+      this.syncUrl(true);
+    }
+    if (this.isCompactViewport) {
+      this.rightPaneOpen = false;
+    }
+  }
+
+  async nextPracticeCard() {
+    if (this.practiceSession.nextCard()) {
+      this.practiceSourcePeeked = false;
+      await this.syncPracticeCardAnchor();
+    }
+  }
+
+  async prevPracticeCard() {
+    if (this.practiceSession.prevCard()) {
+      this.practiceSourcePeeked = false;
+      await this.syncPracticeCardAnchor();
+    }
+  }
+
+  private persistPracticeAttempt(itemID: string, guideID: string, isCorrect: boolean) {
+    this.practiceHistory = recordPracticeAttempt(this.practiceHistory, itemID, guideID, isCorrect);
+  }
+
+  async submitPracticeAnswer() {
+    const outcome = await this.practiceSession.submitAnswer();
+    if (outcome.kind === 'recorded') {
+      await this.syncPracticeCardAnchor(true);
+      this.persistPracticeAttempt(outcome.card.id, outcome.card.guide_id, outcome.isCorrect);
+    }
+  }
+
+  async selfGradeEssay(understood: boolean) {
+    const card = this.practiceSession.selfGradeEssay(understood);
+    if (card) {
+      await this.syncPracticeCardAnchor(true);
+      this.persistPracticeAttempt(card.id, card.guide_id, understood);
+    }
+  }
+
+  handleStudyKeydown(e: KeyboardEvent): boolean {
+    if (this.showCommandPalette || !this.graph) return false;
+
+    if (this.workspaceMode === 'quizzes' && this.quizSession.stage === 'running') {
+      return this.quizSession.handleStudyKeydown(e, {
+        onSubmit: () => {
+          void this.submitQuizAnswer();
+        },
+        onAdvance: () => {
+          if (this.quizIndex < this.quizDeck.length - 1) {
+            this.nextQuizCard();
+          } else {
+            this.finishQuizRun();
+          }
+        },
+        onPrev: () => {
+          this.prevQuizCard();
+        }
+      });
+    }
+
+    if (
+      this.workspaceMode === 'graph' &&
+      this.rightPaneOpen &&
+      this.activeRightTab === 'practice' &&
+      this.practiceSession.stage === 'running'
+    ) {
+      return this.practiceSession.handleStudyKeydown(e, {
+        onSubmit: () => {
+          void this.submitPracticeAnswer();
+        },
+        onAdvance: () => {
+          if (this.practiceIndex < this.practiceDeck.length - 1) {
+            void this.nextPracticeCard();
+          } else {
+            this.finishPracticeRun();
+          }
+        },
+        onPrev: () => {
+          void this.prevPracticeCard();
+        }
+      });
+    }
+
+    return false;
+  }
+}
+
+export const studio = new StudioState();
