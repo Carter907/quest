@@ -1,3 +1,4 @@
+import { configure, makeAutoObservable, runInAction } from 'mobx';
 import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
@@ -34,7 +35,9 @@ import {
   type PracticeResultState,
   getQuizRecordKey
 } from './stores/types';
-import { SessionRunner } from './stores/sessionRunner.svelte';
+import { SessionRunner } from './stores/sessionRunner';
+
+configure({ enforceActions: 'never' });
 
 export type {
   RightTab,
@@ -68,56 +71,82 @@ class StudioState {
   private provider: DataProvider = new FetchDataProvider('/data');
   private allItems: quiz.QuizItemDTO[] = [];
   private applyingRoute = false;
+  private initPromise: Promise<void> | null = null;
 
   // Loading & Manifest State
-  loading = $state<boolean>(true);
-  loadError = $state<string>('');
-  manifest = $state<BundleManifest | null>(null);
-  graph = $state<graph.GraphDTO | null>(null);
+  loading: boolean = true;
+  loadError: string = '';
+  manifest: BundleManifest | null = null;
+  graph: graph.GraphDTO | null = null;
 
   // Layout & Viewport State
-  isCompactViewport = $state<boolean>(false);
-  workspaceMode = $state<WorkspaceMode>('graph');
-  leftPaneOpen = $state<boolean>(true);
-  rightPaneOpen = $state<boolean>(true);
-  quizSidebarOpen = $state<boolean>(true);
-  activeRightTab = $state<RightTab>('inspector');
-  statusMessage = $state<string>('Loading graph...');
-  showCommandPalette = $state<boolean>(false);
+  isCompactViewport: boolean = false;
+  workspaceMode: WorkspaceMode = 'graph';
+  leftPaneOpen: boolean = true;
+  rightPaneOpen: boolean = true;
+  quizSidebarOpen: boolean = true;
+  activeRightTab: RightTab = 'inspector';
+  statusMessage: string = 'Loading graph...';
+  showCommandPalette: boolean = false;
 
   // Selected Guide & Navigator State
-  selectedGuideId = $state<string>('');
-  selectedGuide = $state<graph.GuideDetailDTO | null>(null);
-  guideBodyLines = $state<string[]>([]);
-  guideRenderedBlocks = $state<RenderedGuideBlock[]>([]);
-  learningPath = $state<string[]>([]);
-  quizItems = $state<quiz.QuizItemDTO[]>([]);
+  selectedGuideId: string = '';
+  selectedGuide: graph.GuideDetailDTO | null = null;
+  guideBodyLines: string[] = [];
+  guideRenderedBlocks: RenderedGuideBlock[] = [];
+  learningPath: string[] = [];
+  quizItems: quiz.QuizItemDTO[] = [];
 
   // Segment Anchoring
-  startLine = $state<number | null>(null);
-  endLine = $state<number | null>(null);
+  startLine: number | null = null;
+  endLine: number | null = null;
 
   // Practice Runner State
-  practiceHistory = $state<Record<string, practice.PracticeRecordDTO>>({});
-  practiceScope = $state<PracticeScope>('guide');
-  practiceAnchorGuideId = $state<string>('');
-  practiceTourName = $state<string>('');
-  practiceFilterScopes = $state<string[]>([]);
-  practicePool = $state<quiz.QuizItemDTO[]>([]);
-  practiceAnchorTiming = $state<AnchorTiming>('after_check');
-  practiceSourcePeeked = $state<boolean>(false);
+  practiceHistory: Record<string, practice.PracticeRecordDTO> = {};
+  practiceScope: PracticeScope = 'guide';
+  practiceAnchorGuideId: string = '';
+  practiceTourName: string = '';
+  practiceFilterScopes: string[] = [];
+  practicePool: quiz.QuizItemDTO[] = [];
+  practiceAnchorTiming: AnchorTiming = 'after_check';
+  practiceSourcePeeked: boolean = false;
   practiceSession = new SessionRunner();
 
   // Standalone Quizzes State
-  standaloneQuizzes = $state<quizzes.StandaloneQuizSummaryDTO[]>([]);
-  standaloneQuizzesError = $state<string>('');
-  selectedQuizId = $state<string>('');
-  selectedQuiz = $state<quizzes.StandaloneQuizDetailDTO | null>(null);
-  quizHistory = $state<Record<string, practice.QuizPracticeRecordDTO>>({});
+  standaloneQuizzes: quizzes.StandaloneQuizSummaryDTO[] = [];
+  standaloneQuizzesError: string = '';
+  selectedQuizId: string = '';
+  selectedQuiz: quizzes.StandaloneQuizDetailDTO | null = null;
+  quizHistory: Record<string, practice.QuizPracticeRecordDTO> = {};
   quizSession = new SessionRunner();
 
   // Zoom & UI Scaling State
-  zoomLevel = $state<number>(100);
+  zoomLevel: number = 100;
+
+  constructor() {
+    makeAutoObservable<
+      StudioState,
+      | 'provider'
+      | 'allItems'
+      | 'applyingRoute'
+      | 'initPromise'
+      | 'getQuizHistoryRecord'
+      | 'getPracticeHistoryRecord'
+    >(
+      this,
+      {
+        provider: false,
+        allItems: false,
+        applyingRoute: false,
+        initPromise: false,
+        practiceSession: false,
+        quizSession: false,
+        getQuizHistoryRecord: false,
+        getPracticeHistoryRecord: false
+      },
+      { autoBind: true }
+    );
+  }
 
   /** Stable per-origin namespace for sidebar UI state. */
   get storageNamespace(): string {
@@ -259,26 +288,36 @@ class StudioState {
   }
 
   async init() {
-    if (typeof window !== 'undefined') {
-      const compact = window.innerWidth < 1024;
-      this.isCompactViewport = compact;
-      if (compact) {
-        this.leftPaneOpen = false;
-        this.rightPaneOpen = false;
-        this.quizSidebarOpen = false;
-      }
+    if (this.initPromise) {
+      return this.initPromise;
     }
-    this.initZoom();
-    this.initPreferences();
-    this.practiceHistory = loadPracticeHistory();
-    this.quizHistory = loadQuizHistory();
-    await this.loadBundle();
+    this.initPromise = (async () => {
+      runInAction(() => {
+        if (typeof window !== 'undefined') {
+          const compact = window.innerWidth < 1024;
+          this.isCompactViewport = compact;
+          if (compact) {
+            this.leftPaneOpen = false;
+            this.rightPaneOpen = false;
+            this.quizSidebarOpen = false;
+          }
+        }
+        this.initZoom();
+        this.initPreferences();
+        this.practiceHistory = loadPracticeHistory();
+        this.quizHistory = loadQuizHistory();
+      });
+      await this.loadBundle();
+    })();
+    return this.initPromise;
   }
 
   async loadBundle(forceReload = false) {
-    this.loading = true;
-    this.loadError = '';
-    this.statusMessage = 'Loading knowledge graph...';
+    runInAction(() => {
+      this.loading = true;
+      this.loadError = '';
+      this.statusMessage = 'Loading knowledge graph...';
+    });
     if (forceReload) {
       this.provider.clearCache();
     }
@@ -289,20 +328,21 @@ class StudioState {
         this.provider.loadAllItems()
       ]);
 
-      this.manifest = manifest;
-      this.graph = manifest.graph;
-      this.allItems = items;
-      this.standaloneQuizzes = manifest.standalone_quizzes || [];
-      this.standaloneQuizzesError = '';
-      this.practiceFilterScopes = [];
-      this.practiceTourName = this.graph.tours?.[0]?.name || '';
-      if (this.practiceScope === 'tour' && (!this.graph.tours || this.graph.tours.length === 0)) {
-        this.practiceScope = 'guide';
-      }
-
-      if (typeof document !== 'undefined' && this.graph.title) {
-        document.title = this.graph.title;
-      }
+      runInAction(() => {
+        this.manifest = manifest;
+        this.graph = manifest.graph;
+        this.allItems = items;
+        this.standaloneQuizzes = manifest.standalone_quizzes || [];
+        this.standaloneQuizzesError = '';
+        this.practiceFilterScopes = [];
+        this.practiceTourName = this.graph.tours?.[0]?.name || '';
+        if (this.practiceScope === 'tour' && (!this.graph.tours || this.graph.tours.length === 0)) {
+          this.practiceScope = 'guide';
+        }
+        if (typeof document !== 'undefined' && this.graph.title) {
+          document.title = this.graph.title;
+        }
+      });
 
       const initialRoute: AppRoute =
         typeof window !== 'undefined'
@@ -311,12 +351,20 @@ class StudioState {
 
       await this.applyRoute(initialRoute, true);
 
-      this.statusMessage = `Loaded "${this.graph.title}" (${this.graph.guides.length} guides)`;
+      runInAction(() => {
+        if (this.graph) {
+          this.statusMessage = `Loaded "${this.graph.title}" (${this.graph.guides.length} guides)`;
+        }
+      });
     } catch (err: any) {
-      this.loadError = err?.message || String(err);
-      this.statusMessage = `Error: ${this.loadError}`;
+      runInAction(() => {
+        this.loadError = err?.message || String(err);
+        this.statusMessage = `Error: ${this.loadError}`;
+      });
     } finally {
-      this.loading = false;
+      runInAction(() => {
+        this.loading = false;
+      });
     }
   }
 
@@ -359,23 +407,27 @@ class StudioState {
         await this.selectGuide(targetGuide, { skipUrlSync: true });
 
         if (route.startLine !== undefined) {
-          const maxLine = Math.max(1, this.guideBodyLines.length);
-          const s = Math.min(route.startLine, maxLine);
-          const e =
-            route.endLine !== undefined && route.endLine >= s
-              ? Math.min(route.endLine, maxLine)
-              : s;
-          this.startLine = s;
-          this.endLine = e;
+          runInAction(() => {
+            const maxLine = Math.max(1, this.guideBodyLines.length);
+            const s = Math.min(route.startLine!, maxLine);
+            const e =
+              route.endLine !== undefined && route.endLine >= s
+                ? Math.min(route.endLine, maxLine)
+                : s;
+            this.startLine = s;
+            this.endLine = e;
+          });
         }
       } else {
-        this.selectedGuideId = '';
-        this.selectedGuide = null;
-        this.guideBodyLines = [];
-        this.guideRenderedBlocks = [];
-        this.learningPath = [];
-        this.quizItems = [];
-        this.practicePool = [];
+        runInAction(() => {
+          this.selectedGuideId = '';
+          this.selectedGuide = null;
+          this.guideBodyLines = [];
+          this.guideRenderedBlocks = [];
+          this.learningPath = [];
+          this.quizItems = [];
+          this.practicePool = [];
+        });
       }
 
       if (replaceUrl) {
@@ -552,23 +604,26 @@ class StudioState {
   async selectStandaloneQuiz(quizID: string, options?: { skipUrlSync?: boolean }) {
     if (!quizID) return;
     try {
-      this.standaloneQuizzesError = '';
-      this.selectedQuizId = quizID;
-      this.selectedQuiz = await this.provider.loadStandaloneQuiz(quizID);
-      if (!this.isCompactViewport) {
-        this.quizSidebarOpen = true;
-      } else {
-        this.quizSidebarOpen = false;
-      }
-      this.quizSession.resetToOverview();
+      runInAction(() => {
+        this.standaloneQuizzesError = '';
+        this.selectedQuizId = quizID;
+      });
+      const detail = await this.provider.loadStandaloneQuiz(quizID);
+      runInAction(() => {
+        this.selectedQuiz = detail;
+        this.quizSidebarOpen = !this.isCompactViewport;
+        this.quizSession.resetToOverview();
+      });
       if (!options?.skipUrlSync) {
         this.syncUrl(false);
       }
     } catch (err: any) {
-      this.selectedQuiz = null;
-      this.quizSession.resetToOverview();
-      this.standaloneQuizzesError = err?.message || String(err);
-      this.statusMessage = `Failed to load quiz: ${this.standaloneQuizzesError}`;
+      runInAction(() => {
+        this.selectedQuiz = null;
+        this.quizSession.resetToOverview();
+        this.standaloneQuizzesError = err?.message || String(err);
+        this.statusMessage = `Failed to load quiz: ${this.standaloneQuizzesError}`;
+      });
     }
   }
 
@@ -704,38 +759,42 @@ class StudioState {
     const preservePractice = options?.preservePractice ?? false;
     const preserveAnchor = options?.preserveAnchor ?? false;
 
-    this.selectedGuideId = id;
-    if (!preserveAnchor) {
-      this.startLine = null;
-      this.endLine = null;
-    }
     const practiceRunning = this.practiceSession.stage === 'running';
-    if (!preservePractice && !practiceRunning) {
-      this.practiceAnchorGuideId = id;
-    }
-
-    if (this.isCompactViewport && !preservePractice) {
-      this.leftPaneOpen = false;
-    }
+    runInAction(() => {
+      this.selectedGuideId = id;
+      if (!preserveAnchor) {
+        this.startLine = null;
+        this.endLine = null;
+      }
+      if (!preservePractice && !practiceRunning) {
+        this.practiceAnchorGuideId = id;
+      }
+      if (this.isCompactViewport && !preservePractice) {
+        this.leftPaneOpen = false;
+      }
+    });
 
     try {
-      this.selectedGuide = await this.provider.loadGuide(id);
-      this.guideBodyLines = this.selectedGuide?.body ? this.selectedGuide.body.split('\n') : [];
-      this.guideRenderedBlocks = parseMarkdownBlocksWithLines(this.selectedGuide?.body || '');
-      this.quizItems = this.allItems.filter((it) => it.guide_id === id);
-      this.learningPath = computeLearningPath(id, this.graph.guides);
+      const guideDetail = await this.provider.loadGuide(id);
+      runInAction(() => {
+        this.selectedGuide = guideDetail;
+        this.guideBodyLines = guideDetail?.body ? guideDetail.body.split('\n') : [];
+        this.guideRenderedBlocks = parseMarkdownBlocksWithLines(guideDetail?.body || '');
+        this.quizItems = this.allItems.filter((it) => it.guide_id === id);
+        this.learningPath = this.graph ? computeLearningPath(id, this.graph.guides) : [];
 
-      if (
-        !preservePractice &&
-        !practiceRunning &&
-        this.practiceScope !== 'graph' &&
-        this.practiceScope !== 'tour'
-      ) {
-        if (this.practiceSession.stage === 'summary') {
-          this.practiceSession.exitRun();
+        if (
+          !preservePractice &&
+          !practiceRunning &&
+          this.practiceScope !== 'graph' &&
+          this.practiceScope !== 'tour'
+        ) {
+          if (this.practiceSession.stage === 'summary') {
+            this.practiceSession.exitRun();
+          }
+          this.refreshPracticePool();
         }
-        this.refreshPracticePool();
-      }
+      });
 
       if (!options?.skipUrlSync && !preservePractice) {
         this.syncUrl(false);
@@ -758,7 +817,7 @@ class StudioState {
     return lineNum >= this.startLine && lineNum <= selEnd;
   }
 
-  handleBlockAnchorClick(blk: RenderedGuideBlock, e: MouseEvent) {
+  handleBlockAnchorClick(blk: RenderedGuideBlock, e: { shiftKey: boolean }) {
     if (e.shiftKey && this.startLine !== null) {
       const curEnd = this.endLine ?? this.startLine;
       this.startLine = Math.min(this.startLine, blk.startLine);

@@ -11,7 +11,7 @@ See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the hosting RFC and [`DESIGN.md`]
 ```text
 qst-web/
 ├── cli/                     # Go CLI: split-JSON compiler, local preview server, publisher
-├── viewer/                  # Svelte 5 + Vite 7 + TypeScript learner web app
+├── viewer/                  # React 19 + MobX + Tailwind CSS v4 + Vite 7 learner web app
 ├── workers/
 │   ├── shared/              # Shared types, base32/crypto, CSP headers, R2 SigV4 presigner
 │   ├── edge-router/         # Cloudflare Worker (*.graphs.example.com/*)
@@ -25,7 +25,7 @@ qst-web/
 
 ## Quickstart: Local Preview & Standalone Export
 
-1. **Build the Svelte 5 viewer** (once, or run `npm run dev` for HMR):
+1. **Build the React viewer** (once, or run `npm run dev` for HMR):
    ```bash
    cd viewer
    npm ci
@@ -112,7 +112,7 @@ qst-web delete /path/to/my-graph
 # 1. Go CLI & Publisher tests
 cd cli && go vet ./... && go test -v -count=1 ./...
 
-# 2. Svelte 5 Viewer typecheck & build
+# 2. React Viewer typecheck & build
 cd ../viewer && npm run check && npm run build
 
 # 3. Cloudflare Workers typecheck & integration tests

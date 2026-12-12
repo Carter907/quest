@@ -1,3 +1,4 @@
+import { makeAutoObservable, runInAction } from 'mobx';
 import type { quiz } from '../data/models';
 import {
   type CardSnapshot,
@@ -20,24 +21,32 @@ export type SubmitOutcome =
   | { kind: 'recorded'; card: quiz.QuizItemDTO; isCorrect: boolean; feedback: string };
 
 /**
- * Reusable Svelte 5 reactive session controller shared by Graph Practice and Standalone Quizzes.
+ * Reusable MobX reactive session controller shared by Graph Practice and Standalone Quizzes.
  * Manages stage lifecycle (overview -> running -> summary), status filtering, card snapshots,
  * scoring, missed-question tracking, exact-deck restarts, and study keyboard shortcuts.
  */
 export class SessionRunner {
-  stage = $state<SessionStage>('overview');
-  filter = $state<DeckStatusFilter>('all');
-  shuffled = $state<boolean>(false);
-  deck = $state<quiz.QuizItemDTO[]>([]);
-  lastRunItems = $state<quiz.QuizItemDTO[]>([]);
-  index = $state<number>(0);
-  sessionScore = $state<{ correct: number; total: number }>({ correct: 0, total: 0 });
-  missedIds = $state<string[]>([]);
-  snapshots = $state<Record<number, CardSnapshot>>({});
-  answer = $state<Record<string, any>>({});
-  checked = $state<boolean>(false);
-  result = $state<PracticeResultState | null>(null);
+  stage: SessionStage = 'overview';
+  filter: DeckStatusFilter = 'all';
+  shuffled: boolean = false;
+  deck: quiz.QuizItemDTO[] = [];
+  lastRunItems: quiz.QuizItemDTO[] = [];
+  index: number = 0;
+  sessionScore: { correct: number; total: number } = { correct: 0, total: 0 };
+  missedIds: string[] = [];
+  snapshots: Record<number, CardSnapshot> = {};
+  answer: Record<string, any> = {};
+  checked: boolean = false;
+  result: PracticeResultState | null = null;
   private submitting = false;
+
+  constructor() {
+    makeAutoObservable<SessionRunner, 'submitting'>(
+      this,
+      { submitting: false },
+      { autoBind: true }
+    );
+  }
 
   get currentCard(): quiz.QuizItemDTO | undefined {
     return this.deck[this.index];
@@ -48,7 +57,7 @@ export class SessionRunner {
     getRecord: (item: quiz.QuizItemDTO) => HistoryRecordLike | undefined,
     filter: DeckStatusFilter = this.filter
   ): quiz.QuizItemDTO[] {
-    return pool.filter(item => {
+    return pool.filter((item) => {
       if (filter === 'all') return true;
       const rec = getRecord(item);
       if (filter === 'unseen') {
@@ -73,8 +82,13 @@ export class SessionRunner {
   getMissedItems(fallbackPool: quiz.QuizItemDTO[] = []): quiz.QuizItemDTO[] {
     if (this.missedIds.length === 0) return [];
     const missedSet = new Set(this.missedIds);
-    const source = this.deck.length > 0 ? this.deck : (this.lastRunItems.length > 0 ? this.lastRunItems : fallbackPool);
-    return source.filter(it => missedSet.has(it.id));
+    const source =
+      this.deck.length > 0
+        ? this.deck
+        : this.lastRunItems.length > 0
+          ? this.lastRunItems
+          : fallbackPool;
+    return source.filter((it) => missedSet.has(it.id));
   }
 
   startRun(items: quiz.QuizItemDTO[]): boolean {
@@ -196,30 +210,32 @@ export class SessionRunner {
     const activeAnswer = this.answer;
     try {
       const graded = await gradePracticeAnswer(card, activeAnswer);
-      // Guard against the user navigating away while an async grader ran
-      if (this.index !== cardIndex || this.deck[this.index]?.id !== card.id || this.checked) {
-        return { kind: 'noop' };
-      }
+      return runInAction((): SubmitOutcome => {
+        // Guard against the user navigating away while an async grader ran
+        if (this.index !== cardIndex || this.deck[this.index]?.id !== card.id || this.checked) {
+          return { kind: 'noop' };
+        }
 
-      if (graded.validationError) {
-        this.answer.validationError = graded.validationError;
-        return { kind: 'invalid', error: graded.validationError };
-      }
-      if ('validationError' in this.answer) {
-        this.answer.validationError = '';
-      }
-      if (graded.selfGraded) {
-        this.answer.revealed = true;
-        return { kind: 'revealed_essay' };
-      }
+        if (graded.validationError) {
+          this.answer.validationError = graded.validationError;
+          return { kind: 'invalid', error: graded.validationError };
+        }
+        if ('validationError' in this.answer) {
+          this.answer.validationError = '';
+        }
+        if (graded.selfGraded) {
+          this.answer.revealed = true;
+          return { kind: 'revealed_essay' };
+        }
 
-      this.recordOutcome(card, graded.isCorrect, graded.feedback, graded.blankResults);
-      return {
-        kind: 'recorded',
-        card,
-        isCorrect: graded.isCorrect,
-        feedback: graded.feedback
-      };
+        this.recordOutcome(card, graded.isCorrect, graded.feedback, graded.blankResults);
+        return {
+          kind: 'recorded',
+          card,
+          isCorrect: graded.isCorrect,
+          feedback: graded.feedback
+        };
+      });
     } finally {
       this.submitting = false;
     }
@@ -284,7 +300,7 @@ export class SessionRunner {
           if (qType === 'multiple_answers') {
             const selectedList: string[] = this.answer.selectedIds || [];
             if (selectedList.includes(chosen.id)) {
-              this.answer.selectedIds = selectedList.filter(id => id !== chosen.id);
+              this.answer.selectedIds = selectedList.filter((id) => id !== chosen.id);
             } else {
               this.answer.selectedIds = [...selectedList, chosen.id];
             }

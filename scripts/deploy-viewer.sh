@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds the Svelte 5 viewer, uploads viewer/dist/* to Cloudflare R2 under
+# Builds the React viewer, uploads viewer/dist/* to Cloudflare R2 under
 # viewer/<version>/, and optionally promotes viewer:latest via Publish API.
 #
 # Usage:
@@ -30,7 +30,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 VIEWER_DIR="$REPO_ROOT/viewer"
 DIST_DIR="$VIEWER_DIR/dist"
 
-echo "==> Building Svelte 5 viewer..."
+echo "==> Building React viewer..."
 (cd "$VIEWER_DIR" && npm run check && npm run build)
 
 if [[ ! -f "$DIST_DIR/index.html" ]]; then
