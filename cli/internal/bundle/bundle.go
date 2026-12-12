@@ -274,7 +274,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 type WriteOptions struct {
 	// Standalone merges ViewerDir into outDir and places data files under outDir/data/.
 	Standalone bool
-	// ViewerDir is the path to the built Svelte viewer dist directory (required when Standalone is true).
+	// ViewerDir is the path to the built React viewer dist directory (required when Standalone is true).
 	ViewerDir string
 	// Clean removes outDir before writing when true.
 	Clean bool

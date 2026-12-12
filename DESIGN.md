@@ -12,7 +12,7 @@
 
 ### End-to-End Components
 1. **Go Bundle Builder & Publisher CLI (`cli/`)**: Compiles a `qst` workspace into split static JSON + media releases, provides a local preview server (`qst-web dev`), supports self-contained offline static exports (`qst-web build --standalone`), and publishes/rolls back releases via the Publish API.
-2. **Svelte 5 Web Viewer (`viewer/`)**: Standalone learner-only web application directly adapted from `qst-studio`'s layout, styles, and client-side grading engines—enhanced with responsive mobile/tablet drawers, client-side URL deep linking, and origin-isolated `localStorage` progress with JSON backup/restore.
+2. **React 19 Web Viewer (`viewer/`)**: Standalone learner-only web application adapted from `qst-studio`'s layout, styles, and client-side grading engines (using React 19, MobX, Tailwind CSS v4, Vite 7, and TypeScript)—enhanced with responsive mobile/tablet drawers, client-side URL deep linking, and origin-isolated `localStorage` progress with JSON backup/restore.
 3. **Cloudflare Serve & Publish Planes (`workers/`)**:
    - **Edge Router (`workers/edge-router/`)**: Serves wildcard graph subdomains (`*.graphs.example.com`), composes a shared versioned viewer shell with per-graph data releases from R2, enforces anti-enumeration and security headers (including per-graph LMS iframe allowlists).
    - **Publish API (`workers/publish-api/`)**: Authenticated control plane (`api.graphs.example.com`) issuing presigned R2 upload URLs, verifying uploaded releases, and performing atomic Workers KV pointer swaps.
@@ -26,7 +26,7 @@
 | **Delivery Scope** | Full end-to-end system (Viewer + Go CLI + Cloudflare Serve & Publish planes) | Ensures data schemas, edge routing, and upload workflows stay tightly aligned from day one. |
 | **Viewer Packaging** | **Hybrid:** Shared versioned viewer shell on R2 + data-only graph releases; optional `--standalone` CLI export | Avoids duplicating multi-MB MathLive, Cortex Compute Engine, KaTeX, and font assets across 100k graphs; enables instant fleet-wide viewer fixes while preserving offline/external hosting. |
 | **Viewer Feature Scope** | **Learner-only:** Graph reading, Details/Prerequisites/Sub-guides/Tours, Graph-Aware Practice, Standalone Quizzes | Removes desktop-only authoring (`Author` tab, `Open Directory`, `Recents`, filesystem watcher) to keep the web viewer focused, fast, and stateless on the server. |
-| **Frontend Stack** | Standalone **Svelte 5 + Vite 7 + TypeScript** app in `qst-web` | Direct adaptation of `qst-studio`'s components, CSS tokens, and client-side grading logic without Wails bindings or upfront cross-repo monorepo overhead. |
+| **Frontend Stack** | Standalone **React 19 + MobX + Tailwind CSS v4 + Vite 7 + TypeScript** app in `qst-web` | Adapts `qst-studio`'s components, CSS tokens, and client-side grading logic to React + MobX without Wails bindings or upfront cross-repo monorepo overhead. |
 | **Web UX & Routing** | 3-pane desktop layout + responsive mobile/tablet drawers + client-side URL deep linking (`/guide/:id`, `/quizzes/:id`, `?lines=...`) | Preserves `qst-studio` familiarity on desktop while supporting mobile/tablet learners and bookmarkable/shareable intra-graph links. |
 | **Data Bundle Format** | **Split JSON files:** `manifest.json`, `guides/<id>.json`, `items.json`, `quizzes/<id>.json`, `media/*` | Maps directly to `qst-studio`'s async data model (`LoadGraph`, `GetGuide`, `GetStandaloneQuiz`), keeping initial page load fast even for large graphs. |
 | **Learner Persistence** | Origin-isolated `localStorage` + Export/Import Progress JSON | Zero backend database; synchronous and simple; per-subdomain origin isolation prevents collisions across graphs; JSON backup prevents data loss across devices. |
@@ -56,12 +56,12 @@ qst-web/
 │       ├── bundle/               # Split JSON + media compiler, release_hash, standalone exporter
 │       ├── devserver/            # Local HTTP preview server (serves viewer + compiled /data/*)
 │       └── publish/              # Publish API client, presigned R2 uploader, workspace state
-├── viewer/                       # Svelte 5 + Vite 7 + TypeScript learner web app
+├── viewer/                       # React 19 + MobX + Vite 7 + TypeScript learner web app
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── src/
-│       ├── App.svelte
-│       ├── state.svelte.ts       # Learner-only reactive state backed by DataProvider
+│       ├── App.tsx
+│       ├── state.ts              # Learner-only reactive MobX state backed by DataProvider
 │       ├── router.ts             # History API router (/guide/:id, /quizzes/:id, ?lines=...)
 │       ├── markdown.ts           # Marked + KaTeX + line-numbered block renderer
 │       ├── data/
@@ -360,8 +360,8 @@ qst-web delete [<dir> | --graph-id <id>]
 - Implement `internal/bundle`: deterministic `release_hash` computation, split JSON emission (`manifest.json`, `guides/*.json`, `items.json`, `quizzes/*.json`), markdown media discovery & path rewriting, and `--standalone` bundling.
 - Implement `qst-web build` and `qst-web dev` (serving `/data/*` + viewer shell locally) with unit tests against `qst-studio/examples/intro-graph`.
 
-### Phase 2: Svelte 5 Web Viewer (`viewer/`)
-- Initialize `viewer/` (Svelte 5 + Vite 7 + TypeScript) and port styles, Markdown/KaTeX renderer, grading stores, and learner components from `qst-studio`.
+### Phase 2: React 19 Web Viewer (`viewer/`)
+- Initialize `viewer/` (React 19 + MobX + Tailwind CSS v4 + Vite 7 + TypeScript) and port styles, Markdown/KaTeX renderer, grading stores, and learner components from `qst-studio`.
 - Implement `FetchDataProvider`, `graphAlgo.ts` (client-side learning path/subtree/deck builder), History API deep-link router, `localStorage` persistence + JSON progress export/import, and responsive mobile/tablet drawers.
 - Verify end-to-end against `qst-web dev` with `examples/intro-graph` (both Graph mode and Standalone Quizzes mode).
 

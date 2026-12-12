@@ -20,7 +20,7 @@ type Options struct {
 	ViewerDir    string
 }
 
-// Server serves compiled graph data under /data/* and the Svelte viewer shell (or fallback inspector) under /.
+// Server serves compiled graph data under /data/* and the React viewer shell (or fallback inspector) under /.
 type Server struct {
 	workspaceDir string
 	viewerDir    string
@@ -160,7 +160,7 @@ func (s *Server) serveViewer(w http.ResponseWriter, r *http.Request, cleanPath s
 		}
 	}
 
-	// Fallback dev inspector page when the Svelte viewer has not been built yet.
+	// Fallback dev inspector page when the React viewer has not been built yet.
 	if strings.HasPrefix(cleanPath, "/assets/") {
 		http.NotFound(w, r)
 		return
@@ -204,7 +204,7 @@ var fallbackTmpl = template.Must(template.New("fallback").Parse(`<!doctype html>
       Release <code>{{.ReleaseHash}}</code> · {{len .Manifest.Graph.Guides}} guides · {{len .Manifest.StandaloneQuizzes}} standalone quizzes · {{len .Files}} files
     </div>
     <div class="notice">
-      <strong>qst-web dev data server is running.</strong> No built Svelte viewer directory was found (pass <code>--viewer-dir</code> once <code>viewer/</code> is built). Compiled data endpoints are live below.
+      <strong>qst-web dev data server is running.</strong> No built React viewer directory was found (pass <code>--viewer-dir</code> once <code>viewer/</code> is built). Compiled data endpoints are live below.
     </div>
 
     <section>
