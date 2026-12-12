@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { buildRouteUrl, parseRoute } from './router';
+
+describe('router', () => {
+  it('parses root path as default graph mode', () => {
+    expect(parseRoute('/', '')).toEqual({
+      mode: 'graph',
+      guideId: undefined,
+      startLine: undefined,
+      endLine: undefined
+    });
+  });
+
+  it('parses guide routes with single line and line ranges', () => {
+    expect(parseRoute('/guide/Big_O_Analysis', '?lines=12')).toEqual({
+      mode: 'graph',
+      guideId: 'Big_O_Analysis',
+      startLine: 12,
+      endLine: 12
+    });
+
+    expect(parseRoute('/guide/Merge%20Sort/', '?lines=5-18')).toEqual({
+      mode: 'graph',
+      guideId: 'Merge Sort',
+      startLine: 5,
+      endLine: 18
+    });
+  });
+
+  it('clamps reversed or invalid line ranges safely', () => {
+    expect(parseRoute('/guide/Intro', '?lines=10-4')).toEqual({
+      mode: 'graph',
+      guideId: 'Intro',
+      startLine: 10,
+      endLine: 10
+    });
+
+    expect(parseRoute('/guide/Intro', '?lines=0-5')).toEqual({
+      mode: 'graph',
+      guideId: 'Intro',
+      startLine: undefined,
+      endLine: undefined
+    });
+  });
+
+  it('parses standalone quiz routes', () => {
+    expect(parseRoute('/quizzes', '')).toEqual({ mode: 'quizzes' });
+    expect(parseRoute('/quizzes/midterm%2Freview', '')).toEqual({
+      mode: 'quizzes',
+      quizId: 'midterm/review'
+    });
+  });
+
+  it('round-trips routes through buildRouteUrl', () => {
+    expect(buildRouteUrl({ mode: 'graph' })).toBe('/');
+    expect(buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis' })).toBe(
+      '/guide/Big_O_Analysis'
+    );
+    expect(
+      buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', startLine: 4, endLine: 4 })
+    ).toBe('/guide/Big_O_Analysis?lines=4');
+    expect(
+      buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', startLine: 4, endLine: 9 })
+    ).toBe('/guide/Big_O_Analysis?lines=4-9');
+    expect(buildRouteUrl({ mode: 'quizzes' })).toBe('/quizzes');
+    expect(buildRouteUrl({ mode: 'quizzes', quizId: 'week-1/drill' })).toBe(
+      '/quizzes/week-1%2Fdrill'
+    );
+  });
+});
