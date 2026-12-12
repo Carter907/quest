@@ -8,7 +8,7 @@ routes = [
 
 [vars]
 BASE_DOMAIN = "graphs.example.com"
-DEFAULT_VIEWER_VERSION = "v0.1.0"
+DEFAULT_VIEWER_VERSION = "v0.2.0"
 
 [[kv_namespaces]]
 binding = "GRAPHS_KV"

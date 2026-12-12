@@ -1,7 +1,7 @@
 # Build outputs
 dist/
 cli/bin/
-qst-web
+/qst-web
 
 # Node / Frontend / Workers
 node_modules/
