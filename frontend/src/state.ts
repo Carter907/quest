@@ -31,6 +31,7 @@ import {
   type CurriculumInspectorTab,
   type PracticeScope,
   type WorkspaceMode,
+  type ThemeMode,
   type DeckStatusFilter,
   type QuizDeckFilter,
   type SessionStage,
@@ -64,6 +65,7 @@ export type {
   CurriculumInspectorTab,
   PracticeScope,
   WorkspaceMode,
+  ThemeMode,
   DeckStatusFilter,
   QuizDeckFilter,
   SessionStage,
@@ -85,7 +87,8 @@ const PREF_KEYS = {
   practiceShuffled: 'qst_studio_practice_shuffled',
   practiceAnchorTiming: 'qst_studio_practice_anchor_timing',
   quizFilter: 'qst_studio_quiz_filter',
-  quizShuffled: 'qst_studio_quiz_shuffled'
+  quizShuffled: 'qst_studio_quiz_shuffled',
+  theme: 'qst_studio_theme'
 } as const;
 
 function readStorage(key: string): string | null {
@@ -166,6 +169,7 @@ class StudioState {
   recentGraphs: string[] = [];
   isCompactViewport: boolean = false;
   workspaceMode: WorkspaceMode = 'graph';
+  theme: ThemeMode = 'dark';
   leftPaneOpen: boolean = true;
   rightPaneOpen: boolean = true;
   quizSidebarOpen: boolean = true;
@@ -424,6 +428,7 @@ class StudioState {
             this.curriculumInspectorOpen = false;
           }
         }
+        this.initTheme();
         this.initZoom();
         this.initPreferences();
       });
@@ -441,6 +446,33 @@ class StudioState {
     this.practiceAnchorTiming = parseAnchorTiming(readStorage(PREF_KEYS.practiceAnchorTiming));
     this.quizSession.filter = parseDeckFilter(readStorage(PREF_KEYS.quizFilter));
     this.quizSession.shuffled = readStorage(PREF_KEYS.quizShuffled) === 'true';
+  }
+
+  initTheme() {
+    const saved = readStorage(PREF_KEYS.theme);
+    this.theme = saved === 'light' ? 'light' : 'dark';
+    this.applyTheme();
+  }
+
+  setTheme(mode: ThemeMode) {
+    this.theme = mode;
+    this.applyTheme();
+    writeStorage(PREF_KEYS.theme, mode);
+  }
+
+  toggleTheme() {
+    this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  applyTheme() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (this.theme === 'light') {
+        document.documentElement.dataset.theme = 'light';
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+      document.documentElement.style.colorScheme = this.theme;
+    }
   }
 
   initZoom() {

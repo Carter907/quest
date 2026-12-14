@@ -74,7 +74,7 @@ const NumericSpecEditor = observer(function NumericSpecEditor({
               </span>
             )}
             {parsedVal && !parsedVal.ok && !parsedVal.empty && (
-              <span className="text-[9.5px] text-[#e3b341]">{parsedVal.error}</span>
+              <span className="text-[9.5px] text-status-warn">{parsedVal.error}</span>
             )}
           </div>
 
@@ -122,7 +122,7 @@ const NumericSpecEditor = observer(function NumericSpecEditor({
               </span>
             )}
             {parsedMin && !parsedMin.ok && !parsedMin.empty && (
-              <span className="text-[9.5px] text-[#e3b341]">{parsedMin.error}</span>
+              <span className="text-[9.5px] text-status-warn">{parsedMin.error}</span>
             )}
           </div>
 
@@ -143,7 +143,7 @@ const NumericSpecEditor = observer(function NumericSpecEditor({
               </span>
             )}
             {parsedMax && !parsedMax.ok && !parsedMax.empty && (
-              <span className="text-[9.5px] text-[#e3b341]">{parsedMax.error}</span>
+              <span className="text-[9.5px] text-status-warn">{parsedMax.error}</span>
             )}
           </div>
         </div>

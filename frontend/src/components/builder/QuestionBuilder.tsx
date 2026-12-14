@@ -11,9 +11,9 @@ import OrderingEditor from './OrderingEditor';
 import SavedItemsList from './SavedItemsList';
 
 const NOTICE_STYLES = {
-  info: 'bg-[#58a6ff]/10 text-[#58a6ff] border border-[#58a6ff]/30',
-  success: 'bg-[#3fb950]/10 text-[#3fb950] border border-[#3fb950]/30',
-  error: 'bg-[#f85149]/10 text-[#f85149] border border-[#f85149]/30'
+  info: 'bg-status-info/10 text-status-info border border-status-info/30',
+  success: 'bg-status-success/10 text-status-success border border-status-success/30',
+  error: 'bg-status-error/10 text-status-error border border-status-error/30'
 } as const;
 
 const QuestionBuilder = observer(function QuestionBuilder() {
@@ -24,7 +24,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
       <div className="px-2.5 py-1.5 border-b border-border bg-card flex justify-between items-center shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="field-label">Author</span>
-          <span className="text-[9px] font-mono text-muted bg-surface border border-border px-1 py-px rounded-[2px]">
+          <span className="text-[10px] font-mono text-muted bg-surface border border-border px-1.5 py-px rounded-[3px] select-text">
             {studio.editingItemId ? `Editing ${studio.editingItemId}` : 'New'}
           </span>
         </div>
@@ -52,7 +52,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
       <div className="flex-1 overflow-y-auto px-3 py-2.5 flex flex-col gap-2.5">
         <div className="flex flex-col gap-1">
           <span className="field-label">Target Segment</span>
-          <div className="inline-flex items-center gap-1.5 bg-card border border-border rounded-[3px] px-1.5 py-[3px] text-[10px] text-muted flex-wrap">
+          <div className="inline-flex items-center gap-1.5 bg-card border border-border rounded-[4px] px-2 py-1 text-[11px] text-muted flex-wrap select-text">
             <span>{studio.selectedGuideId}</span>
             <span className="text-border">/</span>
             <span>Lines {studio.getActiveSegment()}</span>
@@ -67,7 +67,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           </label>
           <select
             id="item-type-select"
-            className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main cursor-pointer focus:outline-none focus:border-border-focus"
+            className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main cursor-pointer focus:outline-none focus:border-accent"
             value={studio.itemType}
             onChange={(e) => studio.changeItemType(e.target.value)}
           >
@@ -87,12 +87,12 @@ const QuestionBuilder = observer(function QuestionBuilder() {
 
         {studio.builderNotice && (
           <div
-            className={`px-2 py-[5px] rounded-[3px] text-[11px] flex justify-between items-center gap-2 ${NOTICE_STYLES[studio.builderNotice.type]}`}
+            className={`px-2.5 py-1.5 rounded-[4px] text-xs flex justify-between items-center gap-2 select-text ${NOTICE_STYLES[studio.builderNotice.type]}`}
           >
             <span>{studio.builderNotice.text}</span>
             <button
               type="button"
-              className="bg-transparent border-none text-inherit cursor-pointer text-[10px] underline px-0.5 shrink-0"
+              className="bg-transparent border-none text-inherit cursor-pointer text-[11px] underline px-0.5 shrink-0"
               onClick={() => {
                 studio.builderNotice = null;
               }}
@@ -118,7 +118,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                 onChange={(e) => {
                   studio.itemTitle = e.target.value;
                 }}
-                className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main focus:outline-none focus:border-border-focus"
+                className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main focus:outline-none focus:border-accent"
                 placeholder="Concept title (optional)..."
               />
             </div>
@@ -134,7 +134,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                 onChange={(e) => {
                   studio.itemPrompt = e.target.value;
                 }}
-                className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main resize-y font-inherit focus:outline-none focus:border-border-focus"
+                className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                 placeholder={
                   studio.itemType === 'fill_in_the_blank'
                     ? 'Stem with tokens like [b1] or [d1]...'
@@ -163,7 +163,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                     onChange={(e) => {
                       studio.itemSolution = e.target.value;
                     }}
-                    className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main resize-y font-inherit focus:outline-none focus:border-border-focus"
+                    className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                     placeholder="Step-by-step derivation revealed after checking..."
                   />
                 </div>
@@ -182,7 +182,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                     onChange={(e) => {
                       studio.itemSolution = e.target.value;
                     }}
-                    className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main resize-y font-inherit focus:outline-none focus:border-border-focus"
+                    className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                     placeholder="Step-by-step derivation revealed after checking..."
                   />
                 </div>
@@ -203,7 +203,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                   onChange={(e) => {
                     studio.itemSolution = e.target.value;
                   }}
-                  className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main resize-y font-inherit focus:outline-none focus:border-border-focus"
+                  className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                   placeholder="Reference explanation or solution points for grading..."
                 />
               </div>
@@ -213,7 +213,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
 
         <button
           type="button"
-          className="btn btn-primary w-full py-[7px] h-auto text-[11px] font-semibold"
+          className="btn btn-primary w-full py-2 h-auto text-xs font-semibold"
           onClick={() => void studio.saveItem()}
         >
           {studio.editingItemId ? `Update ${studio.editingItemId}` : 'Save Question'}

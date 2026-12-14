@@ -152,7 +152,7 @@ const CurriculumView = observer(function CurriculumView() {
             <span
               className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${
                 unitComplete
-                  ? 'bg-[#3fb950]/15 text-[#3fb950] border-[#3fb950]/35'
+                  ? 'bg-status-success/15 text-status-success border-status-success/35'
                   : 'bg-card text-muted border-border'
               }`}
               title={`${up.completed} of ${up.total} required items complete`}
@@ -252,7 +252,7 @@ const CurriculumView = observer(function CurriculumView() {
                               }
                             >
                               <span>{g.title}</span>
-                              <span className="text-[8.5px] uppercase font-bold tracking-[0.4px] px-1 rounded bg-white/[0.04] text-dim">
+                              <span className="text-[8.5px] uppercase font-bold tracking-[0.4px] px-1 rounded bg-tint text-dim">
                                 Planned
                               </span>
                             </span>
@@ -271,7 +271,7 @@ const CurriculumView = observer(function CurriculumView() {
                               type="button"
                               className={`px-1.5 py-1 bg-transparent border-none border-r border-border-subtle text-[10px] cursor-pointer ${
                                 g.completed
-                                  ? 'text-[#3fb950]'
+                                  ? 'text-status-success'
                                   : 'text-dim hover:text-main'
                               }`}
                               onClick={() =>
@@ -297,7 +297,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 <span
                                   className={`text-[9px] font-mono px-1 rounded ${
                                     guideMastered
-                                      ? 'bg-[#3fb950]/15 text-[#3fb950]'
+                                      ? 'bg-status-success/15 text-status-success'
                                       : 'bg-card text-muted'
                                   }`}
                                 >
@@ -337,7 +337,7 @@ const CurriculumView = observer(function CurriculumView() {
                               onChange={(e) =>
                                 void studio.toggleCurriculumCheck(r.check_key, e.target.checked)
                               }
-                              className="mt-0.5 accent-[#3fb950] cursor-pointer shrink-0"
+                              className="mt-0.5 accent-status-success cursor-pointer shrink-0"
                             />
                             <div className="flex flex-col gap-0.5 min-w-0">
                               {r.url ? (
@@ -346,7 +346,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   className={`text-left bg-transparent border-none p-0 text-[12px] cursor-pointer hover:underline ${
                                     r.completed
                                       ? 'line-through text-dim'
-                                      : 'text-[#58a6ff]'
+                                      : 'text-status-info'
                                   }`}
                                   onClick={(e) => {
                                     e.preventDefault();
@@ -374,7 +374,7 @@ const CurriculumView = observer(function CurriculumView() {
                               </span>
                             )}
                             {r.optional && (
-                              <span className="text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded bg-white/[0.04] border border-border text-dim">
+                              <span className="text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded bg-tint border border-border text-dim">
                                 Optional
                               </span>
                             )}
@@ -403,7 +403,7 @@ const CurriculumView = observer(function CurriculumView() {
                             disabled={!m.exists}
                             className={`px-2.5 py-1 bg-transparent border-none text-[11px] flex items-center gap-1.5 ${
                               m.exists
-                                ? 'text-[#58a6ff] hover:bg-card-hover cursor-pointer'
+                                ? 'text-status-info hover:bg-card-hover cursor-pointer'
                                 : 'text-dim cursor-not-allowed'
                             }`}
                             onClick={() => void studio.openCurriculumMaterial(m.path)}
@@ -466,7 +466,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[8.5px] uppercase font-bold tracking-[0.4px] px-1.5 py-0.5 rounded bg-white/[0.04] text-dim shrink-0">
+                              <span className="text-[8.5px] uppercase font-bold tracking-[0.4px] px-1.5 py-0.5 rounded bg-tint text-dim shrink-0">
                                 Planned
                               </span>
                             </div>
@@ -494,7 +494,7 @@ const CurriculumView = observer(function CurriculumView() {
                                     ? `Auto-completed at ≥${thresholdPct}% mastery`
                                     : 'Manually mark quiz complete'
                                 }
-                                className="accent-[#3fb950] cursor-pointer shrink-0"
+                                className="accent-status-success cursor-pointer shrink-0"
                               />
                               <button
                                 type="button"
@@ -503,7 +503,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 title={`Open quiz "${q.title}"`}
                               >
                                 <span className="flex items-center gap-2 min-w-0">
-                                  <span className="text-[12px] font-medium text-main group-hover:text-[#58a6ff] transition-colors truncate">
+                                  <span className="text-[12px] font-medium text-main group-hover:text-status-info transition-colors truncate">
                                     {q.title}
                                   </span>
                                   {q.optional && (
@@ -516,7 +516,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   <span
                                     className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
                                       q.auto_completed
-                                        ? 'bg-[#3fb950]/15 text-[#3fb950] border-[#3fb950]/35'
+                                        ? 'bg-status-success/15 text-status-success border-status-success/35'
                                         : 'bg-card text-muted border-border'
                                     }`}
                                     title={`Mastered ${q.mastered_count}/${q.item_count} (auto-completes at ${thresholdPct}%)`}
@@ -561,7 +561,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 onChange={(e) =>
                                   void studio.toggleCurriculumCheck(p.check_key, e.target.checked)
                                 }
-                                className="mt-0.5 accent-[#3fb950] cursor-pointer shrink-0"
+                                className="mt-0.5 accent-status-success cursor-pointer shrink-0"
                               />
                               <span
                                 className={`text-[12.5px] font-semibold ${
@@ -596,7 +596,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   <span>{p.path}</span>
                                   <span
                                     className={`text-[9px] font-sans ${
-                                      p.exists ? 'text-[#3fb950]' : 'text-dim'
+                                      p.exists ? 'text-status-success' : 'text-dim'
                                     }`}
                                   >
                                     {copiedKey === `proj-path-${p.id}`
@@ -621,7 +621,7 @@ const CurriculumView = observer(function CurriculumView() {
                                     <span className="text-dim">{label}:</span>
                                     <span>{cmd}</span>
                                     {copiedKey === key && (
-                                      <span className="text-[9px] font-sans text-[#3fb950]">
+                                      <span className="text-[9px] font-sans text-status-success">
                                         Copied!
                                       </span>
                                     )}
@@ -665,7 +665,7 @@ const CurriculumView = observer(function CurriculumView() {
                         onChange={(e) =>
                           void studio.toggleCurriculumCheck(c.check_key, e.target.checked)
                         }
-                        className="mt-0.5 accent-[#3fb950] cursor-pointer shrink-0"
+                        className="mt-0.5 accent-status-success cursor-pointer shrink-0"
                       />
                       <span
                         className={`leading-relaxed ${

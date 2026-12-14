@@ -59,8 +59,8 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
   }
 
   function statusInputClass(status: '' | 'correct' | 'wrong'): string {
-    if (status === 'correct') return 'border-[#3fb950] bg-[#3fb950]/10';
-    if (status === 'wrong') return 'border-[#f85149] bg-[#f85149]/10';
+    if (status === 'correct') return 'border-status-success bg-status-success/10';
+    if (status === 'wrong') return 'border-status-error bg-status-error/10';
     return 'border-border bg-card focus:border-border-focus';
   }
 
@@ -212,8 +212,8 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
                 <span
                   className={`text-[11px] font-bold px-[5px] py-px rounded-[3px] shrink-0 border ${
                     blankStatus
-                      ? 'text-[#4ade80] bg-[#4ade80]/10 border-[#4ade80]/25'
-                      : 'text-[#f87171] bg-[#f87171]/10 border-[#f87171]/25'
+                      ? 'text-status-success bg-status-success/10 border-status-success/25'
+                      : 'text-status-error bg-status-error/10 border-status-error/25'
                   }`}
                 >
                   {blankStatus ? '✓' : '✗'}
@@ -227,7 +227,7 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
                   = {formatNumericValue(parsed.value)}
                 </div>
               ) : !parsed.ok && !parsed.empty ? (
-                <div className="pl-[38px] text-[10px] flex items-center flex-wrap gap-1 text-[#e3b341]">
+                <div className="pl-[38px] text-[10px] flex items-center flex-wrap gap-1 text-status-warn">
                   {parsed.error}
                 </div>
               ) : null
@@ -303,7 +303,7 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
       })}
 
       {!checked && answer.validationError && (
-        <div className="text-[11px] text-[#e3b341] bg-[#d29922]/[0.12] border border-[#d29922]/35 rounded px-2 py-[5px]">
+        <div className="text-[11px] text-status-warn bg-status-warn/[0.12] border border-status-warn/35 rounded px-2 py-[5px]">
           {answer.validationError}
         </div>
       )}

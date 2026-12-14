@@ -54,7 +54,7 @@ const ChoiceEditor = observer(function ChoiceEditor() {
               {studio.itemType !== 'true_false' && (
                 <button
                   type="button"
-                  className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px enabled:hover:text-[#f85149] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
                   disabled={studio.itemChoices.length <= 2}
                   onClick={() => studio.removeChoice(idx)}
                   title="Remove choice"

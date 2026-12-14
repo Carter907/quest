@@ -42,7 +42,7 @@ const MatchingEditor = observer(function MatchingEditor() {
             />
             <button
               type="button"
-              className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px shrink-0 enabled:hover:text-[#f85149] disabled:opacity-40 disabled:cursor-not-allowed"
+              className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px shrink-0 enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
               disabled={studio.itemPairs.length <= 2}
               onClick={() => studio.removeMatchingPair(pIdx)}
             >
@@ -76,7 +76,7 @@ const MatchingEditor = observer(function MatchingEditor() {
             />
             <button
               type="button"
-              className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px hover:text-[#f85149]"
+              className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px hover:text-status-error"
               onClick={() => studio.removeDistractor(dIdx)}
             >
               Remove

@@ -14,7 +14,7 @@ const QuizWorkspace = observer(function QuizWorkspace() {
       {studio.isCompactViewport && studio.quizSidebarOpen && (
         <button
           type="button"
-          className="absolute inset-0 bg-black/55 border-none p-0 m-0 z-30 cursor-pointer"
+          className="absolute inset-0 bg-[var(--scrim-bg)] border-none p-0 m-0 z-30 cursor-pointer"
           aria-label="Close quiz list"
           onClick={() => {
             studio.quizSidebarOpen = false;
@@ -26,7 +26,7 @@ const QuizWorkspace = observer(function QuizWorkspace() {
         <div
           className={`flex flex-col overflow-hidden min-h-0 ${
             studio.isCompactViewport
-              ? 'absolute top-0 bottom-0 left-0 w-[min(290px,85vw)] z-40 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
+              ? 'absolute top-0 bottom-0 left-0 w-[min(290px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
               : ''
           }`}
         >

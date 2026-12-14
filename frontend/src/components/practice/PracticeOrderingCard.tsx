@@ -136,8 +136,8 @@ const PracticeOrderingCard = observer(function PracticeOrderingCard({
                 <span
                   className={`text-[11px] font-bold px-[5px] py-px rounded-[3px] border ${
                     isSpotCorrect
-                      ? 'text-[#4ade80] bg-[#4ade80]/10 border-[#4ade80]/20'
-                      : 'text-[#f87171] bg-[#f87171]/10 border-[#f87171]/20'
+                      ? 'text-status-success bg-status-success/10 border-status-success/20'
+                      : 'text-status-error bg-status-error/10 border-status-error/20'
                   }`}
                 >
                   {isSpotCorrect ? '✓' : '✗'}

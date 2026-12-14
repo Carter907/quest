@@ -87,11 +87,11 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                 title={folder.path}
               >
                 <div className="flex items-center gap-[5px] min-w-0">
-                  <span className="text-[9px] w-2.5 text-center text-dim shrink-0" aria-hidden="true">
+                  <span className="text-[10px] w-2.5 text-center text-dim shrink-0" aria-hidden="true">
                     {expanded ? '▾' : '▸'}
                   </span>
                   <span
-                    className={`text-[11px] font-semibold whitespace-nowrap overflow-hidden text-ellipsis group-hover:text-main ${
+                    className={`text-xs font-semibold whitespace-nowrap overflow-hidden text-ellipsis group-hover:text-main ${
                       expanded ? 'text-main' : 'text-muted'
                     }`}
                   >
@@ -101,16 +101,16 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                 <div className="flex items-center gap-1 shrink-0">
                   {folder.totalItems > 0 && (
                     <span
-                      className={`text-[8px] font-mono px-1 rounded-[2px] bg-card border leading-[1.4] ${
+                      className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
                         pct === 100
-                          ? 'text-[#3fb950] border-[#3fb950]/35'
+                          ? 'text-status-success border-status-success/35'
                           : 'text-dim border-border'
                       }`}
                     >
                       {pct}%
                     </span>
                   )}
-                  <span className="text-[9px] text-dim font-mono px-1 rounded-[2px] bg-card border border-border leading-[1.4]">
+                  <span className="text-[10px] text-dim font-mono px-1 rounded-[2px] bg-card border border-border leading-[1.35]">
                     {folder.trackCount}
                   </span>
                 </div>
@@ -134,7 +134,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                 type="button"
                 className={`flex justify-between items-center gap-1.5 w-full text-left border rounded py-1.5 pr-2 cursor-pointer transition-colors duration-75 text-inherit ${
                   isSelected
-                    ? 'bg-selection border-border'
+                    ? 'bg-selection border-accent/35'
                     : 'bg-transparent border-transparent hover:bg-card-hover'
                 }`}
                 style={{ paddingLeft: `${8 + depth * 12}px` }}
@@ -143,30 +143,30 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
               >
                 <div className="flex flex-col min-w-0">
                   <span
-                    className={`text-[11px] whitespace-nowrap overflow-hidden text-ellipsis ${
+                    className={`text-xs whitespace-nowrap overflow-hidden text-ellipsis ${
                       isSelected ? 'font-semibold text-accent' : 'font-medium text-main'
                     }`}
                   >
                     {track.title}
                   </span>
                   {track.timeline && (
-                    <span className="text-[9px] text-dim whitespace-nowrap overflow-hidden text-ellipsis">
+                    <span className="text-[10px] text-dim whitespace-nowrap overflow-hidden text-ellipsis">
                       {track.timeline}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <span
-                    className={`text-[8px] font-mono px-1 rounded-[2px] bg-card border leading-[1.4] ${
+                    className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
                       isComplete
-                        ? 'text-[#3fb950] border-[#3fb950]/35'
+                        ? 'text-status-success border-status-success/35'
                         : 'text-dim border-border'
                     }`}
                     title={`${track.progress?.completed || 0}/${track.progress?.total || 0} completed`}
                   >
                     {pct}%
                   </span>
-                  <span className="text-[9px] text-dim font-mono">{track.unit_count}u</span>
+                  <span className="text-[10px] text-dim font-mono">{track.unit_count}u</span>
                 </div>
               </button>
 
@@ -193,14 +193,14 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className={`text-[9px] font-mono shrink-0 w-3.5 text-center ${
-                              unitComplete ? 'text-[#3fb950]' : 'text-dim'
+                            className={`text-[10px] font-mono shrink-0 w-3.5 text-center ${
+                              unitComplete ? 'text-status-success' : 'text-dim'
                             }`}
                           >
                             {unitComplete ? '✓' : `${uIdx + 1}.`}
                           </span>
                           <span
-                            className={`text-[10.5px] whitespace-nowrap overflow-hidden text-ellipsis ${
+                            className={`text-[11.5px] whitespace-nowrap overflow-hidden text-ellipsis ${
                               isUnitSelected ? 'font-semibold text-main' : 'font-normal'
                             }`}
                           >
@@ -208,9 +208,9 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                           </span>
                         </div>
                         <span
-                          className={`text-[8.5px] font-mono shrink-0 ${
+                          className={`text-[10px] font-mono shrink-0 ${
                             unitComplete
-                              ? 'text-[#3fb950]'
+                              ? 'text-status-success'
                               : isUnitSelected
                                 ? 'text-muted'
                                 : 'text-dim'
@@ -234,14 +234,14 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
     <aside className="bg-surface border-r border-border flex flex-col overflow-hidden h-full">
       <div className="px-2.5 py-2 border-b border-border flex flex-col gap-1.5">
         <div className="flex justify-between items-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.5px] text-dim">
+          <span className="text-[11px] font-bold uppercase tracking-[0.5px] text-dim">
             Curriculums ({filteredTracks.length})
           </span>
           <div className="flex items-center gap-1">
             {hasFolders && !isSearching && (
               <button
                 type="button"
-                className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-px rounded-[2px] hover:text-main"
+                className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
                 onClick={toggleAllFolders}
               >
                 {allFoldersExpanded ? 'Collapse' : 'Expand'}
@@ -249,7 +249,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
             )}
             <button
               type="button"
-              className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-px rounded-[2px] hover:text-main"
+              className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
               onClick={() => {
                 studio.curriculumSidebarOpen = false;
               }}
@@ -266,14 +266,14 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter curriculums, folders, or tags..."
-            className="w-full bg-card border border-border rounded px-[7px] py-1 text-[11px] text-main focus:outline-none focus:border-border-focus"
+            className="w-full bg-card border border-border rounded px-2 py-1.5 text-xs text-main focus:outline-none focus:border-accent"
           />
         )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-1 flex flex-col gap-px">
         {filteredTracks.length === 0 ? (
-          <div className="px-2.5 py-5 text-center text-[11px] text-dim">
+          <div className="px-2.5 py-5 text-center text-xs text-dim">
             {tracks.length === 0
               ? 'No YAML files in curriculums/'
               : 'No curriculums match your filter.'}

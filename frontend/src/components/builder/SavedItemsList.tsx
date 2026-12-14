@@ -51,7 +51,7 @@ const SavedItemsList = observer(function SavedItemsList() {
               <div className="px-1">
                 <button
                   type="button"
-                  className="bg-transparent border-none text-dim cursor-pointer text-[9px] px-[5px] py-[3px] hover:text-[#f85149]"
+                  className="bg-transparent border-none text-dim cursor-pointer text-[9px] px-[5px] py-[3px] hover:text-status-error"
                   onClick={() => void studio.deleteBankItem(qItem.id)}
                   title="Delete item"
                 >

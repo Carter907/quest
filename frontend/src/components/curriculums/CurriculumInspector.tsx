@@ -3,10 +3,10 @@ import { studio } from '../../state';
 import { renderMarkdownWithLatex } from '../../markdown';
 
 const TRIAGE_BADGE_STYLES: Record<string, string> = {
-  skip: 'bg-white/[0.05] text-dim border-border',
-  skim: 'bg-[#d29922]/15 text-[#e3b341] border-[#d29922]/35',
-  selective: 'bg-[#58a6ff]/15 text-[#58a6ff] border-[#58a6ff]/35',
-  use: 'bg-[#3fb950]/15 text-[#3fb950] border-[#3fb950]/35'
+  skip: 'bg-tint text-dim border-border',
+  skim: 'bg-status-warn/15 text-status-warn border-status-warn/35',
+  selective: 'bg-status-info/15 text-status-info border-status-info/35',
+  use: 'bg-status-success/15 text-status-success border-status-success/35'
 };
 
 const CurriculumInspector = observer(function CurriculumInspector() {
@@ -32,11 +32,11 @@ const CurriculumInspector = observer(function CurriculumInspector() {
   return (
     <section className="bg-surface border-l border-border flex flex-col overflow-hidden h-full">
       {/* Tabbed Header (mirrors NodeInspector) */}
-      <div className="h-[38px] px-2.5 border-b border-border bg-card flex justify-between items-center shrink-0">
-        <div className="flex gap-[3px]">
+      <div className="h-10 px-2.5 border-b border-border bg-card flex justify-between items-center shrink-0">
+        <div className="flex gap-1">
           <button
             type="button"
-            className={`px-2 py-1 text-[11px] rounded-[3px] cursor-pointer transition-all duration-100 ${
+            className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
               studio.activeCurriculumTab === 'overview'
                 ? 'text-main bg-surface border border-border font-semibold'
                 : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
@@ -51,7 +51,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
           {hasResources && (
             <button
               type="button"
-              className={`px-2 py-1 text-[11px] rounded-[3px] cursor-pointer transition-all duration-100 ${
+              className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
                 studio.activeCurriculumTab === 'resources'
                   ? 'text-main bg-surface border border-border font-semibold'
                   : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
@@ -67,7 +67,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
           {hasSignoff && detail && (
             <button
               type="button"
-              className={`px-2 py-1 text-[11px] rounded-[3px] cursor-pointer transition-all duration-100 inline-flex items-center gap-1 ${
+              className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 inline-flex items-center gap-1 ${
                 studio.activeCurriculumTab === 'signoff'
                   ? 'text-main bg-surface border border-border font-semibold'
                   : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
@@ -78,8 +78,8 @@ const CurriculumInspector = observer(function CurriculumInspector() {
             >
               <span>Sign-Off</span>
               <span
-                className={`text-[9px] font-mono ${
-                  signoffComplete ? 'text-[#3fb950]' : 'text-dim'
+                className={`text-[10px] font-mono ${
+                  signoffComplete ? 'text-status-success' : 'text-dim'
                 }`}
               >
                 {detail.progress.signoff_completed}/{detail.progress.signoff_total}
@@ -90,7 +90,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
 
         <button
           type="button"
-          className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
+          className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
           onClick={() => {
             studio.curriculumInspectorOpen = false;
           }}
@@ -121,7 +121,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                 {detail.progress.completed}/{detail.progress.total} required
               </span>
               <span>•</span>
-              <span className={trackComplete ? 'text-[#3fb950] font-semibold' : 'text-main font-semibold'}>
+              <span className={trackComplete ? 'text-status-success font-semibold' : 'text-main font-semibold'}>
                 {detail.progress.percent}%
               </span>
             </div>
@@ -130,7 +130,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                 className="mastery-fill"
                 style={{
                   width: `${detail.progress.percent}%`,
-                  backgroundColor: trackComplete ? '#3fb950' : undefined
+                  backgroundColor: trackComplete ? 'var(--color-status-success)' : undefined
                 }}
               />
             </div>
@@ -215,7 +215,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                     {res.url ? (
                       <button
                         type="button"
-                        className="text-left bg-transparent border-none p-0 text-[#58a6ff] hover:underline font-medium text-[11.5px] cursor-pointer"
+                        className="text-left bg-transparent border-none p-0 text-status-info hover:underline font-medium text-[11.5px] cursor-pointer"
                         onClick={() => void studio.openExternalLink(res.url)}
                       >
                         {res.title} ↗
@@ -281,7 +281,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
             <span
               className={`text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${
                 signoffComplete
-                  ? 'bg-[#3fb950]/15 text-[#3fb950] border-[#3fb950]/35'
+                  ? 'bg-status-success/15 text-status-success border-status-success/35'
                   : 'bg-card text-main border-border'
               }`}
             >
@@ -301,7 +301,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                   onChange={(e) =>
                     void studio.toggleCurriculumCheck(item.check_key, e.target.checked)
                   }
-                  className="mt-0.5 accent-[#3fb950] cursor-pointer shrink-0"
+                  className="mt-0.5 accent-status-success cursor-pointer shrink-0"
                 />
                 <span
                   className={`leading-relaxed qst-inline-md ${

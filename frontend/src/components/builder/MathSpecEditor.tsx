@@ -119,7 +119,7 @@ const MathSpecEditor = observer(function MathSpecEditor({
             {spec.answers.length > 1 && (
               <button
                 type="button"
-                className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px shrink-0 hover:text-[#f85149]"
+                className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px shrink-0 hover:text-status-error"
                 onClick={() => removeAnswerVariant(idx)}
               >
                 Remove

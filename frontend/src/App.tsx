@@ -149,7 +149,7 @@ const App = observer(function App() {
 
       {!studio.graph ? (
         <div className="flex-1 flex justify-center items-center bg-primary p-5">
-          <div className="w-[480px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col gap-5 shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
+          <div className="w-[480px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col gap-5 shadow-[var(--shadow-popover)]">
             <div className="text-center">
               <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px]">
                 Qst Studio
@@ -235,7 +235,7 @@ const App = observer(function App() {
           {studio.isCompactViewport && (studio.leftPaneOpen || studio.rightPaneOpen) && (
             <button
               type="button"
-              className="absolute inset-0 bg-black/55 border-none p-0 m-0 z-30 cursor-pointer"
+              className="absolute inset-0 bg-[var(--scrim-bg)] border-none p-0 m-0 z-30 cursor-pointer"
               aria-label="Close panel"
               onClick={() => studio.closeMobileDrawers()}
             />
@@ -245,7 +245,7 @@ const App = observer(function App() {
             <div
               className={`flex flex-col overflow-hidden min-h-0 ${
                 studio.isCompactViewport
-                  ? 'absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
+                  ? 'absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
                   : ''
               }`}
             >
@@ -259,7 +259,7 @@ const App = observer(function App() {
             <div
               className={`flex flex-col overflow-hidden min-h-0 ${
                 studio.isCompactViewport
-                  ? 'absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
+                  ? 'absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
                   : ''
               }`}
             >

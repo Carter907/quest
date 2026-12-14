@@ -3,7 +3,7 @@ import { studio } from '../../state';
 
 const StatusBar = observer(function StatusBar() {
   return (
-    <footer className="h-6 bg-surface border-t border-border flex justify-between items-center px-3 text-[10px] text-dim shrink-0 select-none">
+    <footer className="h-7 bg-surface border-t border-border flex justify-between items-center px-3 text-[11px] text-dim shrink-0 select-none">
       <div className="flex items-center gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
         <span className="text-muted">{studio.statusMessage}</span>
       </div>

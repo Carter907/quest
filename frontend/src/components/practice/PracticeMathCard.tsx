@@ -51,11 +51,11 @@ const PracticeMathCard = observer(function PracticeMathCard({
 
   const rawStatusClass =
     inputStatus === 'correct'
-      ? 'border-[#3fb950] bg-[#3fb950]/10'
+      ? 'border-status-success bg-status-success/10'
       : inputStatus === 'wrong'
-        ? 'border-[#f85149] bg-[#f85149]/10'
+        ? 'border-status-error bg-status-error/10'
         : inputStatus === 'warn'
-          ? 'border-[#d29922] bg-card'
+          ? 'border-status-warn bg-card'
           : 'border-border bg-card focus:border-border-focus';
 
   return (
@@ -65,7 +65,7 @@ const PracticeMathCard = observer(function PracticeMathCard({
           <span className="field-label">Enter a mathematical expression:</span>
           {isExactMode && (
             <span
-              className="text-[9px] font-bold uppercase tracking-[0.4px] px-[5px] py-px rounded-[3px] bg-[#58a6ff]/[0.12] border border-[#58a6ff]/35 text-[#58a6ff]"
+              className="text-[9px] font-bold uppercase tracking-[0.4px] px-[5px] py-px rounded-[3px] bg-status-info/[0.12] border border-status-info/35 text-status-info"
               title="Answer must match the required algebraic form"
             >
               Exact Form
@@ -121,8 +121,8 @@ const PracticeMathCard = observer(function PracticeMathCard({
           <span
             className={`text-[11px] font-bold px-1.5 py-0.5 rounded-[3px] shrink-0 border ${
               result.isCorrect
-                ? 'text-[#4ade80] bg-[#4ade80]/10 border-[#4ade80]/25'
-                : 'text-[#f87171] bg-[#f87171]/10 border-[#f87171]/25'
+                ? 'text-status-success bg-status-success/10 border-status-success/25'
+                : 'text-status-error bg-status-error/10 border-status-error/25'
             }`}
           >
             {result.isCorrect ? '✓' : '✗'}
@@ -144,7 +144,7 @@ const PracticeMathCard = observer(function PracticeMathCard({
             </div>
           )}
           {answer.validationError && (
-            <div className="text-[11px] text-[#e3b341] bg-[#d29922]/[0.12] border border-[#d29922]/35 rounded px-2 py-[5px]">
+            <div className="text-[11px] text-status-warn bg-status-warn/[0.12] border border-status-warn/35 rounded px-2 py-[5px]">
               {answer.validationError}
             </div>
           )}

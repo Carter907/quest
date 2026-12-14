@@ -147,11 +147,11 @@ const QuizSidebar = observer(function QuizSidebar() {
                 title={folder.path}
               >
                 <div className="flex items-center gap-[5px] min-w-0">
-                  <span className="text-[9px] w-2.5 text-center text-dim shrink-0" aria-hidden="true">
+                  <span className="text-[10px] w-2.5 text-center text-dim shrink-0" aria-hidden="true">
                     {expanded ? '▾' : '▸'}
                   </span>
                   <span
-                    className={`text-[11px] font-semibold whitespace-nowrap overflow-hidden text-ellipsis group-hover:text-main ${
+                    className={`text-xs font-semibold whitespace-nowrap overflow-hidden text-ellipsis group-hover:text-main ${
                       expanded ? 'text-main' : 'text-muted'
                     }`}
                   >
@@ -161,9 +161,9 @@ const QuizSidebar = observer(function QuizSidebar() {
                 <div className="flex items-center gap-1 shrink-0">
                   {folder.attemptedCount > 0 && (
                     <span
-                      className={`text-[8px] font-mono px-1 rounded-[2px] bg-card border leading-[1.4] ${
+                      className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
                         folderMastered
-                          ? 'text-[#3fb950] border-[#3fb950]/35'
+                          ? 'text-status-success border-status-success/35'
                           : 'text-dim border-border'
                       }`}
                       title={`${folder.masteredCount}/${folder.itemCount} mastered`}
@@ -172,7 +172,7 @@ const QuizSidebar = observer(function QuizSidebar() {
                     </span>
                   )}
                   <span
-                    className="text-[9px] text-dim font-mono px-1 rounded-[2px] bg-card border border-border leading-[1.4]"
+                    className="text-[10px] text-dim font-mono px-1 rounded-[2px] bg-card border border-border leading-[1.35]"
                     title={`${folder.quizCount} quiz${folder.quizCount === 1 ? '' : 'zes'} • ${folder.itemCount} questions`}
                   >
                     {folder.quizCount}
@@ -195,7 +195,7 @@ const QuizSidebar = observer(function QuizSidebar() {
               type="button"
               className={`flex justify-between items-center gap-1.5 w-full text-left border rounded py-1.5 pr-2 cursor-pointer transition-colors duration-75 text-inherit ${
                 isSelected
-                  ? 'bg-selection border-border'
+                  ? 'bg-selection border-accent/35'
                   : 'bg-transparent border-transparent hover:bg-card-hover'
               }`}
               style={{ paddingLeft: `${8 + depth * 12}px` }}
@@ -203,7 +203,7 @@ const QuizSidebar = observer(function QuizSidebar() {
               title={qSummary.description || qSummary.title}
             >
               <span
-                className={`text-[11px] whitespace-nowrap overflow-hidden text-ellipsis ${
+                className={`text-xs whitespace-nowrap overflow-hidden text-ellipsis ${
                   isSelected ? 'font-semibold text-accent' : 'font-medium text-main'
                 }`}
               >
@@ -212,9 +212,9 @@ const QuizSidebar = observer(function QuizSidebar() {
               <div className="flex items-center gap-1 shrink-0">
                 {stats.attempted > 0 && (
                   <span
-                    className={`text-[8px] font-mono px-1 rounded-[2px] bg-card border leading-[1.4] ${
+                    className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
                       isMastered
-                        ? 'text-[#3fb950] border-[#3fb950]/35'
+                        ? 'text-status-success border-status-success/35'
                         : 'text-dim border-border'
                     }`}
                     title={`${stats.correct}/${qSummary.item_count} mastered`}
@@ -222,7 +222,7 @@ const QuizSidebar = observer(function QuizSidebar() {
                     {stats.correct}/{qSummary.item_count}
                   </span>
                 )}
-                <span className="text-[9px] text-dim font-mono">{qSummary.item_count}q</span>
+                <span className="text-[10px] text-dim font-mono">{qSummary.item_count}q</span>
               </div>
             </button>
           );
@@ -235,14 +235,14 @@ const QuizSidebar = observer(function QuizSidebar() {
     <aside className="bg-surface border-r border-border flex flex-col overflow-hidden h-full">
       <div className="px-2.5 py-2 border-b border-border flex flex-col gap-1.5">
         <div className="flex justify-between items-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.5px] text-dim">
+          <span className="text-[11px] font-bold uppercase tracking-[0.5px] text-dim">
             Quizzes ({filteredQuizzes.length})
           </span>
           <div className="flex items-center gap-1">
             {hasFolders && !isSearching && (
               <button
                 type="button"
-                className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-px rounded-[2px] hover:text-main"
+                className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
                 onClick={() => toggleAllFolders(fullTree.allFolderPaths, allFoldersExpanded)}
                 title={allFoldersExpanded ? 'Collapse all folders' : 'Expand all folders'}
               >
@@ -251,7 +251,7 @@ const QuizSidebar = observer(function QuizSidebar() {
             )}
             <button
               type="button"
-              className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-px rounded-[2px] hover:text-main"
+              className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
               onClick={() => void studio.reloadStandaloneQuizzes()}
               title="Reload standalone quizzes from quizzes/"
             >
@@ -259,7 +259,7 @@ const QuizSidebar = observer(function QuizSidebar() {
             </button>
             <button
               type="button"
-              className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-px rounded-[2px] hover:text-main"
+              className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
               onClick={() => {
                 studio.quizSidebarOpen = false;
               }}
@@ -275,13 +275,13 @@ const QuizSidebar = observer(function QuizSidebar() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Filter quizzes, folders, or tags..."
-          className="w-full bg-card border border-border rounded px-[7px] py-1 text-[11px] text-main focus:outline-none focus:border-border-focus"
+          className="w-full bg-card border border-border rounded px-2 py-1.5 text-xs text-main focus:outline-none focus:border-accent"
         />
       </div>
 
       <div className="flex-1 overflow-y-auto p-1 flex flex-col gap-px">
         {filteredQuizzes.length === 0 ? (
-          <div className="px-2.5 py-5 text-center text-[11px] text-dim">
+          <div className="px-2.5 py-5 text-center text-xs text-dim">
             {standaloneQuizzes.length === 0
               ? 'No YAML files in quizzes/'
               : 'No quizzes match your filter.'}

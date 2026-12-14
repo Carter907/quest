@@ -15,14 +15,27 @@
 
   --color-main: #f4f4f5;
   --color-body: #d4d4d8;
-  --color-muted: #a1a1aa;
-  --color-dim: #71717a;
-  --color-dark: #121214;
+  --color-muted: #b4b4bc;
+  --color-dim: #8f8f98;
+  --color-dark: #0f172a;
 
-  --color-accent: #f4f4f5;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
   --color-silver: #e4e4e7;
   --color-danger: #f87171;
-  --color-selection: rgba(255, 255, 255, 0.045);
+  --color-selection: rgba(96, 165, 250, 0.12);
+
+  /* Theme-adaptive subtle tints & status accents */
+  --color-tint: rgba(255, 255, 255, 0.04);
+  --color-tint-hover: rgba(255, 255, 255, 0.08);
+  --color-tint-strong: rgba(255, 255, 255, 0.06);
+  --color-tint-border: rgba(255, 255, 255, 0.08);
+
+  --color-status-success: #3fb950;
+  --color-status-info: #58a6ff;
+  --color-status-warn: #e3b341;
+  --color-status-error: #f85149;
+  --color-status-action: #d2a8ff;
 }
 
 :root {
@@ -39,17 +52,26 @@
 
   --text-main: #f4f4f5;
   --text-body: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --text-dim: #71717a;
-  --text-dark: #121214;
+  --text-muted: #b4b4bc;
+  --text-dim: #8f8f98;
+  --text-dark: #0f172a;
 
-  --accent-white: #f4f4f5;
+  --accent-white: #60a5fa;
+  --accent-hover: #93c5fd;
   --accent-silver: #e4e4e7;
-  --accent-gray: #71717a;
+  --accent-gray: #8f8f98;
   --accent-danger: #f87171;
 
-  --selection-bg: rgba(255, 255, 255, 0.045);
-  --active-border: #f4f4f5;
+  --selection-bg: rgba(96, 165, 250, 0.12);
+  --active-border: #60a5fa;
+  --scrim-bg: rgba(0, 0, 0, 0.55);
+  --scrim-strong-bg: rgba(0, 0, 0, 0.68);
+  --shadow-drawer: 0 12px 32px rgba(0, 0, 0, 0.72);
+  --shadow-popover: 0 10px 24px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-pill: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --mathfield-contains-bg: rgba(255, 255, 255, 0.06);
+  --mathfield-primary: #60a5fa;
 
   /* MathLive dark-theme virtual keyboard overrides */
   --keyboard-zindex: 200;
@@ -66,6 +88,93 @@
   --keycap-secondary-text: #a1a1aa;
   --keycap-shift-text: #a1a1aa;
   --keycap-background-alternate: #26262c;
+}
+
+:root[data-theme="light"] {
+  /* Neutral Zinc Paper Light Palette (Tailwind @theme overrides) */
+  --color-primary: #fafafa;
+  --color-surface: #ffffff;
+  --color-card: #f4f4f5;
+  --color-card-hover: #e4e4e7;
+  --color-elevated: #d4d4d8;
+
+  --color-border: #e4e4e7;
+  --color-border-subtle: #f4f4f5;
+  --color-border-focus: #a1a1aa;
+  --color-border-bright: #18181b;
+
+  --color-main: #18181b;
+  --color-body: #27272a;
+  --color-muted: #52525b;
+  --color-dim: #5f5f68;
+  --color-dark: #ffffff;
+
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-silver: #3f3f46;
+  --color-danger: #dc2626;
+  --color-selection: rgba(37, 99, 235, 0.09);
+
+  --color-tint: rgba(24, 24, 27, 0.045);
+  --color-tint-hover: rgba(24, 24, 27, 0.09);
+  --color-tint-strong: rgba(24, 24, 27, 0.07);
+  --color-tint-border: rgba(24, 24, 27, 0.12);
+
+  --color-status-success: #15803d;
+  --color-status-info: #1d4ed8;
+  --color-status-warn: #b45309;
+  --color-status-error: #dc2626;
+  --color-status-action: #7e22ce;
+
+  /* Semantic CSS Variables */
+  --bg-primary: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-card: #f4f4f5;
+  --bg-card-hover: #e4e4e7;
+  --bg-elevated: #d4d4d8;
+
+  --border-color: #e4e4e7;
+  --border-subtle: #f4f4f5;
+  --border-focus: #a1a1aa;
+  --border-bright: #18181b;
+
+  --text-main: #18181b;
+  --text-body: #27272a;
+  --text-muted: #52525b;
+  --text-dim: #5f5f68;
+  --text-dark: #ffffff;
+
+  --accent-white: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-silver: #3f3f46;
+  --accent-gray: #5f5f68;
+  --accent-danger: #dc2626;
+
+  --selection-bg: rgba(37, 99, 235, 0.09);
+  --active-border: #2563eb;
+  --scrim-bg: rgba(15, 23, 42, 0.28);
+  --scrim-strong-bg: rgba(15, 23, 42, 0.42);
+  --shadow-drawer: 0 12px 32px rgba(15, 23, 42, 0.16);
+  --shadow-popover: 0 10px 24px rgba(15, 23, 42, 0.14);
+  --shadow-float: 0 6px 18px rgba(15, 23, 42, 0.10);
+  --shadow-pill: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --mathfield-contains-bg: rgba(24, 24, 27, 0.06);
+  --mathfield-primary: #2563eb;
+
+  /* MathLive light-theme virtual keyboard overrides */
+  --keyboard-background: #f4f4f5;
+  --keyboard-border: #d4d4d8;
+  --keyboard-toolbar-text: #52525b;
+  --keyboard-toolbar-text-active: #18181b;
+  --keyboard-toolbar-background-hover: #e4e4e7;
+  --keycap-background: #ffffff;
+  --keycap-background-hover: #f4f4f5;
+  --keycap-background-active: #e4e4e7;
+  --keycap-border: #d4d4d8;
+  --keycap-text: #18181b;
+  --keycap-secondary-text: #52525b;
+  --keycap-shift-text: #52525b;
+  --keycap-background-alternate: #e4e4e7;
 }
 
 @layer base {
@@ -99,6 +208,11 @@
     color: inherit;
   }
 
+  :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
   /* Custom Scrollbars in Monochrome */
   ::-webkit-scrollbar {
     width: 6px;
@@ -119,26 +233,26 @@
 @layer components {
   /* Shared Studio UI Primitives */
   .btn {
-    height: 30px;
-    padding: 0 10px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: 5px;
     border: none;
     font-weight: 600;
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
     transition: all 0.12s ease;
   }
   .btn-sm {
-    height: 24px;
-    padding: 0 8px;
-    font-size: 10px;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
   }
   .btn-primary {
     background: var(--accent-white);
     color: var(--text-dark);
   }
   .btn-primary:hover {
-    background: var(--accent-silver);
+    background: var(--accent-hover);
   }
   .btn-primary:disabled {
     background: var(--border-color);
@@ -176,10 +290,10 @@
   }
 
   .scope-pill {
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 600;
     text-transform: uppercase;
-    padding: 2px 5px;
+    padding: 2px 6px;
     border-radius: 3px;
     letter-spacing: 0.4px;
     background: var(--bg-surface);
@@ -212,7 +326,7 @@
   }
 
   .field-label {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 600;
     text-transform: uppercase;
     color: var(--text-dim);
@@ -224,13 +338,13 @@
     border: 1px solid var(--border-color);
     border-radius: 5px;
     padding: 7px 9px;
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--text-main);
     transition: border-color 0.12s ease;
   }
   .input-field:focus {
     outline: none;
-    border-color: var(--border-focus);
+    border-color: var(--active-border);
   }
   .textarea {
     resize: vertical;
@@ -240,10 +354,10 @@
   .meta-chip {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    padding: 1px 6px;
+    padding: 2px 7px;
     border-radius: 3px;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 11px;
   }
   .clickable-chip {
     display: inline-flex;
@@ -404,11 +518,11 @@
   border: none;
   outline: none;
   box-shadow: none;
-  --caret-color: var(--accent-white, #ffffff);
+  --caret-color: var(--accent-white);
   --selection-background-color: rgba(88, 166, 255, 0.28);
   --selection-color: var(--text-main);
-  --contains-highlight-background-color: rgba(255, 255, 255, 0.06);
-  --primary: #58a6ff;
+  --contains-highlight-background-color: var(--mathfield-contains-bg);
+  --primary: var(--mathfield-primary);
 }
 .mathfield-shell.is-compact math-field.qst-math-field {
   font-size: 13px;

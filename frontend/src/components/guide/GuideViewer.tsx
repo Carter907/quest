@@ -27,20 +27,20 @@ const GuideViewer = observer(function GuideViewer() {
           <div className="px-3 py-2 sm:px-[18px] sm:py-2.5 border-b border-border bg-surface">
             <div className="flex justify-between items-center gap-2.5">
               <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                <h2 className="m-0 text-[15px] font-semibold tracking-[-0.2px] text-main">
+                <h2 className="m-0 text-[15px] font-semibold tracking-[-0.2px] text-main select-text">
                   {studio.selectedGuide.id}
                 </h2>
                 <span className="scope-pill active-scope-pill">{studio.selectedGuide.scope}</span>
-                <span className="text-[11px] text-dim">
+                <span className="text-xs text-dim">
                   {studio.selectedGuide.line_count} lines
                 </span>
 
                 {hasActiveSegment && (
-                  <div className="inline-flex items-center gap-1.5 bg-selection border border-border rounded-[3px] px-[7px] py-px text-[10px] text-accent font-semibold">
+                  <div className="inline-flex items-center gap-1.5 bg-selection border border-accent/35 rounded-[3px] px-2 py-0.5 text-[11px] text-accent font-semibold">
                     <span>Lines {studio.getActiveSegment()}</span>
                     <button
                       type="button"
-                      className="bg-transparent border-none text-muted text-[10px] cursor-pointer px-0.5 hover:text-accent"
+                      className="bg-transparent border-none text-muted text-[11px] cursor-pointer px-0.5 hover:text-accent"
                       onClick={() => {
                         studio.startLine = null;
                         studio.endLine = null;
@@ -68,8 +68,9 @@ const GuideViewer = observer(function GuideViewer() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-2.5 py-3.5 sm:px-6 sm:py-5 flex flex-col gap-0">
-            {studio.guideRenderedBlocks.map((blk, idx) => {
+          <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
+            <div className="max-w-[780px] mx-auto w-full flex flex-col gap-0">
+              {studio.guideRenderedBlocks.map((blk, idx) => {
               const isSelected = studio.doesBlockOverlapSelection(blk);
               const isPrevSelected =
                 isSelected &&
@@ -104,7 +105,7 @@ const GuideViewer = observer(function GuideViewer() {
                 }
               } else {
                 rowClasses +=
-                  'py-1 mb-1 rounded border border-transparent hover:bg-white/[0.015] ' +
+                  'py-1 mb-1 rounded border border-transparent hover:bg-tint ' +
                   (hasActiveSegment ? 'opacity-65 hover:opacity-100' : '');
               }
 
@@ -112,10 +113,10 @@ const GuideViewer = observer(function GuideViewer() {
                 <div key={`${blk.startLine}-${blk.endLine}-${idx}`} className={rowClasses}>
                   <button
                     type="button"
-                    className={`bg-transparent border-none text-[10px] font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${
+                    className={`bg-transparent border-none text-[11px] font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${
                       isSelected
                         ? 'opacity-100 text-accent font-semibold'
-                        : 'text-dim opacity-35 group-hover:opacity-80 group-hover:text-main hover:!opacity-100 hover:text-main'
+                        : 'text-dim opacity-45 group-hover:opacity-85 group-hover:text-main hover:!opacity-100 hover:text-main'
                     }`}
                     onClick={(e) => studio.handleBlockAnchorClick(blk, e)}
                     title={`Highlight lines ${blk.startLine}-${blk.endLine} (Shift+click to extend)`}
@@ -129,7 +130,8 @@ const GuideViewer = observer(function GuideViewer() {
                   />
                 </div>
               );
-            })}
+              })}
+            </div>
           </div>
         </>
       ) : (
