@@ -11,6 +11,7 @@ See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the hosting RFC and [`DESIGN.md`]
 ```text
 qst-web/
 ├── cli/                     # Go CLI: split-JSON compiler, local preview server, publisher
+├── site/                    # Vite + Tailwind CSS v4 front-facing landing site (qstweb.org)
 ├── viewer/                  # React 19 + MobX + Tailwind CSS v4 + Vite 7 learner web app
 ├── workers/
 │   ├── shared/              # Shared types, base32/crypto, CSP headers, R2 SigV4 presigner
@@ -106,6 +107,22 @@ qst-web delete /path/to/my-graph
 
 ---
 
+## Landing Site (`qstweb.org`)
+
+The `site/` directory contains the public front-facing landing page deployed to Cloudflare Pages (completely isolated from private `*.qstweb.org` graph subdomains):
+
+```bash
+cd site
+npm install
+npm run dev       # Local dev server
+npm run check && npm run build
+```
+
+- **Cloudflare Pages settings:** Root directory `site`, Build command `npm run build`, Build output directory `dist`.
+- **Optional live demo embed:** Publish a curated demo graph with `--allow-embed https://qstweb.org` and set `VITE_DEMO_GRAPH_URL=https://<demo-id>.qstweb.org` in Cloudflare Pages environment variables. When unset, the page renders a built-in interactive preview.
+
+---
+
 ## Running Tests & Checks
 
 ```bash
@@ -115,6 +132,9 @@ cd cli && go vet ./... && go test -v -count=1 ./...
 # 2. React Viewer typecheck & build
 cd ../viewer && npm run check && npm run build
 
-# 3. Cloudflare Workers typecheck & integration tests
+# 3. Landing Site typecheck & build
+cd ../site && npm run check && npm run build
+
+# 4. Cloudflare Workers typecheck & integration tests
 cd ../workers && npm run typecheck && npm test
 ```

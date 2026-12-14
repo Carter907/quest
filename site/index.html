@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>qst-web — Unlisted, Isolated Web Hosting for Quest Knowledge Graphs</title>
+    <meta
+      name="description"
+      content="Compile and publish Quest (qst) knowledge graphs, study guides, and client-side math & practice quizzes to private, subdomain-isolated static web apps."
+    />
+    <meta property="og:title" content="qst-web — Quest Knowledge Graph Hosting" />
+    <meta
+      property="og:description"
+      content="Atomic, unlisted, subdomain-isolated static web hosting and learner viewer for Quest (qst) knowledge graphs."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://qstweb.org/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="bg-primary text-main antialiased selection:bg-main selection:text-dark">
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-40 border-b border-border bg-primary/85 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+        <a href="#" class="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-main">
+          <span class="rounded-[3px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.8px] text-dark">
+            Quest
+          </span>
+          <span>qst-web</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden items-center gap-6 text-xs font-medium text-muted md:flex">
+          <a href="#demo" class="transition hover:text-main">Live Demo</a>
+          <a href="#workflow" class="transition hover:text-main">How It Works</a>
+          <a href="#features" class="transition hover:text-main">Why qst-web</a>
+          <a href="#quickstart" class="transition hover:text-main">Quickstart</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <a
+            href="https://github.com/Carter907/qst"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-body transition hover:border-border-focus hover:bg-card hover:text-main"
+          >
+            Quest CLI
+          </a>
+          <a
+            href="#quickstart"
+            class="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-dark transition hover:bg-silver"
+          >
+            Get Started
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="hero-grid relative border-b border-border">
+        <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+          <div class="grid items-center gap-12 lg:grid-cols-12">
+            <div class="lg:col-span-7">
+              <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-medium text-muted">
+                <span class="h-1.5 w-1.5 rounded-full bg-success"></span>
+                Static-first learner viewer &amp; edge hosting for Quest
+              </div>
+
+              <h1 class="text-3xl font-bold tracking-tight text-main sm:text-5xl sm:leading-[1.1]">
+                Publish knowledge graphs as unlisted, interactive web apps.
+              </h1>
+
+              <p class="mt-5 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
+                Turn local <code class="rounded bg-card px-1.5 py-0.5 text-xs text-body">qst</code> study guides,
+                concept DAGs, and symbolic math or practice quizzes into fast, browser-isolated sites—no learner
+                accounts, no backend grading servers, and zero public discovery.
+              </p>
+
+              <div class="mt-7 flex flex-wrap items-center gap-3">
+                <a
+                  href="#demo"
+                  class="rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-dark transition hover:bg-silver sm:text-sm"
+                >
+                  Explore Interactive Demo
+                </a>
+                <a
+                  href="#quickstart"
+                  class="rounded-md border border-border bg-surface px-4 py-2.5 text-xs font-medium text-body transition hover:border-border-focus hover:bg-card hover:text-main sm:text-sm"
+                >
+                  Quickstart CLI
+                </a>
+              </div>
+
+              <div class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-dim">
+                <span>128-bit unlisted subdomains</span>
+                <span>Client-side MathLive &amp; numeric grading</span>
+                <span>Atomic R2 + KV deploys &amp; rollbacks</span>
+              </div>
+            </div>
+
+            <!-- Hero Terminal Preview -->
+            <div class="lg:col-span-5">
+              <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+                <div class="flex items-center justify-between border-b border-border bg-card px-3.5 py-2.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-border-focus"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-border-focus"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-border-focus"></span>
+                  </div>
+                  <span class="font-mono text-[11px] text-dim">qst-web publish</span>
+                </div>
+                <pre class="overflow-x-auto p-4 text-xs leading-6 text-body"><code><span class="text-dim">$</span> qst-web publish ./calculus-1 --allow-embed https://canvas.edu
+
+<span class="text-muted">Compiled "Calculus I" (14 guides, 6 quizzes, 88 items)</span>
+<span class="text-muted">Uploaded 24 immutable files to R2 (release a9f4c2e1)</span>
+<span class="text-muted">Swapped KV pointer atomically</span>
+
+<span class="text-success">Published:</span> <span class="text-main">https://k7m2p9x4q8r3t6v2w5y8z3b4c6.qstweb.org/</span>
+<span class="text-dim">Embed:     https://canvas.edu</span>
+<span class="text-dim">Rollback:  qst-web rollback ./calculus-1</span></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Demo Section -->
+      <section id="demo" class="border-b border-border py-16 sm:py-20">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.12em] text-dim">Learner Experience</p>
+              <h2 class="mt-2 text-2xl font-bold tracking-tight text-main sm:text-3xl">
+                See what learners open in their browser
+              </h2>
+              <p class="mt-2 max-w-2xl text-sm text-muted">
+                Every published graph renders in a fast, keyboard-driven studio layout with study guides, dependency
+                inspection, and instant client-side grading.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div
+                id="demo-mode-switcher"
+                class="hidden items-center rounded-md border border-border bg-surface p-0.5 text-xs"
+              >
+                <button
+                  type="button"
+                  id="btn-mode-live"
+                  aria-pressed="true"
+                  class="mode-btn rounded px-2.5 py-1 font-medium text-muted transition hover:text-main"
+                >
+                  Live Graph
+                </button>
+                <button
+                  type="button"
+                  id="btn-mode-preview"
+                  aria-pressed="false"
+                  class="mode-btn rounded px-2.5 py-1 font-medium text-muted transition hover:text-main"
+                >
+                  Interactive Preview
+                </button>
+              </div>
+              <a
+                id="demo-open-link"
+                href="#quickstart"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hidden items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-body transition hover:border-border-focus hover:bg-card hover:text-main"
+              >
+                Open Live Demo ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Live Iframe Panel (shown automatically when VITE_DEMO_GRAPH_URL is set) -->
+          <div
+            id="demo-live-panel"
+            class="mt-8 hidden overflow-hidden rounded-lg border border-border bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+          >
+            <div class="flex items-center justify-between border-b border-border bg-card px-4 py-2 text-xs text-muted">
+              <span id="demo-url-label" class="truncate font-mono text-[11px] text-dim"></span>
+              <span class="rounded bg-surface px-2 py-0.5 text-[10px] font-medium text-dim">Embedded via --allow-embed</span>
+            </div>
+            <iframe
+              id="demo-iframe"
+              title="Live qst-web Knowledge Graph Demo"
+              class="h-[540px] w-full border-0 bg-primary"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            ></iframe>
+          </div>
+
+          <!-- Built-in Interactive Preview Fallback -->
+          <div
+            id="demo-preview-panel"
+            class="mt-8 overflow-hidden rounded-lg border border-border bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+          >
+            <!-- Fake Studio Top Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class="rounded-[3px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.8px] text-dark">
+                  Quest
+                </span>
+                <span class="text-xs font-semibold text-main">Calculus I — Sample Workspace</span>
+                <span class="hidden rounded border border-border bg-surface px-2 py-0.5 font-mono text-[10px] text-dim sm:inline">
+                  k7m2p9...qstweb.org
+                </span>
+              </div>
+              <div role="tablist" aria-label="Preview views" class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  data-demo-tab="guide"
+                  class="demo-tab rounded border border-transparent px-2.5 py-1 text-xs font-medium text-muted transition hover:text-main"
+                >
+                  Study Guide
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-demo-tab="quiz"
+                  class="demo-tab rounded border border-transparent px-2.5 py-1 text-xs font-medium text-muted transition hover:text-main"
+                >
+                  Math Quiz
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-demo-tab="graph"
+                  class="demo-tab rounded border border-transparent px-2.5 py-1 text-xs font-medium text-muted transition hover:text-main"
+                >
+                  Node Inspector
+                </button>
+              </div>
+            </div>
+
+            <!-- 3-Pane Preview Stage -->
+            <div class="grid min-h-[360px] divide-y divide-border md:grid-cols-12 md:divide-x md:divide-y-0">
+              <!-- Sidebar -->
+              <aside class="bg-surface p-4 md:col-span-3">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-dim">Guides &amp; Nodes</p>
+                <ul class="mt-3 space-y-1 text-xs">
+                  <li>
+                    <button
+                      type="button"
+                      data-demo-tab="guide"
+                      class="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-body transition hover:bg-card"
+                    >
+                      <span>1. Chain Rule</span>
+                      <span class="text-[10px] text-success">●</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      data-demo-tab="quiz"
+                      class="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-muted transition hover:bg-card hover:text-main"
+                    >
+                      <span>2. Derivative Drill</span>
+                      <span class="text-[10px] text-dim">5 items</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      data-demo-tab="graph"
+                      class="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-muted transition hover:bg-card hover:text-main"
+                    >
+                      <span>3. Prerequisites</span>
+                      <span class="text-[10px] text-dim">DAG</span>
+                    </button>
+                  </li>
+                </ul>
+                <div class="mt-6 rounded border border-border bg-primary p-3">
+                  <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-dim">Local Progress</p>
+                  <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-card">
+                    <div class="h-full w-2/3 rounded-full bg-accent"></div>
+                  </div>
+                  <p class="mt-1.5 text-[11px] text-muted">Saved in isolated <code class="text-body">localStorage</code></p>
+                </div>
+              </aside>
+
+              <!-- Center Pane -->
+              <div class="bg-primary p-5 sm:p-6 md:col-span-9">
+                <!-- Tab: Guide -->
+                <div data-demo-panel="guide" class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="rounded border border-border bg-surface px-2 py-0.5 text-[11px] text-muted">
+                      Node: calc.chain_rule
+                    </span>
+                    <button
+                      type="button"
+                      data-demo-tab="quiz"
+                      class="rounded bg-accent px-2.5 py-1 text-xs font-semibold text-dark transition hover:bg-silver"
+                    >
+                      Practice This Node →
+                    </button>
+                  </div>
+                  <h3 class="text-lg font-semibold text-main">The Chain Rule for Composite Functions</h3>
+                  <p class="text-sm leading-relaxed text-body">
+                    When differentiating a composite function <code class="rounded bg-card px-1.5 py-0.5 text-xs">f(g(x))</code>,
+                    differentiate the outer function evaluated at the inner function, then multiply by the derivative of
+                    the inner function:
+                  </p>
+                  <div class="rounded-md border border-border bg-surface px-4 py-3 font-mono text-sm text-main">
+                    d/dx [ f(g(x)) ] = f'(g(x)) · g'(x)
+                  </div>
+                  <div class="grid gap-3 pt-1 sm:grid-cols-2">
+                    <div class="rounded-md border border-border bg-surface p-3">
+                      <p class="text-[11px] font-semibold uppercase tracking-wide text-dim">Key Insight</p>
+                      <p class="mt-1 text-xs leading-relaxed text-muted">
+                        Treat the inner expression as a single variable first, then peel one layer inward.
+                      </p>
+                    </div>
+                    <div class="rounded-md border border-border bg-surface p-3">
+                      <p class="text-[11px] font-semibold uppercase tracking-wide text-dim">Offline &amp; Fast</p>
+                      <p class="mt-1 text-xs leading-relaxed text-muted">
+                        Rendered from static split JSON (<code class="text-body">/data/guides/*.json</code>) with KaTeX math.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab: Quiz -->
+                <div data-demo-panel="quiz" class="hidden space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="rounded border border-border bg-surface px-2 py-0.5 text-[11px] text-muted">
+                      Client-Side Symbolic / Algebraic Check
+                    </span>
+                    <span class="text-xs text-dim">Item 1 of 5</span>
+                  </div>
+                  <h3 class="text-base font-semibold text-main">
+                    Compute the derivative of <span class="font-mono text-silver">h(x) = (3x + 1)²</span> with respect to <span class="font-mono">x</span>.
+                  </h3>
+                  <form id="sample-quiz-form" class="space-y-3">
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        id="sample-quiz-input"
+                        type="text"
+                        placeholder="e.g. 18x + 6 or 6(3x + 1)"
+                        autocomplete="off"
+                        class="flex-1 rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm text-main placeholder:text-dim focus:border-border-focus focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        class="rounded-md bg-accent px-4 py-2 text-xs font-semibold text-dark transition hover:bg-silver"
+                      >
+                        Check Answer
+                      </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-dim">
+                      <span>Try:</span>
+                      <button
+                        type="button"
+                        data-fill-answer="18x + 6"
+                        class="rounded border border-border bg-surface px-2 py-0.5 font-mono text-body transition hover:border-border-focus hover:bg-card"
+                      >
+                        18x + 6
+                      </button>
+                      <button
+                        type="button"
+                        data-fill-answer="6(3x + 1)"
+                        class="rounded border border-border bg-surface px-2 py-0.5 font-mono text-body transition hover:border-border-focus hover:bg-card"
+                      >
+                        6(3x + 1)
+                      </button>
+                      <button
+                        type="button"
+                        data-fill-answer="2(3x + 1)"
+                        class="rounded border border-border bg-surface px-2 py-0.5 font-mono text-body transition hover:border-border-focus hover:bg-card"
+                      >
+                        2(3x + 1)
+                      </button>
+                    </div>
+                  </form>
+                  <div
+                    id="sample-quiz-feedback"
+                    class="hidden rounded-md border px-3.5 py-2.5 text-xs leading-relaxed"
+                    role="status"
+                  ></div>
+                  <p class="text-xs text-dim">
+                    In full <code class="text-body">qst-web</code> graphs, symbolic equivalence is evaluated directly in
+                    the browser via MathLive + Compute Engine—no grading API required.
+                  </p>
+                </div>
+
+                <!-- Tab: Graph Inspector -->
+                <div data-demo-panel="graph" class="hidden space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="rounded border border-border bg-surface px-2 py-0.5 text-[11px] text-muted">
+                      Prerequisite Dependency Graph
+                    </span>
+                    <span class="text-xs text-dim">3 linked concepts</span>
+                  </div>
+                  <div class="grid gap-3 sm:grid-cols-3">
+                    <div class="rounded-md border border-border bg-surface p-3.5">
+                      <p class="text-[10px] font-semibold uppercase tracking-wide text-dim">Prerequisites</p>
+                      <ul class="mt-2 space-y-1.5 text-xs text-body">
+                        <li class="rounded bg-card px-2 py-1">Power Rule</li>
+                        <li class="rounded bg-card px-2 py-1">Linearity of d/dx</li>
+                      </ul>
+                    </div>
+                    <div class="rounded-md border border-border-bright bg-card p-3.5">
+                      <p class="text-[10px] font-semibold uppercase tracking-wide text-muted">Current Node</p>
+                      <p class="mt-2 text-sm font-semibold text-main">Chain Rule</p>
+                      <p class="mt-1 text-xs text-muted">5 practice items · 1 study guide</p>
+                    </div>
+                    <div class="rounded-md border border-border bg-surface p-3.5">
+                      <p class="text-[10px] font-semibold uppercase tracking-wide text-dim">Unlocks</p>
+                      <ul class="mt-2 space-y-1.5 text-xs text-body">
+                        <li class="rounded bg-card px-2 py-1">Implicit Differentiation</li>
+                        <li class="rounded bg-card px-2 py-1">u-Substitution</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <p class="text-xs leading-relaxed text-muted">
+                    Learners can inspect prerequisites, jump directly to gaps in understanding, and track mastery per
+                    concept—all isolated to this graph's subdomain origin.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works (3-Step Flow) -->
+      <section id="workflow" class="border-b border-border py-16 sm:py-20">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.12em] text-dim">Workflow</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-main sm:text-3xl">
+            From local workspace to global edge in three steps
+          </h2>
+
+          <div class="mt-10 grid gap-5 md:grid-cols-3">
+            <article class="rounded-lg border border-border bg-surface p-5">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card font-mono text-xs font-semibold text-main">
+                01
+              </span>
+              <h3 class="mt-4 text-base font-semibold text-main">Author Locally</h3>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                Write guides, concept dependency DAGs, and YAML question banks (numerical, symbolic MathLive, and
+                multiple-choice drills) in any <code class="text-body">qst</code> workspace.
+              </p>
+            </article>
+
+            <article class="rounded-lg border border-border bg-surface p-5">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card font-mono text-xs font-semibold text-main">
+                02
+              </span>
+              <h3 class="mt-4 text-base font-semibold text-main">Compile &amp; Preview</h3>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                Run <code class="text-body">qst-web dev</code> to preview locally with auto-rebuild on refresh, or
+                export a self-contained static bundle with <code class="text-body">qst-web build --standalone</code>.
+              </p>
+            </article>
+
+            <article class="rounded-lg border border-border bg-surface p-5">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card font-mono text-xs font-semibold text-main">
+                03
+              </span>
+              <h3 class="mt-4 text-base font-semibold text-main">Publish Atomically</h3>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                <code class="text-body">qst-web publish</code> uploads immutable split JSON to R2 and atomically swaps
+                a KV pointer—updating your stable unlisted URL with instant rollback support.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Practical Benefits Grid -->
+      <section id="features" class="border-b border-border py-16 sm:py-20">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.12em] text-dim">Architecture &amp; Benefits</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-main sm:text-3xl">
+            Built for teaching, self-study, and low operational overhead
+          </h2>
+
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded-lg border border-border bg-surface p-5">
+              <h3 class="text-sm font-semibold text-main">Zero-Account Learner Access</h3>
+              <p class="mt-2 text-xs leading-relaxed text-muted">
+                Learners click a link and immediately study and practice. Symbolic math, numeric tolerance, and quiz
+                grading run entirely client-side with zero logins or tracking.
+              </p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-surface p-5">
+              <h3 class="text-sm font-semibold text-main">Unlisted Capability URLs</h3>
+              <p class="mt-2 text-xs leading-relaxed text-muted">
+                Each graph is minted a 128-bit base32 subdomain (<code class="text-body">*.qstweb.org</code>) with
+                <code class="text-body">noindex</code> headers and no public directory—preventing enumeration by design.
+              </p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-surface p-5">
+              <h3 class="text-sm font-semibold text-main">Browser-Level Origin Isolation</h3>
+              <p class="mt-2 text-xs leading-relaxed text-muted">
+                Dedicated subdomains isolate <code class="text-body">localStorage</code> study history, quiz sessions,
+                and CSP policies per graph so separate courses never collide.
+              </p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-surface p-5">
+              <h3 class="text-sm font-semibold text-main">Atomic Deploys &amp; Instant Rollbacks</h3>
+              <p class="mt-2 text-xs leading-relaxed text-muted">
+                Releases are content-addressed in R2. Fix a typo or add new drills to the same link without serving
+                half-uploaded state, and roll back instantly with <code class="text-body">qst-web rollback</code>.
+              </p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-surface p-5">
+              <h3 class="text-sm font-semibold text-main">LMS Iframe Embedding</h3>
+              <p class="mt-2 text-xs leading-relaxed text-muted">
+                Framing is blocked by default (<code class="text-body">frame-ancestors 'none'</code>), and can be
+                explicitly allowed per graph for Canvas or other LMS portals via <code class="text-body">--allow-embed</code>.
+              </p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-surface p-5">
+              <h3 class="text-sm font-semibold text-main">Shared Versioned Viewer Shell</h3>
+              <p class="mt-2 text-xs leading-relaxed text-muted">
+                All hosted graphs share a versioned viewer bundle in R2, so publishing uploads only lightweight graph
+                data while viewer improvements roll out cleanly across graphs.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLI Quickstart -->
+      <section id="quickstart" class="py-16 sm:py-20">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.12em] text-dim">Quickstart</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-main sm:text-3xl">
+            Start locally or publish to the edge
+          </h2>
+
+          <div class="mt-8 grid gap-5 lg:grid-cols-3">
+            <!-- Card 1: Local Preview -->
+            <div class="flex flex-col rounded-lg border border-border bg-surface">
+              <div class="flex items-center justify-between border-b border-border px-4 py-3">
+                <span class="text-xs font-semibold text-main">1. Local Preview</span>
+                <button
+                  type="button"
+                  data-copy-target="cmd-dev"
+                  class="rounded border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted transition hover:border-border-focus hover:text-main"
+                >
+                  Copy
+                </button>
+              </div>
+              <pre id="cmd-dev" class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code>qst-web dev ./my-graph
+# Open http://127.0.0.1:4173/
+# Auto-rebuilds on browser refresh</code></pre>
+            </div>
+
+            <!-- Card 2: Standalone Export -->
+            <div class="flex flex-col rounded-lg border border-border bg-surface">
+              <div class="flex items-center justify-between border-b border-border px-4 py-3">
+                <span class="text-xs font-semibold text-main">2. Standalone Static Export</span>
+                <button
+                  type="button"
+                  data-copy-target="cmd-build"
+                  class="rounded border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted transition hover:border-border-focus hover:text-main"
+                >
+                  Copy
+                </button>
+              </div>
+              <pre id="cmd-build" class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code>qst-web build ./my-graph \
+  --standalone \
+  --out ./dist</code></pre>
+            </div>
+
+            <!-- Card 3: Publish & Manage -->
+            <div class="flex flex-col rounded-lg border border-border bg-surface">
+              <div class="flex items-center justify-between border-b border-border px-4 py-3">
+                <span class="text-xs font-semibold text-main">3. Publish &amp; Lifecycle</span>
+                <button
+                  type="button"
+                  data-copy-target="cmd-publish"
+                  class="rounded border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted transition hover:border-border-focus hover:text-main"
+                >
+                  Copy
+                </button>
+              </div>
+              <pre id="cmd-publish" class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code>qst-web publish ./my-graph
+qst-web status ./my-graph
+qst-web rollback ./my-graph</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-border bg-surface/60">
+      <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-dim sm:flex-row sm:items-center sm:px-6">
+        <div class="space-y-1">
+          <p class="font-medium text-muted">qst-web — Static hosting for Quest knowledge graphs</p>
+          <p>Unlisted graphs on <code class="text-body">*.qstweb.org</code> are isolated and never indexed or listed here.</p>
+        </div>
+        <div class="flex items-center gap-5 text-muted">
+          <a
+            href="https://github.com/Carter907/qst"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="transition hover:text-main"
+          >
+            Quest (qst)
+          </a>
+          <a href="#workflow" class="transition hover:text-main">Workflow</a>
+          <a href="#quickstart" class="transition hover:text-main">Quickstart</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
