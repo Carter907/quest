@@ -1,6 +1,6 @@
 # Quest Studio (`qst-studio`)
 
-A fast, lightweight desktop companion to **[`qst`](https://github.com/Carter907/qst)** for **reading** knowledge graphs, **authoring** line-anchored active-recall questions, and **learning** through graph-aware practice—built with **Wails (Go)** and **Svelte 5 (TypeScript)**.
+A fast, lightweight desktop companion to **[`qst`](https://github.com/Carter907/qst)** for **reading** knowledge graphs, **authoring** line-anchored active-recall questions, and **learning** through graph-aware practice—built with **Wails (Go)** and **React 19 (TypeScript)**.
 
 ---
 
