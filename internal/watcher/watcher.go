@@ -13,19 +13,21 @@ import (
 
 // ChangeEvent summarizes which parts of a qst workspace changed on disk.
 type ChangeEvent struct {
-	Graph   bool `json:"graph"`
-	Items   bool `json:"items"`
-	Quizzes bool `json:"quizzes"`
+	Graph       bool `json:"graph"`
+	Items       bool `json:"items"`
+	Quizzes     bool `json:"quizzes"`
+	Curriculums bool `json:"curriculums"`
 }
 
 func (c ChangeEvent) any() bool {
-	return c.Graph || c.Items || c.Quizzes
+	return c.Graph || c.Items || c.Quizzes || c.Curriculums
 }
 
 func (c *ChangeEvent) merge(other ChangeEvent) {
 	c.Graph = c.Graph || other.Graph
 	c.Items = c.Items || other.Items
 	c.Quizzes = c.Quizzes || other.Quizzes
+	c.Curriculums = c.Curriculums || other.Curriculums
 }
 
 // WorkspaceWatcher monitors a Quest knowledge graph directory recursively and
@@ -249,6 +251,21 @@ func classifyEvent(rootDir string, absPath string, op fsnotify.Op, isNewDir bool
 		ext := strings.ToLower(filepath.Ext(base))
 		if isNewDir || ext == ".yaml" || ext == ".yml" {
 			return ChangeEvent{Quizzes: true}
+		}
+		return ChangeEvent{}
+	}
+
+	// Curriculums directory (curriculums/ or curriculums/**/*.yaml|yml)
+	if parts[0] == "curriculums" {
+		if len(parts) == 1 {
+			if isNewDir || op.Has(fsnotify.Remove) || op.Has(fsnotify.Rename) {
+				return ChangeEvent{Curriculums: true}
+			}
+			return ChangeEvent{}
+		}
+		ext := strings.ToLower(filepath.Ext(base))
+		if isNewDir || ext == ".yaml" || ext == ".yml" {
+			return ChangeEvent{Curriculums: true}
 		}
 		return ChangeEvent{}
 	}

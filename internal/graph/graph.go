@@ -235,7 +235,7 @@ func parseGraphDir(dirPath string) (map[string]GuideDetailDTO, error) {
 		}
 		if info.IsDir() {
 			name := info.Name()
-			if strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" {
+			if strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" || name == "quizzes" || name == "curriculums" {
 				return filepath.SkipDir
 			}
 			return nil

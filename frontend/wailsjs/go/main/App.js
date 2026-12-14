@@ -6,6 +6,10 @@ export function DeleteQuizItem(arg1, arg2) {
   return window['go']['main']['App']['DeleteQuizItem'](arg1, arg2);
 }
 
+export function GetCurriculum(arg1, arg2) {
+  return window['go']['main']['App']['GetCurriculum'](arg1, arg2);
+}
+
 export function GetGuide(arg1, arg2) {
   return window['go']['main']['App']['GetGuide'](arg1, arg2);
 }
@@ -50,12 +54,24 @@ export function GetSubtreePath(arg1, arg2) {
   return window['go']['main']['App']['GetSubtreePath'](arg1, arg2);
 }
 
+export function ListCurriculums(arg1) {
+  return window['go']['main']['App']['ListCurriculums'](arg1);
+}
+
 export function ListStandaloneQuizzes(arg1) {
   return window['go']['main']['App']['ListStandaloneQuizzes'](arg1);
 }
 
 export function LoadGraph(arg1) {
   return window['go']['main']['App']['LoadGraph'](arg1);
+}
+
+export function OpenExternalURL(arg1) {
+  return window['go']['main']['App']['OpenExternalURL'](arg1);
+}
+
+export function OpenWorkspaceMaterial(arg1, arg2) {
+  return window['go']['main']['App']['OpenWorkspaceMaterial'](arg1, arg2);
 }
 
 export function RecordPracticeAttempt(arg1, arg2, arg3, arg4) {
@@ -80,4 +96,8 @@ export function SaveRecentGraph(arg1) {
 
 export function SelectGraphDirectory() {
   return window['go']['main']['App']['SelectGraphDirectory']();
+}
+
+export function SetCurriculumCheck(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetCurriculumCheck'](arg1, arg2, arg3);
 }

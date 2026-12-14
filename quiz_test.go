@@ -565,3 +565,79 @@ items:
 		t.Fatalf("unexpected example quizzes: %+v", exList)
 	}
 }
+
+func TestCurriculumsAppRPCs(t *testing.T) {
+	tmpDir := t.TempDir()
+	app := NewApp()
+
+	if err := os.WriteFile(filepath.Join(tmpDir, "manifest.yaml"), []byte("title: Curr Test\nscopes: [definition]\n"), 0644); err != nil {
+		t.Fatalf("write manifest: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Join(tmpDir, "guides"), 0755); err != nil {
+		t.Fatalf("mkdir guides: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(tmpDir, "guides", "intro.md"), []byte("---\nscope: definition\n---\nIntro\n"), 0644); err != nil {
+		t.Fatalf("write intro.md: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Join(tmpDir, "curriculums"), 0755); err != nil {
+		t.Fatalf("mkdir curriculums: %v", err)
+	}
+	currYAML := `id: sprint-1
+title: "Sprint 1"
+units:
+  - id: u1
+    title: "Unit 1"
+    guides:
+      - intro
+      - planned_guide
+    readings:
+      - id: r1
+        title: "Read 1"
+        url: "https://example.com"
+    done_criteria:
+      - id: c1
+        text: "Done 1"
+signoff_checklist:
+  - id: s1
+    text: "Ready"
+`
+	if err := os.WriteFile(filepath.Join(tmpDir, "curriculums", "sprint-1.yaml"), []byte(currYAML), 0644); err != nil {
+		t.Fatalf("write curriculum: %v", err)
+	}
+
+	// Graph loader ignores curriculums/ cleanly.
+	g, err := app.LoadGraph(tmpDir)
+	if err != nil || len(g.Guides) != 1 {
+		t.Fatalf("LoadGraph failed: g=%+v err=%v", g, err)
+	}
+
+	list, err := app.ListCurriculums(tmpDir)
+	if err != nil || len(list) != 1 || list[0].ID != "sprint-1" || list[0].Progress.Total != 3 {
+		t.Fatalf("unexpected ListCurriculums: %+v err=%v", list, err)
+	}
+
+	detail, err := app.GetCurriculum(tmpDir, "sprint-1")
+	if err != nil {
+		t.Fatalf("GetCurriculum failed: %v", err)
+	}
+	if detail.Units[0].Guides[0].Status != "available" || detail.Units[0].Guides[1].Status != "planned" {
+		t.Fatalf("unexpected guide resolution: %+v", detail.Units[0].Guides)
+	}
+
+	// Check off reading r1 via App RPC and verify progress updates from 0/3 -> 1/3.
+	if _, err := app.SetCurriculumCheck(tmpDir, detail.Units[0].Readings[0].CheckKey, true); err != nil {
+		t.Fatalf("SetCurriculumCheck failed: %v", err)
+	}
+	updated, err := app.GetCurriculum(tmpDir, "sprint-1")
+	if err != nil {
+		t.Fatalf("GetCurriculum after check failed: %v", err)
+	}
+	if updated.Progress.Completed != 1 || updated.Progress.Total != 3 || !updated.Units[0].Readings[0].Completed {
+		t.Fatalf("expected 1/3 completed after check, got %+v", updated.Progress)
+	}
+
+	// OpenExternalURL rejects non-http/https schemes.
+	if err := app.OpenExternalURL("javascript:alert(1)"); err == nil {
+		t.Fatal("expected OpenExternalURL to reject javascript: scheme")
+	}
+}

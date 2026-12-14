@@ -26,9 +26,15 @@ type QuizPracticeRecordDTO struct {
 	LastPracticedAt string `json:"last_practiced_at"`
 }
 
+type CurriculumCheckDTO struct {
+	Completed bool   `json:"completed"`
+	UpdatedAt string `json:"updated_at"`
+}
+
 type PracticeHistoryStore struct {
-	Records     map[string]PracticeRecordDTO     `json:"records"`
-	QuizRecords map[string]QuizPracticeRecordDTO `json:"quiz_records,omitempty"`
+	Records            map[string]PracticeRecordDTO     `json:"records"`
+	QuizRecords        map[string]QuizPracticeRecordDTO `json:"quiz_records,omitempty"`
+	CurriculumProgress map[string]CurriculumCheckDTO    `json:"curriculum_progress,omitempty"`
 }
 
 func getPracticeHistoryPath(dirPath string) string {
@@ -39,8 +45,9 @@ func loadHistory(dirPath string) (*PracticeHistoryStore, error) {
 	data, err := os.ReadFile(getPracticeHistoryPath(dirPath))
 	if os.IsNotExist(err) {
 		return &PracticeHistoryStore{
-			Records:     make(map[string]PracticeRecordDTO),
-			QuizRecords: make(map[string]QuizPracticeRecordDTO),
+			Records:            make(map[string]PracticeRecordDTO),
+			QuizRecords:        make(map[string]QuizPracticeRecordDTO),
+			CurriculumProgress: make(map[string]CurriculumCheckDTO),
 		}, nil
 	} else if err != nil {
 		return nil, err
@@ -55,6 +62,9 @@ func loadHistory(dirPath string) (*PracticeHistoryStore, error) {
 	}
 	if store.QuizRecords == nil {
 		store.QuizRecords = make(map[string]QuizPracticeRecordDTO)
+	}
+	if store.CurriculumProgress == nil {
+		store.CurriculumProgress = make(map[string]CurriculumCheckDTO)
 	}
 	return &store, nil
 }
@@ -166,4 +176,45 @@ func RecordQuizAttempt(dirPath string, quizID string, itemID string, correct boo
 		return err
 	}
 	return os.WriteFile(getPracticeHistoryPath(dirPath), data, 0644)
+}
+
+// CurriculumUnitItemKey builds the canonical persistence key for a unit curriculum item.
+func CurriculumUnitItemKey(curriculumID, unitID, kind, itemID string) string {
+	return curriculumID + "::" + unitID + "::" + kind + "::" + itemID
+}
+
+// CurriculumSignoffKey builds the canonical persistence key for a track signoff item.
+func CurriculumSignoffKey(curriculumID, itemID string) string {
+	return curriculumID + "::signoff::" + itemID
+}
+
+// GetCurriculumProgress returns all saved manual curriculum completion records.
+func GetCurriculumProgress(dirPath string) (map[string]CurriculumCheckDTO, error) {
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	return store.CurriculumProgress, nil
+}
+
+// SetCurriculumCheck updates a curriculum checkoff entry in .practice_history.json and returns the full map.
+func SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]CurriculumCheckDTO, error) {
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return nil, err
+	}
+
+	store.CurriculumProgress[key] = CurriculumCheckDTO{
+		Completed: completed,
+		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+	}
+
+	data, err := json.MarshalIndent(store, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(getPracticeHistoryPath(dirPath), data, 0644); err != nil {
+		return nil, err
+	}
+	return store.CurriculumProgress, nil
 }

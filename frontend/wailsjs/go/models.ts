@@ -1,3 +1,499 @@
+export namespace curriculum {
+	
+	export class CurriculumCriterionDTO {
+	    id: string;
+	    text: string;
+	    check_key: string;
+	    completed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumCriterionDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.text = source["text"];
+	        this.check_key = source["check_key"];
+	        this.completed = source["completed"];
+	    }
+	}
+	export class CurriculumProgressSummaryDTO {
+	    completed: number;
+	    total: number;
+	    percent: number;
+	    signoff_completed: number;
+	    signoff_total: number;
+	    planned_guides: number;
+	    planned_quizzes: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumProgressSummaryDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.completed = source["completed"];
+	        this.total = source["total"];
+	        this.percent = source["percent"];
+	        this.signoff_completed = source["signoff_completed"];
+	        this.signoff_total = source["signoff_total"];
+	        this.planned_guides = source["planned_guides"];
+	        this.planned_quizzes = source["planned_quizzes"];
+	    }
+	}
+	export class UnitProgressDTO {
+	    completed: number;
+	    total: number;
+	    percent: number;
+	    readings_completed: number;
+	    readings_total: number;
+	    projects_completed: number;
+	    projects_total: number;
+	    criteria_completed: number;
+	    criteria_total: number;
+	    quizzes_completed: number;
+	    quizzes_total: number;
+	    guides_available: number;
+	    guides_planned: number;
+	    quizzes_available: number;
+	    quizzes_planned: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new UnitProgressDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.completed = source["completed"];
+	        this.total = source["total"];
+	        this.percent = source["percent"];
+	        this.readings_completed = source["readings_completed"];
+	        this.readings_total = source["readings_total"];
+	        this.projects_completed = source["projects_completed"];
+	        this.projects_total = source["projects_total"];
+	        this.criteria_completed = source["criteria_completed"];
+	        this.criteria_total = source["criteria_total"];
+	        this.quizzes_completed = source["quizzes_completed"];
+	        this.quizzes_total = source["quizzes_total"];
+	        this.guides_available = source["guides_available"];
+	        this.guides_planned = source["guides_planned"];
+	        this.quizzes_available = source["quizzes_available"];
+	        this.quizzes_planned = source["quizzes_planned"];
+	    }
+	}
+	export class CurriculumMaterialDTO {
+	    title: string;
+	    path: string;
+	    exists: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumMaterialDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.path = source["path"];
+	        this.exists = source["exists"];
+	    }
+	}
+	export class CurriculumProjectDTO {
+	    id: string;
+	    title: string;
+	    summary: string;
+	    path: string;
+	    exists: boolean;
+	    commands: Record<string, string>;
+	    optional: boolean;
+	    check_key: string;
+	    completed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumProjectDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.summary = source["summary"];
+	        this.path = source["path"];
+	        this.exists = source["exists"];
+	        this.commands = source["commands"];
+	        this.optional = source["optional"];
+	        this.check_key = source["check_key"];
+	        this.completed = source["completed"];
+	    }
+	}
+	export class CurriculumReadingDTO {
+	    id: string;
+	    title: string;
+	    url: string;
+	    source: string;
+	    optional: boolean;
+	    check_key: string;
+	    completed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumReadingDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.url = source["url"];
+	        this.source = source["source"];
+	        this.optional = source["optional"];
+	        this.check_key = source["check_key"];
+	        this.completed = source["completed"];
+	    }
+	}
+	export class CurriculumQuizRefDTO {
+	    id: string;
+	    title: string;
+	    suggested_path: string;
+	    mastery_threshold: number;
+	    optional: boolean;
+	    status: string;
+	    item_count: number;
+	    mastered_count: number;
+	    attempted_count: number;
+	    mastery_ratio: number;
+	    auto_completed: boolean;
+	    manual_completed: boolean;
+	    completed: boolean;
+	    check_key: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumQuizRefDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.suggested_path = source["suggested_path"];
+	        this.mastery_threshold = source["mastery_threshold"];
+	        this.optional = source["optional"];
+	        this.status = source["status"];
+	        this.item_count = source["item_count"];
+	        this.mastered_count = source["mastered_count"];
+	        this.attempted_count = source["attempted_count"];
+	        this.mastery_ratio = source["mastery_ratio"];
+	        this.auto_completed = source["auto_completed"];
+	        this.manual_completed = source["manual_completed"];
+	        this.completed = source["completed"];
+	        this.check_key = source["check_key"];
+	    }
+	}
+	export class CurriculumGuideRefDTO {
+	    id: string;
+	    title: string;
+	    suggested_path: string;
+	    optional: boolean;
+	    status: string;
+	    scope: string;
+	    line_count: number;
+	    item_count: number;
+	    mastered_count: number;
+	    attempted_count: number;
+	    check_key: string;
+	    completed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumGuideRefDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.suggested_path = source["suggested_path"];
+	        this.optional = source["optional"];
+	        this.status = source["status"];
+	        this.scope = source["scope"];
+	        this.line_count = source["line_count"];
+	        this.item_count = source["item_count"];
+	        this.mastered_count = source["mastered_count"];
+	        this.attempted_count = source["attempted_count"];
+	        this.check_key = source["check_key"];
+	        this.completed = source["completed"];
+	    }
+	}
+	export class CurriculumUnitDTO {
+	    id: string;
+	    title: string;
+	    goal: string;
+	    time_budget: string;
+	    topics: string[];
+	    guides: CurriculumGuideRefDTO[];
+	    quizzes: CurriculumQuizRefDTO[];
+	    readings: CurriculumReadingDTO[];
+	    projects: CurriculumProjectDTO[];
+	    materials: CurriculumMaterialDTO[];
+	    done_criteria: CurriculumCriterionDTO[];
+	    progress: UnitProgressDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumUnitDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.goal = source["goal"];
+	        this.time_budget = source["time_budget"];
+	        this.topics = source["topics"];
+	        this.guides = this.convertValues(source["guides"], CurriculumGuideRefDTO);
+	        this.quizzes = this.convertValues(source["quizzes"], CurriculumQuizRefDTO);
+	        this.readings = this.convertValues(source["readings"], CurriculumReadingDTO);
+	        this.projects = this.convertValues(source["projects"], CurriculumProjectDTO);
+	        this.materials = this.convertValues(source["materials"], CurriculumMaterialDTO);
+	        this.done_criteria = this.convertValues(source["done_criteria"], CurriculumCriterionDTO);
+	        this.progress = this.convertValues(source["progress"], UnitProgressDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class TriageRowDTO {
+	    priority: string;
+	    section: string;
+	    note: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TriageRowDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.priority = source["priority"];
+	        this.section = source["section"];
+	        this.note = source["note"];
+	    }
+	}
+	export class ResourceTriageDTO {
+	    source: string;
+	    path: string;
+	    rows: TriageRowDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ResourceTriageDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.source = source["source"];
+	        this.path = source["path"];
+	        this.rows = this.convertValues(source["rows"], TriageRowDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class ResourceLinkDTO {
+	    title: string;
+	    url: string;
+	    note: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ResourceLinkDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.url = source["url"];
+	        this.note = source["note"];
+	    }
+	}
+	export class CurriculumResourcesDTO {
+	    primary_spine: ResourceLinkDTO[];
+	    triage: ResourceTriageDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumResourcesDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.primary_spine = this.convertValues(source["primary_spine"], ResourceLinkDTO);
+	        this.triage = this.convertValues(source["triage"], ResourceTriageDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CurriculumDetailDTO {
+	    id: string;
+	    title: string;
+	    subtitle: string;
+	    description: string;
+	    profile: string;
+	    target_outcome: string;
+	    timeline: string;
+	    file_path: string;
+	    folder_path: string;
+	    tags: string[];
+	    resources: CurriculumResourcesDTO;
+	    units: CurriculumUnitDTO[];
+	    signoff_checklist: CurriculumCriterionDTO[];
+	    progress: CurriculumProgressSummaryDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumDetailDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.subtitle = source["subtitle"];
+	        this.description = source["description"];
+	        this.profile = source["profile"];
+	        this.target_outcome = source["target_outcome"];
+	        this.timeline = source["timeline"];
+	        this.file_path = source["file_path"];
+	        this.folder_path = source["folder_path"];
+	        this.tags = source["tags"];
+	        this.resources = this.convertValues(source["resources"], CurriculumResourcesDTO);
+	        this.units = this.convertValues(source["units"], CurriculumUnitDTO);
+	        this.signoff_checklist = this.convertValues(source["signoff_checklist"], CurriculumCriterionDTO);
+	        this.progress = this.convertValues(source["progress"], CurriculumProgressSummaryDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	
+	
+	
+	
+	export class CurriculumSummaryDTO {
+	    id: string;
+	    title: string;
+	    subtitle: string;
+	    description: string;
+	    profile: string;
+	    target_outcome: string;
+	    timeline: string;
+	    file_path: string;
+	    folder_path: string;
+	    tags: string[];
+	    unit_count: number;
+	    progress: CurriculumProgressSummaryDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumSummaryDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.subtitle = source["subtitle"];
+	        this.description = source["description"];
+	        this.profile = source["profile"];
+	        this.target_outcome = source["target_outcome"];
+	        this.timeline = source["timeline"];
+	        this.file_path = source["file_path"];
+	        this.folder_path = source["folder_path"];
+	        this.tags = source["tags"];
+	        this.unit_count = source["unit_count"];
+	        this.progress = this.convertValues(source["progress"], CurriculumProgressSummaryDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	
+
+}
+
 export namespace graph {
 	
 	export class TourDTO {

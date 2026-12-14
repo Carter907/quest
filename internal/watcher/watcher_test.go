@@ -80,4 +80,21 @@ func TestWorkspaceWatcherDetectsGraphItemsAndQuizzes(t *testing.T) {
 	case <-time.After(1 * time.Second):
 		t.Fatal("timed out waiting for quizzes change event")
 	}
+
+	// 5. Creating curriculums/ directory and adding a curriculum YAML triggers Curriculums: true
+	currDir := filepath.Join(dir, "curriculums")
+	if err := os.MkdirAll(currDir, 0755); err != nil {
+		t.Fatalf("mkdir curriculums: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(currDir, "sprint.yaml"), []byte("title: Sprint\nunits: []\n"), 0644); err != nil {
+		t.Fatalf("write sprint.yaml: %v", err)
+	}
+	select {
+	case ev := <-events:
+		if !ev.Curriculums {
+			t.Fatalf("expected Curriculums=true for curriculums/sprint.yaml, got %+v", ev)
+		}
+	case <-time.After(1 * time.Second):
+		t.Fatal("timed out waiting for curriculums change event")
+	}
 }

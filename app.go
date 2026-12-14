@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
+	"qst-studio/internal/curriculum"
 	"qst-studio/internal/graph"
 	"qst-studio/internal/practice"
 	"qst-studio/internal/quiz"
@@ -30,10 +32,26 @@ type (
 	MatchingPairDTO   = quiz.MatchingPairDTO
 	QuizItemDTO              = quiz.QuizItemDTO
 	PracticeDeckOptions      = quiz.PracticeDeckOptions
-	PracticeRecordDTO        = practice.PracticeRecordDTO
-	QuizPracticeRecordDTO    = practice.QuizPracticeRecordDTO
-	StandaloneQuizSummaryDTO = quizzes.StandaloneQuizSummaryDTO
-	StandaloneQuizDetailDTO  = quizzes.StandaloneQuizDetailDTO
+	PracticeRecordDTO            = practice.PracticeRecordDTO
+	QuizPracticeRecordDTO        = practice.QuizPracticeRecordDTO
+	CurriculumCheckDTO           = practice.CurriculumCheckDTO
+	StandaloneQuizSummaryDTO     = quizzes.StandaloneQuizSummaryDTO
+	StandaloneQuizDetailDTO      = quizzes.StandaloneQuizDetailDTO
+	ResourceLinkDTO              = curriculum.ResourceLinkDTO
+	TriageRowDTO                 = curriculum.TriageRowDTO
+	ResourceTriageDTO            = curriculum.ResourceTriageDTO
+	CurriculumResourcesDTO       = curriculum.CurriculumResourcesDTO
+	CurriculumGuideRefDTO        = curriculum.CurriculumGuideRefDTO
+	CurriculumQuizRefDTO         = curriculum.CurriculumQuizRefDTO
+	CurriculumReadingDTO         = curriculum.CurriculumReadingDTO
+	CurriculumProjectDTO         = curriculum.CurriculumProjectDTO
+	CurriculumMaterialDTO        = curriculum.CurriculumMaterialDTO
+	CurriculumCriterionDTO       = curriculum.CurriculumCriterionDTO
+	UnitProgressDTO              = curriculum.UnitProgressDTO
+	CurriculumUnitDTO            = curriculum.CurriculumUnitDTO
+	CurriculumProgressSummaryDTO = curriculum.CurriculumProgressSummaryDTO
+	CurriculumSummaryDTO         = curriculum.CurriculumSummaryDTO
+	CurriculumDetailDTO          = curriculum.CurriculumDetailDTO
 )
 
 // App struct bound to the Wails frontend.
@@ -224,4 +242,39 @@ func (a *App) GetQuizPracticeRecord(dirPath string, quizID string, itemID string
 // RecordQuizAttempt updates practice attempts and accuracy for a standalone quiz question.
 func (a *App) RecordQuizAttempt(dirPath string, quizID string, itemID string, correct bool) error {
 	return practice.RecordQuizAttempt(dirPath, quizID, itemID, correct)
+}
+
+// ListCurriculums returns summaries with live progress rollups for all curriculums in <dirPath>/curriculums/.
+func (a *App) ListCurriculums(dirPath string) ([]CurriculumSummaryDTO, error) {
+	return curriculum.List(dirPath)
+}
+
+// GetCurriculum loads and resolves a curriculum by ID from <dirPath>/curriculums/.
+func (a *App) GetCurriculum(dirPath string, curriculumID string) (*CurriculumDetailDTO, error) {
+	return curriculum.Get(dirPath, curriculumID)
+}
+
+// SetCurriculumCheck updates a manual curriculum checkoff item in .practice_history.json.
+func (a *App) SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]CurriculumCheckDTO, error) {
+	return practice.SetCurriculumCheck(dirPath, key, completed)
+}
+
+// OpenWorkspaceMaterial validates that relPath is inside .materials/ or .references/ and opens it read-only.
+func (a *App) OpenWorkspaceMaterial(dirPath string, relPath string) error {
+	return curriculum.OpenMaterial(dirPath, relPath)
+}
+
+// OpenExternalURL opens a validated http/https URL in the system default browser.
+func (a *App) OpenExternalURL(rawURL string) error {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return fmt.Errorf("invalid URL: %w", err)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return fmt.Errorf("unsupported URL scheme %q (only http/https allowed)", parsed.Scheme)
+	}
+	if a.ctx != nil {
+		runtime.BrowserOpenURL(a.ctx, parsed.String())
+	}
+	return nil
 }
