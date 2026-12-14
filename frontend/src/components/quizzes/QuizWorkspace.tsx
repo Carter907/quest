@@ -1,16 +1,22 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
+import { PANEL_WIDTH_CONFIGS } from '../../stores/panelWidths';
+import PanelResizeHandle from '../layout/PanelResizeHandle';
 import QuizSidebar from './QuizSidebar';
 import QuizRunner from './QuizRunner';
 
 const QuizWorkspace = observer(function QuizWorkspace() {
-  const gridCols =
+  const leftWidth = studio.quizSidebarWidth;
+  const gridTemplateColumns =
     !studio.isCompactViewport && studio.quizSidebarOpen
-      ? 'grid-cols-[260px_1fr]'
-      : 'grid-cols-1';
+      ? `${leftWidth}px minmax(0, 1fr)`
+      : 'minmax(0, 1fr)';
 
   return (
-    <div className={`flex-1 grid overflow-hidden relative ${gridCols}`}>
+    <div
+      className="flex-1 grid overflow-hidden relative"
+      style={{ gridTemplateColumns }}
+    >
       {studio.isCompactViewport && studio.quizSidebarOpen && (
         <button
           type="button"
@@ -24,13 +30,24 @@ const QuizWorkspace = observer(function QuizWorkspace() {
 
       {studio.quizSidebarOpen && (
         <div
-          className={`flex flex-col overflow-hidden min-h-0 ${
+          className={`flex flex-col min-h-0 min-w-0 ${
             studio.isCompactViewport
-              ? 'absolute top-0 bottom-0 left-0 w-[min(290px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
-              : ''
+              ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(290px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
+              : 'relative'
           }`}
         >
           <QuizSidebar />
+          {!studio.isCompactViewport && (
+            <PanelResizeHandle
+              side="left"
+              width={leftWidth}
+              minWidth={PANEL_WIDTH_CONFIGS.quizLeft.minWidth}
+              maxWidth={PANEL_WIDTH_CONFIGS.quizLeft.maxWidth}
+              label="Resize quiz sidebar"
+              onResize={(nextWidth) => studio.setPanelWidth('quizLeft', nextWidth)}
+              onReset={() => studio.resetPanelWidth('quizLeft')}
+            />
+          )}
         </div>
       )}
 

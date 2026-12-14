@@ -58,6 +58,16 @@ import { SessionRunner } from './stores/sessionRunner';
 import { buildQuizItemPayload } from './stores/builderHelpers';
 import type { NumericSpecLike } from './stores/numericGrading';
 import { getExpectedMathAnswers, type MathSpecLike } from './stores/mathGrading';
+import {
+  PANEL_WIDTH_CONFIGS,
+  RESIZABLE_PANEL_IDS,
+  clampDragPanelWidth,
+  createDefaultPanelWidths,
+  getEffectiveViewportWidth,
+  parseStoredPanelWidth,
+  resolveWorkspacePanelWidths,
+  type ResizablePanelId
+} from './stores/panelWidths';
 
 configure({ enforceActions: 'never' });
 
@@ -83,6 +93,7 @@ export type {
   EditablePair,
   BuilderNotice
 };
+export type { ResizablePanelId };
 
 const PREF_KEYS = {
   practiceFilter: 'qst_studio_practice_filter',
@@ -169,7 +180,9 @@ class StudioState {
   graphDir: string = '';
   graph: graph.GraphDTO | null = null;
   recentGraphs: string[] = [];
+  viewportWidth: number = typeof window !== 'undefined' ? window.innerWidth : 1440;
   isCompactViewport: boolean = false;
+  panelWidths: Record<ResizablePanelId, number> = createDefaultPanelWidths();
   workspaceMode: WorkspaceMode = 'graph';
   graphCenterView: GraphCenterView = 'reader';
   theme: ThemeMode = 'dark';
@@ -353,6 +366,7 @@ class StudioState {
   // --- Viewport & Drawer Management ---
 
   setViewportWidth(width: number) {
+    this.viewportWidth = width;
     const nextCompact = width < 1024;
     if (nextCompact !== this.isCompactViewport) {
       this.isCompactViewport = nextCompact;
@@ -421,6 +435,78 @@ class StudioState {
     }
   }
 
+  // --- Resizable Side Panels ---
+
+  get effectiveViewportWidth(): number {
+    return getEffectiveViewportWidth(this.viewportWidth, this.zoomLevel);
+  }
+
+  get graphPanelWidths(): { leftWidth: number; rightWidth: number } {
+    return resolveWorkspacePanelWidths({
+      availableWidth: this.effectiveViewportWidth,
+      leftPanel: {
+        id: 'graphLeft',
+        open: this.leftPaneOpen,
+        width: this.panelWidths.graphLeft
+      },
+      rightPanel: {
+        id: 'graphRight',
+        open: this.rightPaneOpen,
+        width: this.panelWidths.graphRight
+      }
+    });
+  }
+
+  get curriculumPanelWidths(): { leftWidth: number; rightWidth: number } {
+    return resolveWorkspacePanelWidths({
+      availableWidth: this.effectiveViewportWidth,
+      leftPanel: {
+        id: 'curriculumLeft',
+        open: this.curriculumSidebarOpen,
+        width: this.panelWidths.curriculumLeft
+      },
+      rightPanel: {
+        id: 'curriculumRight',
+        open: this.curriculumInspectorOpen,
+        width: this.panelWidths.curriculumRight
+      }
+    });
+  }
+
+  get quizSidebarWidth(): number {
+    return resolveWorkspacePanelWidths({
+      availableWidth: this.effectiveViewportWidth,
+      leftPanel: {
+        id: 'quizLeft',
+        open: this.quizSidebarOpen,
+        width: this.panelWidths.quizLeft
+      }
+    }).leftWidth;
+  }
+
+  setPanelWidth(
+    panelId: ResizablePanelId,
+    proposedWidth: number,
+    options?: { availableWidth?: number; oppositeOpenWidth?: number }
+  ) {
+    const availableWidth = options?.availableWidth ?? this.effectiveViewportWidth;
+    const oppositeOpenWidth = options?.oppositeOpenWidth ?? 0;
+    const next = clampDragPanelWidth({
+      panelId,
+      proposedWidth,
+      availableWidth,
+      oppositeOpenWidth
+    });
+    this.panelWidths[panelId] = next;
+    writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(next));
+  }
+
+  resetPanelWidth(panelId: ResizablePanelId) {
+    const defaultWidth = PANEL_WIDTH_CONFIGS[panelId].defaultWidth;
+    this.panelWidths[panelId] = defaultWidth;
+    writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(defaultWidth));
+  }
+
   async init() {
     if (this.initPromise) {
       return this.initPromise;
@@ -428,6 +514,7 @@ class StudioState {
     this.initPromise = (async () => {
       runInAction(() => {
         if (typeof window !== 'undefined') {
+          this.viewportWidth = window.innerWidth;
           const compact = window.innerWidth < 1024;
           this.isCompactViewport = compact;
           if (compact) {
@@ -456,6 +543,10 @@ class StudioState {
     this.practiceAnchorTiming = parseAnchorTiming(readStorage(PREF_KEYS.practiceAnchorTiming));
     this.quizSession.filter = parseDeckFilter(readStorage(PREF_KEYS.quizFilter));
     this.quizSession.shuffled = readStorage(PREF_KEYS.quizShuffled) === 'true';
+    for (const panelId of RESIZABLE_PANEL_IDS) {
+      const cfg = PANEL_WIDTH_CONFIGS[panelId];
+      this.panelWidths[panelId] = parseStoredPanelWidth(panelId, readStorage(cfg.storageKey));
+    }
   }
 
   initTheme() {

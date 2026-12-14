@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio, type WorkspaceChangeFlags } from './state';
 import { getDirectoryName } from './stores/types';
+import { PANEL_WIDTH_CONFIGS } from './stores/panelWidths';
 import { EventsOn } from '../wailsjs/runtime/runtime.js';
 import TopBar from './components/layout/TopBar';
 import StatusBar from './components/layout/StatusBar';
 import CommandPalette from './components/layout/CommandPalette';
+import PanelResizeHandle from './components/layout/PanelResizeHandle';
 import GuideSidebar from './components/guide/GuideSidebar';
 import GuideViewer from './components/guide/GuideViewer';
 import MetroMapView from './components/guide/MetroMapView';
@@ -135,14 +137,15 @@ const App = observer(function App() {
     };
   }, []);
 
-  let stageGridCols = 'grid-cols-1';
+  const { leftWidth: graphLeftWidth, rightWidth: graphRightWidth } = studio.graphPanelWidths;
+  let stageGridTemplateColumns = 'minmax(0, 1fr)';
   if (!studio.isCompactViewport) {
     if (studio.leftPaneOpen && studio.rightPaneOpen) {
-      stageGridCols = 'grid-cols-[220px_1fr_320px]';
+      stageGridTemplateColumns = `${graphLeftWidth}px minmax(0, 1fr) ${graphRightWidth}px`;
     } else if (!studio.leftPaneOpen && studio.rightPaneOpen) {
-      stageGridCols = 'grid-cols-[1fr_320px]';
+      stageGridTemplateColumns = `minmax(0, 1fr) ${graphRightWidth}px`;
     } else if (studio.leftPaneOpen && !studio.rightPaneOpen) {
-      stageGridCols = 'grid-cols-[220px_1fr]';
+      stageGridTemplateColumns = `${graphLeftWidth}px minmax(0, 1fr)`;
     }
   }
 
@@ -235,7 +238,10 @@ const App = observer(function App() {
       ) : studio.workspaceMode === 'quizzes' ? (
         <QuizWorkspace />
       ) : (
-        <div className={`flex-1 grid overflow-hidden relative ${stageGridCols}`}>
+        <div
+          className="flex-1 grid overflow-hidden relative"
+          style={{ gridTemplateColumns: stageGridTemplateColumns }}
+        >
           {studio.isCompactViewport && (studio.leftPaneOpen || studio.rightPaneOpen) && (
             <button
               type="button"
@@ -247,13 +253,28 @@ const App = observer(function App() {
 
           {studio.leftPaneOpen && (
             <div
-              className={`flex flex-col overflow-hidden min-h-0 ${
+              className={`flex flex-col min-h-0 min-w-0 ${
                 studio.isCompactViewport
-                  ? 'absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
-                  : ''
+                  ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
+                  : 'relative'
               }`}
             >
               <GuideSidebar />
+              {!studio.isCompactViewport && (
+                <PanelResizeHandle
+                  side="left"
+                  width={graphLeftWidth}
+                  minWidth={PANEL_WIDTH_CONFIGS.graphLeft.minWidth}
+                  maxWidth={PANEL_WIDTH_CONFIGS.graphLeft.maxWidth}
+                  label="Resize guide sidebar"
+                  onResize={(nextWidth) =>
+                    studio.setPanelWidth('graphLeft', nextWidth, {
+                      oppositeOpenWidth: graphRightWidth
+                    })
+                  }
+                  onReset={() => studio.resetPanelWidth('graphLeft')}
+                />
+              )}
             </div>
           )}
 
@@ -261,12 +282,27 @@ const App = observer(function App() {
 
           {studio.rightPaneOpen && (
             <div
-              className={`flex flex-col overflow-hidden min-h-0 ${
+              className={`flex flex-col min-h-0 min-w-0 ${
                 studio.isCompactViewport
-                  ? 'absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
-                  : ''
+                  ? 'overflow-hidden absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
+                  : 'relative'
               }`}
             >
+              {!studio.isCompactViewport && (
+                <PanelResizeHandle
+                  side="right"
+                  width={graphRightWidth}
+                  minWidth={PANEL_WIDTH_CONFIGS.graphRight.minWidth}
+                  maxWidth={PANEL_WIDTH_CONFIGS.graphRight.maxWidth}
+                  label="Resize node inspector"
+                  onResize={(nextWidth) =>
+                    studio.setPanelWidth('graphRight', nextWidth, {
+                      oppositeOpenWidth: graphLeftWidth
+                    })
+                  }
+                  onReset={() => studio.resetPanelWidth('graphRight')}
+                />
+              )}
               <NodeInspector />
             </div>
           )}
