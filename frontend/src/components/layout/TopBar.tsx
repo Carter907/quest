@@ -352,6 +352,40 @@ const TopBar = observer(function TopBar() {
                 </button>
               ) : (
                 <>
+                  <div
+                    className="inline-flex items-center self-center bg-primary border border-border rounded p-0.5 gap-0.5 mr-1"
+                    role="tablist"
+                    aria-label="Graph Center View"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={studio.graphCenterView === 'reader'}
+                      className={`h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
+                        studio.graphCenterView === 'reader'
+                          ? 'bg-accent text-dark font-semibold'
+                          : 'bg-transparent text-muted font-medium hover:text-main'
+                      }`}
+                      onClick={() => studio.setGraphCenterView('reader')}
+                      title="Guide Reader View"
+                    >
+                      Reader
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={studio.graphCenterView === 'map'}
+                      className={`h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
+                        studio.graphCenterView === 'map'
+                          ? 'bg-accent text-dark font-semibold'
+                          : 'bg-transparent text-muted font-medium hover:text-main'
+                      }`}
+                      onClick={() => studio.setGraphCenterView('map')}
+                      title="Interactive 2D Metro Map"
+                    >
+                      Map
+                    </button>
+                  </div>
                   <button
                     type="button"
                     aria-pressed={studio.leftPaneOpen}

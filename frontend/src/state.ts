@@ -31,6 +31,7 @@ import {
   type CurriculumInspectorTab,
   type PracticeScope,
   type WorkspaceMode,
+  type GraphCenterView,
   type ThemeMode,
   type DeckStatusFilter,
   type QuizDeckFilter,
@@ -65,6 +66,7 @@ export type {
   CurriculumInspectorTab,
   PracticeScope,
   WorkspaceMode,
+  GraphCenterView,
   ThemeMode,
   DeckStatusFilter,
   QuizDeckFilter,
@@ -169,7 +171,15 @@ class StudioState {
   recentGraphs: string[] = [];
   isCompactViewport: boolean = false;
   workspaceMode: WorkspaceMode = 'graph';
+  graphCenterView: GraphCenterView = 'reader';
   theme: ThemeMode = 'dark';
+  metroMapGraphKey: string = '';
+  metroMapLocalMode: boolean = true;
+  metroMapEnabledScopes: string[] | null = null;
+  metroMapExpandedStationIds: string[] = [];
+  metroMapExpandAll: boolean = false;
+  metroMapTransform: { x: number; y: number; scale: number } | null = null;
+  metroMapLastSelectedGuideId: string | null = null;
   leftPaneOpen: boolean = true;
   rightPaneOpen: boolean = true;
   quizSidebarOpen: boolean = true;
@@ -760,6 +770,24 @@ class StudioState {
     if (mode === 'curriculums') {
       void this.refreshCurriculumsInPlace();
     }
+  }
+
+  setGraphCenterView(view: GraphCenterView) {
+    this.graphCenterView = view;
+  }
+
+  toggleGraphCenterView() {
+    this.graphCenterView = this.graphCenterView === 'map' ? 'reader' : 'map';
+  }
+
+  resetMetroMapState(graphKey: string) {
+    this.metroMapGraphKey = graphKey;
+    this.metroMapLocalMode = true;
+    this.metroMapEnabledScopes = null;
+    this.metroMapExpandedStationIds = [];
+    this.metroMapExpandAll = false;
+    this.metroMapTransform = null;
+    this.metroMapLastSelectedGuideId = null;
   }
 
   async loadStandaloneQuizzes(autoSelectFirst = false) {

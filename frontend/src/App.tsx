@@ -8,6 +8,7 @@ import StatusBar from './components/layout/StatusBar';
 import CommandPalette from './components/layout/CommandPalette';
 import GuideSidebar from './components/guide/GuideSidebar';
 import GuideViewer from './components/guide/GuideViewer';
+import MetroMapView from './components/guide/MetroMapView';
 import NodeInspector from './components/guide/NodeInspector';
 import QuizWorkspace from './components/quizzes/QuizWorkspace';
 import CurriculumWorkspace from './components/curriculums/CurriculumWorkspace';
@@ -21,6 +22,9 @@ const App = observer(function App() {
     };
 
     const handleGlobalWheel = (e: WheelEvent) => {
+      if (e.target instanceof Element && e.target.closest('.qst-metro-map')) {
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         if (e.deltaY < 0) {
@@ -253,7 +257,7 @@ const App = observer(function App() {
             </div>
           )}
 
-          <GuideViewer />
+          {studio.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer />}
 
           {studio.rightPaneOpen && (
             <div
