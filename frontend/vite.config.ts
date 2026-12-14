@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const mathliveFontsSrc = path.resolve(__dirname, 'node_modules/mathlive/fonts');
@@ -51,5 +52,5 @@ function mathliveOfflineFontsPlugin(): Plugin {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [svelte(), mathliveOfflineFontsPlugin()]
+  plugins: [react(), tailwindcss(), mathliveOfflineFontsPlugin()]
 });

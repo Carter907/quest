@@ -1,0 +1,144 @@
+import { useEffect, useRef } from 'react';
+import { observer } from 'mobx-react-lite';
+import { studio } from '../../state';
+
+const GuideViewer = observer(function GuideViewer() {
+  const viewerRef = useRef<HTMLElement | null>(null);
+  const startLine = studio.startLine;
+
+  useEffect(() => {
+    if (viewerRef.current && startLine !== null) {
+      const timer = setTimeout(() => {
+        const target = viewerRef.current?.querySelector('.block-selected');
+        if (target && typeof (target as HTMLElement).scrollIntoView === 'function') {
+          (target as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 30);
+      return () => clearTimeout(timer);
+    }
+  }, [startLine, studio.selectedGuideId]);
+
+  const hasActiveSegment = studio.startLine !== null;
+
+  return (
+    <main className="bg-primary flex flex-col overflow-hidden min-w-0" ref={viewerRef}>
+      {studio.selectedGuide ? (
+        <>
+          <div className="px-3 py-2 sm:px-[18px] sm:py-2.5 border-b border-border bg-surface">
+            <div className="flex justify-between items-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                <h2 className="m-0 text-[15px] font-semibold tracking-[-0.2px] text-main">
+                  {studio.selectedGuide.id}
+                </h2>
+                <span className="scope-pill active-scope-pill">{studio.selectedGuide.scope}</span>
+                <span className="text-[11px] text-dim">
+                  {studio.selectedGuide.line_count} lines
+                </span>
+
+                {hasActiveSegment && (
+                  <div className="inline-flex items-center gap-1.5 bg-selection border border-border rounded-[3px] px-[7px] py-px text-[10px] text-accent font-semibold">
+                    <span>Lines {studio.getActiveSegment()}</span>
+                    <button
+                      type="button"
+                      className="bg-transparent border-none text-muted text-[10px] cursor-pointer px-0.5 hover:text-accent"
+                      onClick={() => {
+                        studio.startLine = null;
+                        studio.endLine = null;
+                      }}
+                      title="Reset to full guide"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    void studio.refreshWorkspace({ graph: true, items: true, quizzes: true }, false)
+                  }
+                  title="Reload workspace from disk (Ctrl+R)"
+                >
+                  Reload
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-2.5 py-3.5 sm:px-6 sm:py-5 flex flex-col gap-0">
+            {studio.guideRenderedBlocks.map((blk, idx) => {
+              const isSelected = studio.doesBlockOverlapSelection(blk);
+              const isPrevSelected =
+                isSelected &&
+                idx > 0 &&
+                studio.doesBlockOverlapSelection(studio.guideRenderedBlocks[idx - 1]);
+              const isNextSelected =
+                isSelected &&
+                idx < studio.guideRenderedBlocks.length - 1 &&
+                studio.doesBlockOverlapSelection(studio.guideRenderedBlocks[idx + 1]);
+              const isFirst = isSelected && !isPrevSelected;
+              const isLast = isSelected && !isNextSelected;
+              const isMiddle = isSelected && isPrevSelected && isNextSelected;
+              const isSingle = isSelected && !isPrevSelected && !isNextSelected;
+
+              let rowClasses =
+                'group grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 items-start px-1 sm:px-2 transition-[background,opacity,border-color] duration-150 ';
+
+              if (isSelected) {
+                rowClasses +=
+                  'block-selected bg-selection border-l-[3px] border-l-accent border-r border-r-border opacity-100 ';
+                if (isSingle) {
+                  rowClasses +=
+                    'border-t border-t-border border-b border-b-border rounded-r-[6px] py-2 mt-1.5 mb-2';
+                } else if (isFirst) {
+                  rowClasses +=
+                    'border-t border-t-border border-b-0 rounded-tr-[6px] pt-2 pb-[5px] mt-1.5 mb-0';
+                } else if (isLast) {
+                  rowClasses +=
+                    'border-t-0 border-b border-b-border rounded-br-[6px] pt-[5px] pb-2 mt-0 mb-2';
+                } else if (isMiddle) {
+                  rowClasses += 'border-y-0 rounded-none py-1 my-0';
+                }
+              } else {
+                rowClasses +=
+                  'py-1 mb-1 rounded border border-transparent hover:bg-white/[0.015] ' +
+                  (hasActiveSegment ? 'opacity-65 hover:opacity-100' : '');
+              }
+
+              return (
+                <div key={`${blk.startLine}-${blk.endLine}-${idx}`} className={rowClasses}>
+                  <button
+                    type="button"
+                    className={`bg-transparent border-none text-[10px] font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${
+                      isSelected
+                        ? 'opacity-100 text-accent font-semibold'
+                        : 'text-dim opacity-35 group-hover:opacity-80 group-hover:text-main hover:!opacity-100 hover:text-main'
+                    }`}
+                    onClick={(e) => studio.handleBlockAnchorClick(blk, e)}
+                    title={`Highlight lines ${blk.startLine}-${blk.endLine} (Shift+click to extend)`}
+                  >
+                    {blk.startLine}
+                    {blk.endLine > blk.startLine ? `–${blk.endLine}` : ''}
+                  </button>
+                  <div
+                    className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
+                    dangerouslySetInnerHTML={{ __html: blk.html }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="flex-1 flex items-center justify-center text-dim text-xs">
+          Select a guide from the navigator to begin studying.
+        </div>
+      )}
+    </main>
+  );
+});
+
+export default GuideViewer;
