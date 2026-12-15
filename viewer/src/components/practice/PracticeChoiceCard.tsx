@@ -21,8 +21,8 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
     const base =
       'practice-choice-btn w-full text-left border rounded px-2.5 py-2 text-[11px] text-main cursor-pointer flex items-start gap-2 transition-all duration-100 disabled:cursor-default';
     if (checked) {
-      if (isCorrectChoice) return `${base} border-[#3fb950] bg-[#3fb950]/[0.12]`;
-      if (isSelected) return `${base} border-[#f85149] bg-[#f85149]/[0.12]`;
+      if (isCorrectChoice) return `${base} border-status-success bg-status-success/[0.12]`;
+      if (isSelected) return `${base} border-status-error bg-status-error/[0.12]`;
       return `${base} bg-card border-border`;
     }
     if (isSelected) {

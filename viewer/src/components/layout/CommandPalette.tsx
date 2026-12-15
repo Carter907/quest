@@ -11,9 +11,9 @@ interface PaletteItem {
 }
 
 const TAG_STYLES: Record<PaletteItem['category'], string> = {
-  guide: 'bg-[#58a6ff]/15 text-[#58a6ff]',
-  quiz: 'bg-[#3fb950]/15 text-[#3fb950]',
-  action: 'bg-[#a371f7]/15 text-[#d2a8ff]'
+  guide: 'bg-status-info/15 text-status-info',
+  quiz: 'bg-status-success/15 text-status-success',
+  action: 'bg-status-action/15 text-status-action'
 };
 
 const CommandPalette = observer(function CommandPalette() {
@@ -42,6 +42,27 @@ const CommandPalette = observer(function CommandPalette() {
 
   function getPaletteItems(): PaletteItem[] {
     const items: PaletteItem[] = [
+      {
+        id: 'act-toggle-theme',
+        label:
+          studio.theme === 'dark'
+            ? 'Theme: Switch to Light Mode'
+            : 'Theme: Switch to Dark Mode',
+        category: 'action',
+        action: () => studio.toggleTheme()
+      },
+      {
+        id: 'act-graph-view',
+        label:
+          studio.graphCenterView === 'map'
+            ? 'Graph View: Switch to Reader'
+            : 'Graph View: Switch to Metro Map',
+        category: 'action',
+        action: () => {
+          studio.setWorkspaceMode('graph');
+          studio.setGraphCenterView(studio.graphCenterView === 'map' ? 'reader' : 'map');
+        }
+      },
       {
         id: 'act-copy-link',
         label: 'Copy Shareable Link to Current View',
@@ -215,7 +236,7 @@ const CommandPalette = observer(function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-[2px] z-[9999] flex justify-center items-start pt-[100px]"
+      className="fixed inset-0 bg-[var(--scrim-strong-bg)] backdrop-blur-[2px] z-[9999] flex justify-center items-start pt-[100px]"
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
@@ -224,7 +245,7 @@ const CommandPalette = observer(function CommandPalette() {
       }}
       onKeyDown={handleKeydown}
     >
-      <div className="w-[540px] max-w-[90vw] bg-surface border border-border rounded-[6px] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col">
+      <div className="w-[540px] max-w-[90vw] bg-surface border border-border rounded-[6px] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
         <div className="flex items-center px-3.5 py-2.5 gap-2.5 border-b border-border bg-card">
           <span className="text-[10px] font-bold uppercase text-dim tracking-[0.5px]">Find</span>
           <input
@@ -236,17 +257,17 @@ const CommandPalette = observer(function CommandPalette() {
               setSelectedIndex(0);
             }}
             placeholder="Type a guide name, quiz, or command..."
-            className="flex-1 bg-transparent border-none text-xs text-main outline-none"
+            className="flex-1 bg-transparent border-none text-[13px] text-main outline-none"
             onKeyDown={handleKeydown}
           />
-          <kbd className="bg-surface border border-border rounded-[3px] px-[5px] py-px text-[10px] text-dim">
+          <kbd className="bg-surface border border-border rounded-[3px] px-1.5 py-0.5 text-[10px] text-dim">
             Esc
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-1 flex flex-col gap-px">
           {items.length === 0 ? (
-            <div className="p-5 text-center text-dim text-[11px]">
+            <div className="p-5 text-center text-dim text-xs">
               No matching guides, quizzes, or commands
             </div>
           ) : (
@@ -254,7 +275,7 @@ const CommandPalette = observer(function CommandPalette() {
               <button
                 key={it.id}
                 type="button"
-                className={`w-full flex justify-between items-center px-2.5 py-1.5 rounded-[3px] border-none text-[11px] cursor-pointer text-left transition-colors duration-75 ${
+                className={`w-full flex justify-between items-center px-2.5 py-2 rounded-[4px] border-none text-xs cursor-pointer text-left transition-colors duration-75 ${
                   idx === safeSelectedIndex
                     ? 'bg-card-hover text-main'
                     : 'bg-transparent text-muted hover:bg-card-hover hover:text-main'
@@ -267,14 +288,14 @@ const CommandPalette = observer(function CommandPalette() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`text-[8px] font-bold uppercase px-1 py-px rounded-[2px] tracking-[0.4px] ${TAG_STYLES[it.category]}`}
+                    className={`text-[10px] font-bold uppercase px-1.5 py-px rounded-[3px] tracking-[0.4px] shrink-0 ${TAG_STYLES[it.category]}`}
                   >
                     {it.category}
                   </span>
                   <span className="whitespace-nowrap overflow-hidden text-ellipsis">{it.label}</span>
                 </div>
                 {it.detail && (
-                  <span className="text-[10px] text-dim shrink-0 ml-2">{it.detail}</span>
+                  <span className="text-[11px] text-dim shrink-0 ml-2">{it.detail}</span>
                 )}
               </button>
             ))

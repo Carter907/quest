@@ -48,6 +48,16 @@ qst-web/
 
 ---
 
+## Viewer Features (`viewer/`)
+
+- **Guide Reader & Line-Anchored Practice**: Markdown + KaTeX rendering, clickable line-range highlights (`/guide/<id>?lines=12-24`), and client-side practice grading (multiple choice, blanks, matching, ordering, numerical, and MathLive symbolic expressions) with local progress export/import.
+- **Interactive Metro Map**: Toggle between **Reader** and **Map** in the TopBar (or Command Palette `Ctrl+P`) to pan/zoom a 2D Metro Map of prerequisites and sub-guides, synced to the URL via `?view=map`.
+- **Light / Dark Theme**: Defaults to dark mode with a TopBar toggle and `Ctrl+P` command, persisted in `localStorage` (`qst_web_theme`) with a pre-paint flash-prevention script.
+- **Resizable Side Panels**: Draggable, keyboard-accessible resize handles with persisted widths (`qst_web_panel_width_*`) across Graph and Quizzes workspaces on desktop, falling back to slide-over drawers on compact viewports (`< 1024px`).
+- **Standalone Quizzes**: Collapsible folder tree, search, and isolated practice history under `/quizzes`.
+
+---
+
 ## Publishing to Cloudflare
 
 ### 1. Deploy Workers & Shared Viewer Shell
@@ -105,6 +115,23 @@ qst-web settings /path/to/my-graph --clear-embed
 qst-web delete /path/to/my-graph
 ```
 
+### 3. Releasing a New Viewer Version
+When shipping updates to `viewer/` for hosted graphs:
+1. Verify tests, typecheck, and build:
+   ```bash
+   cd viewer
+   npm test && npm run check && npm run build
+   ```
+2. Bump the version in `viewer/package.json` (and optionally `DEFAULT_VIEWER_VERSION` in `workers/edge-router/wrangler.toml` and `workers/edge-router/wrangler.example.toml` if you want the Worker fallback updated).
+3. Upload the versioned assets to R2 and promote `viewer:latest`:
+   ```bash
+   cd ..
+   QST_WEB_API_URL=https://api.graphs.example.com \
+   QST_WEB_API_KEY=your-publisher-key \
+   ./scripts/deploy-viewer.sh v0.3.0 qst-web-graphs
+   ```
+   Unpinned graphs immediately serve the promoted `viewer:latest` version; graphs pinned via `qst-web settings --viewer-version <ver>` stay on their pinned version.
+
 ---
 
 ## Landing Site (`qstweb.org`)
@@ -129,8 +156,8 @@ npm run check && npm run build
 # 1. Go CLI & Publisher tests
 cd cli && go vet ./... && go test -v -count=1 ./...
 
-# 2. React Viewer typecheck & build
-cd ../viewer && npm run check && npm run build
+# 2. React Viewer unit tests, typecheck & build
+cd ../viewer && npm test && npm run check && npm run build
 
 # 3. Landing Site typecheck & build
 cd ../site && npm run check && npm run build

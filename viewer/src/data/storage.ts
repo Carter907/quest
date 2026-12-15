@@ -5,6 +5,7 @@ const KEYS = {
   practiceHistory: 'qst_web_practice_history_v1',
   quizHistory: 'qst_web_quiz_history_v1',
   uiZoom: 'qst_web_ui_zoom',
+  theme: 'qst_web_theme',
   practiceFilter: 'qst_web_practice_filter',
   practiceShuffled: 'qst_web_practice_shuffled',
   practiceAnchorTiming: 'qst_web_practice_anchor_timing',
@@ -14,6 +15,7 @@ const KEYS = {
 
 export const PREF_KEYS = {
   uiZoom: KEYS.uiZoom,
+  theme: KEYS.theme,
   practiceFilter: KEYS.practiceFilter,
   practiceShuffled: KEYS.practiceShuffled,
   practiceAnchorTiming: KEYS.practiceAnchorTiming,

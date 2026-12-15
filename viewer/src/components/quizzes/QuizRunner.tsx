@@ -384,8 +384,8 @@ const QuizRunner = observer(function QuizRunner() {
                     <div
                       className={`px-3 py-2.5 rounded flex flex-col gap-1 border ${
                         studio.quizResult.isCorrect
-                          ? 'bg-[#3fb950]/[0.12] border-[#3fb950]/40 text-[#3fb950]'
-                          : 'bg-[#f85149]/[0.12] border-[#f85149]/40 text-[#f85149]'
+                          ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
+                          : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
                       }`}
                     >
                       <div className="font-bold text-[11px] uppercase tracking-[0.5px]">

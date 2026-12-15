@@ -79,7 +79,7 @@ export default function RichOptionSelect({
 
       {open && !disabled && (
         <div
-          className="absolute top-[calc(100%+3px)] left-0 right-0 max-h-[220px] overflow-y-auto bg-surface border border-border-focus rounded p-[3px] shadow-[0_8px_20px_rgba(0,0,0,0.65)] z-[60] flex flex-col gap-0.5"
+          className="absolute top-[calc(100%+3px)] left-0 right-0 max-h-[220px] overflow-y-auto bg-surface border border-border-focus rounded p-[3px] shadow-[var(--shadow-popover)] z-[60] flex flex-col gap-0.5"
           role="listbox"
         >
           {value && (

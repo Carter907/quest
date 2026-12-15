@@ -25,6 +25,8 @@ import {
   type RightTab,
   type PracticeScope,
   type WorkspaceMode,
+  type GraphCenterView,
+  type ThemeMode,
   type DeckStatusFilter,
   type QuizDeckFilter,
   type SessionStage,
@@ -35,6 +37,16 @@ import {
   type PracticeResultState,
   getQuizRecordKey
 } from './stores/types';
+import {
+  PANEL_WIDTH_CONFIGS,
+  RESIZABLE_PANEL_IDS,
+  clampDragPanelWidth,
+  createDefaultPanelWidths,
+  getEffectiveViewportWidth,
+  parseStoredPanelWidth,
+  resolveWorkspacePanelWidths,
+  type ResizablePanelId
+} from './stores/panelWidths';
 import { SessionRunner } from './stores/sessionRunner';
 
 configure({ enforceActions: 'never' });
@@ -43,6 +55,8 @@ export type {
   RightTab,
   PracticeScope,
   WorkspaceMode,
+  GraphCenterView,
+  ThemeMode,
   DeckStatusFilter,
   QuizDeckFilter,
   SessionStage,
@@ -50,7 +64,8 @@ export type {
   CardSnapshot,
   QuizCardSnapshot,
   AnchorTiming,
-  PracticeResultState
+  PracticeResultState,
+  ResizablePanelId
 };
 
 function parseDeckFilter(raw: string | null): DeckStatusFilter {
@@ -80,14 +95,27 @@ class StudioState {
   graph: graph.GraphDTO | null = null;
 
   // Layout & Viewport State
+  viewportWidth: number = typeof window !== 'undefined' ? window.innerWidth : 1280;
   isCompactViewport: boolean = false;
   workspaceMode: WorkspaceMode = 'graph';
+  graphCenterView: GraphCenterView = 'reader';
+  theme: ThemeMode = 'dark';
+  panelWidths: Record<ResizablePanelId, number> = createDefaultPanelWidths();
   leftPaneOpen: boolean = true;
   rightPaneOpen: boolean = true;
   quizSidebarOpen: boolean = true;
   activeRightTab: RightTab = 'inspector';
   statusMessage: string = 'Loading graph...';
   showCommandPalette: boolean = false;
+
+  // Persistent Metro Map View State (survives Reader <-> Map tab toggles)
+  metroMapGraphKey: string = '';
+  metroMapTransform: { x: number; y: number; scale: number } | null = null;
+  metroMapEnabledScopes: string[] | null = null;
+  metroMapExpandedStationIds: string[] = [];
+  metroMapExpandAll: boolean = false;
+  metroMapLocalMode: boolean = true;
+  metroMapLastSelectedGuideId: string | null = null;
 
   // Selected Guide & Navigator State
   selectedGuideId: string = '';
@@ -240,7 +268,72 @@ class StudioState {
 
   // --- Initialization & Viewport ---
 
+  get effectiveViewportWidth(): number {
+    return getEffectiveViewportWidth(this.viewportWidth, this.zoomLevel);
+  }
+
+  get graphPanelWidths(): { leftWidth: number; rightWidth: number } {
+    return resolveWorkspacePanelWidths({
+      availableWidth: this.effectiveViewportWidth,
+      leftPanel: {
+        id: 'graphLeft',
+        open: this.leftPaneOpen,
+        width: this.panelWidths.graphLeft
+      },
+      rightPanel: {
+        id: 'graphRight',
+        open: this.rightPaneOpen,
+        width: this.panelWidths.graphRight
+      }
+    });
+  }
+
+  get quizSidebarWidth(): number {
+    return resolveWorkspacePanelWidths({
+      availableWidth: this.effectiveViewportWidth,
+      leftPanel: {
+        id: 'quizLeft',
+        open: this.quizSidebarOpen,
+        width: this.panelWidths.quizLeft
+      }
+    }).leftWidth;
+  }
+
+  initPanelWidths() {
+    const next = createDefaultPanelWidths();
+    for (const panelId of RESIZABLE_PANEL_IDS) {
+      const stored = readStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey);
+      next[panelId] = parseStoredPanelWidth(panelId, stored);
+    }
+    this.panelWidths = next;
+  }
+
+  setPanelWidth(panelId: ResizablePanelId, proposedWidth: number) {
+    let oppositeOpenWidth = 0;
+    if (panelId === 'graphLeft') {
+      oppositeOpenWidth = this.rightPaneOpen ? this.graphPanelWidths.rightWidth : 0;
+    } else if (panelId === 'graphRight') {
+      oppositeOpenWidth = this.leftPaneOpen ? this.graphPanelWidths.leftWidth : 0;
+    }
+    const clamped = clampDragPanelWidth({
+      panelId,
+      proposedWidth,
+      availableWidth: this.effectiveViewportWidth,
+      oppositeOpenWidth
+    });
+    if (this.panelWidths[panelId] === clamped) return;
+    this.panelWidths[panelId] = clamped;
+    writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(clamped));
+  }
+
+  resetPanelWidth(panelId: ResizablePanelId) {
+    const defaultWidth = PANEL_WIDTH_CONFIGS[panelId].defaultWidth;
+    this.panelWidths[panelId] = defaultWidth;
+    writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(defaultWidth));
+  }
+
   setViewportWidth(width: number) {
+    this.viewportWidth = width;
     const nextCompact = width < 1024;
     if (nextCompact !== this.isCompactViewport) {
       this.isCompactViewport = nextCompact;
@@ -294,6 +387,7 @@ class StudioState {
     this.initPromise = (async () => {
       runInAction(() => {
         if (typeof window !== 'undefined') {
+          this.viewportWidth = window.innerWidth;
           const compact = window.innerWidth < 1024;
           this.isCompactViewport = compact;
           if (compact) {
@@ -302,7 +396,9 @@ class StudioState {
             this.quizSidebarOpen = false;
           }
         }
+        this.initTheme();
         this.initZoom();
+        this.initPanelWidths();
         this.initPreferences();
         this.practiceHistory = loadPracticeHistory();
         this.quizHistory = loadQuizHistory();
@@ -398,6 +494,7 @@ class StudioState {
       }
 
       this.workspaceMode = 'graph';
+      this.graphCenterView = route.view === 'map' ? 'map' : 'reader';
       const guides = this.graph.guides || [];
       if (guides.length > 0) {
         const targetGuide =
@@ -449,7 +546,8 @@ class StudioState {
         mode: 'graph',
         guideId: this.selectedGuideId || undefined,
         startLine: this.startLine ?? undefined,
-        endLine: this.endLine ?? undefined
+        endLine: this.endLine ?? undefined,
+        view: this.graphCenterView === 'map' ? 'map' : undefined
       },
       replace
     );
@@ -463,7 +561,8 @@ class StudioState {
             mode: 'graph',
             guideId: this.selectedGuideId || undefined,
             startLine: this.startLine ?? undefined,
-            endLine: this.endLine ?? undefined
+            endLine: this.endLine ?? undefined,
+            view: this.graphCenterView === 'map' ? 'map' : undefined
           };
     const path = buildRouteUrl(route);
     if (typeof window !== 'undefined' && window.location) {
@@ -532,6 +631,55 @@ class StudioState {
       (document.documentElement.style as any).zoom = `${this.zoomLevel}%`;
     }
     writeStorage(PREF_KEYS.uiZoom, this.zoomLevel.toString());
+  }
+
+  // --- Theme Management ---
+
+  initTheme() {
+    const saved = readStorage(PREF_KEYS.theme);
+    this.theme = saved === 'light' ? 'light' : 'dark';
+    this.applyTheme();
+  }
+
+  applyTheme() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (this.theme === 'light') {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.style.colorScheme = 'light';
+      } else {
+        delete document.documentElement.dataset.theme;
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    }
+    writeStorage(PREF_KEYS.theme, this.theme);
+  }
+
+  setTheme(mode: ThemeMode) {
+    if (this.theme === mode) return;
+    this.theme = mode;
+    this.applyTheme();
+  }
+
+  toggleTheme() {
+    this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  // --- Graph Center View & Metro Map State ---
+
+  setGraphCenterView(view: GraphCenterView) {
+    if (this.graphCenterView === view) return;
+    this.graphCenterView = view;
+    this.syncUrl(false);
+  }
+
+  resetMetroMapState(graphKey: string) {
+    this.metroMapGraphKey = graphKey;
+    this.metroMapTransform = null;
+    this.metroMapEnabledScopes = null;
+    this.metroMapExpandedStationIds = [];
+    this.metroMapExpandAll = false;
+    this.metroMapLocalMode = true;
+    this.metroMapLastSelectedGuideId = this.selectedGuideId || null;
   }
 
   // --- Progress Export / Import / Reset ---

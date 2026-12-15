@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Quest Knowledge Graph</title>
+  <script>
+    try {
+      if (window.localStorage.getItem('qst_web_theme') === 'light') {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.style.colorScheme = 'light';
+      } else {
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <div id="app"></div>

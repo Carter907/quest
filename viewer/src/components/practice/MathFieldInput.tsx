@@ -222,11 +222,11 @@ export default function MathFieldInput({
 
   const statusClasses =
     status === 'correct'
-      ? 'border-[#3fb950] bg-[#3fb950]/10'
+      ? 'border-status-success bg-status-success/10'
       : status === 'wrong'
-        ? 'border-[#f85149] bg-[#f85149]/10'
+        ? 'border-status-error bg-status-error/10'
         : status === 'warn'
-          ? 'border-[#d29922] bg-card'
+          ? 'border-status-warn bg-card'
           : 'border-border bg-card ' +
             (!disabled ? 'focus-within:border-border-focus focus-within:shadow-[0_0_0_1px_var(--border-focus)]' : '');
 

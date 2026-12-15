@@ -4,6 +4,7 @@ export type AppRoute =
       guideId?: string;
       startLine?: number;
       endLine?: number;
+      view?: 'reader' | 'map';
     }
   | {
       mode: 'quizzes';
@@ -41,8 +42,13 @@ export function parseRoute(pathname: string, search: string): AppRoute {
 
   let startLine: number | undefined;
   let endLine: number | undefined;
+  let view: 'reader' | 'map' | undefined;
   if (search) {
     const params = new URLSearchParams(search);
+    const rawView = (params.get('view') || '').trim().toLowerCase();
+    if (rawView === 'map') {
+      view = 'map';
+    }
     const rawLines = (params.get('lines') || '').trim();
     if (rawLines) {
       const parts = rawLines.split('-');
@@ -55,7 +61,7 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     }
   }
 
-  return { mode: 'graph', guideId, startLine, endLine };
+  return { mode: 'graph', guideId, startLine, endLine, ...(view ? { view } : {}) };
 }
 
 export function buildRouteUrl(route: AppRoute): string {
@@ -66,17 +72,20 @@ export function buildRouteUrl(route: AppRoute): string {
     return '/quizzes';
   }
 
-  if (!route.guideId) {
-    return '/';
-  }
+  const base = route.guideId ? `/guide/${encodeURIComponent(route.guideId)}` : '/';
+  const params = new URLSearchParams();
 
-  const base = `/guide/${encodeURIComponent(route.guideId)}`;
-  if (route.startLine !== undefined && route.startLine >= 1) {
+  if (route.guideId && route.startLine !== undefined && route.startLine >= 1) {
     const end = route.endLine !== undefined && route.endLine >= route.startLine ? route.endLine : route.startLine;
     const range = end > route.startLine ? `${route.startLine}-${end}` : `${route.startLine}`;
-    return `${base}?lines=${range}`;
+    params.set('lines', range);
   }
-  return base;
+  if (route.view === 'map') {
+    params.set('view', 'map');
+  }
+
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
 }
 
 export function syncBrowserUrl(route: AppRoute, replace = false): void {

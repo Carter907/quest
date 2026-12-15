@@ -1,6 +1,8 @@
 export type RightTab = 'inspector' | 'practice';
 export type PracticeScope = 'guide' | 'subtree' | 'learning_path' | 'tour' | 'graph';
 export type WorkspaceMode = 'graph' | 'quizzes';
+export type GraphCenterView = 'reader' | 'map';
+export type ThemeMode = 'dark' | 'light';
 export type DeckStatusFilter = 'all' | 'unseen' | 'needs_review';
 export type QuizDeckFilter = DeckStatusFilter;
 export type SessionStage = 'overview' | 'running' | 'summary';

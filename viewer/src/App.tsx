@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio } from './state';
+import { PANEL_WIDTH_CONFIGS } from './stores/panelWidths';
 import TopBar from './components/layout/TopBar';
 import StatusBar from './components/layout/StatusBar';
 import CommandPalette from './components/layout/CommandPalette';
+import PanelResizeHandle from './components/layout/PanelResizeHandle';
 import GuideSidebar from './components/guide/GuideSidebar';
 import GuideViewer from './components/guide/GuideViewer';
+import MetroMapView from './components/guide/MetroMapView';
 import NodeInspector from './components/guide/NodeInspector';
 import QuizWorkspace from './components/quizzes/QuizWorkspace';
 
@@ -91,14 +94,15 @@ const App = observer(function App() {
     };
   }, []);
 
-  let stageGridCols = 'grid-cols-1';
+  const { leftWidth: graphLeftWidth, rightWidth: graphRightWidth } = studio.graphPanelWidths;
+  let stageGridTemplateColumns = 'minmax(0, 1fr)';
   if (!studio.isCompactViewport) {
     if (studio.leftPaneOpen && studio.rightPaneOpen) {
-      stageGridCols = 'grid-cols-[220px_1fr_320px]';
+      stageGridTemplateColumns = `${graphLeftWidth}px minmax(0, 1fr) ${graphRightWidth}px`;
     } else if (!studio.leftPaneOpen && studio.rightPaneOpen) {
-      stageGridCols = 'grid-cols-[1fr_320px]';
+      stageGridTemplateColumns = `minmax(0, 1fr) ${graphRightWidth}px`;
     } else if (studio.leftPaneOpen && !studio.rightPaneOpen) {
-      stageGridCols = 'grid-cols-[220px_1fr]';
+      stageGridTemplateColumns = `${graphLeftWidth}px minmax(0, 1fr)`;
     }
   }
 
@@ -109,7 +113,7 @@ const App = observer(function App() {
 
       {studio.loading ? (
         <div className="flex-1 flex justify-center items-center bg-primary p-5">
-          <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
+          <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[var(--shadow-popover)]">
             <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px] uppercase">
               Quest
             </span>
@@ -123,14 +127,14 @@ const App = observer(function App() {
         </div>
       ) : studio.loadError || !studio.graph ? (
         <div className="flex-1 flex justify-center items-center bg-primary p-5">
-          <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
+          <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[var(--shadow-popover)]">
             <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px] uppercase">
               Quest
             </span>
             <h2 className="mt-1 mb-0 text-[17px] font-semibold text-main">
               Unable to Load Knowledge Graph
             </h2>
-            <p className="m-0 text-xs text-[#f85149] leading-[1.5] break-words">
+            <p className="m-0 text-xs text-status-error leading-[1.5] break-words">
               {studio.loadError || 'Manifest data could not be loaded.'}
             </p>
             <button
@@ -145,11 +149,14 @@ const App = observer(function App() {
       ) : studio.workspaceMode === 'quizzes' ? (
         <QuizWorkspace />
       ) : (
-        <div className={`flex-1 grid overflow-hidden relative ${stageGridCols}`}>
+        <div
+          className="flex-1 grid overflow-hidden relative"
+          style={{ gridTemplateColumns: stageGridTemplateColumns }}
+        >
           {studio.isCompactViewport && (studio.leftPaneOpen || studio.rightPaneOpen) && (
             <button
               type="button"
-              className="absolute inset-0 bg-black/55 border-none p-0 m-0 z-30 cursor-pointer"
+              className="absolute inset-0 bg-[var(--scrim-bg)] border-none p-0 m-0 z-30 cursor-pointer"
               aria-label="Close panel"
               onClick={() => studio.closeMobileDrawers()}
             />
@@ -157,26 +164,48 @@ const App = observer(function App() {
 
           {studio.leftPaneOpen && (
             <div
-              className={`flex flex-col overflow-hidden min-h-0 ${
+              className={`flex flex-col min-h-0 min-w-0 ${
                 studio.isCompactViewport
-                  ? 'absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
-                  : ''
+                  ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
+                  : 'relative'
               }`}
             >
               <GuideSidebar />
+              {!studio.isCompactViewport && (
+                <PanelResizeHandle
+                  side="left"
+                  width={graphLeftWidth}
+                  minWidth={PANEL_WIDTH_CONFIGS.graphLeft.minWidth}
+                  maxWidth={PANEL_WIDTH_CONFIGS.graphLeft.maxWidth}
+                  label="Resize guides sidebar"
+                  onResize={(nextWidth) => studio.setPanelWidth('graphLeft', nextWidth)}
+                  onReset={() => studio.resetPanelWidth('graphLeft')}
+                />
+              )}
             </div>
           )}
 
-          <GuideViewer />
+          {studio.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer />}
 
           {studio.rightPaneOpen && (
             <div
-              className={`flex flex-col overflow-hidden min-h-0 ${
+              className={`flex flex-col min-h-0 min-w-0 ${
                 studio.isCompactViewport
-                  ? 'absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
-                  : ''
+                  ? 'overflow-hidden absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
+                  : 'relative'
               }`}
             >
+              {!studio.isCompactViewport && (
+                <PanelResizeHandle
+                  side="right"
+                  width={graphRightWidth}
+                  minWidth={PANEL_WIDTH_CONFIGS.graphRight.minWidth}
+                  maxWidth={PANEL_WIDTH_CONFIGS.graphRight.maxWidth}
+                  label="Resize inspector panel"
+                  onResize={(nextWidth) => studio.setPanelWidth('graphRight', nextWidth)}
+                  onReset={() => studio.resetPanelWidth('graphRight')}
+                />
+              )}
               <NodeInspector />
             </div>
           )}

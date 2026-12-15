@@ -67,4 +67,43 @@ describe('router', () => {
       '/quizzes/week-1%2Fdrill'
     );
   });
+
+  it('parses and builds Metro Map view query parameter', () => {
+    expect(parseRoute('/', '?view=map')).toEqual({
+      mode: 'graph',
+      guideId: undefined,
+      startLine: undefined,
+      endLine: undefined,
+      view: 'map'
+    });
+
+    expect(parseRoute('/guide/Big_O_Analysis', '?lines=5-10&view=map')).toEqual({
+      mode: 'graph',
+      guideId: 'Big_O_Analysis',
+      startLine: 5,
+      endLine: 10,
+      view: 'map'
+    });
+
+    expect(parseRoute('/guide/Big_O_Analysis', '?view=reader')).toEqual({
+      mode: 'graph',
+      guideId: 'Big_O_Analysis',
+      startLine: undefined,
+      endLine: undefined
+    });
+
+    expect(buildRouteUrl({ mode: 'graph', view: 'map' })).toBe('/?view=map');
+    expect(buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', view: 'map' })).toBe(
+      '/guide/Big_O_Analysis?view=map'
+    );
+    expect(
+      buildRouteUrl({
+        mode: 'graph',
+        guideId: 'Big_O_Analysis',
+        startLine: 4,
+        endLine: 9,
+        view: 'map'
+      })
+    ).toBe('/guide/Big_O_Analysis?lines=4-9&view=map');
+  });
 });

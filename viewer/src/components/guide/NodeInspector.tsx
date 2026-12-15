@@ -7,11 +7,11 @@ const NodeInspector = observer(function NodeInspector() {
 
   return (
     <section className="bg-surface border-l border-border flex flex-col overflow-hidden h-full">
-      <div className="h-[38px] px-2.5 border-b border-border bg-card flex justify-between items-center shrink-0">
-        <div className="flex gap-[3px]">
+      <div className="h-10 px-2.5 border-b border-border bg-card flex justify-between items-center shrink-0">
+        <div className="flex gap-1">
           <button
             type="button"
-            className={`px-2 py-1 text-[11px] rounded-[3px] cursor-pointer transition-all duration-100 ${
+            className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
               studio.activeRightTab === 'inspector'
                 ? 'text-main bg-surface border border-border font-semibold'
                 : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
@@ -24,7 +24,7 @@ const NodeInspector = observer(function NodeInspector() {
           </button>
           <button
             type="button"
-            className={`px-2 py-1 text-[11px] rounded-[3px] cursor-pointer transition-all duration-100 ${
+            className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
               studio.activeRightTab === 'practice'
                 ? 'text-main bg-surface border border-border font-semibold'
                 : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
@@ -34,7 +34,7 @@ const NodeInspector = observer(function NodeInspector() {
             Practice
             {studio.practiceStage === 'running' && studio.activeRightTab !== 'practice' && (
               <span
-                className="inline-block w-[5px] h-[5px] rounded-full bg-[#3fb950] ml-[5px] align-middle"
+                className="inline-block w-[6px] h-[6px] rounded-full bg-status-success ml-[5px] align-middle"
                 title="Active practice session in progress"
               />
             )}
@@ -43,7 +43,7 @@ const NodeInspector = observer(function NodeInspector() {
 
         <button
           type="button"
-          className="bg-transparent border-none text-dim text-[10px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
+          className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
           onClick={() => {
             studio.rightPaneOpen = false;
           }}
@@ -60,7 +60,7 @@ const NodeInspector = observer(function NodeInspector() {
             <div className="bg-card border border-border rounded-[5px] px-3 py-2.5 flex flex-col gap-1 min-w-0">
               <div className="flex justify-between items-center gap-2 min-w-0">
                 <h3
-                  className="m-0 text-sm font-semibold text-main min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
+                  className="m-0 text-sm font-semibold text-main min-w-0 overflow-hidden text-ellipsis whitespace-nowrap select-text"
                   title={guide.id}
                 >
                   {guide.id}
@@ -69,7 +69,7 @@ const NodeInspector = observer(function NodeInspector() {
                   {guide.scope}
                 </span>
               </div>
-              <div className="text-[11px] text-dim flex items-center gap-1.5">
+              <div className="text-xs text-dim flex items-center gap-1.5">
                 <span>{guide.line_count} lines</span>
                 <span>•</span>
                 <span>
@@ -128,7 +128,7 @@ const NodeInspector = observer(function NodeInspector() {
                     <button
                       key={prereq}
                       type="button"
-                      className="bg-card border border-border rounded-[3px] px-1.5 py-[3px] text-[11px] text-main cursor-pointer transition-all duration-100 inline-flex items-center gap-1 hover:border-border-focus hover:bg-card-hover"
+                      className="bg-card border border-border rounded-[4px] px-2 py-1 text-xs text-main cursor-pointer transition-all duration-100 inline-flex items-center gap-1 hover:border-border-focus hover:bg-card-hover"
                       onClick={() => void studio.selectGuide(prereq)}
                     >
                       {prereq}
@@ -136,7 +136,7 @@ const NodeInspector = observer(function NodeInspector() {
                   ))}
                 </div>
               ) : (
-                <div className="text-[11px] text-dim italic">
+                <div className="text-xs text-dim italic">
                   Foundational leaf (no prerequisites)
                 </div>
               )}
@@ -151,11 +151,11 @@ const NodeInspector = observer(function NodeInspector() {
                     <button
                       key={`${sg.guide}-${sg.segment}`}
                       type="button"
-                      className="bg-card border border-border rounded-[3px] px-1.5 py-[3px] text-[11px] text-main cursor-pointer transition-all duration-100 inline-flex items-center gap-1 hover:border-border-focus hover:bg-card-hover"
+                      className="bg-card border border-border rounded-[4px] px-2 py-1 text-xs text-main cursor-pointer transition-all duration-100 inline-flex items-center gap-1 hover:border-border-focus hover:bg-card-hover"
                       onClick={() => void studio.selectGuide(sg.guide)}
                     >
                       <span>{sg.guide}</span>
-                      <span className="text-[9px] text-dim">{sg.segment}</span>
+                      <span className="text-[10px] text-dim">{sg.segment}</span>
                     </button>
                   ))}
                 </div>
@@ -166,18 +166,18 @@ const NodeInspector = observer(function NodeInspector() {
             {studio.learningPath && studio.learningPath.length > 0 && (
               <div className="flex flex-col gap-[5px]">
                 <span className="field-label">Prerequisite Dependency Order</span>
-                <div className="flex flex-col gap-0.5 bg-card border border-border rounded px-2 py-1.5">
+                <div className="flex flex-col gap-1 bg-card border border-border rounded px-2.5 py-2">
                   {studio.learningPath.map((step, idx) => (
                     <div
                       key={step}
-                      className={`flex items-center gap-1.5 text-[11px] ${
+                      className={`flex items-center gap-1.5 text-xs ${
                         step === guide.id ? 'font-semibold text-accent' : 'text-body'
                       }`}
                     >
-                      <span className="text-dim text-[10px] w-3.5">{idx + 1}.</span>
+                      <span className="text-dim text-[11px] w-4">{idx + 1}.</span>
                       <button
                         type="button"
-                        className="bg-transparent border-none text-inherit cursor-pointer text-[11px] p-0 text-left hover:underline"
+                        className="bg-transparent border-none text-inherit cursor-pointer text-xs p-0 text-left hover:underline"
                         onClick={() => void studio.selectGuide(step)}
                       >
                         {step}
