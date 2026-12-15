@@ -96,6 +96,7 @@ func (t *Transcriber) Transcribe(ctx context.Context, wavPath string) (string, e
 		"--no-timestamps",
 		"-np",
 	)
+	configureCommand(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
