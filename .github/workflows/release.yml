@@ -101,6 +101,8 @@ jobs:
       - name: Build and package (Linux)
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          CGO_ENABLED: "1"
         run: |
           wails build -clean
           mkdir -p dist-release staging
@@ -110,7 +112,10 @@ jobs:
       - name: Build and package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          CGO_ENABLED: "1"
         run: |
+          gcc --version
           makensis -VERSION
           wails build -clean -nsis -v 2
           New-Item -ItemType Directory -Force -Path dist-release, staging | Out-Null
@@ -121,6 +126,8 @@ jobs:
       - name: Build and package (macOS)
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          CGO_ENABLED: "1"
         run: |
           wails build -clean -platform darwin/universal
           mkdir -p dist-release

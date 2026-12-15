@@ -81,6 +81,24 @@ Download the latest prebuilt binary for your platform from **[GitHub Releases](h
 
 ---
 
+## Offline Voice Dictation (Optional)
+
+Free-response (`essay`) questions in both **Standalone Quizzes** and **Graph Practice** support optional offline speech-to-text powered by [`whisper.cpp`](https://github.com/ggml-org/whisper.cpp). Typing always works without any setup; to enable the **Dictate** button:
+
+1. Obtain `whisper-cli` (`whisper-cli.exe` + accompanying `.dll` files on Windows) from [`ggml-org/whisper.cpp`](https://github.com/ggml-org/whisper.cpp/releases) (or build it from source).
+2. Download a GGML model (for example `ggml-base.en.bin` from Hugging Face `ggerganov/whisper.cpp`).
+3. Place them in your OS user config directory (or put `whisper-cli` on your `PATH`):
+
+| Platform | Binary Location | Model Location |
+| :--- | :--- | :--- |
+| **Linux** | `~/.config/qst-studio/stt/bin/whisper-cli` | `~/.config/qst-studio/stt/models/ggml-base.en.bin` |
+| **Windows** | `%AppData%\qst-studio\stt\bin\whisper-cli.exe` | `%AppData%\qst-studio\stt\models\ggml-base.en.bin` |
+| **macOS** | `~/Library/Application Support/qst-studio/stt/bin/whisper-cli` | `~/Library/Application Support/qst-studio/stt/models/ggml-base.en.bin` |
+
+You can also override either path via the `WHISPER_BIN` and `WHISPER_MODEL` environment variables.
+
+---
+
 ## Roadmap
 
 - **Inline Guide Editing**: Edit Markdown guides and frontmatter directly inside `qst-studio` (building on the existing backend persistence API).
@@ -94,6 +112,7 @@ Download the latest prebuilt binary for your platform from **[GitHub Releases](h
 - **Go** 1.27+
 - **Node.js** 20+ (or 18+) and `npm`
 - **Wails CLI v2** (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1`)
+- **C compiler (`CGO_ENABLED=1`)**: `gcc`/`clang` on Linux/macOS, or MinGW-w64 (`gcc`) on Windows (required by `malgo` audio capture)
 - **Linux**: `libgtk-3-dev` and `libwebkit2gtk-4.1-dev` (configured via `"build:tags": "webkit2_41"` in [`wails.json`](wails.json))
 
 ### Development & Production Builds
