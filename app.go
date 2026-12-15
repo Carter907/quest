@@ -4,14 +4,17 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
+	"qst-studio/internal/audio"
 	"qst-studio/internal/curriculum"
 	"qst-studio/internal/graph"
 	"qst-studio/internal/practice"
 	"qst-studio/internal/quiz"
 	"qst-studio/internal/quizzes"
+	"qst-studio/internal/stt"
 	"qst-studio/internal/watcher"
 	"qst-studio/internal/workspace"
 
@@ -52,17 +55,24 @@ type (
 	CurriculumProgressSummaryDTO = curriculum.CurriculumProgressSummaryDTO
 	CurriculumSummaryDTO         = curriculum.CurriculumSummaryDTO
 	CurriculumDetailDTO          = curriculum.CurriculumDetailDTO
+	STTStatusDTO                 = stt.Status
+	STTTranscribeResultDTO       = stt.TranscribeResult
 )
 
 // App struct bound to the Wails frontend.
 type App struct {
-	ctx     context.Context
-	watcher *watcher.WorkspaceWatcher
+	ctx         context.Context
+	watcher     *watcher.WorkspaceWatcher
+	recorder    *audio.Recorder
+	transcriber *stt.Transcriber
 }
 
 // NewApp creates a new App application struct.
 func NewApp() *App {
-	return &App{}
+	return &App{
+		recorder:    audio.NewRecorder(),
+		transcriber: stt.NewTranscriber(),
+	}
 }
 
 // startup is called when the Wails application starts.
@@ -77,6 +87,9 @@ func (a *App) startup(ctx context.Context) {
 
 // shutdown is called when the Wails application is terminating.
 func (a *App) shutdown(ctx context.Context) {
+	if a.recorder != nil && a.recorder.IsRecording() {
+		a.recorder.Cancel()
+	}
 	if a.watcher != nil {
 		a.watcher.Stop()
 	}
@@ -277,4 +290,62 @@ func (a *App) OpenExternalURL(rawURL string) error {
 		runtime.BrowserOpenURL(a.ctx, parsed.String())
 	}
 	return nil
+}
+
+// GetSTTStatus returns whether whisper-cli and a GGML model are available for offline dictation.
+func (a *App) GetSTTStatus() STTStatusDTO {
+	if a.transcriber == nil {
+		a.transcriber = stt.NewTranscriber()
+	}
+	return a.transcriber.Status()
+}
+
+// StartSTTRecording begins capturing microphone audio and emits "stt:mic_level" events.
+func (a *App) StartSTTRecording() error {
+	if a.transcriber == nil {
+		a.transcriber = stt.NewTranscriber()
+	}
+	if a.recorder == nil {
+		a.recorder = audio.NewRecorder()
+	}
+	if status := a.transcriber.Status(); !status.Ready {
+		return fmt.Errorf("speech-to-text is not ready: missing %s", strings.Join(status.Missing, ", "))
+	}
+	return a.recorder.Start(func(level float64) {
+		if a.ctx != nil {
+			runtime.EventsEmit(a.ctx, "stt:mic_level", level)
+		}
+	})
+}
+
+// StopAndTranscribeSTT stops microphone capture, runs whisper-cli, and returns the transcript.
+func (a *App) StopAndTranscribeSTT() (STTTranscribeResultDTO, error) {
+	if a.recorder == nil {
+		return STTTranscribeResultDTO{}, fmt.Errorf("recorder not initialized")
+	}
+	if a.transcriber == nil {
+		a.transcriber = stt.NewTranscriber()
+	}
+	wavPath, durationSec, err := a.recorder.StopToWAV()
+	if err != nil {
+		return STTTranscribeResultDTO{}, err
+	}
+	defer os.Remove(wavPath)
+
+	text, err := a.transcriber.Transcribe(a.ctx, wavPath)
+	if err != nil {
+		return STTTranscribeResultDTO{}, err
+	}
+
+	return STTTranscribeResultDTO{
+		Text:        text,
+		DurationSec: durationSec,
+	}, nil
+}
+
+// CancelSTTRecording stops an active microphone recording and discards the audio.
+func (a *App) CancelSTTRecording() {
+	if a.recorder != nil {
+		a.recorder.Cancel()
+	}
 }

@@ -4,7 +4,10 @@ import {curriculum} from '../models';
 import {graph} from '../models';
 import {quiz} from '../models';
 import {practice} from '../models';
+import {stt} from '../models';
 import {quizzes} from '../models';
+
+export function CancelSTTRecording():Promise<void>;
 
 export function DeleteQuizItem(arg1:string,arg2:string):Promise<void>;
 
@@ -27,6 +30,8 @@ export function GetQuizPracticeHistory(arg1:string):Promise<Record<string, pract
 export function GetQuizPracticeRecord(arg1:string,arg2:string,arg3:string):Promise<practice.QuizPracticeRecordDTO>;
 
 export function GetRecentGraphs():Promise<Array<string>>;
+
+export function GetSTTStatus():Promise<stt.Status>;
 
 export function GetStandaloneQuiz(arg1:string,arg2:string):Promise<quizzes.StandaloneQuizDetailDTO>;
 
@@ -55,3 +60,7 @@ export function SaveRecentGraph(arg1:string):Promise<void>;
 export function SelectGraphDirectory():Promise<string>;
 
 export function SetCurriculumCheck(arg1:string,arg2:string,arg3:boolean):Promise<Record<string, practice.CurriculumCheckDTO>>;
+
+export function StartSTTRecording():Promise<void>;
+
+export function StopAndTranscribeSTT():Promise<stt.TranscribeResult>;

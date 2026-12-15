@@ -990,3 +990,44 @@ export namespace quizzes {
 
 }
 
+export namespace stt {
+	
+	export class Status {
+	    ready: boolean;
+	    binary_path: string;
+	    model_path: string;
+	    model_name: string;
+	    setup_dir: string;
+	    missing: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Status(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ready = source["ready"];
+	        this.binary_path = source["binary_path"];
+	        this.model_path = source["model_path"];
+	        this.model_name = source["model_name"];
+	        this.setup_dir = source["setup_dir"];
+	        this.missing = source["missing"];
+	    }
+	}
+	export class TranscribeResult {
+	    text: string;
+	    duration_sec: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TranscribeResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.text = source["text"];
+	        this.duration_sec = source["duration_sec"];
+	    }
+	}
+
+}
+
