@@ -6,6 +6,7 @@ import ChoiceEditor from './ChoiceEditor';
 import BlankEditor from './BlankEditor';
 import NumericSpecEditor from './NumericSpecEditor';
 import MathSpecEditor from './MathSpecEditor';
+import SpellingSpecEditor from './SpellingSpecEditor';
 import MatchingEditor from './MatchingEditor';
 import OrderingEditor from './OrderingEditor';
 import SavedItemsList from './SavedItemsList';
@@ -79,6 +80,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
             </option>
             <option value="numerical">Numerical (Exact, Tolerance, or Range)</option>
             <option value="math_expression">Math Expression (Symbolic / MathLive)</option>
+            <option value="spelling">Spelling / Vocab (Masked Word)</option>
             <option value="matching">Matching (Pairs &amp; Distractors)</option>
             <option value="ordering">Ordering (Sequencing)</option>
             <option value="essay">Essay / Open Response</option>
@@ -184,6 +186,25 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                     }}
                     className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                     placeholder="Step-by-step derivation revealed after checking..."
+                  />
+                </div>
+              </>
+            ) : studio.itemType === 'spelling' ? (
+              <>
+                <SpellingSpecEditor spec={studio.itemSpelling} />
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="item-spelling-solution-input" className="field-label">
+                    Explanation / Note (Optional, Markdown &amp; $LaTeX$)
+                  </label>
+                  <textarea
+                    id="item-spelling-solution-input"
+                    rows={2}
+                    value={studio.itemSolution}
+                    onChange={(e) => {
+                      studio.itemSolution = e.target.value;
+                    }}
+                    className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
+                    placeholder="Optional mnemonic or definition revealed after checking..."
                   />
                 </div>
               </>

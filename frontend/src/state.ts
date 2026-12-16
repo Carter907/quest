@@ -44,6 +44,7 @@ import {
   type EditableChoice,
   type EditableNumericSpec,
   type EditableMathSpec,
+  type EditableSpellingSpec,
   type EditableBlank,
   type EditablePair,
   type BuilderNotice,
@@ -51,6 +52,7 @@ import {
   defaultTrueFalseChoices,
   defaultNumericSpec,
   defaultMathSpec,
+  defaultSpellingSpec,
   defaultBlank,
   getQuizRecordKey
 } from './stores/types';
@@ -164,6 +166,17 @@ function mathSpecToEditable(spec?: MathSpecLike | null): EditableMathSpec {
   };
 }
 
+function spellingSpecToEditable(spec?: quiz.SpellingSpecDTO | null): EditableSpellingSpec {
+  if (!spec) return defaultSpellingSpec();
+  return {
+    answer: spec.answer || '',
+    acceptedAnswers: Array.isArray(spec.accepted_answers) ? [...spec.accepted_answers] : [],
+    mask: spec.mask || '',
+    revealRatio: typeof spec.reveal_ratio === 'number' ? String(spec.reveal_ratio) : '',
+    caseSensitive: Boolean(spec.case_sensitive)
+  };
+}
+
 export interface WorkspaceChangeFlags {
   graph?: boolean;
   items?: boolean;
@@ -227,6 +240,7 @@ class StudioState {
   itemBlanks: EditableBlank[] = [defaultBlank('b1')];
   itemNumeric: EditableNumericSpec = defaultNumericSpec();
   itemMath: EditableMathSpec = defaultMathSpec();
+  itemSpelling: EditableSpellingSpec = defaultSpellingSpec();
   itemPairs: EditablePair[] = [
     { prompt: '', target: '' },
     { prompt: '', target: '' }
@@ -1684,7 +1698,9 @@ class StudioState {
           ? 'numerical'
           : rawType === 'math' || rawType === 'symbolic'
             ? 'math_expression'
-            : rawType;
+            : rawType === 'vocab'
+              ? 'spelling'
+              : rawType;
 
     // Load Choices
     if (item.choices && item.choices.length > 0) {
@@ -1721,9 +1737,10 @@ class StudioState {
       this.itemBlanks = [defaultBlank('b1')];
     }
 
-    // Load Numerical & Math Specs
+    // Load Numerical, Math & Spelling Specs
     this.itemNumeric = numericSpecToEditable(item.numeric);
     this.itemMath = mathSpecToEditable(item.math);
+    this.itemSpelling = spellingSpecToEditable(item.spelling);
 
     // Load Pairs & Distractors
     if (item.pairs && item.pairs.length > 0) {
@@ -1766,6 +1783,7 @@ class StudioState {
     this.itemBlanks = [defaultBlank('b1')];
     this.itemNumeric = defaultNumericSpec();
     this.itemMath = defaultMathSpec();
+    this.itemSpelling = defaultSpellingSpec();
     this.itemPairs = [
       { prompt: '', target: '' },
       { prompt: '', target: '' }
@@ -1935,6 +1953,7 @@ class StudioState {
       itemBlanks: this.itemBlanks,
       itemNumeric: this.itemNumeric,
       itemMath: this.itemMath,
+      itemSpelling: this.itemSpelling,
       itemPairs: this.itemPairs,
       itemDistractors: this.itemDistractors,
       itemOrderItems: this.itemOrderItems,

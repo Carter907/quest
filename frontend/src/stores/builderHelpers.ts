@@ -4,7 +4,8 @@ import type {
   EditableChoice,
   EditableMathSpec,
   EditableNumericSpec,
-  EditablePair
+  EditablePair,
+  EditableSpellingSpec
 } from './types';
 import { parseNumericExpression } from './numericGrading';
 import { stripMathDelimiters } from './mathGrading';
@@ -18,6 +19,7 @@ export interface BuilderFormSnapshot {
   itemBlanks: EditableBlank[];
   itemNumeric: EditableNumericSpec;
   itemMath: EditableMathSpec;
+  itemSpelling?: EditableSpellingSpec;
   itemPairs: EditablePair[];
   itemDistractors: string[];
   itemOrderItems: string[];
@@ -122,6 +124,80 @@ export function buildNumericSpecPayload(
   return { ok: true, spec };
 }
 
+export function buildSpellingSpecPayload(
+  form: EditableSpellingSpec,
+  contextLabel: string
+): BuildSpecResult {
+  const answer = (form.answer || '').trim();
+  if (!answer) {
+    return { ok: false, error: `${contextLabel}: provide a target word or phrase.` };
+  }
+
+  const spec: Record<string, any> = { answer };
+
+  if (form.caseSensitive) {
+    spec.case_sensitive = true;
+  }
+
+  const normKey = (s: string) => (form.caseSensitive ? s : s.toLowerCase());
+  const seen = new Set<string>([normKey(answer)]);
+  const accepted: string[] = [];
+  for (const rawAlt of form.acceptedAnswers || []) {
+    const t = rawAlt.trim();
+    if (!t) continue;
+    const k = normKey(t);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    accepted.push(t);
+  }
+  if (accepted.length > 0) {
+    spec.accepted_answers = accepted;
+  }
+
+  const mask = (form.mask || '').trim();
+  if (mask) {
+    const answerChars = Array.from(answer);
+    const maskChars = Array.from(mask);
+    if (maskChars.length !== answerChars.length) {
+      return {
+        ok: false,
+        error: `${contextLabel}: mask length (${maskChars.length}) must match answer length (${answerChars.length}).`
+      };
+    }
+    let hiddenCount = 0;
+    for (let i = 0; i < maskChars.length; i++) {
+      if (maskChars[i] === '_') {
+        hiddenCount++;
+        continue;
+      }
+      if (maskChars[i].toLowerCase() !== answerChars[i].toLowerCase()) {
+        return {
+          ok: false,
+          error: `${contextLabel}: mask character "${maskChars[i]}" at position ${i + 1} does not match "${answerChars[i]}".`
+        };
+      }
+    }
+    if (hiddenCount === 0) {
+      return { ok: false, error: `${contextLabel}: mask must hide at least one character with '_'.` };
+    }
+    spec.mask = mask;
+  }
+
+  const ratioRaw = (form.revealRatio || '').trim();
+  if (ratioRaw !== '') {
+    const ratio = Number(ratioRaw);
+    if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 1) {
+      return {
+        ok: false,
+        error: `${contextLabel}: reveal ratio must be a number strictly between 0 and 1.`
+      };
+    }
+    spec.reveal_ratio = ratio;
+  }
+
+  return { ok: true, spec };
+}
+
 /**
  * Validates the question builder form state and constructs a QuizItemDTO payload.
  */
@@ -221,6 +297,19 @@ export function buildQuizItemPayload(
       return { ok: false, error: builtSpec.error };
     }
     newItem.math = builtSpec.spec as quiz.MathSpecDTO;
+    const sol = form.itemSolution.trim();
+    if (sol) {
+      newItem.solution = sol;
+    }
+  } else if (form.itemType === 'spelling') {
+    if (!form.itemSpelling) {
+      return { ok: false, error: 'Spelling question requires a target word or phrase.' };
+    }
+    const builtSpec = buildSpellingSpecPayload(form.itemSpelling, 'Spelling');
+    if (!builtSpec.ok) {
+      return { ok: false, error: builtSpec.error };
+    }
+    newItem.spelling = builtSpec.spec as quiz.SpellingSpecDTO;
     const sol = form.itemSolution.trim();
     if (sol) {
       newItem.solution = sol;

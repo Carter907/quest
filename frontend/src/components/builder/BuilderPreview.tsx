@@ -7,6 +7,7 @@ import {
   type NumericSpecLike
 } from '../../stores/numericGrading';
 import { stripMathDelimiters } from '../../stores/mathGrading';
+import { buildSpellingMask } from '../../stores/spellingGrading';
 import type { EditableNumericSpec } from '../../stores/types';
 
 function previewNumericSpec(editable: EditableNumericSpec): NumericSpecLike {
@@ -240,6 +241,74 @@ const BuilderPreview = observer(function BuilderPreview() {
               {studio.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Worked Solution:</span>
+                  <div
+                    className="qst-prose mt-1"
+                    dangerouslySetInnerHTML={{
+                      __html: renderMarkdownWithLatex(studio.itemSolution)
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          );
+        })()
+      ) : studio.itemType === 'spelling' ? (
+        (() => {
+          const sp = studio.itemSpelling;
+          const answer = sp.answer.trim();
+          const ratioNum = sp.revealRatio.trim() ? Number(sp.revealRatio.trim()) : undefined;
+          const previewMask = buildSpellingMask({
+            answer,
+            mask: sp.mask.trim() || undefined,
+            reveal_ratio:
+              typeof ratioNum === 'number' && Number.isFinite(ratioNum) ? ratioNum : undefined,
+            case_sensitive: sp.caseSensitive
+          });
+          const alts = sp.acceptedAnswers.map((a) => a.trim()).filter(Boolean);
+          return (
+            <>
+              <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-1.5">
+                <span className="field-label">
+                  Spelling Preview{sp.caseSensitive ? ' (Case-Sensitive)' : ''}
+                </span>
+                {answer ? (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {previewMask.answerChars.map((ch, idx) =>
+                      /\s/.test(ch) ? (
+                        <span key={idx} className="w-2.5" />
+                      ) : (
+                        <span
+                          key={idx}
+                          className={`inline-flex items-center justify-center min-w-[20px] h-[24px] px-1 rounded-[3px] border font-mono text-[11px] ${
+                            previewMask.revealed[idx]
+                              ? 'bg-card border-border text-main font-semibold'
+                              : 'bg-primary/50 border-dashed border-border-focus/60 text-dim'
+                          }`}
+                        >
+                          {previewMask.revealed[idx] ? ch : '_'}
+                        </span>
+                      )
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-dim">(No target word entered yet)</span>
+                )}
+                {answer && (
+                  <div className="text-[10.5px] text-muted">
+                    Answer: <code className="font-mono text-main">{answer}</code>
+                    {alts.length > 0 && (
+                      <span>
+                        {' '}
+                        · Also accepts:{' '}
+                        <code className="font-mono text-main">{alts.join(', ')}</code>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {studio.itemSolution && (
+                <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
+                  <span className="field-label">Explanation:</span>
                   <div
                     className="qst-prose mt-1"
                     dangerouslySetInnerHTML={{

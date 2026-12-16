@@ -97,6 +97,14 @@ type MathSpecDTO struct {
 	Variables   []string `json:"variables,omitempty" yaml:"variables,omitempty"`
 }
 
+type SpellingSpecDTO struct {
+	Answer          string   `json:"answer" yaml:"answer"`
+	AcceptedAnswers []string `json:"accepted_answers,omitempty" yaml:"accepted_answers,omitempty"`
+	Mask            string   `json:"mask,omitempty" yaml:"mask,omitempty"`
+	RevealRatio     *float64 `json:"reveal_ratio,omitempty" yaml:"reveal_ratio,omitempty"`
+	CaseSensitive   bool     `json:"case_sensitive,omitempty" yaml:"case_sensitive,omitempty"`
+}
+
 type BlankDTO struct {
 	Type          string   `json:"type" yaml:"type"`                           // "text", "dropdown", "numeric", or "math"
 	Answers       []string `json:"answers,omitempty" yaml:"answers,omitempty"` // for text or math blanks
@@ -133,6 +141,7 @@ type QuizItemDTO struct {
 	Blanks      map[string]BlankDTO `json:"blanks,omitempty" yaml:"blanks,omitempty"`
 	Numeric     *NumericSpecDTO     `json:"numeric,omitempty" yaml:"numeric,omitempty"`
 	Math        *MathSpecDTO        `json:"math,omitempty" yaml:"math,omitempty"`
+	Spelling    *SpellingSpecDTO    `json:"spelling,omitempty" yaml:"spelling,omitempty"`
 	Pairs       []MatchingPairDTO   `json:"pairs,omitempty" yaml:"pairs,omitempty"`
 	Distractors []string            `json:"distractors,omitempty" yaml:"distractors,omitempty"`
 	Items       []string            `json:"items,omitempty" yaml:"items,omitempty"`
@@ -197,6 +206,8 @@ func NormalizeLoadedItems(items []QuizItemDTO) {
 			items[i].Type = "numerical"
 		} else if items[i].Type == "math" || items[i].Type == "symbolic" {
 			items[i].Type = "math_expression"
+		} else if items[i].Type == "vocab" {
+			items[i].Type = "spelling"
 		}
 		for j := range items[i].Choices {
 			if strings.TrimSpace(items[i].Choices[j].ID) == "" {
@@ -326,6 +337,8 @@ func ValidateAndNormalizeItem(item *QuizItemDTO) error {
 		item.Type = "numerical"
 	} else if item.Type == "math" || item.Type == "symbolic" {
 		item.Type = "math_expression"
+	} else if item.Type == "vocab" {
+		item.Type = "spelling"
 	}
 	switch item.Type {
 	case "multiple_choice", "true_false":
@@ -350,6 +363,9 @@ func ValidateAndNormalizeItem(item *QuizItemDTO) error {
 
 	case "math_expression":
 		return validateMathSpec(item.Math, "math_expression question")
+
+	case "spelling":
+		return validateSpellingSpec(item.Spelling, "spelling question")
 
 	case "matching":
 		cleanPairs, err := validatePairs(item.Pairs)
@@ -461,6 +477,73 @@ func validateMathSpec(spec *MathSpecDTO, contextLabel string) error {
 		}
 		spec.Variables = cleanVars
 	}
+	return nil
+}
+
+func validateSpellingSpec(spec *SpellingSpecDTO, contextLabel string) error {
+	if spec == nil {
+		return fmt.Errorf("%s requires a spelling specification", contextLabel)
+	}
+
+	spec.Answer = strings.TrimSpace(spec.Answer)
+	if spec.Answer == "" {
+		return fmt.Errorf("%s requires a non-empty answer", contextLabel)
+	}
+
+	normKey := func(s string) string {
+		if spec.CaseSensitive {
+			return s
+		}
+		return strings.ToLower(s)
+	}
+
+	seen := map[string]bool{normKey(spec.Answer): true}
+	cleanAccepted := make([]string, 0, len(spec.AcceptedAnswers))
+	for _, alt := range spec.AcceptedAnswers {
+		t := strings.TrimSpace(alt)
+		if t == "" {
+			continue
+		}
+		k := normKey(t)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		cleanAccepted = append(cleanAccepted, t)
+	}
+	spec.AcceptedAnswers = cleanAccepted
+
+	spec.Mask = strings.TrimSpace(spec.Mask)
+	if spec.Mask != "" {
+		answerRunes := []rune(spec.Answer)
+		maskRunes := []rune(spec.Mask)
+		if len(maskRunes) != len(answerRunes) {
+			return fmt.Errorf("%s mask length (%d) must match answer length (%d)", contextLabel, len(maskRunes), len(answerRunes))
+		}
+		hiddenCount := 0
+		for i, mr := range maskRunes {
+			if mr == '_' {
+				hiddenCount++
+				continue
+			}
+			if unicode.ToLower(mr) != unicode.ToLower(answerRunes[i]) {
+				return fmt.Errorf("%s mask character %q at position %d does not match answer character %q", contextLabel, string(mr), i+1, string(answerRunes[i]))
+			}
+		}
+		if hiddenCount == 0 {
+			return fmt.Errorf("%s mask must hide at least one character with '_'", contextLabel)
+		}
+	}
+
+	if spec.RevealRatio != nil {
+		if !isFiniteFloat(spec.RevealRatio) {
+			return fmt.Errorf("%s reveal_ratio must be a finite number", contextLabel)
+		}
+		if *spec.RevealRatio <= 0 || *spec.RevealRatio >= 1 {
+			return fmt.Errorf("%s reveal_ratio must be strictly between 0 and 1", contextLabel)
+		}
+	}
+
 	return nil
 }
 

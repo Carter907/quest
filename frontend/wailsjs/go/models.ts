@@ -844,6 +844,26 @@ export namespace quiz {
 	        this.feedback = source["feedback"];
 	    }
 	}
+	export class SpellingSpecDTO {
+	    answer: string;
+	    accepted_answers?: string[];
+	    mask?: string;
+	    reveal_ratio?: number;
+	    case_sensitive?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new SpellingSpecDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.answer = source["answer"];
+	        this.accepted_answers = source["accepted_answers"];
+	        this.mask = source["mask"];
+	        this.reveal_ratio = source["reveal_ratio"];
+	        this.case_sensitive = source["case_sensitive"];
+	    }
+	}
 	export class QuizItemDTO {
 	    id: string;
 	    title?: string;
@@ -858,6 +878,7 @@ export namespace quiz {
 	    blanks?: Record<string, BlankDTO>;
 	    numeric?: NumericSpecDTO;
 	    math?: MathSpecDTO;
+	    spelling?: SpellingSpecDTO;
 	    pairs?: MatchingPairDTO[];
 	    distractors?: string[];
 	    items?: string[];
@@ -885,6 +906,7 @@ export namespace quiz {
 	        this.blanks = this.convertValues(source["blanks"], BlankDTO, true);
 	        this.numeric = this.convertValues(source["numeric"], NumericSpecDTO);
 	        this.math = this.convertValues(source["math"], MathSpecDTO);
+	        this.spelling = this.convertValues(source["spelling"], SpellingSpecDTO);
 	        this.pairs = this.convertValues(source["pairs"], MatchingPairDTO);
 	        this.distractors = source["distractors"];
 	        this.items = source["items"];

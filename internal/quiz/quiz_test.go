@@ -358,3 +358,137 @@ func TestMathExpressionValidationErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestSpellingItemValidationAndPersistence(t *testing.T) {
+	tmpDir := t.TempDir()
+
+	// 1. Alias "vocab" -> "spelling" with explicit mask and accepted_answers deduplication
+	item1 := QuizItemDTO{
+		ID:      "Q_SP_1",
+		GuideID: "bio",
+		Type:    "vocab",
+		Prompt:  "The powerhouse of the cell.",
+		Spelling: &SpellingSpecDTO{
+			Answer:          " mitochondria ",
+			AcceptedAnswers: []string{"Mitochondria", "mitochondrion", "  ", "mitochondrion"},
+			Mask:            " m_t_ch_ndr_a ",
+		},
+		Solution: "Plural of mitochondrion.",
+	}
+	if err := SaveItem(tmpDir, item1); err != nil {
+		t.Fatalf("SaveItem spelling failed: %v", err)
+	}
+
+	// 2. Auto-mask with custom reveal_ratio and case_sensitive
+	item2 := QuizItemDTO{
+		ID:      "Q_SP_2",
+		GuideID: "bio",
+		Type:    "spelling",
+		Prompt:  "Abbreviation for deoxyribonucleic acid.",
+		Spelling: &SpellingSpecDTO{
+			Answer:        "DNA",
+			RevealRatio:   floatPtr(0.5),
+			CaseSensitive: true,
+		},
+	}
+	if err := SaveItem(tmpDir, item2); err != nil {
+		t.Fatalf("SaveItem spelling auto-mask failed: %v", err)
+	}
+
+	loaded, err := GetItems(tmpDir, "bio")
+	if err != nil {
+		t.Fatalf("GetItems failed: %v", err)
+	}
+	if len(loaded) != 2 {
+		t.Fatalf("expected 2 items, got %d", len(loaded))
+	}
+	if loaded[0].Type != "spelling" {
+		t.Errorf("expected alias 'vocab' normalized to 'spelling', got %q", loaded[0].Type)
+	}
+	if loaded[0].Spelling == nil || loaded[0].Spelling.Answer != "mitochondria" || loaded[0].Spelling.Mask != "m_t_ch_ndr_a" {
+		t.Errorf("unexpected spelling spec: %+v", loaded[0].Spelling)
+	}
+	if len(loaded[0].Spelling.AcceptedAnswers) != 1 || loaded[0].Spelling.AcceptedAnswers[0] != "mitochondrion" {
+		t.Errorf("expected deduplicated accepted_answers [mitochondrion], got %+v", loaded[0].Spelling.AcceptedAnswers)
+	}
+	if loaded[1].Spelling == nil || !loaded[1].Spelling.CaseSensitive || loaded[1].Spelling.RevealRatio == nil || *loaded[1].Spelling.RevealRatio != 0.5 {
+		t.Errorf("unexpected second spelling spec: %+v", loaded[1].Spelling)
+	}
+}
+
+func TestSpellingValidationErrors(t *testing.T) {
+	cases := []struct {
+		name    string
+		item    QuizItemDTO
+		wantErr string
+	}{
+		{
+			name:    "missing spelling spec",
+			item:    QuizItemDTO{Type: "spelling", Prompt: "Spell it"},
+			wantErr: "requires a spelling specification",
+		},
+		{
+			name:    "empty answer",
+			item:    QuizItemDTO{Type: "spelling", Prompt: "Spell it", Spelling: &SpellingSpecDTO{Answer: "   "}},
+			wantErr: "requires a non-empty answer",
+		},
+		{
+			name: "mask length mismatch",
+			item: QuizItemDTO{
+				Type:     "spelling",
+				Prompt:   "Spell it",
+				Spelling: &SpellingSpecDTO{Answer: "cell", Mask: "c_l"},
+			},
+			wantErr: "mask length",
+		},
+		{
+			name: "mask character mismatch",
+			item: QuizItemDTO{
+				Type:     "spelling",
+				Prompt:   "Spell it",
+				Spelling: &SpellingSpecDTO{Answer: "cell", Mask: "x_ll"},
+			},
+			wantErr: "does not match answer character",
+		},
+		{
+			name: "mask hides nothing",
+			item: QuizItemDTO{
+				Type:     "spelling",
+				Prompt:   "Spell it",
+				Spelling: &SpellingSpecDTO{Answer: "cell", Mask: "cell"},
+			},
+			wantErr: "must hide at least one character",
+		},
+		{
+			name: "reveal ratio out of bounds",
+			item: QuizItemDTO{
+				Type:     "spelling",
+				Prompt:   "Spell it",
+				Spelling: &SpellingSpecDTO{Answer: "cell", RevealRatio: floatPtr(1.0)},
+			},
+			wantErr: "strictly between 0 and 1",
+		},
+		{
+			name: "reveal ratio NaN",
+			item: QuizItemDTO{
+				Type:     "spelling",
+				Prompt:   "Spell it",
+				Spelling: &SpellingSpecDTO{Answer: "cell", RevealRatio: floatPtr(math.NaN())},
+			},
+			wantErr: "must be a finite number",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			it := tc.item
+			err := ValidateAndNormalizeItem(&it)
+			if err == nil {
+				t.Fatalf("expected error containing %q, got nil", tc.wantErr)
+			}
+			if !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("expected error containing %q, got %q", tc.wantErr, err.Error())
+			}
+		})
+	}
+}

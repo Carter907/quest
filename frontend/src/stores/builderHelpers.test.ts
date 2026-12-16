@@ -4,13 +4,15 @@ import {
   buildMathSpecPayload,
   buildNumericSpecPayload,
   buildQuizItemPayload,
+  buildSpellingSpecPayload,
   type BuilderFormSnapshot
 } from './builderHelpers';
 import {
   defaultBlank,
   defaultChoices,
   defaultMathSpec,
-  defaultNumericSpec
+  defaultNumericSpec,
+  defaultSpellingSpec
 } from './types';
 
 const SAMPLE_GUIDE: graph.GuideDetailDTO = graph.GuideDetailDTO.createFrom({
@@ -35,6 +37,7 @@ function makeBaseForm(overrides: Partial<BuilderFormSnapshot> = {}): BuilderForm
     itemBlanks: [defaultBlank('b1')],
     itemNumeric: defaultNumericSpec(),
     itemMath: defaultMathSpec(),
+    itemSpelling: defaultSpellingSpec(),
     itemPairs: [
       { prompt: 'sin', target: 'cos' },
       { prompt: 'x^2', target: '2x' }
@@ -239,5 +242,52 @@ describe('buildQuizItemPayload', () => {
       expect(res.item.type).toBe('essay');
       expect(res.item.solution).toBe('Explain the limit definition.');
     }
+  });
+
+  it('builds and validates a spelling item', () => {
+    const built = buildQuizItemPayload(
+      SAMPLE_GUIDE,
+      '1-10',
+      makeBaseForm({
+        itemType: 'spelling',
+        itemPrompt: 'Powerhouse of the cell',
+        itemSpelling: {
+          answer: 'mitochondria',
+          acceptedAnswers: ['mitochondrion', 'Mitochondria'],
+          mask: 'm_t_ch_ndr_a',
+          revealRatio: '',
+          caseSensitive: false
+        },
+        itemSolution: 'Plural of mitochondrion.'
+      })
+    );
+    expect(built.ok).toBe(true);
+    if (built.ok) {
+      expect(built.item.type).toBe('spelling');
+      expect(built.item.spelling?.answer).toBe('mitochondria');
+      expect(built.item.spelling?.mask).toBe('m_t_ch_ndr_a');
+      expect(built.item.spelling?.accepted_answers).toEqual(['mitochondrion']);
+      expect(built.item.solution).toBe('Plural of mitochondrion.');
+    }
+
+    const badMask = buildSpellingSpecPayload(
+      {
+        ...defaultSpellingSpec(),
+        answer: 'cell',
+        mask: 'x_ll'
+      },
+      'Spelling'
+    );
+    expect(badMask.ok).toBe(false);
+
+    const badRatio = buildSpellingSpecPayload(
+      {
+        ...defaultSpellingSpec(),
+        answer: 'cell',
+        revealRatio: '1.5'
+      },
+      'Spelling'
+    );
+    expect(badRatio.ok).toBe(false);
   });
 });

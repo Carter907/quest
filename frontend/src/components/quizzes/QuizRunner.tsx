@@ -5,6 +5,7 @@ import PracticeChoiceCard from '../practice/PracticeChoiceCard';
 import PracticeBlankCard from '../practice/PracticeBlankCard';
 import PracticeNumericalCard from '../practice/PracticeNumericalCard';
 import PracticeMathCard from '../practice/PracticeMathCard';
+import PracticeSpellingCard from '../practice/PracticeSpellingCard';
 import PracticeMatchingCard from '../practice/PracticeMatchingCard';
 import PracticeOrderingCard from '../practice/PracticeOrderingCard';
 import PracticeEssayCard from '../practice/PracticeEssayCard';
@@ -348,6 +349,15 @@ const QuizRunner = observer(function QuizRunner() {
                     )}
                     {qType === 'math_expression' && (
                       <PracticeMathCard
+                        card={card}
+                        answer={studio.quizAnswer}
+                        checked={studio.quizChecked}
+                        result={studio.quizResult}
+                        onSubmit={() => void studio.submitQuizAnswer()}
+                      />
+                    )}
+                    {qType === 'spelling' && (
+                      <PracticeSpellingCard
                         card={card}
                         answer={studio.quizAnswer}
                         checked={studio.quizChecked}

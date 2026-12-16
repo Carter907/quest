@@ -79,6 +79,24 @@ export function defaultMathSpec(): EditableMathSpec {
   };
 }
 
+export interface EditableSpellingSpec {
+  answer: string;
+  acceptedAnswers: string[];
+  mask: string;
+  revealRatio: string;
+  caseSensitive: boolean;
+}
+
+export function defaultSpellingSpec(): EditableSpellingSpec {
+  return {
+    answer: '',
+    acceptedAnswers: [],
+    mask: '',
+    revealRatio: '',
+    caseSensitive: false
+  };
+}
+
 export interface EditableBlank {
   token: string;
   type: 'text' | 'dropdown' | 'numeric' | 'math';
