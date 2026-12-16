@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
 import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import {
   formatExpectedNumericSpec,
   parseNumericExpression,
@@ -44,11 +45,9 @@ const BuilderPreview = observer(function BuilderPreview() {
         )}
       </div>
 
-      <div
+      <MarkdownView
+        source={studio.itemPrompt || '(No prompt entered yet)'}
         className="qst-prose"
-        dangerouslySetInnerHTML={{
-          __html: renderMarkdownWithLatex(studio.itemPrompt || '(No prompt entered yet)')
-        }}
       />
 
       {studio.itemType === 'multiple_choice' ||
@@ -201,12 +200,7 @@ const BuilderPreview = observer(function BuilderPreview() {
               {studio.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Worked Solution:</span>
-                  <div
-                    className="qst-prose mt-1"
-                    dangerouslySetInnerHTML={{
-                      __html: renderMarkdownWithLatex(studio.itemSolution)
-                    }}
-                  />
+                  <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
                 </div>
               )}
             </>
@@ -241,12 +235,7 @@ const BuilderPreview = observer(function BuilderPreview() {
               {studio.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Worked Solution:</span>
-                  <div
-                    className="qst-prose mt-1"
-                    dangerouslySetInnerHTML={{
-                      __html: renderMarkdownWithLatex(studio.itemSolution)
-                    }}
-                  />
+                  <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
                 </div>
               )}
             </>
@@ -309,12 +298,7 @@ const BuilderPreview = observer(function BuilderPreview() {
               {studio.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Explanation:</span>
-                  <div
-                    className="qst-prose mt-1"
-                    dangerouslySetInnerHTML={{
-                      __html: renderMarkdownWithLatex(studio.itemSolution)
-                    }}
-                  />
+                  <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
                 </div>
               )}
             </>
@@ -384,12 +368,7 @@ const BuilderPreview = observer(function BuilderPreview() {
       ) : studio.itemType === 'essay' && studio.itemSolution ? (
         <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
           <span className="field-label">Reference Solution / Rubric:</span>
-          <div
-            className="qst-prose mt-1"
-            dangerouslySetInnerHTML={{
-              __html: renderMarkdownWithLatex(studio.itemSolution)
-            }}
-          />
+          <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
         </div>
       ) : null}
     </div>

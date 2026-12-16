@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import type { quiz, stt } from '../../../wailsjs/go/models';
 import {
   CancelSTTRecording,
@@ -354,13 +354,9 @@ const PracticeEssayCard = observer(function PracticeEssayCard({
       {answer.revealed && (
         <div className="bg-card border border-border rounded p-2.5 flex flex-col gap-1.5">
           <span className="field-label">Reference Solution / Rubric:</span>
-          <div
+          <MarkdownView
+            source={card.solution || '(No reference solution provided by author)'}
             className="qst-prose"
-            dangerouslySetInnerHTML={{
-              __html: renderMarkdownWithLatex(
-                card.solution || '(No reference solution provided by author)'
-              )
-            }}
           />
           {!checked && (
             <div className="flex gap-1.5 mt-1.5">

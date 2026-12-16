@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
+import MarkdownView from '../shared/MarkdownView';
 
 const GuideViewer = observer(function GuideViewer() {
   const viewerRef = useRef<HTMLElement | null>(null);
@@ -124,9 +125,9 @@ const GuideViewer = observer(function GuideViewer() {
                     {blk.startLine}
                     {blk.endLine > blk.startLine ? `–${blk.endLine}` : ''}
                   </button>
-                  <div
+                  <MarkdownView
+                    html={blk.html}
                     className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
-                    dangerouslySetInnerHTML={{ __html: blk.html }}
                   />
                 </div>
               );

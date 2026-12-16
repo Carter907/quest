@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
 import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 
 const TRIAGE_BADGE_STYLES: Record<string, string> = {
   skip: 'bg-tint text-dim border-border',
@@ -159,11 +160,9 @@ const CurriculumInspector = observer(function CurriculumInspector() {
           {detail.description && (
             <div className="flex flex-col gap-1">
               <span className="field-label">Description</span>
-              <div
+              <MarkdownView
+                source={detail.description}
                 className="qst-prose text-[12px] text-muted bg-card/60 border border-border-subtle rounded px-2.5 py-2"
-                dangerouslySetInnerHTML={{
-                  __html: renderMarkdownWithLatex(detail.description, false)
-                }}
               />
             </div>
           )}

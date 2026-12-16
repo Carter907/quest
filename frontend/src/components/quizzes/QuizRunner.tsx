@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import PracticeChoiceCard from '../practice/PracticeChoiceCard';
 import PracticeBlankCard from '../practice/PracticeBlankCard';
 import PracticeNumericalCard from '../practice/PracticeNumericalCard';
@@ -111,11 +111,9 @@ const QuizRunner = observer(function QuizRunner() {
                 )}
                 <h2 className="m-0 text-lg font-semibold text-main">{quiz.title}</h2>
                 {quiz.description && (
-                  <div
+                  <MarkdownView
+                    source={quiz.description}
                     className="text-[12.5px] text-muted leading-[1.5] qst-prose"
-                    dangerouslySetInnerHTML={{
-                      __html: renderMarkdownWithLatex(quiz.description)
-                    }}
                   />
                 )}
               </div>
@@ -313,9 +311,9 @@ const QuizRunner = observer(function QuizRunner() {
                     <h3 className="m-0 text-[15px] font-semibold text-main">{card.title}</h3>
                   )}
 
-                  <div
+                  <MarkdownView
+                    source={card.prompt}
                     className="text-sm leading-[1.65] qst-prose"
-                    dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(card.prompt) }}
                   />
 
                   <div className="flex flex-col gap-2">
@@ -402,11 +400,9 @@ const QuizRunner = observer(function QuizRunner() {
                         {studio.quizResult.isCorrect ? 'Correct' : 'Incorrect'}
                       </div>
                       {studio.quizResult.feedback && (
-                        <div
+                        <MarkdownView
+                          source={studio.quizResult.feedback}
                           className="text-xs text-main qst-prose [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
-                          dangerouslySetInnerHTML={{
-                            __html: renderMarkdownWithLatex(studio.quizResult.feedback, false)
-                          }}
                         />
                       )}
                     </div>

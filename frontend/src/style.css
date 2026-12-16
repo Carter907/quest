@@ -556,3 +556,171 @@
 .mathfield-shell math-field.qst-math-field::part(virtual-keyboard-toggle) {
   display: none;
 }
+
+/* GitHub-style Syntax Highlighting (Dark default + Light theme override) */
+:root {
+  --hljs-fg: #e6edf3;
+  --hljs-keyword: #ff7b72;
+  --hljs-entity: #d2a8ff;
+  --hljs-constant: #79c0ff;
+  --hljs-string: #a5d6ff;
+  --hljs-variable: #ffa657;
+  --hljs-comment: #8b949e;
+  --hljs-tag: #7ee787;
+  --hljs-addition-fg: #aff5b4;
+  --hljs-addition-bg: rgba(46, 160, 67, 0.18);
+  --hljs-deletion-fg: #ffdcd7;
+  --hljs-deletion-bg: rgba(248, 81, 73, 0.18);
+}
+
+:root[data-theme="light"] {
+  --hljs-fg: #24292f;
+  --hljs-keyword: #cf222e;
+  --hljs-entity: #8250df;
+  --hljs-constant: #0550ae;
+  --hljs-string: #0a3069;
+  --hljs-variable: #953800;
+  --hljs-comment: #6e7781;
+  --hljs-tag: #116329;
+  --hljs-addition-fg: #116329;
+  --hljs-addition-bg: #dafbe1;
+  --hljs-deletion-fg: #82071e;
+  --hljs-deletion-bg: #ffebe9;
+}
+
+.qst-prose pre code.hljs {
+  display: block;
+  color: var(--hljs-fg);
+}
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  color: var(--hljs-keyword);
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  color: var(--hljs-entity);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--hljs-constant);
+}
+.hljs-regexp,
+.hljs-string,
+.hljs-meta .hljs-string {
+  color: var(--hljs-string);
+}
+.hljs-built_in,
+.hljs-symbol {
+  color: var(--hljs-variable);
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  color: var(--hljs-comment);
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  color: var(--hljs-tag);
+}
+.hljs-subst {
+  color: var(--hljs-fg);
+}
+.hljs-section {
+  color: var(--hljs-constant);
+  font-weight: 700;
+}
+.hljs-bullet {
+  color: var(--hljs-variable);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}
+.hljs-addition {
+  color: var(--hljs-addition-fg);
+  background-color: var(--hljs-addition-bg);
+}
+.hljs-deletion {
+  color: var(--hljs-deletion-fg);
+  background-color: var(--hljs-deletion-bg);
+}
+
+/* Mermaid Diagram Rendering */
+.qst-mermaid-block {
+  margin: 0.6em 0;
+}
+.qst-mermaid-block.is-rendered {
+  position: relative;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow-x: auto;
+  cursor: zoom-in;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.qst-mermaid-block.is-rendered:hover {
+  border-color: var(--border-focus);
+}
+.qst-mermaid-block.is-rendered svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+.qst-mermaid-expand-hint {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 1px 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.qst-mermaid-block.is-rendered:hover .qst-mermaid-expand-hint {
+  opacity: 1;
+}
+.qst-mermaid-error {
+  border: 1px solid color-mix(in srgb, var(--accent-danger) 45%, var(--border-color));
+  background: var(--bg-card);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.qst-mermaid-error-banner {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-danger);
+  background: color-mix(in srgb, var(--accent-danger) 10%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-danger) 25%, var(--border-color));
+}
+.qst-mermaid-error pre {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+}

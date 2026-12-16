@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import PracticeChoiceCard from './PracticeChoiceCard';
 import PracticeBlankCard from './PracticeBlankCard';
 import PracticeNumericalCard from './PracticeNumericalCard';
@@ -389,9 +389,9 @@ const PracticeRunner = observer(function PracticeRunner() {
 
           {card.title && <h4 className="m-0 text-[13px] font-semibold text-main">{card.title}</h4>}
 
-          <div
+          <MarkdownView
+            source={card.prompt}
             className="text-[12.5px] leading-[1.55] qst-prose"
-            dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(card.prompt) }}
           />
 
           <div className="flex flex-col gap-2">
@@ -478,11 +478,9 @@ const PracticeRunner = observer(function PracticeRunner() {
                 {studio.practiceResult.isCorrect ? 'Correct' : 'Incorrect'}
               </div>
               {studio.practiceResult.feedback && (
-                <div
+                <MarkdownView
+                  source={studio.practiceResult.feedback}
                   className="text-[11px] text-main qst-prose [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
-                  dangerouslySetInnerHTML={{
-                    __html: renderMarkdownWithLatex(studio.practiceResult.feedback, false)
-                  }}
                 />
               )}
             </div>
