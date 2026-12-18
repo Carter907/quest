@@ -165,11 +165,14 @@ const MarkdownView = observer(function MarkdownView({
           block.setAttribute('title', 'Click to expand diagram');
           block.innerHTML = `<span class="qst-mermaid-expand-hint">Click to expand</span>${svg}`;
 
-          const openLightbox = () => setLightboxSvg(svg);
+          const openLightbox = (e: Event) => {
+            e.stopPropagation();
+            setLightboxSvg(svg);
+          };
           const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              openLightbox();
+              openLightbox(e);
             }
           };
 

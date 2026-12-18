@@ -61,27 +61,23 @@ const BuilderPreview = observer(function BuilderPreview() {
                 ch.correct ? 'border-accent' : 'border-border'
               }`}
             >
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-start gap-1.5">
                 <span
-                  className={`text-[8px] font-bold tracking-[0.5px] px-1 py-px rounded-[2px] ${
+                  className={`text-[8px] font-bold tracking-[0.5px] px-1 py-px rounded-[2px] shrink-0 mt-0.5 ${
                     ch.correct ? 'bg-accent text-dark' : 'bg-card text-dim'
                   }`}
                 >
                   {ch.correct ? 'CORRECT' : 'OPTION'}
                 </span>
-                <div
-                  className="qst-inline-md text-xs text-main"
-                  dangerouslySetInnerHTML={{
-                    __html: renderMarkdownWithLatex(ch.text || '(Empty option)', true)
-                  }}
+                <MarkdownView
+                  source={ch.text || '(Empty option)'}
+                  className="flex-1 min-w-0 qst-prose qst-prose-compact text-main"
                 />
               </div>
               {ch.feedback && (
-                <div
-                  className="mt-[3px] text-[10px] text-dim pl-3.5 qst-prose"
-                  dangerouslySetInnerHTML={{
-                    __html: renderMarkdownWithLatex(ch.feedback, true)
-                  }}
+                <MarkdownView
+                  source={ch.feedback}
+                  className="mt-[3px] text-[10px] text-dim pl-3.5 qst-prose qst-prose-compact"
                 />
               )}
             </div>

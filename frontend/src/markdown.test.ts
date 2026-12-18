@@ -36,6 +36,15 @@ describe('renderMarkdownWithLatex', () => {
     expect(html).toContain('<code class="hljs language-bash">');
     expect(html).not.toContain('qst-math-inline');
   });
+
+  it('renders mixed prose and syntax-highlighted fenced code blocks for choice content', () => {
+    const choice = 'Use a slice literal:\n\n```go\nnums := []int{1, 2, 3}\n```';
+    const html = renderMarkdownWithLatex(choice, false);
+
+    expect(html).toContain('<p>Use a slice literal:</p>');
+    expect(html).toContain('<pre><code class="hljs language-go">');
+    expect(html).toContain('hljs-type');
+  });
 });
 
 describe('parseMarkdownBlocksWithLines', () => {

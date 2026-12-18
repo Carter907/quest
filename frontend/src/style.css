@@ -469,6 +469,25 @@
   line-height: 1.55;
   color: var(--accent-silver);
 }
+.qst-prose.qst-prose-compact {
+  font-size: 11px;
+  line-height: 1.45;
+  color: inherit;
+}
+.qst-prose.qst-prose-compact p,
+.qst-prose.qst-prose-compact ul,
+.qst-prose.qst-prose-compact ol {
+  margin: 0.25em 0;
+}
+.qst-prose.qst-prose-compact pre {
+  margin: 0.35em 0;
+  padding: 6px 8px;
+  background: var(--bg-surface);
+}
+.qst-prose.qst-prose-compact pre code {
+  font-size: 11px;
+  line-height: 1.45;
+}
 .qst-prose table {
   width: 100%;
   border-collapse: collapse;
