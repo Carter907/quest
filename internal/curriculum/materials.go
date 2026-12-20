@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -46,10 +47,8 @@ func resolveWorkspacePath(dirPath string, relPath string) (string, error) {
 	}
 
 	slashNorm := strings.ReplaceAll(cleaned, "\\", "/")
-	for _, seg := range strings.Split(slashNorm, "/") {
-		if seg == ".." {
-			return "", fmt.Errorf("path traversal is not permitted: %q", relPath)
-		}
+	if slices.Contains(strings.Split(slashNorm, "/"), "..") {
+		return "", fmt.Errorf("path traversal is not permitted: %q", relPath)
 	}
 
 	rootReal, err := filepath.EvalSymlinks(filepath.Clean(dirPath))

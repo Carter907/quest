@@ -1,0 +1,155 @@
+package curriculum
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+type GuideRefImpactDTO struct {
+	CurriculumID    string `json:"curriculum_id"`
+	CurriculumTitle string `json:"curriculum_title"`
+	UnitID          string `json:"unit_id"`
+	UnitTitle       string `json:"unit_title"`
+	FilePath        string `json:"file_path"`
+}
+
+// FindGuideRefs locates all curriculum unit references to guideID across <dirPath>/curriculums/.
+func FindGuideRefs(dirPath string, guideID string) ([]GuideRefImpactDTO, error) {
+	all, err := loadAllParsed(dirPath)
+	if err != nil {
+		return nil, err
+	}
+
+	refs := make([]GuideRefImpactDTO, 0)
+	for _, p := range all {
+		for ui, u := range p.raw.Units {
+			unitID := strings.TrimSpace(u.ID)
+			if unitID == "" {
+				unitID = fmt.Sprintf("unit-%d", ui+1)
+			}
+			unitTitle := strings.TrimSpace(u.Title)
+			if unitTitle == "" {
+				unitTitle = unitID
+			}
+			for _, g := range u.Guides {
+				if strings.TrimSpace(g.ID) == guideID {
+					refs = append(refs, GuideRefImpactDTO{
+						CurriculumID:    p.id,
+						CurriculumTitle: strings.TrimSpace(p.raw.Title),
+						UnitID:          unitID,
+						UnitTitle:       unitTitle,
+						FilePath:        p.filePath,
+					})
+					break
+				}
+			}
+		}
+	}
+	return refs, nil
+}
+
+// RenameGuideRefs rewrites matching guide references in curriculums/*.yaml while preserving YAML comments and style.
+func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
+	all, err := loadAllParsed(dirPath)
+	if err != nil {
+		return 0, err
+	}
+
+	totalUpdated := 0
+	for _, p := range all {
+		data, err := os.ReadFile(p.filePath)
+		if err != nil {
+			return totalUpdated, err
+		}
+
+		var doc yaml.Node
+		if err := yaml.Unmarshal(data, &doc); err != nil {
+			return totalUpdated, fmt.Errorf("failed to parse curriculum YAML %s: %w", p.filePath, err)
+		}
+
+		updatedInFile := renameGuideInYAMLDoc(&doc, oldID, newID)
+		if updatedInFile == 0 {
+			continue
+		}
+
+		var buf bytes.Buffer
+		enc := yaml.NewEncoder(&buf)
+		enc.SetIndent(2)
+		if err := enc.Encode(&doc); err != nil {
+			_ = enc.Close()
+			return totalUpdated, err
+		}
+		if err := enc.Close(); err != nil {
+			return totalUpdated, err
+		}
+
+		if err := os.WriteFile(p.filePath, buf.Bytes(), 0o644); err != nil {
+			return totalUpdated, err
+		}
+		totalUpdated += updatedInFile
+	}
+
+	return totalUpdated, nil
+}
+
+func renameGuideInYAMLDoc(doc *yaml.Node, oldID string, newID string) int {
+	if doc == nil {
+		return 0
+	}
+	root := doc
+	if root.Kind == yaml.DocumentNode && len(root.Content) > 0 {
+		root = root.Content[0]
+	}
+	if root.Kind != yaml.MappingNode {
+		return 0
+	}
+
+	unitsNode := findMappingValue(root, "units")
+	if unitsNode == nil || unitsNode.Kind != yaml.SequenceNode {
+		return 0
+	}
+
+	updated := 0
+	for _, unitNode := range unitsNode.Content {
+		if unitNode.Kind != yaml.MappingNode {
+			continue
+		}
+		guidesNode := findMappingValue(unitNode, "guides")
+		if guidesNode == nil || guidesNode.Kind != yaml.SequenceNode {
+			continue
+		}
+		for _, entry := range guidesNode.Content {
+			switch entry.Kind {
+			case yaml.ScalarNode:
+				if strings.TrimSpace(entry.Value) == oldID {
+					entry.Value = newID
+					updated++
+				}
+			case yaml.MappingNode:
+				if idNode := findMappingValue(entry, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode {
+					if strings.TrimSpace(idNode.Value) == oldID {
+						idNode.Value = newID
+						updated++
+					}
+				}
+			}
+		}
+	}
+	return updated
+}
+
+func findMappingValue(mapping *yaml.Node, key string) *yaml.Node {
+	if mapping == nil || mapping.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		if mapping.Content[i].Value == key {
+			return mapping.Content[i+1]
+		}
+	}
+	return nil
+}

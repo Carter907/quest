@@ -98,3 +98,51 @@ func TestWorkspaceWatcherDetectsGraphItemsAndQuizzes(t *testing.T) {
 		t.Fatal("timed out waiting for curriculums change event")
 	}
 }
+
+func TestWorkspaceWatcherSuppressesSelfWritesAndWatchesNewSubdirs(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "manifest.yaml"), []byte("title: Test\n"), 0644); err != nil {
+		t.Fatalf("write manifest: %v", err)
+	}
+
+	events := make(chan ChangeEvent, 8)
+	w := New(30*time.Millisecond, func(ev ChangeEvent) {
+		events <- ev
+	})
+	defer w.Stop()
+
+	if err := w.Watch(dir); err != nil {
+		t.Fatalf("Watch failed: %v", err)
+	}
+
+	// Suppress for 200ms and perform Studio writes (including creating a new guide subfolder).
+	w.Suppress(200 * time.Millisecond)
+	subDir := filepath.Join(dir, "01_Module")
+	if err := os.MkdirAll(subDir, 0755); err != nil {
+		t.Fatalf("mkdir 01_Module: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(subDir, "self_saved.md"), []byte("---\nscope: definition\n---\nSelf\n"), 0644); err != nil {
+		t.Fatalf("write self_saved.md: %v", err)
+	}
+
+	// No event should be emitted during suppression window.
+	select {
+	case ev := <-events:
+		t.Fatalf("expected self-write to be suppressed, got %+v", ev)
+	case <-time.After(260 * time.Millisecond):
+		// expected: suppression window has now also expired
+	}
+
+	// An external edit inside the newly created subfolder after suppression expires MUST still fire!
+	if err := os.WriteFile(filepath.Join(subDir, "external.md"), []byte("---\nscope: definition\n---\nExternal\n"), 0644); err != nil {
+		t.Fatalf("write external.md: %v", err)
+	}
+	select {
+	case ev := <-events:
+		if !ev.Graph {
+			t.Fatalf("expected Graph=true for external edit in new subdir, got %+v", ev)
+		}
+	case <-time.After(1 * time.Second):
+		t.Fatal("timed out waiting for external edit in newly created subdir")
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -217,4 +218,103 @@ func SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]
 		return nil, err
 	}
 	return store.CurriculumProgress, nil
+}
+
+// CountRecordsForGuide counts practice records associated with guideID.
+func CountRecordsForGuide(dirPath string, guideID string) (int, error) {
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, rec := range store.Records {
+		if rec.GuideID == guideID {
+			count++
+		}
+	}
+	return count, nil
+}
+
+// RenameGuideRefs updates guide_id fields and curriculum guide check keys when a guide is renamed.
+func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
+	path := getPracticeHistoryPath(dirPath)
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return 0, nil
+	}
+
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return 0, err
+	}
+
+	updated := 0
+	for itemID, rec := range store.Records {
+		if rec.GuideID == oldID {
+			rec.GuideID = newID
+			store.Records[itemID] = rec
+			updated++
+		}
+	}
+
+	oldSuffix := "::guide::" + oldID
+	newSuffix := "::guide::" + newID
+	remapped := make(map[string]CurriculumCheckDTO, len(store.CurriculumProgress))
+	currChanged := false
+	for k, v := range store.CurriculumProgress {
+		if strings.HasSuffix(k, oldSuffix) {
+			remapped[strings.TrimSuffix(k, oldSuffix)+newSuffix] = v
+			currChanged = true
+		} else {
+			remapped[k] = v
+		}
+	}
+	if currChanged {
+		store.CurriculumProgress = remapped
+	}
+
+	if updated == 0 && !currChanged {
+		return 0, nil
+	}
+
+	data, err := json.MarshalIndent(store, "", "  ")
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return 0, err
+	}
+	return updated, nil
+}
+
+// DeleteRecordsForGuide removes practice records associated with guideID.
+func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
+	path := getPracticeHistoryPath(dirPath)
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return 0, nil
+	}
+
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return 0, err
+	}
+
+	removed := 0
+	for itemID, rec := range store.Records {
+		if rec.GuideID == guideID {
+			delete(store.Records, itemID)
+			removed++
+		}
+	}
+	if removed == 0 {
+		return 0, nil
+	}
+
+	data, err := json.MarshalIndent(store, "", "  ")
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return 0, err
+	}
+	return removed, nil
 }

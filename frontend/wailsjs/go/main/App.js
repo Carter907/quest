@@ -6,12 +6,32 @@ export function CancelSTTRecording() {
   return window['go']['main']['App']['CancelSTTRecording']();
 }
 
+export function ConfirmClose() {
+  return window['go']['main']['App']['ConfirmClose']();
+}
+
+export function CreateGraphWorkspace(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CreateGraphWorkspace'](arg1, arg2, arg3);
+}
+
+export function CreateGuide(arg1, arg2) {
+  return window['go']['main']['App']['CreateGuide'](arg1, arg2);
+}
+
+export function DeleteGuide(arg1, arg2, arg3) {
+  return window['go']['main']['App']['DeleteGuide'](arg1, arg2, arg3);
+}
+
 export function DeleteQuizItem(arg1, arg2) {
   return window['go']['main']['App']['DeleteQuizItem'](arg1, arg2);
 }
 
 export function GetCurriculum(arg1, arg2) {
   return window['go']['main']['App']['GetCurriculum'](arg1, arg2);
+}
+
+export function GetGraphStats(arg1) {
+  return window['go']['main']['App']['GetGraphStats'](arg1);
 }
 
 export function GetGuide(arg1, arg2) {
@@ -66,12 +86,20 @@ export function ListCurriculums(arg1) {
   return window['go']['main']['App']['ListCurriculums'](arg1);
 }
 
+export function ListGuideFolders(arg1) {
+  return window['go']['main']['App']['ListGuideFolders'](arg1);
+}
+
 export function ListStandaloneQuizzes(arg1) {
   return window['go']['main']['App']['ListStandaloneQuizzes'](arg1);
 }
 
 export function LoadGraph(arg1) {
   return window['go']['main']['App']['LoadGraph'](arg1);
+}
+
+export function MoveGuide(arg1, arg2, arg3) {
+  return window['go']['main']['App']['MoveGuide'](arg1, arg2, arg3);
 }
 
 export function OpenExternalURL(arg1) {
@@ -82,12 +110,28 @@ export function OpenWorkspaceMaterial(arg1, arg2) {
   return window['go']['main']['App']['OpenWorkspaceMaterial'](arg1, arg2);
 }
 
+export function PreviewDeleteGuide(arg1, arg2, arg3) {
+  return window['go']['main']['App']['PreviewDeleteGuide'](arg1, arg2, arg3);
+}
+
+export function PreviewRenameGuide(arg1, arg2, arg3) {
+  return window['go']['main']['App']['PreviewRenameGuide'](arg1, arg2, arg3);
+}
+
 export function RecordPracticeAttempt(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['RecordPracticeAttempt'](arg1, arg2, arg3, arg4);
 }
 
 export function RecordQuizAttempt(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['RecordQuizAttempt'](arg1, arg2, arg3, arg4);
+}
+
+export function RenameGuide(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RenameGuide'](arg1, arg2, arg3);
+}
+
+export function SaveGuide(arg1, arg2) {
+  return window['go']['main']['App']['SaveGuide'](arg1, arg2);
 }
 
 export function SaveGuideContent(arg1, arg2) {
@@ -106,8 +150,16 @@ export function SelectGraphDirectory() {
   return window['go']['main']['App']['SelectGraphDirectory']();
 }
 
+export function SelectParentDirectory() {
+  return window['go']['main']['App']['SelectParentDirectory']();
+}
+
 export function SetCurriculumCheck(arg1, arg2, arg3) {
   return window['go']['main']['App']['SetCurriculumCheck'](arg1, arg2, arg3);
+}
+
+export function SetHasUnsavedChanges(arg1) {
+  return window['go']['main']['App']['SetHasUnsavedChanges'](arg1);
 }
 
 export function StartSTTRecording() {
@@ -116,4 +168,12 @@ export function StartSTTRecording() {
 
 export function StopAndTranscribeSTT() {
   return window['go']['main']['App']['StopAndTranscribeSTT']();
+}
+
+export function UpdateManifest(arg1, arg2) {
+  return window['go']['main']['App']['UpdateManifest'](arg1, arg2);
+}
+
+export function ValidateGraph(arg1) {
+  return window['go']['main']['App']['ValidateGraph'](arg1);
 }

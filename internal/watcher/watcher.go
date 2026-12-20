@@ -34,13 +34,35 @@ func (c *ChangeEvent) merge(other ChangeEvent) {
 // emits debounced ChangeEvent notifications when guides, manifests, items.yaml,
 // or standalone quizzes change on disk.
 type WorkspaceWatcher struct {
-	mu       sync.Mutex
-	dir      string
-	fsw      *fsnotify.Watcher
-	stopCh   chan struct{}
-	doneCh   chan struct{}
-	debounce time.Duration
-	onChange func(ChangeEvent)
+	mu            sync.Mutex
+	dir           string
+	fsw           *fsnotify.Watcher
+	stopCh        chan struct{}
+	doneCh        chan struct{}
+	debounce      time.Duration
+	suppressUntil time.Time
+	onChange      func(ChangeEvent)
+}
+
+// Suppress ignores filesystem change notifications for the next duration (e.g., during Studio's own writes),
+// while still registering newly created subdirectories with fsnotify.
+func (w *WorkspaceWatcher) Suppress(duration time.Duration) {
+	if duration <= 0 {
+		return
+	}
+	until := time.Now().Add(duration)
+	w.mu.Lock()
+	if until.After(w.suppressUntil) {
+		w.suppressUntil = until
+	}
+	w.mu.Unlock()
+}
+
+func (w *WorkspaceWatcher) isSuppressed() bool {
+	w.mu.Lock()
+	suppressed := time.Now().Before(w.suppressUntil)
+	w.mu.Unlock()
+	return suppressed
 }
 
 // New creates a new WorkspaceWatcher. If debounce <= 0, defaults to 250ms.
@@ -169,6 +191,10 @@ func (w *WorkspaceWatcher) loop(rootDir string, fsw *fsnotify.Watcher, stopCh <-
 						continue
 					}
 				}
+			}
+
+			if w.isSuppressed() {
+				continue
 			}
 
 			change := classifyEvent(rootDir, ev.Name, ev.Op, isNewDir)

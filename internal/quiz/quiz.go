@@ -741,3 +741,87 @@ func DeleteItem(dirPath string, itemID string) error {
 	}
 	return os.WriteFile(filePath, out, 0644)
 }
+
+// CountItemsForGuide returns how many items in items.yaml are anchored to guideID.
+func CountItemsForGuide(dirPath string, guideID string) (int, error) {
+	items, err := GetItems(dirPath, guideID)
+	if err != nil {
+		return 0, err
+	}
+	return len(items), nil
+}
+
+// RenameGuideRefs rewrites guide_id from oldID to newID across items.yaml.
+func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
+	filePath := getItemsFilePath(dirPath)
+	data, err := os.ReadFile(filePath)
+	if os.IsNotExist(err) {
+		return 0, nil
+	} else if err != nil {
+		return 0, err
+	}
+
+	var bank QuizBankFile
+	if err := yaml.Unmarshal(data, &bank); err != nil {
+		return 0, fmt.Errorf("failed to parse items.yaml: %w", err)
+	}
+
+	updated := 0
+	for i := range bank.Items {
+		if bank.Items[i].GuideID == oldID {
+			bank.Items[i].GuideID = newID
+			updated++
+		}
+	}
+	if updated == 0 {
+		return 0, nil
+	}
+
+	out, err := yaml.Marshal(&bank)
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(filePath, out, 0644); err != nil {
+		return 0, err
+	}
+	return updated, nil
+}
+
+// DeleteItemsForGuide removes all items in items.yaml anchored to guideID.
+func DeleteItemsForGuide(dirPath string, guideID string) (int, error) {
+	filePath := getItemsFilePath(dirPath)
+	data, err := os.ReadFile(filePath)
+	if os.IsNotExist(err) {
+		return 0, nil
+	} else if err != nil {
+		return 0, err
+	}
+
+	var bank QuizBankFile
+	if err := yaml.Unmarshal(data, &bank); err != nil {
+		return 0, fmt.Errorf("failed to parse items.yaml: %w", err)
+	}
+
+	filtered := make([]QuizItemDTO, 0, len(bank.Items))
+	removed := 0
+	for _, it := range bank.Items {
+		if it.GuideID == guideID {
+			removed++
+			continue
+		}
+		filtered = append(filtered, it)
+	}
+	if removed == 0 {
+		return 0, nil
+	}
+
+	bank.Items = filtered
+	out, err := yaml.Marshal(&bank)
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(filePath, out, 0644); err != nil {
+		return 0, err
+	}
+	return removed, nil
+}

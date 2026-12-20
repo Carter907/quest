@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -16,11 +17,14 @@ type SubGuideDTO struct {
 }
 
 type GuideSummaryDTO struct {
-	ID            string        `json:"id"`
-	Scope         string        `json:"scope"`
-	LineCount     int           `json:"line_count"`
-	Prerequisites []string      `json:"prerequisites"`
-	SubGuides     []SubGuideDTO `json:"sub_guides"`
+	ID             string        `json:"id"`
+	Scope          string        `json:"scope"`
+	FolderPath     string        `json:"folder_path"`
+	LineCount      int           `json:"line_count"`
+	HasFrontmatter bool          `json:"has_frontmatter"`
+	ParseError     string        `json:"parse_error,omitempty"`
+	Prerequisites  []string      `json:"prerequisites"`
+	SubGuides      []SubGuideDTO `json:"sub_guides"`
 }
 
 type TourDTO struct {
@@ -36,21 +40,35 @@ type GraphDTO struct {
 	RelaxedSubguides bool              `json:"relaxed_subguides" yaml:"relaxed_subguides"`
 	StrictCoverage   bool              `json:"strict_coverage" yaml:"strict_coverage"`
 	RequireSubguides bool              `json:"require_subguides" yaml:"require_subguides"`
+	ManifestFile     string            `json:"manifest_file" yaml:"-"`
 	Guides           []GuideSummaryDTO `json:"guides" yaml:"-"`
 	Tours            []TourDTO         `json:"tours" yaml:"tours"`
 }
 
 type GuideDetailDTO struct {
-	ID            string        `json:"id" yaml:"-"`
-	Scope         string        `json:"scope" yaml:"scope"`
-	Path          string        `json:"path" yaml:"-"`
-	Body          string        `json:"body" yaml:"-"`
-	RawContent    string        `json:"raw_content" yaml:"-"`
-	LineCount     int           `json:"line_count" yaml:"-"`
-	Prerequisites []string      `json:"prerequisites" yaml:"prerequisites"`
-	SubGuides     []SubGuideDTO `json:"sub_guides" yaml:"sub_guides"`
-	Tags          []string      `json:"tags" yaml:"tags"`
+	ID             string        `json:"id" yaml:"-"`
+	Scope          string        `json:"scope" yaml:"scope"`
+	Path           string        `json:"path" yaml:"-"`
+	FolderPath     string        `json:"folder_path" yaml:"-"`
+	Body           string        `json:"body" yaml:"-"`
+	RawContent     string        `json:"raw_content" yaml:"-"`
+	LineCount      int           `json:"line_count" yaml:"-"`
+	ModifiedAt     int64         `json:"modified_at" yaml:"-"`
+	HasFrontmatter bool          `json:"has_frontmatter" yaml:"-"`
+	ParseError     string        `json:"parse_error,omitempty" yaml:"-"`
+	Prerequisites  []string      `json:"prerequisites" yaml:"prerequisites"`
+	SubGuides      []SubGuideDTO `json:"sub_guides" yaml:"sub_guides"`
+	Tags           []string      `json:"tags" yaml:"tags"`
 }
+
+type graphScanResult struct {
+	Guides      map[string]GuideDetailDTO
+	Duplicates  map[string][]string // lowercase ID -> colliding relative file paths
+	ParseIssues []ValidationIssueDTO
+	Folders     []string // sorted unique relative subdirectory paths (excluding root "")
+}
+
+var manifestCandidates = []string{"qst.yaml", "manifest.yaml", "quest.yaml"}
 
 // Load parses and returns the full graph structure from a directory.
 func Load(dirPath string) (*GraphDTO, error) {
@@ -64,18 +82,47 @@ func Load(dirPath string) (*GraphDTO, error) {
 		return nil, fmt.Errorf("failed to parse graph guides: %w", err)
 	}
 
-	summaries := make([]GuideSummaryDTO, 0, len(guidesMap))
-	for _, g := range guidesMap {
+	graph.Guides = buildGuideSummaries(guidesMap)
+	return graph, nil
+}
+
+func buildGuideSummaries(guidesMap map[string]GuideDetailDTO) []GuideSummaryDTO {
+	ids := make([]string, 0, len(guidesMap))
+	for id := range guidesMap {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool {
+		li := strings.ToLower(ids[i])
+		lj := strings.ToLower(ids[j])
+		if li != lj {
+			return li < lj
+		}
+		return ids[i] < ids[j]
+	})
+
+	summaries := make([]GuideSummaryDTO, 0, len(ids))
+	for _, id := range ids {
+		g := guidesMap[id]
+		prereqs := g.Prerequisites
+		if prereqs == nil {
+			prereqs = []string{}
+		}
+		subGuides := g.SubGuides
+		if subGuides == nil {
+			subGuides = []SubGuideDTO{}
+		}
 		summaries = append(summaries, GuideSummaryDTO{
-			ID:            g.ID,
-			Scope:         g.Scope,
-			LineCount:     g.LineCount,
-			Prerequisites: g.Prerequisites,
-			SubGuides:     g.SubGuides,
+			ID:             g.ID,
+			Scope:          g.Scope,
+			FolderPath:     g.FolderPath,
+			LineCount:      g.LineCount,
+			HasFrontmatter: g.HasFrontmatter,
+			ParseError:     g.ParseError,
+			Prerequisites:  prereqs,
+			SubGuides:      subGuides,
 		})
 	}
-	graph.Guides = summaries
-	return graph, nil
+	return summaries
 }
 
 // GetGuide loads a specific guide's markdown body, raw content, and metadata.
@@ -145,61 +192,77 @@ func SaveGuideContent(filePath string, rawContent string) error {
 	if filePath == "" {
 		return fmt.Errorf("file path is empty")
 	}
-	return os.WriteFile(filePath, []byte(rawContent), 0644)
+	return os.WriteFile(filePath, []byte(rawContent), 0o644)
 }
 
 func parseManifest(dirPath string) (*GraphDTO, error) {
-	manifestCandidates := []string{"qst.yaml", "manifest.yaml", "quest.yaml"}
+	g, _, err := parseManifestWithFilename(dirPath)
+	return g, err
+}
+
+func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 	var data []byte
+	var foundName string
 	var err error
 	for _, cand := range manifestCandidates {
 		data, err = os.ReadFile(filepath.Join(dirPath, cand))
 		if err == nil {
+			foundName = cand
 			break
 		}
 	}
 	if err != nil {
-		return nil, fmt.Errorf("no qst.yaml, manifest.yaml, or quest.yaml found in %s", dirPath)
+		return nil, "", fmt.Errorf("no qst.yaml, manifest.yaml, or quest.yaml found in %s", dirPath)
 	}
 
 	var graph GraphDTO
 	if err := yaml.Unmarshal(data, &graph); err != nil {
-		return nil, fmt.Errorf("failed to parse manifest: %w", err)
+		return nil, "", fmt.Errorf("failed to parse manifest: %w", err)
 	}
+	normalizeManifestSlices(&graph)
+	graph.ManifestFile = foundName
+	return &graph, foundName, nil
+}
+
+func normalizeManifestSlices(graph *GraphDTO) {
 	if graph.Scopes == nil {
 		graph.Scopes = []string{}
+	}
+	if graph.Adherences == nil {
+		graph.Adherences = []string{}
 	}
 	if graph.Tours == nil {
 		graph.Tours = []TourDTO{}
 	}
-	return &graph, nil
+	for i := range graph.Tours {
+		if graph.Tours[i].Guides == nil {
+			graph.Tours[i].Guides = []string{}
+		}
+	}
 }
 
-func parseGuideFile(filePath string) (*GuideDetailDTO, error) {
-	content, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-
-	contentStr := strings.ReplaceAll(string(content), "\r\n", "\n")
+func parseGuideContent(filePath string, folderPath string, content []byte, modTimeMs int64) (*GuideDetailDTO, error) {
+	contentStr := strings.TrimPrefix(strings.ReplaceAll(string(content), "\r\n", "\n"), "\uFEFF")
 	lines := strings.Split(contentStr, "\n")
 
-	inFrontmatter := false
 	var frontmatterLines []string
-	bodyStart := -1
+	bodyStart := 0
+	hasFrontmatter := false
 
-	for i, line := range lines {
-		if strings.TrimSpace(line) == "---" {
-			if !inFrontmatter {
-				inFrontmatter = true
-				continue
+	if len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
+		closingIdx := -1
+		for i := 1; i < len(lines); i++ {
+			if strings.TrimSpace(lines[i]) == "---" {
+				closingIdx = i
+				break
 			}
-			bodyStart = i + 1
-			break
 		}
-		if inFrontmatter {
-			frontmatterLines = append(frontmatterLines, line)
+		if closingIdx == -1 {
+			return nil, fmt.Errorf("unclosed YAML frontmatter in %s: missing closing '---'", filePath)
 		}
+		hasFrontmatter = true
+		frontmatterLines = lines[1:closingIdx]
+		bodyStart = closingIdx + 1
 	}
 
 	var guide GuideDetailDTO
@@ -210,50 +273,198 @@ func parseGuideFile(filePath string) (*GuideDetailDTO, error) {
 		}
 	}
 
-	var bodyLines []string
-	if bodyStart != -1 && bodyStart < len(lines) {
-		bodyLines = lines[bodyStart:]
+	var body string
+	if bodyStart < len(lines) {
+		body = strings.Join(lines[bodyStart:], "\n")
+		// Strip a single trailing EOF newline so POSIX newline-terminated files
+		// don't count an extra phantom empty line.
+		body = strings.TrimSuffix(body, "\n")
+	}
+
+	normalizeGuideSlices(&guide)
+	guide.ID = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+	guide.Path = filePath
+	guide.FolderPath = folderPath
+	guide.Body = body
+	guide.RawContent = string(content)
+	guide.LineCount = countBodyLines(body)
+	guide.ModifiedAt = modTimeMs
+	guide.HasFrontmatter = hasFrontmatter
+	return &guide, nil
+}
+
+func normalizeGuideSlices(guide *GuideDetailDTO) {
+	if guide.Prerequisites == nil {
+		guide.Prerequisites = []string{}
 	}
 	if guide.SubGuides == nil {
 		guide.SubGuides = []SubGuideDTO{}
 	}
-
-	guide.ID = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
-	guide.Path = filePath
-	guide.LineCount = len(bodyLines)
-	guide.Body = strings.Join(bodyLines, "\n")
-	guide.RawContent = string(content)
-	return &guide, nil
+	if guide.Tags == nil {
+		guide.Tags = []string{}
+	}
 }
 
-func parseGraphDir(dirPath string) (map[string]GuideDetailDTO, error) {
-	guides := make(map[string]GuideDetailDTO)
+func countBodyLines(body string) int {
+	if body == "" {
+		return 0
+	}
+	normalized := strings.ReplaceAll(body, "\r\n", "\n")
+	normalized = strings.TrimSuffix(normalized, "\n")
+	if normalized == "" {
+		return 0
+	}
+	return strings.Count(normalized, "\n") + 1
+}
 
-	err := filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
+func parseGuideFileTolerant(dirPath string, filePath string) (*GuideDetailDTO, *ValidationIssueDTO, error) {
+	info, err := os.Stat(filePath)
+	if err != nil {
+		return nil, nil, err
+	}
+	content, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	folderPath := ""
+	if dirPath != "" {
+		if rel, relErr := filepath.Rel(dirPath, filepath.Dir(filePath)); relErr == nil {
+			slash := filepath.ToSlash(rel)
+			if slash != "." && slash != "/" {
+				folderPath = slash
+			}
+		}
+	}
+
+	modTimeMs := info.ModTime().UnixMilli()
+	g, parseErr := parseGuideContent(filePath, folderPath, content, modTimeMs)
+	if parseErr != nil {
+		id := strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+		normalized := strings.TrimPrefix(strings.ReplaceAll(string(content), "\r\n", "\n"), "\uFEFF")
+		bodyFallback := strings.TrimSuffix(normalized, "\n")
+		fallback := &GuideDetailDTO{
+			ID:             id,
+			Path:           filePath,
+			FolderPath:     folderPath,
+			Body:           bodyFallback,
+			RawContent:     string(content),
+			LineCount:      countBodyLines(bodyFallback),
+			ModifiedAt:     modTimeMs,
+			HasFrontmatter: false,
+			ParseError:     parseErr.Error(),
+		}
+		normalizeGuideSlices(fallback)
+		issue := &ValidationIssueDTO{
+			Severity: "error",
+			Code:     "guide_frontmatter_parse",
+			GuideID:  id,
+			Field:    "frontmatter",
+			Message:  parseErr.Error(),
+		}
+		return fallback, issue, nil
+	}
+	return g, nil, nil
+}
+
+func parseGuideFile(dirPath string, filePath string) (*GuideDetailDTO, error) {
+	g, issue, err := parseGuideFileTolerant(dirPath, filePath)
+	if err != nil {
+		return nil, err
+	}
+	if issue != nil {
+		return nil, fmt.Errorf("%s", issue.Message)
+	}
+	return g, nil
+}
+
+func shouldSkipGraphSubdir(name string) bool {
+	return strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" || name == "quizzes" || name == "curriculums"
+}
+
+func scanGraphDir(dirPath string) (*graphScanResult, error) {
+	res := &graphScanResult{
+		Guides:      make(map[string]GuideDetailDTO),
+		Duplicates:  make(map[string][]string),
+		ParseIssues: []ValidationIssueDTO{},
+		Folders:     []string{},
+	}
+
+	seenLower := make(map[string]string) // lower ID -> first relPath
+	folderSet := make(map[string]bool)
+
+	cleanRoot := filepath.Clean(dirPath)
+	err := filepath.Walk(cleanRoot, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
 		if info.IsDir() {
-			name := info.Name()
-			if strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" || name == "quizzes" || name == "curriculums" {
+			if filepath.Clean(path) == cleanRoot {
+				return nil
+			}
+			if shouldSkipGraphSubdir(info.Name()) {
 				return filepath.SkipDir
+			}
+			if rel, relErr := filepath.Rel(cleanRoot, path); relErr == nil {
+				slash := filepath.ToSlash(rel)
+				if slash != "." && slash != "" {
+					folderSet[slash] = true
+				}
 			}
 			return nil
 		}
 
 		if strings.HasSuffix(strings.ToLower(info.Name()), ".md") {
-			g, err := parseGuideFile(path)
-			if err != nil {
-				return err
+			relPath, _ := filepath.Rel(cleanRoot, path)
+			slashRel := filepath.ToSlash(relPath)
+			id := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+			lowerID := strings.ToLower(id)
+
+			if firstRel, exists := seenLower[lowerID]; exists {
+				if len(res.Duplicates[lowerID]) == 0 {
+					res.Duplicates[lowerID] = append(res.Duplicates[lowerID], firstRel)
+				}
+				res.Duplicates[lowerID] = append(res.Duplicates[lowerID], slashRel)
+			} else {
+				seenLower[lowerID] = slashRel
 			}
-			guides[g.ID] = *g
+
+			g, parseIssue, ioErr := parseGuideFileTolerant(cleanRoot, path)
+			if ioErr != nil {
+				res.ParseIssues = append(res.ParseIssues, ValidationIssueDTO{
+					Severity: "error",
+					Code:     "guide_frontmatter_parse",
+					GuideID:  id,
+					Field:    "frontmatter",
+					Message:  ioErr.Error(),
+				})
+				return nil
+			}
+			if parseIssue != nil {
+				res.ParseIssues = append(res.ParseIssues, *parseIssue)
+			}
+			res.Guides[g.ID] = *g
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return guides, nil
+
+	for f := range folderSet {
+		res.Folders = append(res.Folders, f)
+	}
+	sort.Strings(res.Folders)
+
+	return res, nil
+}
+
+func parseGraphDir(dirPath string) (map[string]GuideDetailDTO, error) {
+	scan, err := scanGraphDir(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	return scan.Guides, nil
 }
 
 // computePrerequisitePath finds all upstream prerequisites in topological order using DFS.

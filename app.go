@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"qst-studio/internal/audio"
@@ -23,12 +24,23 @@ import (
 
 // Type aliases preserve Wails frontend binding compatibility.
 type (
-	SubGuideDTO       = graph.SubGuideDTO
-	GuideSummaryDTO   = graph.GuideSummaryDTO
-	TourDTO           = graph.TourDTO
-	GraphDTO          = graph.GraphDTO
-	GuideDetailDTO    = graph.GuideDetailDTO
-	QuizChoiceDTO            = quiz.QuizChoiceDTO
+	SubGuideDTO                  = graph.SubGuideDTO
+	GuideSummaryDTO              = graph.GuideSummaryDTO
+	TourDTO                      = graph.TourDTO
+	GraphDTO                     = graph.GraphDTO
+	GuideDetailDTO               = graph.GuideDetailDTO
+	ValidationIssueDTO           = graph.ValidationIssueDTO
+	ValidationResultDTO          = graph.ValidationResultDTO
+	GraphStatsDTO                = graph.GraphStatsDTO
+	ManifestInputDTO             = graph.ManifestInputDTO
+	GraphMutationResultDTO       = graph.GraphMutationResultDTO
+	CreateGuideRequest           = graph.CreateGuideRequest
+	SaveGuideRequest             = graph.SaveGuideRequest
+	SubGuideRefImpactDTO         = graph.SubGuideRefImpactDTO
+	GuideRefImpactDTO            = curriculum.GuideRefImpactDTO
+	ImpactPreviewDTO             = workspace.ImpactPreviewDTO
+	DeleteGuideOptions           = workspace.DeleteGuideOptions
+	QuizChoiceDTO                = quiz.QuizChoiceDTO
 	NumericSpecDTO           = quiz.NumericSpecDTO
 	MathSpecDTO              = quiz.MathSpecDTO
 	BlankDTO                 = quiz.BlankDTO
@@ -61,10 +73,13 @@ type (
 
 // App struct bound to the Wails frontend.
 type App struct {
-	ctx         context.Context
-	watcher     *watcher.WorkspaceWatcher
-	recorder    *audio.Recorder
-	transcriber *stt.Transcriber
+	ctx               context.Context
+	watcher           *watcher.WorkspaceWatcher
+	recorder          *audio.Recorder
+	transcriber       *stt.Transcriber
+	closeMu           sync.Mutex
+	hasUnsavedChanges bool
+	forceClose        bool
 }
 
 // NewApp creates a new App application struct.
@@ -83,6 +98,41 @@ func (a *App) startup(ctx context.Context) {
 			runtime.EventsEmit(a.ctx, "workspace:changed", ev)
 		}
 	})
+}
+
+// beforeClose prevents closing the window when the frontend has unsaved guide edits,
+// emitting "app:close-requested" so the UI can prompt the user to Save, Discard, or Cancel.
+func (a *App) beforeClose(ctx context.Context) (prevent bool) {
+	a.closeMu.Lock()
+	shouldPrevent := a.hasUnsavedChanges && !a.forceClose
+	a.closeMu.Unlock()
+
+	if shouldPrevent {
+		if ctx != nil {
+			runtime.EventsEmit(ctx, "app:close-requested")
+		}
+		return true
+	}
+	return false
+}
+
+// SetHasUnsavedChanges updates whether the frontend currently has unsaved guide edits.
+func (a *App) SetHasUnsavedChanges(dirty bool) {
+	a.closeMu.Lock()
+	a.hasUnsavedChanges = dirty
+	a.closeMu.Unlock()
+}
+
+// ConfirmClose bypasses the unsaved-changes close guard and quits the application.
+func (a *App) ConfirmClose() {
+	a.closeMu.Lock()
+	a.forceClose = true
+	a.hasUnsavedChanges = false
+	a.closeMu.Unlock()
+
+	if a.ctx != nil {
+		runtime.Quit(a.ctx)
+	}
 }
 
 // shutdown is called when the Wails application is terminating.
@@ -117,6 +167,98 @@ func (a *App) SelectGraphDirectory() (string, error) {
 		_ = workspace.SaveRecentGraph(selectedDir)
 	}
 	return selectedDir, nil
+}
+
+// SelectParentDirectory opens the native OS directory picker for choosing where to create a new graph workspace.
+func (a *App) SelectParentDirectory() (string, error) {
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select Parent Directory for New Knowledge Graph",
+	})
+}
+
+func (a *App) suppressWatcher() {
+	if a.watcher != nil {
+		a.watcher.Suppress(500 * time.Millisecond)
+	}
+}
+
+// CreateGraphWorkspace initializes a new Quest knowledge graph directory with manifest.yaml.
+func (a *App) CreateGraphWorkspace(parentDir string, folderName string, input ManifestInputDTO) (*GraphMutationResultDTO, error) {
+	res, err := graph.CreateWorkspace(parentDir, folderName, input)
+	if err != nil {
+		return nil, err
+	}
+	if res != nil && res.Saved && res.DirPath != "" {
+		_ = workspace.SaveRecentGraph(res.DirPath)
+	}
+	return res, nil
+}
+
+// ValidateGraph runs all qst validation rules against the workspace on disk.
+func (a *App) ValidateGraph(dirPath string) (*ValidationResultDTO, error) {
+	return graph.Validate(dirPath)
+}
+
+// GetGraphStats computes structural graph metrics (guide counts, edges, depths, orphans).
+func (a *App) GetGraphStats(dirPath string) (*GraphStatsDTO, error) {
+	return graph.GetStats(dirPath)
+}
+
+// UpdateManifest validates and atomically updates the workspace manifest file.
+func (a *App) UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return graph.UpdateManifest(dirPath, input)
+}
+
+// ListGuideFolders returns existing guide subdirectories in the workspace.
+func (a *App) ListGuideFolders(dirPath string) ([]string, error) {
+	return graph.ListFolders(dirPath)
+}
+
+// CreateGuide validates and atomically creates a new guide file in the workspace.
+func (a *App) CreateGuide(dirPath string, req CreateGuideRequest) (*GraphMutationResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return graph.CreateGuide(dirPath, req)
+}
+
+// SaveGuide validates and atomically saves edits (structured or raw) to an existing guide.
+func (a *App) SaveGuide(dirPath string, req SaveGuideRequest) (*GraphMutationResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return graph.SaveGuide(dirPath, req)
+}
+
+// MoveGuide relocates a guide file to another subdirectory within the workspace.
+func (a *App) MoveGuide(dirPath string, guideID string, targetFolder string) (*GraphMutationResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return graph.MoveGuide(dirPath, guideID, targetFolder)
+}
+
+// PreviewRenameGuide computes cross-workspace impact and validation results for renaming a guide.
+func (a *App) PreviewRenameGuide(dirPath string, oldID string, newID string) (*ImpactPreviewDTO, error) {
+	return workspace.PreviewRenameGuide(dirPath, oldID, newID)
+}
+
+// RenameGuide validates and atomically renames a guide across guides, manifest tours, items.yaml, curriculums, and practice history.
+func (a *App) RenameGuide(dirPath string, oldID string, newID string) (*GraphMutationResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return workspace.RenameGuide(dirPath, oldID, newID)
+}
+
+// PreviewDeleteGuide computes cross-workspace impact and blocking errors for deleting a guide.
+func (a *App) PreviewDeleteGuide(dirPath string, guideID string, unlinkReferences bool) (*ImpactPreviewDTO, error) {
+	return workspace.PreviewDeleteGuide(dirPath, guideID, unlinkReferences)
+}
+
+// DeleteGuide validates and atomically deletes a guide, optionally unlinking references and handling items.yaml entries.
+func (a *App) DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*GraphMutationResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return workspace.DeleteGuide(dirPath, guideID, opts)
 }
 
 // LoadGraph parses and returns the full graph structure from a directory.
@@ -199,6 +341,8 @@ func (a *App) GetPracticeDeck(dirPath string, opts PracticeDeckOptions) ([]QuizI
 
 // SaveGuideContent writes raw markdown content (frontmatter + body) directly to disk.
 func (a *App) SaveGuideContent(filePath string, rawContent string) error {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
 	return graph.SaveGuideContent(filePath, rawContent)
 }
 
@@ -209,11 +353,15 @@ func (a *App) GetQuizItems(dirPath string, guideID string) ([]QuizItemDTO, error
 
 // SaveQuizItem validates and saves or updates a quiz item in items.yaml.
 func (a *App) SaveQuizItem(dirPath string, item QuizItemDTO) error {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
 	return quiz.SaveItem(dirPath, item)
 }
 
 // DeleteQuizItem removes a saved quiz item by ID from items.yaml.
 func (a *App) DeleteQuizItem(dirPath string, itemID string) error {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
 	return quiz.DeleteItem(dirPath, itemID)
 }
 

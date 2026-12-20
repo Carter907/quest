@@ -488,6 +488,26 @@ export namespace curriculum {
 		}
 	}
 	
+	export class GuideRefImpactDTO {
+	    curriculum_id: string;
+	    curriculum_title: string;
+	    unit_id: string;
+	    unit_title: string;
+	    file_path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuideRefImpactDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.curriculum_id = source["curriculum_id"];
+	        this.curriculum_title = source["curriculum_title"];
+	        this.unit_id = source["unit_id"];
+	        this.unit_title = source["unit_title"];
+	        this.file_path = source["file_path"];
+	    }
+	}
 	
 	
 	
@@ -496,20 +516,6 @@ export namespace curriculum {
 
 export namespace graph {
 	
-	export class TourDTO {
-	    name: string;
-	    guides: string[];
-	
-	    static createFrom(source: any = {}) {
-	        return new TourDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.name = source["name"];
-	        this.guides = source["guides"];
-	    }
-	}
 	export class SubGuideDTO {
 	    guide: string;
 	    adherence: string;
@@ -526,10 +532,69 @@ export namespace graph {
 	        this.segment = source["segment"];
 	    }
 	}
+	export class CreateGuideRequest {
+	    id: string;
+	    folder_path: string;
+	    scope: string;
+	    body: string;
+	    prerequisites: string[];
+	    sub_guides: SubGuideDTO[];
+	    tags: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CreateGuideRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.folder_path = source["folder_path"];
+	        this.scope = source["scope"];
+	        this.body = source["body"];
+	        this.prerequisites = source["prerequisites"];
+	        this.sub_guides = this.convertValues(source["sub_guides"], SubGuideDTO);
+	        this.tags = source["tags"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class TourDTO {
+	    name: string;
+	    guides: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new TourDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.guides = source["guides"];
+	    }
+	}
 	export class GuideSummaryDTO {
 	    id: string;
 	    scope: string;
+	    folder_path: string;
 	    line_count: number;
+	    has_frontmatter: boolean;
+	    parse_error?: string;
 	    prerequisites: string[];
 	    sub_guides: SubGuideDTO[];
 	
@@ -541,7 +606,10 @@ export namespace graph {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
 	        this.scope = source["scope"];
+	        this.folder_path = source["folder_path"];
 	        this.line_count = source["line_count"];
+	        this.has_frontmatter = source["has_frontmatter"];
+	        this.parse_error = source["parse_error"];
 	        this.prerequisites = source["prerequisites"];
 	        this.sub_guides = this.convertValues(source["sub_guides"], SubGuideDTO);
 	    }
@@ -572,6 +640,7 @@ export namespace graph {
 	    relaxed_subguides: boolean;
 	    strict_coverage: boolean;
 	    require_subguides: boolean;
+	    manifest_file: string;
 	    guides: GuideSummaryDTO[];
 	    tours: TourDTO[];
 	
@@ -588,6 +657,7 @@ export namespace graph {
 	        this.relaxed_subguides = source["relaxed_subguides"];
 	        this.strict_coverage = source["strict_coverage"];
 	        this.require_subguides = source["require_subguides"];
+	        this.manifest_file = source["manifest_file"];
 	        this.guides = this.convertValues(source["guides"], GuideSummaryDTO);
 	        this.tours = this.convertValues(source["tours"], TourDTO);
 	    }
@@ -610,13 +680,43 @@ export namespace graph {
 		    return a;
 		}
 	}
+	export class GraphStatsDTO {
+	    total_guides: number;
+	    total_prereq_edges: number;
+	    total_sub_guide_edges: number;
+	    scope_distribution: Record<string, number>;
+	    max_prereq_depth: number;
+	    max_hierarchy_depth: number;
+	    orphan_guide_ids: string[];
+	    tour_count: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GraphStatsDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.total_guides = source["total_guides"];
+	        this.total_prereq_edges = source["total_prereq_edges"];
+	        this.total_sub_guide_edges = source["total_sub_guide_edges"];
+	        this.scope_distribution = source["scope_distribution"];
+	        this.max_prereq_depth = source["max_prereq_depth"];
+	        this.max_hierarchy_depth = source["max_hierarchy_depth"];
+	        this.orphan_guide_ids = source["orphan_guide_ids"];
+	        this.tour_count = source["tour_count"];
+	    }
+	}
 	export class GuideDetailDTO {
 	    id: string;
 	    scope: string;
 	    path: string;
+	    folder_path: string;
 	    body: string;
 	    raw_content: string;
 	    line_count: number;
+	    modified_at: number;
+	    has_frontmatter: boolean;
+	    parse_error?: string;
 	    prerequisites: string[];
 	    sub_guides: SubGuideDTO[];
 	    tags: string[];
@@ -630,9 +730,13 @@ export namespace graph {
 	        this.id = source["id"];
 	        this.scope = source["scope"];
 	        this.path = source["path"];
+	        this.folder_path = source["folder_path"];
 	        this.body = source["body"];
 	        this.raw_content = source["raw_content"];
 	        this.line_count = source["line_count"];
+	        this.modified_at = source["modified_at"];
+	        this.has_frontmatter = source["has_frontmatter"];
+	        this.parse_error = source["parse_error"];
 	        this.prerequisites = source["prerequisites"];
 	        this.sub_guides = this.convertValues(source["sub_guides"], SubGuideDTO);
 	        this.tags = source["tags"];
@@ -655,6 +759,216 @@ export namespace graph {
 		    }
 		    return a;
 		}
+	}
+	export class ValidationIssueDTO {
+	    severity: string;
+	    code: string;
+	    guide_id?: string;
+	    field?: string;
+	    line?: number;
+	    message: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ValidationIssueDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.severity = source["severity"];
+	        this.code = source["code"];
+	        this.guide_id = source["guide_id"];
+	        this.field = source["field"];
+	        this.line = source["line"];
+	        this.message = source["message"];
+	    }
+	}
+	export class ValidationResultDTO {
+	    valid: boolean;
+	    error_count: number;
+	    warning_count: number;
+	    issues: ValidationIssueDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ValidationResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.valid = source["valid"];
+	        this.error_count = source["error_count"];
+	        this.warning_count = source["warning_count"];
+	        this.issues = this.convertValues(source["issues"], ValidationIssueDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class GraphMutationResultDTO {
+	    saved: boolean;
+	    dir_path?: string;
+	    validation: ValidationResultDTO;
+	    graph?: GraphDTO;
+	    guide?: GuideDetailDTO;
+	    stats?: GraphStatsDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new GraphMutationResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.saved = source["saved"];
+	        this.dir_path = source["dir_path"];
+	        this.validation = this.convertValues(source["validation"], ValidationResultDTO);
+	        this.graph = this.convertValues(source["graph"], GraphDTO);
+	        this.guide = this.convertValues(source["guide"], GuideDetailDTO);
+	        this.stats = this.convertValues(source["stats"], GraphStatsDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	export class ManifestInputDTO {
+	    title: string;
+	    description: string;
+	    scopes: string[];
+	    adherences: string[];
+	    relaxed_subguides: boolean;
+	    strict_coverage: boolean;
+	    require_subguides: boolean;
+	    tours: TourDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ManifestInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.description = source["description"];
+	        this.scopes = source["scopes"];
+	        this.adherences = source["adherences"];
+	        this.relaxed_subguides = source["relaxed_subguides"];
+	        this.strict_coverage = source["strict_coverage"];
+	        this.require_subguides = source["require_subguides"];
+	        this.tours = this.convertValues(source["tours"], TourDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class SaveGuideRequest {
+	    id: string;
+	    raw_mode: boolean;
+	    raw_content: string;
+	    scope: string;
+	    body: string;
+	    prerequisites: string[];
+	    sub_guides: SubGuideDTO[];
+	    tags: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SaveGuideRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.raw_mode = source["raw_mode"];
+	        this.raw_content = source["raw_content"];
+	        this.scope = source["scope"];
+	        this.body = source["body"];
+	        this.prerequisites = source["prerequisites"];
+	        this.sub_guides = this.convertValues(source["sub_guides"], SubGuideDTO);
+	        this.tags = source["tags"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class SubGuideRefImpactDTO {
+	    parent_guide_id: string;
+	    segment: string;
+	    adherence: string;
+	    remaining_sub_guide_count: number;
+	    would_violate_require_subguides: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new SubGuideRefImpactDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.parent_guide_id = source["parent_guide_id"];
+	        this.segment = source["segment"];
+	        this.adherence = source["adherence"];
+	        this.remaining_sub_guide_count = source["remaining_sub_guide_count"];
+	        this.would_violate_require_subguides = source["would_violate_require_subguides"];
+	    }
 	}
 	
 	
@@ -1049,6 +1363,73 @@ export namespace stt {
 	        this.text = source["text"];
 	        this.duration_sec = source["duration_sec"];
 	    }
+	}
+
+}
+
+export namespace workspace {
+	
+	export class DeleteGuideOptions {
+	    unlink_references: boolean;
+	    item_action: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeleteGuideOptions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.unlink_references = source["unlink_references"];
+	        this.item_action = source["item_action"];
+	    }
+	}
+	export class ImpactPreviewDTO {
+	    guide_id: string;
+	    new_guide_id?: string;
+	    referencing_prereq_guides: string[];
+	    referencing_sub_guide_parents: graph.SubGuideRefImpactDTO[];
+	    referencing_tours: string[];
+	    quiz_item_count: number;
+	    curriculum_refs: curriculum.GuideRefImpactDTO[];
+	    practice_record_count: number;
+	    blocking_errors: graph.ValidationIssueDTO[];
+	    can_proceed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ImpactPreviewDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.guide_id = source["guide_id"];
+	        this.new_guide_id = source["new_guide_id"];
+	        this.referencing_prereq_guides = source["referencing_prereq_guides"];
+	        this.referencing_sub_guide_parents = this.convertValues(source["referencing_sub_guide_parents"], graph.SubGuideRefImpactDTO);
+	        this.referencing_tours = source["referencing_tours"];
+	        this.quiz_item_count = source["quiz_item_count"];
+	        this.curriculum_refs = this.convertValues(source["curriculum_refs"], curriculum.GuideRefImpactDTO);
+	        this.practice_record_count = source["practice_record_count"];
+	        this.blocking_errors = this.convertValues(source["blocking_errors"], graph.ValidationIssueDTO);
+	        this.can_proceed = source["can_proceed"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 
 }
