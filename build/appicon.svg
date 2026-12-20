@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircleClip">
+      <rect x="48" y="48" width="928" height="928" rx="208"/>
+    </clipPath>
+    <filter id="starShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#0284c7" flood-opacity="0.32"/>
+    </filter>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="46%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.65"/>
+      <stop offset="32%" stop-color="#67e8f9" stop-opacity="0.32"/>
+      <stop offset="68%" stop-color="#cffafe" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coreBloom" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="28%" stop-color="#fffdf0" stop-opacity="0.93"/>
+      <stop offset="54%" stop-color="#fef08a" stop-opacity="0.58"/>
+      <stop offset="80%" stop-color="#fde047" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="facetLit" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8fbff"/>
+    </linearGradient>
+    <linearGradient id="facetShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0277bd"/>
+    </linearGradient>
+    <linearGradient id="diagLit" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fefce8"/>
+    </linearGradient>
+    <linearGradient id="diagShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#facc15"/>
+    </linearGradient>
+    <linearGradient id="starStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="goldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+    <radialGradient id="ridgeGlint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bae8f8"/>
+      <stop offset="50%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#bae8f8"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#squircleClip)">
+    <rect x="48" y="48" width="928" height="928" fill="#ffffff"/>
+    <rect x="48" y="48" width="928" height="928" fill="url(#centerGlow)"/>
+
+    <circle cx="512" cy="512" r="190" fill="none" stroke="#06b6d4" stroke-opacity="0.48" stroke-width="14"/>
+
+    <g filter="url(#starShadow)">
+      <g>
+        <polygon points="512,512 763,261 512,400" fill="url(#diagLit)"/>
+        <polygon points="512,512 763,261 624,512" fill="url(#diagShade)"/>
+        <polygon points="512,512 763,763 624,512" fill="url(#diagLit)"/>
+        <polygon points="512,512 763,763 512,624" fill="url(#diagShade)"/>
+        <polygon points="512,512 261,763 512,624" fill="url(#diagLit)"/>
+        <polygon points="512,512 261,763 400,512" fill="url(#diagShade)"/>
+        <polygon points="512,512 261,261 400,512" fill="url(#diagLit)"/>
+        <polygon points="512,512 261,261 512,400" fill="url(#diagShade)"/>
+
+        <path
+          d="M 512 400 L 763 261 L 624 512 L 763 763 L 512 624 L 261 763 L 400 512 L 261 261 Z"
+          fill="none"
+          stroke="url(#goldStroke)"
+          stroke-width="4"
+          stroke-linejoin="round"
+        />
+      </g>
+
+      <g>
+        <polygon points="512,512 512,100 428,428" fill="url(#facetLit)"/>
+        <polygon points="512,512 512,100 596,428" fill="url(#facetShade)"/>
+        <polygon points="512,512 924,512 596,428" fill="url(#facetLit)"/>
+        <polygon points="512,512 924,512 596,596" fill="url(#facetShade)"/>
+        <polygon points="512,512 512,924 596,596" fill="url(#facetLit)"/>
+        <polygon points="512,512 512,924 428,596" fill="url(#facetShade)"/>
+        <polygon points="512,512 100,512 428,596" fill="url(#facetLit)"/>
+        <polygon points="512,512 100,512 428,428" fill="url(#facetShade)"/>
+
+        <path
+          d="M 512 100 L 596 428 L 924 512 L 596 596 L 512 924 L 428 596 L 100 512 L 428 428 Z"
+          fill="none"
+          stroke="url(#starStroke)"
+          stroke-width="5"
+          stroke-linejoin="round"
+        />
+      </g>
+
+      <g stroke="url(#ridgeGlint)" stroke-linecap="round">
+        <line x1="512" y1="142" x2="512" y2="882" stroke-width="5"/>
+        <line x1="142" y1="512" x2="882" y2="512" stroke-width="5"/>
+        <line x1="281" y1="281" x2="743" y2="743" stroke-width="3.5" opacity="0.85"/>
+        <line x1="743" y1="281" x2="281" y2="743" stroke-width="3.5" opacity="0.85"/>
+      </g>
+    </g>
+
+    <circle cx="512" cy="512" r="245" fill="url(#coreBloom)"/>
+    <path
+      d="M 512 350 Q 525 499 674 512 Q 525 525 512 674 Q 499 525 350 512 Q 499 499 512 350 Z"
+      fill="#ffffff"
+      opacity="0.93"
+    />
+    <circle cx="512" cy="512" r="44" fill="#ffffff"/>
+  </g>
+
+  <rect x="52" y="52" width="920" height="920" rx="204" fill="none" stroke="url(#borderGrad)" stroke-width="4"/>
+</svg>
