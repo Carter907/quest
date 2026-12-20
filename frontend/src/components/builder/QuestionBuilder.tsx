@@ -68,7 +68,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           </label>
           <select
             id="item-type-select"
-            className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main cursor-pointer focus:outline-none focus:border-accent"
+            className="input-field py-1.5 text-xs cursor-pointer"
             value={studio.itemType}
             onChange={(e) => studio.changeItemType(e.target.value)}
           >
@@ -120,7 +120,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                 onChange={(e) => {
                   studio.itemTitle = e.target.value;
                 }}
-                className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main focus:outline-none focus:border-accent"
+                className="input-field py-1.5 text-xs"
                 placeholder="Concept title (optional)..."
               />
             </div>

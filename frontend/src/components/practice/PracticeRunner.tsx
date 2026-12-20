@@ -41,23 +41,19 @@ const PracticeRunner = observer(function PracticeRunner() {
     const selectedCount = studio.getFilteredPracticeItems(studio.practiceFilter).length;
 
     const scopeBtnClass = (active: boolean) =>
-      `flex-1 border-none px-[5px] py-1 text-[10px] cursor-pointer rounded-[3px] transition-all duration-100 ${
-        active
-          ? 'bg-accent text-dark font-semibold'
-          : 'bg-transparent text-dim font-medium hover:text-main'
-      }`;
+      `editorial-tab editorial-tab-sm flex-1 px-1.5 text-[10.5px] ${active ? 'is-active' : ''}`;
 
     const filterPillClass = (active: boolean) =>
-      `flex-1 min-w-fit border rounded text-[10px] px-[7px] py-[5px] cursor-pointer text-center transition-all duration-100 ${
+      `flex-1 min-w-fit bg-transparent border-0 border-b-2 rounded-none text-[10.5px] px-[7px] py-[5px] cursor-pointer text-center transition-all duration-130 ${
         active
-          ? 'bg-accent text-dark border-accent font-semibold'
-          : 'bg-card border-border text-dim font-medium hover:text-main hover:border-border-focus'
+          ? 'border-b-accent bg-selection text-main font-semibold'
+          : 'border-b-border text-dim font-medium hover:text-main hover:border-b-border-focus hover:bg-tint'
       }`;
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
         <div className="px-2.5 py-2 border-b border-border bg-card flex flex-col gap-1.5 shrink-0">
-          <div className="flex bg-surface border border-border rounded p-0.5">
+          <div className="editorial-tab-group w-full">
             <button
               type="button"
               className={scopeBtnClass(studio.practiceScope === 'guide')}
@@ -107,7 +103,7 @@ const PracticeRunner = observer(function PracticeRunner() {
             studio.practiceScope === 'learning_path') &&
             studio.practiceAnchorGuideId && (
               <div
-                className="text-[10px] text-muted font-medium whitespace-nowrap overflow-hidden text-ellipsis"
+                className="text-[10px] font-mono text-muted whitespace-nowrap overflow-hidden text-ellipsis"
                 title={getScopeSummaryLabel()}
               >
                 {getScopeSummaryLabel()}
@@ -116,7 +112,7 @@ const PracticeRunner = observer(function PracticeRunner() {
 
           {studio.practiceScope === 'tour' && studio.graph?.tours && studio.graph.tours.length > 0 && (
             <select
-              className="w-full bg-surface border border-border rounded px-1.5 py-1 text-[11px] text-main focus:outline-none focus:border-border-focus"
+              className="input-field py-1 text-[11px]"
               value={studio.practiceTourName}
               onChange={(e) => void studio.selectPracticeTour(e.currentTarget.value)}
               aria-label="Select tour"
@@ -130,13 +126,13 @@ const PracticeRunner = observer(function PracticeRunner() {
           )}
 
           {studio.graph?.scopes && studio.graph.scopes.length > 0 && (
-            <div className="flex flex-wrap gap-[3px]" aria-label="Filter by scope level">
+            <div className="flex flex-wrap gap-1 pt-0.5" aria-label="Filter by scope level">
               <button
                 type="button"
-                className={`border rounded-[3px] text-[9px] capitalize px-[5px] py-px cursor-pointer transition-all duration-100 ${
+                className={`bg-transparent border-0 border-b-2 rounded-none font-mono text-[9.5px] uppercase tracking-[0.04em] px-1.5 py-0.5 cursor-pointer transition-all duration-130 ${
                   studio.practiceFilterScopes.length === 0
-                    ? 'bg-accent text-dark border-accent font-semibold'
-                    : 'bg-transparent border-border text-dim hover:text-main hover:border-border-focus'
+                    ? 'border-b-accent bg-selection text-main font-semibold'
+                    : 'border-b-transparent text-dim hover:text-main hover:border-b-border-focus'
                 }`}
                 onClick={() => void studio.clearPracticeScopeFilters()}
               >
@@ -146,10 +142,10 @@ const PracticeRunner = observer(function PracticeRunner() {
                 <button
                   key={sc}
                   type="button"
-                  className={`border rounded-[3px] text-[9px] capitalize px-[5px] py-px cursor-pointer transition-all duration-100 ${
+                  className={`bg-transparent border-0 border-b-2 rounded-none font-mono text-[9.5px] uppercase tracking-[0.04em] px-1.5 py-0.5 cursor-pointer transition-all duration-130 ${
                     studio.practiceFilterScopes.includes(sc)
-                      ? 'bg-accent text-dark border-accent font-semibold'
-                      : 'bg-transparent border-border text-dim hover:text-main hover:border-border-focus'
+                      ? 'border-b-accent bg-selection text-main font-semibold'
+                      : 'border-b-transparent text-dim hover:text-main hover:border-b-border-focus'
                   }`}
                   onClick={() => void studio.togglePracticeScopeFilter(sc)}
                   title={`Toggle ${sc} scope filter`}

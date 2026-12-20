@@ -3,6 +3,7 @@ import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
 } from './markdown';
+import { WindowSetDarkTheme, WindowSetLightTheme } from '../wailsjs/runtime/runtime.js';
 import {
   LoadGraph,
   GetGuide,
@@ -12,6 +13,19 @@ import {
   SaveQuizItem,
   DeleteQuizItem,
   SelectGraphDirectory,
+  SelectParentDirectory,
+  CreateGraphWorkspace,
+  ValidateGraph,
+  GetGraphStats,
+  UpdateManifest,
+  ListGuideFolders,
+  CreateGuide,
+  SaveGuide,
+  MoveGuide,
+  PreviewRenameGuide,
+  RenameGuide,
+  PreviewDeleteGuide,
+  DeleteGuide,
   GetRecentGraphs,
   GetPracticeHistory,
   RecordPracticeAttempt,
@@ -23,9 +37,11 @@ import {
   GetCurriculum,
   SetCurriculumCheck,
   OpenWorkspaceMaterial,
-  OpenExternalURL
+  OpenExternalURL,
+  SetHasUnsavedChanges,
+  ConfirmClose
 } from '../wailsjs/go/main/App.js';
-import { quiz, type curriculum, type graph, type practice, type quizzes } from '../wailsjs/go/models';
+import { graph, quiz, workspace, type curriculum, type practice, type quizzes } from '../wailsjs/go/models';
 import {
   type RightTab,
   type CurriculumInspectorTab,
@@ -58,6 +74,16 @@ import {
 } from './stores/types';
 import { SessionRunner } from './stores/sessionRunner';
 import { buildQuizItemPayload } from './stores/builderHelpers';
+import { formatRenameImpactDetail, type ManifestDraft } from './stores/graphHelpers';
+import {
+  createGuideDraftSnapshot,
+  formatGuideSaveIssuesToast,
+  isGuideDraftDirty as computeGuideDraftDirty,
+  normalizeLineEndings,
+  serializeStructuredToRaw,
+  type EditableSubGuide,
+  type GuideDraftSnapshot
+} from './stores/guideEditorHelpers';
 import type { NumericSpecLike } from './stores/numericGrading';
 import { getExpectedMathAnswers, type MathSpecLike } from './stores/mathGrading';
 import {
@@ -184,10 +210,43 @@ export interface WorkspaceChangeFlags {
   curriculums?: boolean;
 }
 
+export interface GuideDraftState extends GuideDraftSnapshot {
+  guideId: string;
+  editing: boolean;
+  splitPreview: boolean;
+  loadedModifiedAt: number;
+  baselineGuide: graph.GuideDetailDTO;
+  externalConflict: boolean;
+  externalDiskGuide: graph.GuideDetailDTO | null;
+  saving: boolean;
+  blockingIssues: graph.ValidationIssueDTO[];
+  errorMessage: string;
+}
+
+export interface PendingUnsavedGuard {
+  actionLabel: string;
+  confirmLabel?: string;
+  onContinue: () => Promise<void> | void;
+}
+
+export interface GuideLifecycleModalState {
+  type: 'rename' | 'move' | 'delete';
+  guideId: string;
+}
+
+export interface ToastItem {
+  id: number;
+  message: string;
+  detail?: string;
+  tone: 'info' | 'success' | 'warning' | 'error';
+}
+
 class StudioState {
   private refreshInFlight = false;
   private pendingRefresh: WorkspaceChangeFlags | null = null;
   private initPromise: Promise<void> | null = null;
+  private nextToastId = 1;
+  private toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
   // Workspace State
   graphDir: string = '';
@@ -207,6 +266,8 @@ class StudioState {
   metroMapTransform: { x: number; y: number; scale: number } | null = null;
   metroMapLastSelectedGuideId: string | null = null;
   leftPaneOpen: boolean = true;
+  guideSidebarViewMode: 'flat' | 'tree' = 'tree';
+  guideSidebarCollapsedByWorkspace: Record<string, string[]> = {};
   rightPaneOpen: boolean = true;
   quizSidebarOpen: boolean = true;
   curriculumSidebarOpen: boolean = true;
@@ -214,7 +275,25 @@ class StudioState {
   activeRightTab: RightTab = 'inspector';
   activeCurriculumTab: CurriculumInspectorTab = 'overview';
   statusMessage: string = 'Ready';
+  toasts: ToastItem[] = [];
   showCommandPalette: boolean = false;
+  showNewGraphModal: boolean = false;
+  showSettingsModal: boolean = false;
+  settingsInitialTab: 'manifest' | 'tours' = 'manifest';
+  showHealthDrawer: boolean = false;
+  healthInitialTab: 'issues' | 'stats' = 'issues';
+  showNewGuideModal: boolean = false;
+  newGuideDefaultFolder: string = '';
+  lifecycleModal: GuideLifecycleModalState | null = null;
+
+  // Graph Validation & Stats State
+  validationResult: graph.ValidationResultDTO | null = null;
+  graphStats: graph.GraphStatsDTO | null = null;
+  guideFolders: string[] = [];
+
+  // Guide Authoring Draft & Unsaved Guard State
+  guideDraft: GuideDraftState | null = null;
+  pendingUnsavedGuard: PendingUnsavedGuard | null = null;
 
   // Selected Guide & Navigator State
   selectedGuideId: string = '';
@@ -281,12 +360,17 @@ class StudioState {
   zoomLevel: number = 100;
 
   constructor() {
-    makeAutoObservable<StudioState, 'refreshInFlight' | 'pendingRefresh' | 'initPromise'>(
+    makeAutoObservable<
+      StudioState,
+      'refreshInFlight' | 'pendingRefresh' | 'initPromise' | 'nextToastId' | 'toastTimers'
+    >(
       this,
       {
         refreshInFlight: false,
         pendingRefresh: false,
-        initPromise: false
+        initPromise: false,
+        nextToastId: false,
+        toastTimers: false
       },
       { autoBind: true }
     );
@@ -521,6 +605,55 @@ class StudioState {
     writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(defaultWidth));
   }
 
+  get guideSidebarCollapsedFolders(): Set<string> {
+    const key = this.graphDir || '';
+    return new Set(this.guideSidebarCollapsedByWorkspace[key] || []);
+  }
+
+  setGuideSidebarViewMode(mode: 'flat' | 'tree') {
+    this.guideSidebarViewMode = mode;
+  }
+
+  toggleGuideSidebarFolder(path: string) {
+    const key = this.graphDir || '';
+    const next = new Set(this.guideSidebarCollapsedByWorkspace[key] || []);
+    if (next.has(path)) {
+      next.delete(path);
+    } else {
+      next.add(path);
+    }
+    this.guideSidebarCollapsedByWorkspace[key] = Array.from(next);
+  }
+
+  setGuideSidebarCollapsedFolders(paths: Iterable<string>) {
+    const key = this.graphDir || '';
+    this.guideSidebarCollapsedByWorkspace[key] = Array.from(new Set(paths));
+  }
+
+  expandGuideSidebarFolder(path: string, includeAncestors = false) {
+    if (!path) return;
+    const key = this.graphDir || '';
+    const current = this.guideSidebarCollapsedByWorkspace[key];
+    if (!current || current.length === 0) return;
+    const next = new Set(current);
+    let changed = false;
+    if (includeAncestors) {
+      const parts = path.split('/');
+      let acc = '';
+      for (const part of parts) {
+        acc = acc ? `${acc}/${part}` : part;
+        if (next.delete(acc)) {
+          changed = true;
+        }
+      }
+    } else if (next.delete(path)) {
+      changed = true;
+    }
+    if (changed) {
+      this.guideSidebarCollapsedByWorkspace[key] = Array.from(next);
+    }
+  }
+
   async init() {
     if (this.initPromise) {
       return this.initPromise;
@@ -588,6 +721,13 @@ class StudioState {
       }
       document.documentElement.style.colorScheme = this.theme;
     }
+    if (typeof window !== 'undefined' && (window as any).runtime) {
+      if (this.theme === 'light') {
+        WindowSetLightTheme();
+      } else {
+        WindowSetDarkTheme();
+      }
+    }
   }
 
   initZoom() {
@@ -647,10 +787,835 @@ class StudioState {
     }
   }
 
-  async handleLoadGraph(dir: string) {
+  openNewGraphModal() {
+    this.runWithUnsavedGuard('create a new knowledge graph', () => {
+      this.showSettingsModal = false;
+      this.showHealthDrawer = false;
+      this.showNewGraphModal = true;
+    });
+  }
+
+  closeNewGraphModal() {
+    this.showNewGraphModal = false;
+  }
+
+  openSettingsModal(tab: 'manifest' | 'tours' = 'manifest') {
+    if (!this.graph) return;
+    this.showNewGraphModal = false;
+    this.showHealthDrawer = false;
+    this.settingsInitialTab = tab;
+    this.showSettingsModal = true;
+  }
+
+  closeSettingsModal() {
+    this.showSettingsModal = false;
+  }
+
+  openHealthDrawer(tab: 'issues' | 'stats' = 'issues') {
+    if (!this.graph) return;
+    this.healthInitialTab = tab;
+    this.showHealthDrawer = true;
+    void this.refreshGraphHealth();
+  }
+
+  closeHealthDrawer() {
+    this.showHealthDrawer = false;
+  }
+
+  async refreshGraphHealth() {
+    if (!this.graphDir) {
+      this.validationResult = null;
+      this.graphStats = null;
+      return;
+    }
+    try {
+      const [val, stats, folders] = await Promise.all([
+        ValidateGraph(this.graphDir),
+        GetGraphStats(this.graphDir),
+        ListGuideFolders(this.graphDir)
+      ]);
+      runInAction(() => {
+        this.validationResult = val;
+        this.graphStats = stats;
+        this.guideFolders = folders || [];
+      });
+    } catch (err) {
+      console.warn('Failed to refresh graph health:', err);
+    }
+  }
+
+  async selectParentDirectory(): Promise<string> {
+    try {
+      return (await SelectParentDirectory()) || '';
+    } catch (err: any) {
+      this.statusMessage = `Folder dialog error: ${err}`;
+      return '';
+    }
+  }
+
+  async createGraphWorkspace(
+    parentDir: string,
+    folderName: string,
+    input: ManifestDraft
+  ): Promise<graph.GraphMutationResultDTO> {
+    const payload = graph.ManifestInputDTO.createFrom(input);
+    const res = await CreateGraphWorkspace(parentDir, folderName, payload);
+    if (res.saved && res.dir_path) {
+      this.showNewGraphModal = false;
+      await this.handleLoadGraph(res.dir_path);
+      this.statusMessage = `Created workspace "${res.graph?.title || input.title}"`;
+    }
+    return res;
+  }
+
+  async updateManifest(input: ManifestDraft): Promise<graph.GraphMutationResultDTO> {
+    if (!this.graphDir) {
+      throw new Error('No workspace loaded');
+    }
+    const payload = graph.ManifestInputDTO.createFrom(input);
+    const res = await UpdateManifest(this.graphDir, payload);
+    if (res.saved && res.graph) {
+      runInAction(() => {
+        this.graph = res.graph!;
+        this.validationResult = res.validation;
+        if (res.stats) {
+          this.graphStats = res.stats;
+        }
+        const validScopes = new Set(res.graph!.scopes || []);
+        if (this.practiceFilterScopes.length > 0) {
+          this.practiceFilterScopes = this.practiceFilterScopes.filter((s) => validScopes.has(s));
+        }
+        const tours = res.graph!.tours || [];
+        if (this.practiceScope === 'tour' && tours.length === 0) {
+          this.practiceScope = 'guide';
+          this.practiceTourName = '';
+        } else if (tours.length > 0 && !tours.some((t) => t.name === this.practiceTourName)) {
+          this.practiceTourName = tours[0].name;
+        }
+        this.statusMessage = `Saved ${res.graph!.manifest_file || 'manifest.yaml'}`;
+      });
+      if (this.practiceSession.stage !== 'running') {
+        await this.refreshPracticePool();
+      }
+    }
+    return res;
+  }
+
+  async jumpToValidationIssue(issue: graph.ValidationIssueDTO) {
+    if (issue.guide_id && this.graph?.guides.some((g) => g.id === issue.guide_id)) {
+      this.setWorkspaceMode('graph');
+      this.setGraphCenterView('reader');
+      await this.selectGuide(issue.guide_id, {
+        preservePractice: this.practiceSession.stage === 'running'
+      });
+      if (issue.code === 'guide_frontmatter_parse') {
+        this.startEditingGuide({ rawMode: true });
+      } else if (issue.line && issue.line > 0) {
+        const clamped = Math.min(issue.line, Math.max(1, this.guideBodyLines.length));
+        this.startLine = clamped;
+        this.endLine = clamped;
+      }
+      if (this.isCompactViewport) {
+        this.showHealthDrawer = false;
+      }
+      return;
+    }
+
+    if (!issue.guide_id) {
+      this.showHealthDrawer = false;
+      this.openSettingsModal(issue.field === 'tours' ? 'tours' : 'manifest');
+    }
+  }
+
+  // --- Guide Authoring Draft, Atomic Save & Conflict Management ---
+
+  get isGuideEditing(): boolean {
+    return Boolean(
+      this.guideDraft?.editing &&
+        this.selectedGuide &&
+        this.guideDraft.guideId === this.selectedGuide.id
+    );
+  }
+
+  get isGuideDraftDirty(): boolean {
+    if (!this.isGuideEditing || !this.guideDraft) return false;
+    return computeGuideDraftDirty(this.guideDraft, this.guideDraft.baselineGuide);
+  }
+
+  startEditingGuide(options?: { rawMode?: boolean; splitPreview?: boolean }) {
+    if (!this.selectedGuide) return;
+    this.setWorkspaceMode('graph');
+    this.setGraphCenterView('reader');
+    const detail = this.selectedGuide;
+    const hasParseError = Boolean(detail.parse_error && detail.parse_error.trim() !== '');
+    const rawMode = hasParseError ? true : (options?.rawMode ?? false);
+    const snap = createGuideDraftSnapshot(detail);
+    this.guideDraft = {
+      ...snap,
+      guideId: detail.id,
+      editing: true,
+      splitPreview: rawMode ? false : (options?.splitPreview ?? false),
+      rawMode,
+      loadedModifiedAt: detail.modified_at || 0,
+      baselineGuide: detail,
+      externalConflict: false,
+      externalDiskGuide: null,
+      saving: false,
+      blockingIssues: [],
+      errorMessage: ''
+    };
+  }
+
+  initializeGuideFrontmatter() {
+    if (!this.selectedGuide) return;
+    if (this.selectedGuide.parse_error) {
+      this.startEditingGuide({ rawMode: true });
+      return;
+    }
+    this.startEditingGuide({ rawMode: false, splitPreview: false });
+    this.rightPaneOpen = true;
+    this.activeRightTab = 'inspector';
+  }
+
+  exitGuideEditMode(force = false) {
+    if (!this.guideDraft) return;
+    if (!force && this.isGuideDraftDirty) {
+      this.runWithUnsavedGuard('exit Edit mode', () => {
+        this.guideDraft = null;
+      });
+      return;
+    }
+    this.guideDraft = null;
+  }
+
+  runWithUnsavedGuard(
+    actionLabel: string,
+    onContinue: () => Promise<void> | void,
+    confirmLabel?: string
+  ) {
+    if (!this.isGuideDraftDirty) {
+      void onContinue();
+      return;
+    }
+    this.pendingUnsavedGuard = { actionLabel, confirmLabel, onContinue };
+  }
+
+  syncUnsavedChangesToHost(dirty: boolean) {
+    if (typeof window !== 'undefined' && (window as any).go?.main?.App?.SetHasUnsavedChanges) {
+      void SetHasUnsavedChanges(dirty).catch(() => {
+        // Ignore when running outside the Wails desktop host.
+      });
+    }
+  }
+
+  handleWindowCloseRequested() {
+    this.runWithUnsavedGuard(
+      'close Quest Studio',
+      async () => {
+        if (typeof window !== 'undefined' && (window as any).go?.main?.App?.ConfirmClose) {
+          await ConfirmClose();
+        }
+      },
+      'Save & Quit'
+    );
+  }
+
+  async resolveUnsavedGuard(choice: 'cancel' | 'discard' | 'save') {
+    const pending = this.pendingUnsavedGuard;
+    if (!pending) return;
+
+    if (choice === 'cancel') {
+      this.pendingUnsavedGuard = null;
+      return;
+    }
+
+    if (choice === 'discard') {
+      this.pendingUnsavedGuard = null;
+      this.guideDraft = null;
+      await pending.onContinue();
+      return;
+    }
+
+    // choice === 'save'
+    this.pendingUnsavedGuard = null;
+    const ok = await this.saveGuideDraft();
+    if (ok) {
+      this.guideDraft = null;
+      await pending.onContinue();
+    }
+  }
+
+  private clearDraftErrors() {
+    if (!this.guideDraft) return;
+    if (this.guideDraft.blockingIssues.length > 0) {
+      this.guideDraft.blockingIssues = [];
+    }
+    if (this.guideDraft.errorMessage) {
+      this.guideDraft.errorMessage = '';
+    }
+  }
+
+  clearGuideDraftErrors() {
+    this.clearDraftErrors();
+  }
+
+  updateGuideDraftBody(body: string) {
+    if (!this.guideDraft) return;
+    this.guideDraft.body = body;
+    this.clearDraftErrors();
+  }
+
+  updateGuideDraftRawContent(rawContent: string) {
+    if (!this.guideDraft) return;
+    this.guideDraft.rawContent = rawContent;
+    this.clearDraftErrors();
+  }
+
+  updateGuideDraftScope(scope: string) {
+    if (!this.guideDraft) return;
+    this.guideDraft.scope = scope;
+    this.clearDraftErrors();
+  }
+
+  addGuideDraftTag(tag: string) {
+    if (!this.guideDraft) return;
+    const trimmed = tag.trim();
+    if (!trimmed || this.guideDraft.tags.includes(trimmed)) return;
+    this.guideDraft.tags = [...this.guideDraft.tags, trimmed];
+    this.clearDraftErrors();
+  }
+
+  removeGuideDraftTag(tag: string) {
+    if (!this.guideDraft) return;
+    this.guideDraft.tags = this.guideDraft.tags.filter((t) => t !== tag);
+    this.clearDraftErrors();
+  }
+
+  addGuideDraftPrerequisite(prereqId: string) {
+    if (!this.guideDraft) return;
+    const trimmed = prereqId.trim();
+    if (!trimmed || this.guideDraft.prerequisites.includes(trimmed)) return;
+    this.guideDraft.prerequisites = [...this.guideDraft.prerequisites, trimmed];
+    this.clearDraftErrors();
+  }
+
+  removeGuideDraftPrerequisite(prereqId: string) {
+    if (!this.guideDraft) return;
+    this.guideDraft.prerequisites = this.guideDraft.prerequisites.filter((p) => p !== prereqId);
+    this.clearDraftErrors();
+  }
+
+  addGuideDraftSubGuide(sg: EditableSubGuide) {
+    if (!this.guideDraft) return;
+    this.guideDraft.sub_guides = [...this.guideDraft.sub_guides, { ...sg }];
+    this.clearDraftErrors();
+  }
+
+  updateGuideDraftSubGuide(index: number, sg: EditableSubGuide) {
+    if (!this.guideDraft || index < 0 || index >= this.guideDraft.sub_guides.length) return;
+    this.guideDraft.sub_guides = this.guideDraft.sub_guides.map((item, i) =>
+      i === index ? { ...sg } : item
+    );
+    this.clearDraftErrors();
+  }
+
+  removeGuideDraftSubGuide(index: number) {
+    if (!this.guideDraft) return;
+    this.guideDraft.sub_guides = this.guideDraft.sub_guides.filter((_, i) => i !== index);
+    this.clearDraftErrors();
+  }
+
+  toggleGuideSplitPreview() {
+    if (!this.guideDraft) return;
+    this.guideDraft.splitPreview = !this.guideDraft.splitPreview;
+  }
+
+  toggleGuideRawMode() {
+    if (!this.guideDraft) return;
+    const draft = this.guideDraft;
+    if (!draft.rawMode) {
+      // Carry structured edits cleanly into Raw File mode
+      draft.rawContent = this.isGuideDraftDirty
+        ? serializeStructuredToRaw(draft)
+        : draft.baselineGuide.raw_content || serializeStructuredToRaw(draft);
+      draft.rawMode = true;
+      draft.splitPreview = false;
+      this.clearDraftErrors();
+      return;
+    }
+
+    // Switching Raw -> Structured: block if the file on disk still has a YAML parse error
+    if (draft.baselineGuide.parse_error) {
+      this.statusMessage = 'Fix YAML frontmatter syntax and save before switching to Structured Editor';
+      return;
+    }
+
+    // Switching Raw -> Structured: guard if raw edits are unsaved
+    if (this.isGuideDraftDirty) {
+      this.runWithUnsavedGuard('switch back to structured mode', () => {
+        if (this.selectedGuide) {
+          this.startEditingGuide({ rawMode: false, splitPreview: false });
+        }
+      });
+      return;
+    }
+
+    const fresh = createGuideDraftSnapshot(draft.baselineGuide);
+    this.guideDraft = {
+      ...draft,
+      ...fresh,
+      rawMode: false
+    };
+    this.clearDraftErrors();
+  }
+
+  setActiveLineRange(start: number | null, end: number | null) {
+    this.startLine = start;
+    this.endLine = end;
+  }
+
+  async saveGuideDraft(): Promise<boolean> {
+    if (!this.graphDir || !this.guideDraft || this.guideDraft.saving) return false;
+    const draft = this.guideDraft;
+    draft.saving = true;
+    draft.blockingIssues = [];
+    draft.errorMessage = '';
+
+    try {
+      const payload = graph.SaveGuideRequest.createFrom({
+        id: draft.guideId,
+        raw_mode: draft.rawMode,
+        raw_content: draft.rawContent,
+        scope: draft.scope,
+        body: draft.body,
+        prerequisites: draft.prerequisites,
+        sub_guides: draft.sub_guides,
+        tags: draft.tags
+      });
+      const res = await SaveGuide(this.graphDir, payload);
+
+      if (!res.saved) {
+        const errs = (res.validation?.issues || []).filter((iss) => iss.severity === 'error');
+        runInAction(() => {
+          if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
+            this.guideDraft.blockingIssues = errs;
+            if (errs.length === 0) {
+              this.guideDraft.errorMessage = 'Save blocked by validation errors.';
+            }
+          }
+          this.statusMessage = `Save blocked (${errs.length || 1} validation error${errs.length === 1 ? '' : 's'})`;
+        });
+        return false;
+      }
+
+      const savedGuide = res.guide || (await GetGuide(this.graphDir, draft.guideId));
+      const lp = await GetLearningPath(this.graphDir, draft.guideId);
+
+      runInAction(() => {
+        if (res.graph) {
+          this.graph = res.graph;
+        }
+        this.validationResult = res.validation;
+        if (res.stats) {
+          this.graphStats = res.stats;
+        }
+        this.selectedGuide = savedGuide;
+        this.guideBodyLines = savedGuide.body ? savedGuide.body.split('\n') : [];
+        this.guideRenderedBlocks = parseMarkdownBlocksWithLines(savedGuide.body || '');
+        this.learningPath = lp;
+
+        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
+          const fresh = createGuideDraftSnapshot(savedGuide);
+          this.guideDraft = {
+            ...fresh,
+            guideId: savedGuide.id,
+            editing: true,
+            splitPreview: this.guideDraft.splitPreview,
+            rawMode: this.guideDraft.rawMode,
+            loadedModifiedAt: savedGuide.modified_at || 0,
+            baselineGuide: savedGuide,
+            externalConflict: false,
+            externalDiskGuide: null,
+            saving: false,
+            blockingIssues: [],
+            errorMessage: ''
+          };
+        }
+        this.statusMessage = `Saved "${savedGuide.id}"`;
+        const issueToast = formatGuideSaveIssuesToast('Saved', savedGuide.id, res.validation);
+        if (issueToast) {
+          this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
+        }
+      });
+
+      if (this.practiceSession.stage !== 'running') {
+        await this.refreshPracticePool();
+      }
+      return true;
+    } catch (err: any) {
+      runInAction(() => {
+        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
+          this.guideDraft.errorMessage = String(err?.message || err || 'Failed to save guide');
+        }
+        this.statusMessage = `Save error: ${err}`;
+      });
+      return false;
+    } finally {
+      runInAction(() => {
+        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
+          this.guideDraft.saving = false;
+        }
+      });
+    }
+  }
+
+  async reloadGuideDraftFromDisk() {
+    if (!this.graphDir || !this.guideDraft) return;
+    const draft = this.guideDraft;
+    try {
+      const diskGuide = draft.externalDiskGuide || (await GetGuide(this.graphDir, draft.guideId));
+      runInAction(() => {
+        this.selectedGuide = diskGuide;
+        this.guideBodyLines = diskGuide.body ? diskGuide.body.split('\n') : [];
+        this.guideRenderedBlocks = parseMarkdownBlocksWithLines(diskGuide.body || '');
+        const fresh = createGuideDraftSnapshot(diskGuide);
+        this.guideDraft = {
+          ...fresh,
+          guideId: diskGuide.id,
+          editing: true,
+          splitPreview: draft.splitPreview,
+          rawMode: draft.rawMode,
+          loadedModifiedAt: diskGuide.modified_at || 0,
+          baselineGuide: diskGuide,
+          externalConflict: false,
+          externalDiskGuide: null,
+          saving: false,
+          blockingIssues: [],
+          errorMessage: ''
+        };
+        this.statusMessage = `Reloaded "${diskGuide.id}" from disk`;
+      });
+    } catch (err: any) {
+      this.statusMessage = `Reload error: ${err}`;
+    }
+  }
+
+  keepLocalGuideDraft() {
+    if (!this.guideDraft) return;
+    this.guideDraft.externalConflict = false;
+    this.guideDraft.externalDiskGuide = null;
+    this.statusMessage = 'Keeping local edits — press Ctrl+S to save';
+  }
+
+  /**
+   * Atomically updates a guide's prerequisites and/or sub_guides (used by Metro Map quick actions)
+   * through the strictly-validated SaveGuide backend RPC.
+   */
+  async mutateGuideEdges(
+    guideId: string,
+    mutator: (detail: graph.GuideDetailDTO) => {
+      prerequisites: string[];
+      sub_guides: EditableSubGuide[];
+    }
+  ): Promise<graph.GraphMutationResultDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    const detail = await GetGuide(this.graphDir, guideId);
+    const next = mutator(detail);
+
+    const payload = graph.SaveGuideRequest.createFrom({
+      id: detail.id,
+      raw_mode: false,
+      raw_content: '',
+      scope: detail.scope,
+      body: detail.body,
+      prerequisites: next.prerequisites,
+      sub_guides: next.sub_guides,
+      tags: detail.tags || []
+    });
+
+    const res = await SaveGuide(this.graphDir, payload);
+    if (res.saved && res.graph) {
+      const updatedGuide = res.guide || (await GetGuide(this.graphDir, guideId));
+      const lp =
+        this.selectedGuideId === guideId
+          ? await GetLearningPath(this.graphDir, guideId)
+          : this.learningPath;
+
+      runInAction(() => {
+        this.graph = res.graph!;
+        this.validationResult = res.validation;
+        if (res.stats) this.graphStats = res.stats;
+        if (this.selectedGuideId === guideId) {
+          this.selectedGuide = updatedGuide;
+          this.learningPath = lp;
+          if (this.guideDraft && this.guideDraft.guideId === guideId && !this.isGuideDraftDirty) {
+            const fresh = createGuideDraftSnapshot(updatedGuide);
+            this.guideDraft = {
+              ...fresh,
+              guideId: updatedGuide.id,
+              editing: true,
+              splitPreview: this.guideDraft.splitPreview,
+              rawMode: this.guideDraft.rawMode,
+              loadedModifiedAt: updatedGuide.modified_at || 0,
+              baselineGuide: updatedGuide,
+              externalConflict: false,
+              externalDiskGuide: null,
+              saving: false,
+              blockingIssues: [],
+              errorMessage: ''
+            };
+          }
+        }
+        this.statusMessage = `Updated links for "${guideId}"`;
+        const issueToast = formatGuideSaveIssuesToast('Updated', guideId, res.validation);
+        if (issueToast) {
+          this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
+        }
+      });
+
+      if (this.practiceSession.stage !== 'running') {
+        await this.refreshPracticePool();
+      }
+    }
+    return res;
+  }
+
+  // --- Guide Lifecycle Modals & Mutations (Create, Move, Rename, Delete) ---
+
+  openNewGuideModal(defaultFolder = '') {
+    if (!this.graph) return;
+    this.runWithUnsavedGuard('create a new guide', () => {
+      this.newGuideDefaultFolder = defaultFolder;
+      this.showNewGuideModal = true;
+    });
+  }
+
+  closeNewGuideModal() {
+    this.showNewGuideModal = false;
+  }
+
+  openRenameGuideModal(guideId: string) {
+    if (!this.graph || !guideId) return;
+    this.runWithUnsavedGuard(`rename "${guideId}"`, () => {
+      this.lifecycleModal = { type: 'rename', guideId };
+    });
+  }
+
+  openMoveGuideModal(guideId: string) {
+    if (!this.graph || !guideId) return;
+    this.runWithUnsavedGuard(`move "${guideId}"`, () => {
+      this.lifecycleModal = { type: 'move', guideId };
+    });
+  }
+
+  openDeleteGuideModal(guideId: string) {
+    if (!this.graph || !guideId) return;
+    this.runWithUnsavedGuard(`delete "${guideId}"`, () => {
+      this.lifecycleModal = { type: 'delete', guideId };
+    });
+  }
+
+  closeLifecycleModal() {
+    this.lifecycleModal = null;
+  }
+
+  async createGuide(input: {
+    id: string;
+    folder_path: string;
+    scope: string;
+    body: string;
+    prerequisites: string[];
+    sub_guides: EditableSubGuide[];
+    tags: string[];
+  }): Promise<graph.GraphMutationResultDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    const payload = graph.CreateGuideRequest.createFrom(input);
+    const res = await CreateGuide(this.graphDir, payload);
+    if (res.saved && res.graph && res.guide) {
+      const folders = (await ListGuideFolders(this.graphDir)) || [];
+      runInAction(() => {
+        this.graph = res.graph!;
+        this.validationResult = res.validation;
+        if (res.stats) this.graphStats = res.stats;
+        this.guideFolders = folders;
+        this.showNewGuideModal = false;
+      });
+      this.setWorkspaceMode('graph');
+      this.setGraphCenterView('reader');
+      await this.selectGuide(res.guide.id, { force: true });
+      this.startEditingGuide();
+      this.statusMessage = `Created guide "${res.guide.id}"`;
+      const issueToast = formatGuideSaveIssuesToast('Created', res.guide.id, res.validation);
+      if (issueToast) {
+        this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
+      }
+      await this.refreshCurriculumsInPlace();
+    }
+    return res;
+  }
+
+  async moveGuide(guideId: string, targetFolder: string): Promise<graph.GraphMutationResultDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    const res = await MoveGuide(this.graphDir, guideId, targetFolder);
+    if (res.saved && res.graph) {
+      const folders = (await ListGuideFolders(this.graphDir)) || [];
+      runInAction(() => {
+        this.graph = res.graph!;
+        this.validationResult = res.validation;
+        if (res.stats) this.graphStats = res.stats;
+        this.guideFolders = folders;
+        if (this.selectedGuideId === guideId && res.guide) {
+          this.selectedGuide = res.guide;
+        }
+        this.lifecycleModal = null;
+        this.statusMessage = targetFolder
+          ? `Moved "${guideId}" to ${targetFolder}/`
+          : `Moved "${guideId}" to workspace root`;
+      });
+    }
+    return res;
+  }
+
+  showToast(
+    message: string,
+    options?: { detail?: string; tone?: ToastItem['tone']; durationMs?: number }
+  ): number {
+    const id = this.nextToastId++;
+    const toast: ToastItem = {
+      id,
+      message,
+      detail: options?.detail,
+      tone: options?.tone ?? 'info'
+    };
+    this.toasts = [...this.toasts.slice(-3), toast];
+    const durationMs = options?.durationMs ?? 5000;
+    if (durationMs > 0) {
+      const timer = setTimeout(() => {
+        this.dismissToast(id);
+      }, durationMs);
+      this.toastTimers.set(id, timer);
+    }
+    return id;
+  }
+
+  dismissToast(id: number) {
+    const timer = this.toastTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      this.toastTimers.delete(id);
+    }
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+  }
+
+  async previewRenameGuide(oldId: string, newId: string): Promise<workspace.ImpactPreviewDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    return await PreviewRenameGuide(this.graphDir, oldId, newId);
+  }
+
+  async renameGuide(oldId: string, newId: string): Promise<graph.GraphMutationResultDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    let impactPreview: workspace.ImpactPreviewDTO | null = null;
+    try {
+      impactPreview = await PreviewRenameGuide(this.graphDir, oldId, newId);
+    } catch {
+      impactPreview = null;
+    }
+    const res = await RenameGuide(this.graphDir, oldId, newId);
+    if (res.saved && res.graph) {
+      const wasSelected = this.selectedGuideId === oldId;
+      const impactDetail = formatRenameImpactDetail(impactPreview);
+      runInAction(() => {
+        this.graph = res.graph!;
+        this.validationResult = res.validation;
+        if (res.stats) this.graphStats = res.stats;
+        this.guideDraft = null;
+        this.lifecycleModal = null;
+        if (this.practiceAnchorGuideId === oldId) {
+          this.practiceAnchorGuideId = newId;
+        }
+        this.statusMessage = impactDetail
+          ? `Renamed "${oldId}" → "${newId}" · ${impactDetail}`
+          : `Renamed "${oldId}" → "${newId}"`;
+        this.showToast(`Renamed "${oldId}" → "${newId}"`, {
+          detail: impactDetail,
+          tone: 'success'
+        });
+      });
+      await this.loadPracticeHistory();
+      await this.refreshCurriculumsInPlace();
+      if (wasSelected) {
+        await this.selectGuide(newId, { force: true });
+      } else if (this.selectedGuideId) {
+        await this.selectGuide(this.selectedGuideId, { force: true, preserveAnchor: true });
+      }
+    }
+    return res;
+  }
+
+  async previewDeleteGuide(
+    guideId: string,
+    unlinkReferences: boolean
+  ): Promise<workspace.ImpactPreviewDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    return await PreviewDeleteGuide(this.graphDir, guideId, unlinkReferences);
+  }
+
+  async deleteGuide(
+    guideId: string,
+    opts: { unlink_references: boolean; item_action: 'delete' | 'orphan' }
+  ): Promise<graph.GraphMutationResultDTO> {
+    if (!this.graphDir) throw new Error('No workspace loaded');
+    const payload = workspace.DeleteGuideOptions.createFrom(opts);
+    const res = await DeleteGuide(this.graphDir, guideId, payload);
+    if (res.saved && res.graph) {
+      const wasSelected = this.selectedGuideId === guideId;
+      const folders = (await ListGuideFolders(this.graphDir)) || [];
+      runInAction(() => {
+        this.graph = res.graph!;
+        this.validationResult = res.validation;
+        if (res.stats) this.graphStats = res.stats;
+        this.guideFolders = folders;
+        this.guideDraft = null;
+        this.lifecycleModal = null;
+        this.statusMessage = `Deleted guide "${guideId}"`;
+      });
+      await this.loadPracticeHistory();
+      await this.refreshCurriculumsInPlace();
+      if (wasSelected) {
+        if (res.graph.guides.length > 0) {
+          await this.selectGuide(res.graph.guides[0].id, { force: true });
+        } else {
+          runInAction(() => {
+            this.selectedGuideId = '';
+            this.selectedGuide = null;
+            this.guideBodyLines = [];
+            this.guideRenderedBlocks = [];
+            this.learningPath = [];
+            this.quizItems = [];
+            this.startLine = null;
+            this.endLine = null;
+            this.practiceAnchorGuideId = '';
+            this.practicePool = [];
+          });
+        }
+      } else if (this.selectedGuideId) {
+        await this.selectGuide(this.selectedGuideId, { force: true, preserveAnchor: true });
+      }
+    }
+    return res;
+  }
+
+  async handleLoadGraph(dir: string, options?: { force?: boolean }) {
     if (!dir) return;
+    if (!options?.force && this.isGuideDraftDirty) {
+      this.runWithUnsavedGuard('open another workspace', async () => {
+        await this.handleLoadGraph(dir, { force: true });
+      });
+      return;
+    }
     try {
       this.statusMessage = 'Loading graph...';
+      this.guideDraft = null;
       this.graphDir = dir;
       this.graph = await LoadGraph(dir);
       this.practiceFilterScopes = [];
@@ -659,6 +1624,7 @@ class StudioState {
         this.practiceScope = 'guide';
       }
       await this.loadRecents();
+      await this.refreshGraphHealth();
       await this.loadPracticeHistory();
       await this.loadQuizHistory();
       this.practiceSession.resetToOverview();
@@ -736,30 +1702,69 @@ class StudioState {
           this.selectedGuideId && updatedGraph.guides.some((g) => g.id === this.selectedGuideId)
         );
         if (guideStillExists) {
-          this.selectedGuide = await GetGuide(this.graphDir, this.selectedGuideId);
-          this.guideBodyLines = this.selectedGuide?.body ? this.selectedGuide.body.split('\n') : [];
-          this.guideRenderedBlocks = parseMarkdownBlocksWithLines(this.selectedGuide?.body || '');
+          const diskGuide = await GetGuide(this.graphDir, this.selectedGuideId);
+          if (this.isGuideEditing && this.guideDraft) {
+            const diskChanged =
+              normalizeLineEndings(diskGuide.raw_content || '') !==
+              normalizeLineEndings(this.guideDraft.baselineGuide.raw_content || '');
+
+            if (this.isGuideDraftDirty) {
+              if (diskChanged) {
+                this.guideDraft.externalConflict = true;
+                this.guideDraft.externalDiskGuide = diskGuide;
+                this.statusMessage = `"${this.selectedGuideId}" was modified externally on disk`;
+              }
+            } else {
+              this.selectedGuide = diskGuide;
+              this.guideBodyLines = diskGuide?.body ? diskGuide.body.split('\n') : [];
+              this.guideRenderedBlocks = parseMarkdownBlocksWithLines(diskGuide?.body || '');
+              const fresh = createGuideDraftSnapshot(diskGuide);
+              this.guideDraft = {
+                ...fresh,
+                guideId: diskGuide.id,
+                editing: true,
+                splitPreview: this.guideDraft.splitPreview,
+                rawMode: this.guideDraft.rawMode,
+                loadedModifiedAt: diskGuide.modified_at || 0,
+                baselineGuide: diskGuide,
+                externalConflict: false,
+                externalDiskGuide: null,
+                saving: false,
+                blockingIssues: [],
+                errorMessage: ''
+              };
+            }
+          } else {
+            this.selectedGuide = diskGuide;
+            this.guideBodyLines = this.selectedGuide?.body ? this.selectedGuide.body.split('\n') : [];
+            this.guideRenderedBlocks = parseMarkdownBlocksWithLines(this.selectedGuide?.body || '');
+          }
           this.learningPath = await GetLearningPath(this.graphDir, this.selectedGuideId);
           this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
 
           // Clamp active line selection if the guide became shorter
-          const maxLine = this.guideBodyLines.length;
-          if (maxLine === 0) {
-            this.startLine = null;
-            this.endLine = null;
-          } else {
-            if (this.startLine !== null && this.startLine > maxLine) {
-              this.startLine = maxLine;
-            }
-            if (this.endLine !== null && this.endLine > maxLine) {
-              this.endLine = maxLine;
+          if (!this.isGuideDraftDirty) {
+            const maxLine = this.guideBodyLines.length;
+            if (maxLine === 0) {
+              this.startLine = null;
+              this.endLine = null;
+            } else {
+              if (this.startLine !== null && this.startLine > maxLine) {
+                this.startLine = maxLine;
+              }
+              if (this.endLine !== null && this.endLine > maxLine) {
+                this.endLine = maxLine;
+              }
             }
           }
         } else if (updatedGraph.guides.length > 0) {
+          this.guideDraft = null;
           await this.selectGuide(updatedGraph.guides[0].id, {
-            preservePractice: this.practiceSession.stage === 'running'
+            preservePractice: this.practiceSession.stage === 'running',
+            force: true
           });
         } else {
+          this.guideDraft = null;
           this.selectedGuideId = '';
           this.selectedGuide = null;
           this.guideBodyLines = [];
@@ -773,6 +1778,7 @@ class StudioState {
         if (this.practiceSession.stage !== 'running') {
           await this.refreshPracticePool();
         }
+        await this.refreshGraphHealth();
         updatedParts.push('graph');
       } else if (changes.items) {
         if (this.selectedGuideId) {
@@ -1267,11 +2273,25 @@ class StudioState {
     }
   }
 
-  async selectGuide(id: string, options?: { preservePractice?: boolean; preserveAnchor?: boolean }) {
+  async selectGuide(
+    id: string,
+    options?: { preservePractice?: boolean; preserveAnchor?: boolean; force?: boolean }
+  ) {
     const preservePractice = options?.preservePractice ?? false;
     const preserveAnchor = options?.preserveAnchor ?? false;
+    const force = options?.force ?? false;
 
     const guideChanged = this.selectedGuideId !== id;
+    if (guideChanged && !force && !preservePractice && this.isGuideDraftDirty) {
+      this.runWithUnsavedGuard(`switch to "${id}"`, async () => {
+        await this.selectGuide(id, { ...options, force: true });
+      });
+      return;
+    }
+    if (guideChanged) {
+      this.guideDraft = null;
+    }
+
     this.selectedGuideId = id;
     if (!preserveAnchor) {
       this.startLine = null;
@@ -1627,7 +2647,19 @@ class StudioState {
   }
 
   handleStudyKeydown(e: KeyboardEvent): boolean {
-    if (this.showCommandPalette || !this.graph) return false;
+    if (
+      this.showCommandPalette ||
+      this.showNewGraphModal ||
+      this.showSettingsModal ||
+      this.showHealthDrawer ||
+      this.showNewGuideModal ||
+      this.lifecycleModal ||
+      this.pendingUnsavedGuard ||
+      this.isGuideEditing ||
+      !this.graph
+    ) {
+      return false;
+    }
 
     if (this.workspaceMode === 'quizzes' && this.quizSession.stage === 'running') {
       return this.quizSession.handleStudyKeydown(e, {

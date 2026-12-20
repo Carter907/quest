@@ -29,20 +29,16 @@ const TopBar = observer(function TopBar() {
   }
 
   const paneToggleClass = (active: boolean) =>
-    `h-7 px-2.5 rounded text-xs cursor-pointer inline-flex items-center border transition-all duration-100 whitespace-nowrap ${
-      active
-        ? 'bg-selection border-accent/40 text-main font-semibold'
-        : 'bg-transparent border-transparent text-muted font-medium hover:text-main hover:bg-tint-hover'
-    }`;
+    `editorial-toggle ${active ? 'is-active' : ''}`;
 
   return (
-    <header className="h-11 bg-surface border-b border-border grid grid-cols-[1fr_auto] lg:grid-cols-[auto_1fr_auto] items-center px-2.5 lg:px-3.5 gap-2 lg:gap-3 shrink-0">
+    <header className="h-11 bg-surface border-b border-border grid grid-cols-[1fr_auto] lg:grid-cols-[auto_1fr_auto] items-center px-2.5 lg:px-4 gap-2 lg:gap-4 shrink-0">
       {/* Left Cluster: Workspace Breadcrumb + Quick Search + Mode Switch */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         <div className="relative" ref={menuWrapRef}>
           <button
             type="button"
-            className="inline-flex items-center gap-[7px] h-7 px-2 bg-transparent border-none rounded text-main text-xs cursor-pointer transition-colors duration-100 hover:bg-tint-hover"
+            className="inline-flex items-center gap-[7px] h-7 px-2 bg-transparent border-0 border-b border-transparent rounded-none text-main text-xs cursor-pointer transition-colors duration-130 hover:bg-tint hover:border-border-focus"
             onClick={() => setShowRecentsMenu((prev) => !prev)}
             title="Switch or Open Knowledge Graph Workspace"
           >
@@ -65,19 +61,41 @@ const TopBar = observer(function TopBar() {
           </button>
 
           {showRecentsMenu && (
-            <div className="absolute top-8 left-0 w-72 bg-surface border border-border rounded-[5px] p-1 shadow-[var(--shadow-popover)] z-[100]">
+            <div className="absolute top-8 left-0 w-72 bg-surface border border-border rounded-[2px] p-1 shadow-[var(--shadow-popover)] z-[100]">
               <button
                 type="button"
-                className="w-full flex justify-between items-center bg-transparent border-none px-2.5 py-[7px] rounded-[3px] text-main text-[11px] font-semibold cursor-pointer hover:bg-card-hover"
+                className="w-full flex justify-between items-center bg-transparent border-none px-2.5 py-[7px] rounded-none text-main text-[11px] font-semibold cursor-pointer hover:bg-card-hover"
                 onClick={() => void pickFolder()}
               >
                 <span>Open Directory...</span>
-                <kbd className="bg-card border border-border rounded-[3px] px-1 py-px text-[9px] text-dim font-sans">
+                <kbd className="bg-card border border-border rounded-[2px] px-1 py-px text-[9px] text-dim font-mono">
                   Ctrl+O
                 </kbd>
               </button>
+              <button
+                type="button"
+                className="w-full flex justify-between items-center bg-transparent border-none px-2.5 py-[7px] rounded-none text-main text-[11px] font-semibold cursor-pointer hover:bg-card-hover"
+                onClick={() => {
+                  setShowRecentsMenu(false);
+                  studio.openNewGraphModal();
+                }}
+              >
+                <span>New Knowledge Graph...</span>
+              </button>
+              {studio.graph && (
+                <button
+                  type="button"
+                  className="w-full flex justify-between items-center bg-transparent border-none px-2.5 py-[7px] rounded-none text-muted text-[11px] font-medium cursor-pointer hover:bg-card-hover hover:text-main"
+                  onClick={() => {
+                    setShowRecentsMenu(false);
+                    studio.openSettingsModal('manifest');
+                  }}
+                >
+                  <span>Graph Settings &amp; Tours...</span>
+                </button>
+              )}
               <div className="h-px bg-border my-1" />
-              <div className="text-[9px] font-bold uppercase text-dim px-2.5 pt-1 pb-0.5 tracking-[0.5px]">
+              <div className="text-[9px] font-mono font-semibold uppercase text-dim px-2.5 pt-1 pb-0.5 tracking-[0.08em]">
                 Recent Workspaces
               </div>
               {studio.recentGraphs.length === 0 ? (
@@ -92,10 +110,10 @@ const TopBar = observer(function TopBar() {
                       <button
                         key={rPath}
                         type="button"
-                        className={`w-full flex flex-col items-start gap-0.5 border-none px-2.5 py-1.5 rounded-[3px] text-left cursor-pointer transition-colors duration-100 ${
+                        className={`w-full flex flex-col items-start gap-0.5 border-0 border-l-2 px-2.5 py-1.5 rounded-none text-left cursor-pointer transition-colors duration-100 ${
                           isActive
-                            ? 'bg-selection text-main'
-                            : 'bg-transparent text-muted hover:bg-card-hover hover:text-main'
+                            ? 'bg-selection border-l-accent text-main'
+                            : 'bg-transparent border-l-transparent text-muted hover:bg-card-hover hover:text-main'
                         }`}
                         onClick={() => void selectRecent(rPath)}
                         title={rPath}
@@ -103,7 +121,7 @@ const TopBar = observer(function TopBar() {
                         <span className="text-[11px] font-semibold text-main whitespace-nowrap overflow-hidden text-ellipsis w-full">
                           {getDirectoryName(rPath)}
                         </span>
-                        <span className="text-[9px] text-dim whitespace-nowrap overflow-hidden text-ellipsis w-full">
+                        <span className="text-[9px] font-mono text-dim whitespace-nowrap overflow-hidden text-ellipsis w-full">
                           {rPath}
                         </span>
                       </button>
@@ -117,7 +135,7 @@ const TopBar = observer(function TopBar() {
 
           <button
             type="button"
-            className="inline-flex items-center gap-[7px] h-7 px-2.5 bg-tint border border-tint-border rounded-[5px] text-muted text-xs cursor-pointer transition-all duration-100 hover:bg-tint-hover hover:border-border-focus hover:text-main"
+            className="inline-flex items-center gap-[7px] h-7 px-2 bg-transparent border-0 border-b border-border-focus rounded-none text-muted text-xs cursor-pointer transition-all duration-130 hover:bg-tint hover:border-main hover:text-main"
             onClick={() => {
               studio.showCommandPalette = true;
             }}
@@ -134,14 +152,14 @@ const TopBar = observer(function TopBar() {
               <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
             </svg>
             <span className="hidden min-[561px]:inline text-xs">Search</span>
-            <kbd className="hidden lg:inline bg-tint-strong border border-tint-border text-dim text-[10px] px-1 py-px rounded-[3px] font-sans">
+            <kbd className="hidden lg:inline text-dim text-[10px] pl-1 font-mono">
               Ctrl+P
             </kbd>
           </button>
 
         {studio.graph && (
           <div
-            className="inline-flex items-center bg-primary border border-border rounded p-0.5 gap-0.5"
+            className="editorial-tab-group border-b-0 ml-1"
             role="tablist"
             aria-label="Workspace Mode"
           >
@@ -149,11 +167,7 @@ const TopBar = observer(function TopBar() {
               type="button"
               role="tab"
               aria-selected={studio.workspaceMode === 'graph'}
-              className={`inline-flex items-center gap-[5px] h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
-                studio.workspaceMode === 'graph'
-                  ? 'bg-accent text-dark font-semibold'
-                  : 'bg-transparent text-muted font-medium hover:text-main'
-              }`}
+              className={`editorial-tab ${studio.workspaceMode === 'graph' ? 'is-active' : ''}`}
               onClick={() => studio.setWorkspaceMode('graph')}
               title="Knowledge Graph & Line-Anchored Questions"
             >
@@ -163,17 +177,13 @@ const TopBar = observer(function TopBar() {
               type="button"
               role="tab"
               aria-selected={studio.workspaceMode === 'quizzes'}
-              className={`inline-flex items-center gap-[5px] h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
-                studio.workspaceMode === 'quizzes'
-                  ? 'bg-accent text-dark font-semibold'
-                  : 'bg-transparent text-muted font-medium hover:text-main'
-              }`}
+              className={`editorial-tab ${studio.workspaceMode === 'quizzes' ? 'is-active' : ''}`}
               onClick={() => studio.setWorkspaceMode('quizzes')}
               title="Standalone Concept Quizzes (quizzes/*.yaml)"
             >
               Quizzes
               {studio.standaloneQuizzes.length > 0 && (
-                <span className="text-[10px] font-bold opacity-80 font-mono">
+                <span className="text-[10px] font-medium text-dim font-mono">
                   {studio.standaloneQuizzes.length}
                 </span>
               )}
@@ -185,17 +195,13 @@ const TopBar = observer(function TopBar() {
                 type="button"
                 role="tab"
                 aria-selected={studio.workspaceMode === 'curriculums'}
-                className={`inline-flex items-center gap-[5px] h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
-                  studio.workspaceMode === 'curriculums'
-                    ? 'bg-accent text-dark font-semibold'
-                    : 'bg-transparent text-muted font-medium hover:text-main'
-                }`}
+                className={`editorial-tab ${studio.workspaceMode === 'curriculums' ? 'is-active' : ''}`}
                 onClick={() => studio.setWorkspaceMode('curriculums')}
                 title="Curriculum Tracks & Study Roadmaps (curriculums/*.yaml)"
               >
                 Curriculums
                 {studio.curriculums.length > 0 && (
-                  <span className="text-[10px] font-bold opacity-80 font-mono">
+                  <span className="text-[10px] font-medium text-dim font-mono">
                     {studio.curriculums.length}
                   </span>
                 )}
@@ -210,27 +216,27 @@ const TopBar = observer(function TopBar() {
         {studio.workspaceMode === 'curriculums' ? (
           studio.selectedCurriculum ? (
             <>
-              <span className="font-semibold text-main tracking-[-0.1px] whitespace-nowrap overflow-hidden text-ellipsis">
+              <span className="font-serif font-semibold text-[13.5px] text-main tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">
                 {studio.selectedCurriculum.title}
               </span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] bg-tint-strong text-muted shrink-0 font-mono">
+              <span className="text-[10px] font-medium px-1.5 py-0.5 border-b border-border text-muted shrink-0 font-mono">
                 {studio.selectedCurriculum.progress.percent}%
               </span>
             </>
           ) : (
-            <span className="text-xs text-dim whitespace-nowrap shrink-0">Curriculums</span>
+            <span className="font-serif italic text-xs text-dim whitespace-nowrap shrink-0">Curriculums</span>
           )
         ) : studio.workspaceMode === 'quizzes' ? (
           studio.selectedQuiz ? (
-            <span className="font-semibold text-main tracking-[-0.1px] whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="font-serif font-semibold text-[13.5px] text-main tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">
               {studio.selectedQuiz.title}
             </span>
           ) : (
-            <span className="text-xs text-dim whitespace-nowrap shrink-0">Standalone Quizzes</span>
+            <span className="font-serif italic text-xs text-dim whitespace-nowrap shrink-0">Standalone Quizzes</span>
           )
         ) : (
           studio.selectedGuide && (
-            <span className="font-semibold text-main tracking-[-0.1px] whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="font-serif font-semibold text-[13.5px] text-main tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">
               {studio.selectedGuide.id}
             </span>
           )
@@ -241,7 +247,7 @@ const TopBar = observer(function TopBar() {
       <div className="flex items-center justify-end h-full gap-2">
         <button
           type="button"
-          className="h-7 w-7 flex items-center justify-center bg-transparent border-none rounded text-muted cursor-pointer transition-all duration-100 hover:bg-tint-hover hover:text-main"
+          className="h-7 w-7 flex items-center justify-center bg-transparent border-0 border-b border-transparent rounded-none text-muted cursor-pointer transition-all duration-130 hover:bg-tint hover:border-border-focus hover:text-main"
           onClick={() => studio.toggleTheme()}
           title={studio.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label={studio.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -288,7 +294,7 @@ const TopBar = observer(function TopBar() {
         <div className="hidden lg:inline-flex items-center gap-px" title="UI Zoom Level">
           <button
             type="button"
-            className="h-7 w-6 flex items-center justify-center bg-transparent border-none rounded text-muted text-sm font-medium cursor-pointer transition-all duration-100 p-0 hover:enabled:bg-tint-hover hover:enabled:text-main disabled:opacity-25 disabled:cursor-not-allowed"
+            className="h-7 w-6 flex items-center justify-center bg-transparent border-0 border-b border-transparent rounded-none text-muted text-sm font-medium cursor-pointer transition-all duration-130 p-0 hover:enabled:bg-tint hover:enabled:border-border-focus hover:enabled:text-main disabled:opacity-25 disabled:cursor-not-allowed"
             disabled={studio.zoomLevel <= 70}
             onClick={() => studio.zoomOut()}
             title="Zoom Out (Ctrl+-)"
@@ -297,7 +303,7 @@ const TopBar = observer(function TopBar() {
           </button>
           <button
             type="button"
-            className="h-7 px-1.5 bg-transparent border-none rounded text-muted text-xs font-semibold font-mono cursor-pointer min-w-[44px] text-center transition-all duration-100 hover:bg-tint-hover hover:text-main"
+            className="h-7 px-1.5 bg-transparent border-0 border-b border-transparent rounded-none text-muted text-[11px] font-medium font-mono cursor-pointer min-w-[44px] text-center transition-all duration-130 hover:bg-tint hover:border-border-focus hover:text-main"
             onClick={() => studio.resetZoom()}
             title="Reset Zoom to 100% (Ctrl+0)"
           >
@@ -305,7 +311,7 @@ const TopBar = observer(function TopBar() {
           </button>
           <button
             type="button"
-            className="h-7 w-6 flex items-center justify-center bg-transparent border-none rounded text-muted text-sm font-medium cursor-pointer transition-all duration-100 p-0 hover:enabled:bg-tint-hover hover:enabled:text-main disabled:opacity-25 disabled:cursor-not-allowed"
+            className="h-7 w-6 flex items-center justify-center bg-transparent border-0 border-b border-transparent rounded-none text-muted text-sm font-medium cursor-pointer transition-all duration-130 p-0 hover:enabled:bg-tint hover:enabled:border-border-focus hover:enabled:text-main disabled:opacity-25 disabled:cursor-not-allowed"
             disabled={studio.zoomLevel >= 200}
             onClick={() => studio.zoomIn()}
             title="Zoom In (Ctrl++)"
@@ -353,7 +359,7 @@ const TopBar = observer(function TopBar() {
               ) : (
                 <>
                   <div
-                    className="inline-flex items-center self-center bg-primary border border-border rounded p-0.5 gap-0.5 mr-1"
+                    className="editorial-tab-group border-b-0 mr-1"
                     role="tablist"
                     aria-label="Graph Center View"
                   >
@@ -361,11 +367,7 @@ const TopBar = observer(function TopBar() {
                       type="button"
                       role="tab"
                       aria-selected={studio.graphCenterView === 'reader'}
-                      className={`h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
-                        studio.graphCenterView === 'reader'
-                          ? 'bg-accent text-dark font-semibold'
-                          : 'bg-transparent text-muted font-medium hover:text-main'
-                      }`}
+                      className={`editorial-tab ${studio.graphCenterView === 'reader' ? 'is-active' : ''}`}
                       onClick={() => studio.setGraphCenterView('reader')}
                       title="Guide Reader View"
                     >
@@ -375,17 +377,14 @@ const TopBar = observer(function TopBar() {
                       type="button"
                       role="tab"
                       aria-selected={studio.graphCenterView === 'map'}
-                      className={`h-[26px] px-2.5 border-none rounded-[3px] text-xs cursor-pointer transition-all duration-100 ${
-                        studio.graphCenterView === 'map'
-                          ? 'bg-accent text-dark font-semibold'
-                          : 'bg-transparent text-muted font-medium hover:text-main'
-                      }`}
+                      className={`editorial-tab ${studio.graphCenterView === 'map' ? 'is-active' : ''}`}
                       onClick={() => studio.setGraphCenterView('map')}
                       title="Interactive 2D Metro Map"
                     >
                       Map
                     </button>
                   </div>
+                  <div className="hidden lg:block w-px h-3.5 bg-border mx-0.5" />
                   <button
                     type="button"
                     aria-pressed={studio.leftPaneOpen}

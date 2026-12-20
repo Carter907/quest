@@ -25,26 +25,22 @@ const NumericSpecEditor = observer(function NumericSpecEditor({
     >
       <div className="flex items-center justify-between gap-1.5">
         <span className="field-label">Match Mode:</span>
-        <div className="inline-flex border border-border rounded-[3px] overflow-hidden">
+        <div className="editorial-tab-group">
           <button
             type="button"
-            className={`border-none text-[10px] px-[7px] py-[3px] cursor-pointer ${
-              spec.mode === 'value'
-                ? 'bg-accent text-dark font-semibold'
-                : 'bg-surface text-dim'
+            className={`editorial-tab editorial-tab-sm h-[22px] text-[10px] px-[7px] ${
+              spec.mode === 'value' ? 'is-active' : ''
             }`}
             onClick={() => {
               spec.mode = 'value';
             }}
           >
-            Value & Tolerance
+            Value &amp; Tolerance
           </button>
           <button
             type="button"
-            className={`border-none text-[10px] px-[7px] py-[3px] cursor-pointer ${
-              spec.mode === 'range'
-                ? 'bg-accent text-dark font-semibold'
-                : 'bg-surface text-dim'
+            className={`editorial-tab editorial-tab-sm h-[22px] text-[10px] px-[7px] ${
+              spec.mode === 'range' ? 'is-active' : ''
             }`}
             onClick={() => {
               spec.mode = 'range';

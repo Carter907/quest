@@ -183,10 +183,10 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                       <button
                         key={unit.id}
                         type="button"
-                        className={`flex justify-between items-center gap-1.5 w-full text-left border rounded py-1 px-1.5 cursor-pointer transition-colors duration-75 text-inherit ${
+                        className={`flex justify-between items-center gap-1.5 w-full text-left border-0 border-l-2 rounded-none py-1 px-1.5 cursor-pointer transition-colors duration-100 text-inherit ${
                           isUnitSelected
-                            ? 'bg-card border-border-focus text-main'
-                            : 'bg-transparent border-transparent text-muted hover:bg-card-hover hover:text-main'
+                            ? 'bg-selection border-l-accent text-main'
+                            : 'bg-transparent border-l-transparent text-muted hover:bg-tint hover:text-main'
                         }`}
                         onClick={() => studio.selectCurriculumUnit(unit.id)}
                         title={`${unit.title} (${up.completed}/${up.total})`}
@@ -266,7 +266,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter curriculums, folders, or tags..."
-            className="w-full bg-card border border-border rounded px-2 py-1.5 text-xs text-main focus:outline-none focus:border-accent"
+            className="input-field py-1.5 text-xs"
           />
         )}
       </div>

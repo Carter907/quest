@@ -9,6 +9,7 @@ import {
   type MetroStation,
   type MetroWalkDirection
 } from '../../stores/metroMapLayout';
+import MetroEdgePopover from './MetroEdgePopover';
 
 interface ViewportTransform {
   x: number;
@@ -70,6 +71,31 @@ const MetroMapView = observer(function MetroMapView() {
     hasPersistedState ? studio.metroMapLocalMode : true
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ guideId: string; x: number; y: number } | null>(
+    null
+  );
+  const [edgePopover, setEdgePopover] = useState<{ guideId: string; x: number; y: number } | null>(
+    null
+  );
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
+        setContextMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setContextMenu(null);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [contextMenu]);
 
   const setTransform = useCallback(
     (next: ViewportTransform | ((prev: ViewportTransform) => ViewportTransform)) => {
@@ -182,60 +208,60 @@ const MetroMapView = observer(function MetroMapView() {
   const palette =
     theme === 'light'
       ? {
-          dotGrid: '#e2e8f0',
-          canvasBg: '#fafafa',
-          activeStroke: '#2563eb',
-          activeTransferStroke: '#3b82f6',
-          activeHalo: '#3b82f6',
-          activeHaloOpacity: 0.12,
+          dotGrid: '#ddd6c7',
+          canvasBg: '#f6f2ea',
+          activeStroke: '#1f6b50',
+          activeTransferStroke: '#1f6b50',
+          activeHalo: '#1f6b50',
+          activeHaloOpacity: 0.14,
           activeRailHaloPad: 4,
           activeRailWidthBump: 0.8,
           activeTransferHaloWidth: 5,
           activeTransferWidth: 2.2,
-          inactiveTransferStroke: '#cbd5e1',
+          inactiveTransferStroke: '#cfc7b8',
           inactiveTransferOpacity: 0.72,
           inactiveTransferDimOpacity: 0.28,
-          pillFill: '#ffffff',
-          pillSelectedFill: '#eff6ff',
-          pillStroke: '#cbd5e1',
-          pillHoverStroke: '#64748b',
-          pillSelectedStroke: '#3b82f6',
-          pillText: '#334155',
-          pillActiveText: '#1e3a8a',
-          badgeFillCollapsed: '#e2e8f0',
-          badgeFillExpanded: '#ffffff',
-          badgeStrokeCollapsed: '#94a3b8',
-          badgeStrokeExpanded: '#cbd5e1',
-          badgeTextCollapsed: '#334155',
-          badgeTextExpanded: '#64748b'
+          pillFill: '#fcfaf5',
+          pillSelectedFill: '#e6f0eb',
+          pillStroke: '#cfc7b8',
+          pillHoverStroke: '#7a7165',
+          pillSelectedStroke: '#1f6b50',
+          pillText: '#332e28',
+          pillActiveText: '#16523d',
+          badgeFillCollapsed: '#e6dfd2',
+          badgeFillExpanded: '#fcfaf5',
+          badgeStrokeCollapsed: '#9c9282',
+          badgeStrokeExpanded: '#cfc7b8',
+          badgeTextCollapsed: '#332e28',
+          badgeTextExpanded: '#60584e'
         }
       : {
-          dotGrid: '#27272a',
-          canvasBg: '#121214',
-          activeStroke: '#ffffff',
-          activeTransferStroke: '#f4f4f5',
-          activeHalo: '#ffffff',
+          dotGrid: '#2d2924',
+          canvasBg: '#12110f',
+          activeStroke: '#6fb396',
+          activeTransferStroke: '#8dc9af',
+          activeHalo: '#6fb396',
           activeHaloOpacity: 0.18,
           activeRailHaloPad: 6,
           activeRailWidthBump: 1.2,
           activeTransferHaloWidth: 6,
           activeTransferWidth: 2.6,
-          inactiveTransferStroke: '#52525b',
+          inactiveTransferStroke: '#504940',
           inactiveTransferOpacity: 0.45,
           inactiveTransferDimOpacity: 0.18,
-          pillFill: '#18181b',
-          pillSelectedFill: '#27272a',
-          pillStroke: '#27272a',
-          pillHoverStroke: '#71717a',
-          pillSelectedStroke: '#f4f4f5',
-          pillText: '#e4e4e7',
-          pillActiveText: '#ffffff',
-          badgeFillCollapsed: '#27272a',
-          badgeFillExpanded: '#18181b',
-          badgeStrokeCollapsed: '#a1a1aa',
-          badgeStrokeExpanded: '#3f3f46',
-          badgeTextCollapsed: '#f4f4f5',
-          badgeTextExpanded: '#a1a1aa'
+          pillFill: '#181614',
+          pillSelectedFill: '#1e2b25',
+          pillStroke: '#2d2924',
+          pillHoverStroke: '#7d766b',
+          pillSelectedStroke: '#6fb396',
+          pillText: '#ded7c9',
+          pillActiveText: '#f0ebe1',
+          badgeFillCollapsed: '#272420',
+          badgeFillExpanded: '#181614',
+          badgeStrokeCollapsed: '#a8a093',
+          badgeStrokeExpanded: '#3f3a34',
+          badgeTextCollapsed: '#f0ebe1',
+          badgeTextExpanded: '#a8a093'
         };
 
   const layout = useMemo(
@@ -358,7 +384,19 @@ const MetroMapView = observer(function MetroMapView() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (studio.showCommandPalette || studio.workspaceMode !== 'graph' || studio.graphCenterView !== 'map') {
+      if (
+        studio.showCommandPalette ||
+        studio.showNewGraphModal ||
+        studio.showSettingsModal ||
+        studio.showHealthDrawer ||
+        studio.showNewGuideModal ||
+        studio.lifecycleModal ||
+        studio.pendingUnsavedGuard ||
+        contextMenu ||
+        edgePopover ||
+        studio.workspaceMode !== 'graph' ||
+        studio.graphCenterView !== 'map'
+      ) {
         return;
       }
       if (
@@ -419,7 +457,7 @@ const MetroMapView = observer(function MetroMapView() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [layout, selectedGuideId, fitToView]);
+  }, [layout, selectedGuideId, fitToView, contextMenu, edgePopover]);
 
   // Fast highlight calculation on hover or selection (no layout recompute)
   const activeAnchorId = hoveredId || selectedGuideId;
@@ -632,14 +670,12 @@ const MetroMapView = observer(function MetroMapView() {
     <main className="bg-primary flex flex-col overflow-hidden min-w-0 h-full">
       {/* Minimal Map Toolbar with Local View + Explicit Scope Track Toggles */}
       <div className="px-3 py-1.5 border-b border-border bg-surface flex items-center justify-between gap-2 flex-wrap shrink-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             aria-pressed={localMode}
-            className={`h-[26px] px-2.5 rounded text-[11px] border transition-colors cursor-pointer ${
-              localMode
-                ? 'bg-accent text-dark border-accent font-semibold'
-                : 'bg-primary border-border text-muted hover:text-main'
+            className={`editorial-toggle h-[26px] px-2 text-[11px] ${
+              localMode ? 'is-active' : ''
             }`}
             onClick={() => {
               setLocalMode((prev) => !prev);
@@ -652,7 +688,7 @@ const MetroMapView = observer(function MetroMapView() {
 
           {layout.scopeSummaries.length > 1 && (
             <div
-              className={`inline-flex items-center bg-primary border border-border rounded p-0.5 gap-0.5 flex-wrap transition-opacity ${
+              className={`inline-flex items-center gap-1 flex-wrap border-l border-border pl-2 transition-opacity ${
                 localMode ? 'opacity-55 hover:opacity-100' : ''
               }`}
               role="group"
@@ -665,10 +701,10 @@ const MetroMapView = observer(function MetroMapView() {
                     key={s.scope}
                     type="button"
                     aria-pressed={isActive}
-                    className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[3px] text-[10.5px] border-none transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 h-[24px] px-1.5 rounded-none text-[10.5px] border-0 border-b-2 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-card-hover text-main font-medium'
-                        : 'bg-transparent text-dim hover:text-muted'
+                        ? 'bg-tint text-main border-b-accent font-medium'
+                        : 'bg-transparent text-dim border-b-transparent hover:text-muted hover:border-b-border-focus'
                     }`}
                     onClick={() => handleToggleScopeTrack(s.scope)}
                     title={
@@ -696,10 +732,8 @@ const MetroMapView = observer(function MetroMapView() {
           {!localMode && layout.scopeSummaries.length > 2 && (
             <button
               type="button"
-              className={`h-[26px] px-2 rounded text-[11px] border transition-colors ${
-                allScopesEnabled
-                  ? 'bg-accent text-dark border-accent font-semibold'
-                  : 'bg-primary border-border text-muted hover:text-main'
+              className={`editorial-toggle h-[26px] px-2 text-[11px] ${
+                allScopesEnabled ? 'is-active' : ''
               }`}
               onClick={() => {
                 if (allScopesEnabled) {
@@ -735,6 +769,15 @@ const MetroMapView = observer(function MetroMapView() {
           >
             Fit
           </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm h-[26px]"
+            onClick={() => studio.openNewGuideModal()}
+            title="Create New Guide"
+          >
+            + New
+          </button>
         </div>
 
         <div className="flex items-center gap-2 text-[10.5px] text-dim shrink-0">
@@ -742,7 +785,7 @@ const MetroMapView = observer(function MetroMapView() {
             {layout.visibleGuideCount}/{layout.totalGuideCount} guides
           </span>
           <span className="hidden md:inline text-border">•</span>
-          <span className="hidden md:inline">Arrows walk • Enter / dbl-click to read</span>
+          <span className="hidden md:inline">Arrows walk • Right-click station for actions</span>
         </div>
       </div>
 
@@ -759,8 +802,15 @@ const MetroMapView = observer(function MetroMapView() {
         onWheel={handleWheel}
       >
         {guides.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-xs text-dim">
-            No guides in this knowledge graph.
+          <div className="h-full flex flex-col items-center justify-center gap-3 text-xs text-dim">
+            <span>No guides in this knowledge graph.</span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => studio.openNewGuideModal()}
+            >
+              + Create First Guide
+            </button>
           </div>
         ) : (
           <svg className="w-full h-full block" role="img" aria-label="Knowledge Graph Metro Map">
@@ -917,6 +967,19 @@ const MetroMapView = observer(function MetroMapView() {
                     opacity={isDimmed ? 0.3 : 1}
                     onClick={() => handleStationClick(st)}
                     onDoubleClick={() => handleStationDoubleClick(st)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setEdgePopover(null);
+                      const menuWidth = 170;
+                      const menuHeight = 175;
+                      const x = Math.min(e.clientX, Math.max(8, window.innerWidth - menuWidth - 8));
+                      const y = Math.min(
+                        e.clientY,
+                        Math.max(8, window.innerHeight - menuHeight - 8)
+                      );
+                      setContextMenu({ guideId: st.id, x, y });
+                    }}
                     onMouseEnter={() => setHoveredId(st.id)}
                     onMouseLeave={() => setHoveredId((prev) => (prev === st.id ? null : prev))}
                   >
@@ -1140,6 +1203,91 @@ const MetroMapView = observer(function MetroMapView() {
             <span>Sub-guides (N → N-1)</span>
           </div>
         </div>
+
+        {/* Station Right-Click Context Menu */}
+        {contextMenu && (
+          <div
+            ref={contextMenuRef}
+            data-metro-interactive="true"
+            className="fixed w-44 bg-surface border border-border rounded-[5px] p-1 shadow-[var(--shadow-popover)] z-[9970] flex flex-col gap-0.5"
+            style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="px-2.5 py-1 text-[10px] font-mono text-dim truncate border-b border-border mb-0.5">
+              {contextMenu.guideId}
+            </div>
+            <button
+              type="button"
+              className="w-full text-left bg-transparent border-none px-2.5 py-1.5 rounded-[3px] text-xs text-main hover:bg-card-hover"
+              onClick={() => {
+                const target = contextMenu.guideId;
+                setContextMenu(null);
+                void studio.selectGuide(target).then(() => {
+                  if (studio.selectedGuideId === target) {
+                    studio.startEditingGuide();
+                  }
+                });
+              }}
+            >
+              Edit Guide
+            </button>
+            <button
+              type="button"
+              className="w-full text-left bg-transparent border-none px-2.5 py-1.5 rounded-[3px] text-xs text-main hover:bg-card-hover"
+              onClick={() => {
+                const { guideId, x, y } = contextMenu;
+                setContextMenu(null);
+                setEdgePopover({ guideId, x, y });
+              }}
+            >
+              Edit Links…
+            </button>
+            <button
+              type="button"
+              className="w-full text-left bg-transparent border-none px-2.5 py-1.5 rounded-[3px] text-xs text-main hover:bg-card-hover"
+              onClick={() => {
+                const target = contextMenu.guideId;
+                setContextMenu(null);
+                studio.openRenameGuideModal(target);
+              }}
+            >
+              Rename…
+            </button>
+            <button
+              type="button"
+              className="w-full text-left bg-transparent border-none px-2.5 py-1.5 rounded-[3px] text-xs text-main hover:bg-card-hover"
+              onClick={() => {
+                const target = contextMenu.guideId;
+                setContextMenu(null);
+                studio.openMoveGuideModal(target);
+              }}
+            >
+              Move to Folder…
+            </button>
+            <div className="h-px bg-border my-0.5" />
+            <button
+              type="button"
+              className="w-full text-left bg-transparent border-none px-2.5 py-1.5 rounded-[3px] text-xs text-danger hover:bg-card-hover"
+              onClick={() => {
+                const target = contextMenu.guideId;
+                setContextMenu(null);
+                studio.openDeleteGuideModal(target);
+              }}
+            >
+              Delete…
+            </button>
+          </div>
+        )}
+
+        {/* Quick Link / Unlink Popover */}
+        {edgePopover && (
+          <MetroEdgePopover
+            guideId={edgePopover.guideId}
+            x={edgePopover.x}
+            y={edgePopover.y}
+            onClose={() => setEdgePopover(null)}
+          />
+        )}
       </div>
     </main>
   );

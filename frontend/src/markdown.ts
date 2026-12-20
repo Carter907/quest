@@ -1,5 +1,5 @@
 import { marked, type Tokens } from 'marked';
-import hljs from 'highlight.js';
+import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 

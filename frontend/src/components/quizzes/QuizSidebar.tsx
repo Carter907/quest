@@ -193,10 +193,10 @@ const QuizSidebar = observer(function QuizSidebar() {
             <button
               key={qSummary.id}
               type="button"
-              className={`flex justify-between items-center gap-1.5 w-full text-left border rounded py-1.5 pr-2 cursor-pointer transition-colors duration-75 text-inherit ${
+              className={`flex justify-between items-center gap-1.5 w-full text-left border-0 border-l-2 rounded-none py-1.5 pr-2 cursor-pointer transition-colors duration-100 text-inherit ${
                 isSelected
-                  ? 'bg-selection border-accent/35'
-                  : 'bg-transparent border-transparent hover:bg-card-hover'
+                  ? 'bg-selection border-l-accent'
+                  : 'bg-transparent border-l-transparent hover:bg-tint'
               }`}
               style={{ paddingLeft: `${8 + depth * 12}px` }}
               onClick={() => void studio.selectStandaloneQuiz(qSummary.id)}
@@ -275,7 +275,7 @@ const QuizSidebar = observer(function QuizSidebar() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Filter quizzes, folders, or tags..."
-          className="w-full bg-card border border-border rounded px-2 py-1.5 text-xs text-main focus:outline-none focus:border-accent"
+          className="input-field py-1.5 text-xs"
         />
       </div>
 

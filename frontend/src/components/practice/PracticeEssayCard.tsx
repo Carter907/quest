@@ -246,7 +246,7 @@ const PracticeEssayCard = observer(function PracticeEssayCard({
                 <>
                   <button
                     type="button"
-                    className="btn btn-sm inline-flex items-center gap-1.5 bg-status-error/15 border border-status-error/45 text-status-error hover:bg-status-error/25"
+                    className="btn btn-danger btn-sm inline-flex items-center gap-1.5"
                     onClick={() => void handleStopAndTranscribe()}
                   >
                     <span className="inline-block w-2 h-2 rounded-[2px] bg-status-error" />

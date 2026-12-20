@@ -53,6 +53,14 @@ const CommandPalette = observer(function CommandPalette() {
         }
       },
       {
+        id: 'act-new-graph',
+        label: 'Create New Knowledge Graph...',
+        category: 'action',
+        action: () => {
+          studio.openNewGraphModal();
+        }
+      },
+      {
         id: 'act-reload-workspace',
         label: 'Reload Workspace from Disk',
         category: 'action',
@@ -195,6 +203,101 @@ const CommandPalette = observer(function CommandPalette() {
     }
 
     if (studio.graph) {
+      items.push({
+        id: 'act-new-guide',
+        label: 'Guide: Create New Guide...',
+        category: 'action',
+        action: () => {
+          studio.openNewGuideModal();
+        }
+      });
+
+      if (studio.selectedGuide) {
+        const currentId = studio.selectedGuide.id;
+        items.push(
+          {
+            id: 'act-toggle-guide-edit',
+            label: studio.isGuideEditing
+              ? `Guide: Exit Edit Mode (${currentId})`
+              : `Guide: Edit "${currentId}"`,
+            category: 'action',
+            detail: 'Ctrl+E',
+            action: () => {
+              if (studio.isGuideEditing) {
+                studio.exitGuideEditMode(false);
+              } else {
+                studio.startEditingGuide();
+              }
+            }
+          },
+          {
+            id: 'act-rename-guide',
+            label: `Guide: Rename "${currentId}"...`,
+            category: 'action',
+            action: () => {
+              studio.openRenameGuideModal(currentId);
+            }
+          },
+          {
+            id: 'act-move-guide',
+            label: `Guide: Move "${currentId}" to Folder...`,
+            category: 'action',
+            action: () => {
+              studio.openMoveGuideModal(currentId);
+            }
+          },
+          {
+            id: 'act-delete-guide',
+            label: `Guide: Delete "${currentId}"...`,
+            category: 'action',
+            action: () => {
+              studio.openDeleteGuideModal(currentId);
+            }
+          }
+        );
+      }
+
+      items.push(
+        {
+          id: 'act-graph-settings',
+          label: 'Workspace: Graph Settings & Manifest',
+          category: 'action',
+          detail: studio.graph.manifest_file || 'manifest.yaml',
+          action: () => {
+            studio.openSettingsModal('manifest');
+          }
+        },
+        {
+          id: 'act-graph-tours',
+          label: 'Workspace: Manage Tours',
+          category: 'action',
+          detail: `${studio.graph.tours?.length || 0} tours`,
+          action: () => {
+            studio.openSettingsModal('tours');
+          }
+        },
+        {
+          id: 'act-graph-health',
+          label: 'Workspace: Graph Validation & Issues',
+          category: 'action',
+          detail: studio.validationResult
+            ? `${studio.validationResult.error_count} errors • ${studio.validationResult.warning_count} warnings`
+            : undefined,
+          action: () => {
+            studio.openHealthDrawer('issues');
+          }
+        },
+        {
+          id: 'act-graph-stats',
+          label: 'Workspace: Graph Statistics',
+          category: 'action',
+          detail: `${studio.graph.guides.length} guides`,
+          action: () => {
+            studio.openHealthDrawer('stats');
+          }
+        }
+      );
+
       studio.graph.guides.forEach((g) => {
         items.push({
           id: `guide-${g.id}`,
@@ -290,9 +393,9 @@ const CommandPalette = observer(function CommandPalette() {
       }}
       onKeyDown={handleKeydown}
     >
-      <div className="w-[540px] max-w-[90vw] bg-surface border border-border rounded-[6px] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
+      <div className="w-[540px] max-w-[90vw] bg-surface border border-border rounded-[2px] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
         <div className="flex items-center px-3.5 py-2.5 gap-2.5 border-b border-border bg-card">
-          <span className="text-[10px] font-bold uppercase text-dim tracking-[0.5px]">Find</span>
+          <span className="font-mono text-[10px] font-semibold uppercase text-dim tracking-[0.08em]">Find</span>
           <input
             ref={inputRef}
             type="text"
@@ -305,14 +408,14 @@ const CommandPalette = observer(function CommandPalette() {
             className="flex-1 bg-transparent border-none text-[13px] text-main outline-none"
             onKeyDown={handleKeydown}
           />
-          <kbd className="bg-surface border border-border rounded-[3px] px-1.5 py-0.5 text-[10px] text-dim">
+          <kbd className="bg-surface border border-border rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] text-dim">
             Esc
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-1 flex flex-col gap-px">
           {items.length === 0 ? (
-            <div className="p-5 text-center text-dim text-xs">
+            <div className="p-5 text-center text-dim text-xs font-serif italic">
               No matching guides, quizzes, or commands
             </div>
           ) : (
@@ -320,10 +423,10 @@ const CommandPalette = observer(function CommandPalette() {
               <button
                 key={it.id}
                 type="button"
-                className={`w-full flex justify-between items-center px-2.5 py-2 rounded-[4px] border-none text-xs cursor-pointer text-left transition-colors duration-75 ${
+                className={`w-full flex justify-between items-center px-2.5 py-2 rounded-none border-0 border-l-2 text-xs cursor-pointer text-left transition-colors duration-75 ${
                   idx === safeSelectedIndex
-                    ? 'bg-card-hover text-main'
-                    : 'bg-transparent text-muted hover:bg-card-hover hover:text-main'
+                    ? 'bg-selection border-l-accent text-main'
+                    : 'bg-transparent border-l-transparent text-muted hover:bg-card-hover hover:text-main'
                 }`}
                 onClick={() => {
                   it.action();
@@ -333,14 +436,14 @@ const CommandPalette = observer(function CommandPalette() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`text-[10px] font-bold uppercase px-1.5 py-px rounded-[3px] tracking-[0.4px] shrink-0 ${TAG_STYLES[it.category]}`}
+                    className={`font-mono text-[9.5px] font-semibold uppercase px-1.5 py-px rounded-[2px] tracking-[0.06em] shrink-0 ${TAG_STYLES[it.category]}`}
                   >
                     {it.category}
                   </span>
                   <span className="whitespace-nowrap overflow-hidden text-ellipsis">{it.label}</span>
                 </div>
                 {it.detail && (
-                  <span className="text-[11px] text-dim shrink-0 ml-2">{it.detail}</span>
+                  <span className="font-mono text-[10.5px] text-dim shrink-0 ml-2">{it.detail}</span>
                 )}
               </button>
             ))

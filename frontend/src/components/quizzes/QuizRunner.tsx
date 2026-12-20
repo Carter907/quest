@@ -16,18 +16,18 @@ const QuizRunner = observer(function QuizRunner() {
   }
 
   const filterPillClass = (active: boolean) =>
-    `border rounded text-[11px] px-2.5 py-1 cursor-pointer transition-all duration-100 ${
+    `bg-transparent border-0 border-b-2 rounded-none text-[11px] px-2.5 py-1 cursor-pointer transition-all duration-130 ${
       active
-        ? 'bg-accent text-dark border-accent font-semibold'
-        : 'bg-transparent border-border text-dim font-medium hover:text-main hover:border-border-focus'
+        ? 'border-b-accent bg-selection text-main font-semibold'
+        : 'border-b-border text-dim font-medium hover:text-main hover:border-b-border-focus hover:bg-tint'
     }`;
 
   if (studio.standaloneQuizzesError) {
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
         <div className="flex-1 flex justify-center items-center p-6 text-dim text-xs">
-          <div className="max-w-[560px] w-full bg-surface border border-border rounded-[6px] p-[22px] flex flex-col gap-3">
-            <h3 className="m-0 text-[15px] text-main font-semibold">
+          <div className="max-w-[560px] w-full bg-surface border border-border rounded-[2px] p-[22px] flex flex-col gap-3">
+            <h3 className="m-0 font-serif text-[17px] text-main font-semibold">
               Failed to Load Standalone Quizzes
             </h3>
             <p className="m-0 text-[11px] text-danger font-mono leading-[1.5]">
@@ -52,8 +52,8 @@ const QuizRunner = observer(function QuizRunner() {
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
         <div className="flex-1 flex justify-center items-center p-6 text-dim text-xs">
-          <div className="max-w-[560px] w-full bg-surface border border-border rounded-[6px] p-[22px] flex flex-col gap-3">
-            <h3 className="m-0 text-[15px] text-main font-semibold">
+          <div className="max-w-[560px] w-full bg-surface border border-border rounded-[2px] p-[22px] flex flex-col gap-3">
+            <h3 className="m-0 font-serif text-[17px] text-main font-semibold">
               No Standalone Quizzes Available
             </h3>
             <p className="m-0 text-xs text-muted leading-[1.5]">
@@ -98,26 +98,28 @@ const QuizRunner = observer(function QuizRunner() {
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
         <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-10 flex flex-col justify-start">
-          <div className="bg-surface border border-border rounded-[6px] px-6 py-[22px] flex flex-col gap-4">
+          <div className="bg-surface border border-border rounded-[2px] px-6 py-[22px] flex flex-col gap-4">
             <div className="flex justify-between items-start gap-3">
               <div className="flex flex-col gap-1.5 min-w-0">
                 {quiz.folder_path && (
                   <div
-                    className="text-[10px] font-mono text-dim tracking-[0.2px] whitespace-nowrap overflow-hidden text-ellipsis"
+                    className="text-[10px] font-mono text-dim tracking-[0.04em] whitespace-nowrap overflow-hidden text-ellipsis"
                     title={quiz.folder_path}
                   >
                     {quiz.folder_path.split('/').join(' / ')}
                   </div>
                 )}
-                <h2 className="m-0 text-lg font-semibold text-main">{quiz.title}</h2>
+                <h2 className="m-0 font-serif text-[21px] font-semibold tracking-[-0.015em] text-main">
+                  {quiz.title}
+                </h2>
                 {quiz.description && (
                   <MarkdownView
                     source={quiz.description}
-                    className="text-[12.5px] text-muted leading-[1.5] qst-prose"
+                    className="text-[13.5px] text-muted leading-[1.55] qst-prose"
                   />
                 )}
               </div>
-              <span className="text-[10px] font-semibold text-muted bg-card border border-border px-2 py-[3px] rounded shrink-0">
+              <span className="font-mono text-[10px] font-medium text-muted border-b border-border px-1.5 py-0.5 shrink-0">
                 {totalItems} questions
               </span>
             </div>

@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { studio, type WorkspaceChangeFlags } from './state';
 import { getDirectoryName } from './stores/types';
@@ -6,14 +7,22 @@ import { PANEL_WIDTH_CONFIGS } from './stores/panelWidths';
 import { EventsOn } from '../wailsjs/runtime/runtime.js';
 import TopBar from './components/layout/TopBar';
 import StatusBar from './components/layout/StatusBar';
+import ToastViewport from './components/layout/ToastViewport';
 import CommandPalette from './components/layout/CommandPalette';
 import PanelResizeHandle from './components/layout/PanelResizeHandle';
 import GuideSidebar from './components/guide/GuideSidebar';
 import GuideViewer from './components/guide/GuideViewer';
-import MetroMapView from './components/guide/MetroMapView';
 import NodeInspector from './components/guide/NodeInspector';
-import QuizWorkspace from './components/quizzes/QuizWorkspace';
-import CurriculumWorkspace from './components/curriculums/CurriculumWorkspace';
+import NewGraphModal from './components/graph/NewGraphModal';
+import WorkspaceSettingsModal from './components/graph/WorkspaceSettingsModal';
+import GraphHealthDrawer from './components/graph/GraphHealthDrawer';
+import UnsavedChangesModal from './components/guide/UnsavedChangesModal';
+import NewGuideModal from './components/guide/NewGuideModal';
+import GuideLifecycleModals from './components/guide/GuideLifecycleModals';
+
+const MetroMapView = lazy(() => import('./components/guide/MetroMapView'));
+const QuizWorkspace = lazy(() => import('./components/quizzes/QuizWorkspace'));
+const CurriculumWorkspace = lazy(() => import('./components/curriculums/CurriculumWorkspace'));
 
 const App = observer(function App() {
   useEffect(() => {
@@ -93,8 +102,31 @@ const App = observer(function App() {
 
       if (isCmd && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
-        if (studio.activeRightTab === 'questions') {
+        if (studio.workspaceMode === 'graph' && studio.isGuideEditing) {
+          void studio.saveGuideDraft();
+        } else if (studio.activeRightTab === 'questions') {
           void studio.saveItem();
+        }
+        return;
+      }
+
+      if (
+        isCmd &&
+        (e.key === 'e' || e.key === 'E') &&
+        studio.workspaceMode === 'graph' &&
+        studio.selectedGuide &&
+        !studio.showCommandPalette &&
+        !studio.showNewGraphModal &&
+        !studio.showSettingsModal &&
+        !studio.showNewGuideModal &&
+        !studio.lifecycleModal &&
+        !studio.pendingUnsavedGuard
+      ) {
+        e.preventDefault();
+        if (studio.isGuideEditing) {
+          studio.exitGuideEditMode(false);
+        } else {
+          studio.startEditingGuide();
         }
         return;
       }
@@ -120,6 +152,7 @@ const App = observer(function App() {
     window.addEventListener('resize', handleResize);
 
     let offWorkspaceChanged: (() => void) | null = null;
+    let offCloseRequested: (() => void) | null = null;
     if (typeof window !== 'undefined' && (window as any).runtime) {
       offWorkspaceChanged = EventsOn('workspace:changed', (payload: WorkspaceChangeFlags) => {
         void studio.refreshWorkspace(
@@ -127,13 +160,26 @@ const App = observer(function App() {
           true
         );
       });
+      offCloseRequested = EventsOn('app:close-requested', () => {
+        studio.handleWindowCloseRequested();
+      });
     }
+
+    const disposeDirtyReaction = reaction(
+      () => studio.isGuideDraftDirty,
+      (dirty) => {
+        studio.syncUnsavedChangesToHost(dirty);
+      },
+      { fireImmediately: true }
+    );
 
     return () => {
       window.removeEventListener('keydown', handleGlobalKeydown);
       window.removeEventListener('wheel', handleGlobalWheel);
       window.removeEventListener('resize', handleResize);
       if (offWorkspaceChanged) offWorkspaceChanged();
+      if (offCloseRequested) offCloseRequested();
+      disposeDirtyReaction();
     };
   }, []);
 
@@ -153,50 +199,63 @@ const App = observer(function App() {
     <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
       <TopBar />
       <CommandPalette />
+      <NewGraphModal />
+      <WorkspaceSettingsModal />
+      <GraphHealthDrawer />
+      <NewGuideModal />
+      <GuideLifecycleModals />
+      <UnsavedChangesModal />
 
       {!studio.graph ? (
         <div className="flex-1 flex justify-center items-center bg-primary p-5">
-          <div className="w-[480px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col gap-5 shadow-[var(--shadow-popover)]">
-            <div className="text-center">
-              <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px]">
-                Qst Studio
+          <div className="w-[480px] max-w-full bg-surface border border-border rounded-[2px] p-8 flex flex-col gap-6 shadow-[var(--shadow-popover)]">
+            <div className="text-center border-b border-border pb-5">
+              <span className="inline-block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent border-b border-accent/60 pb-1">
+                Quest Studio
               </span>
-              <h2 className="mt-2.5 mb-1 text-[18px] font-semibold text-main">
-                Knowledge Graph Editing and Review
+              <h2 className="mt-3 mb-1.5 font-serif text-[22px] font-semibold tracking-[-0.015em] text-main">
+                Knowledge Graph Editing &amp; Review
               </h2>
-              <p className="m-0 text-xs text-dim leading-[1.5]">
-                Explore Quest knowledge graphs, read line-anchored guides, and author questions.
+              <p className="m-0 font-serif italic text-[13px] text-muted leading-[1.55]">
+                Explore Quest knowledge graphs, read line-anchored guides, and author active-recall questions.
               </p>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-center gap-4">
               <button
                 type="button"
-                className="btn btn-primary h-9 text-xs font-medium"
+                className="btn btn-primary h-9 px-4 text-xs"
                 onClick={() => void studio.handleNativeFolderPick()}
               >
-                Open Directory...
+                Open Directory…
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary h-9 px-4 text-xs"
+                onClick={() => studio.openNewGraphModal()}
+              >
+                Create New Graph…
               </button>
             </div>
 
             {studio.recentGraphs.length > 0 && (
               <div>
-                <h3 className="text-[10px] font-bold uppercase text-dim tracking-[0.5px] mt-0 mb-1.5">
+                <h3 className="font-mono text-[10px] font-semibold uppercase text-dim tracking-[0.08em] mt-0 mb-2">
                   Recent Workspaces
                 </h3>
-                <div className="flex flex-col gap-1 max-h-[170px] overflow-y-auto">
+                <div className="flex flex-col max-h-[170px] overflow-y-auto border-t border-border">
                   {studio.recentGraphs.map((rPath) => (
                     <button
                       key={rPath}
                       type="button"
-                      className="w-full flex flex-col items-start gap-0.5 bg-card border border-border px-2.5 py-[7px] rounded text-main cursor-pointer text-[11px] text-left transition-colors duration-100 hover:bg-card-hover hover:border-border-focus"
+                      className="w-full flex flex-col items-start gap-0.5 bg-transparent border-0 border-b border-border px-2.5 py-2 rounded-none text-main cursor-pointer text-[11.5px] text-left transition-colors duration-130 hover:bg-tint hover:border-b-accent"
                       onClick={() => void studio.handleLoadGraph(rPath)}
                       title={rPath}
                     >
-                      <span className="font-semibold text-main whitespace-nowrap overflow-hidden text-ellipsis w-full">
+                      <span className="font-medium text-main whitespace-nowrap overflow-hidden text-ellipsis w-full">
                         {getDirectoryName(rPath)}
                       </span>
-                      <span className="text-[9px] text-dim whitespace-nowrap overflow-hidden text-ellipsis w-full">
+                      <span className="font-mono text-[9.5px] text-dim whitespace-nowrap overflow-hidden text-ellipsis w-full">
                         {rPath}
                       </span>
                     </button>
@@ -205,27 +264,27 @@ const App = observer(function App() {
               </div>
             )}
 
-            <div className="flex justify-between flex-wrap gap-2 border-t border-border pt-3.5">
-              <div className="text-[10px] text-dim flex items-center gap-1">
-                <kbd className="bg-card border border-border rounded-[3px] px-1 py-px text-muted">
+            <div className="flex justify-between flex-wrap gap-2 border-t border-border pt-3.5 font-mono">
+              <div className="text-[10px] text-dim flex items-center gap-1.5">
+                <kbd className="border-b border-border-focus px-0.5 text-muted">
                   Ctrl+P
                 </kbd>{' '}
                 Search
               </div>
-              <div className="text-[10px] text-dim flex items-center gap-1">
-                <kbd className="bg-card border border-border rounded-[3px] px-1 py-px text-muted">
+              <div className="text-[10px] text-dim flex items-center gap-1.5">
+                <kbd className="border-b border-border-focus px-0.5 text-muted">
                   Ctrl+O
                 </kbd>{' '}
                 Open
               </div>
-              <div className="text-[10px] text-dim flex items-center gap-1">
-                <kbd className="bg-card border border-border rounded-[3px] px-1 py-px text-muted">
+              <div className="text-[10px] text-dim flex items-center gap-1.5">
+                <kbd className="border-b border-border-focus px-0.5 text-muted">
                   Ctrl+B
                 </kbd>{' '}
                 Sidebar
               </div>
-              <div className="text-[10px] text-dim flex items-center gap-1">
-                <kbd className="bg-card border border-border rounded-[3px] px-1 py-px text-muted">
+              <div className="text-[10px] text-dim flex items-center gap-1.5">
+                <kbd className="border-b border-border-focus px-0.5 text-muted">
                   Ctrl+±
                 </kbd>{' '}
                 Zoom
@@ -234,9 +293,25 @@ const App = observer(function App() {
           </div>
         </div>
       ) : studio.workspaceMode === 'curriculums' ? (
-        <CurriculumWorkspace />
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-xs text-muted">
+              Loading curriculums…
+            </div>
+          }
+        >
+          <CurriculumWorkspace />
+        </Suspense>
       ) : studio.workspaceMode === 'quizzes' ? (
-        <QuizWorkspace />
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-xs text-muted">
+              Loading quizzes…
+            </div>
+          }
+        >
+          <QuizWorkspace />
+        </Suspense>
       ) : (
         <div
           className="flex-1 grid overflow-hidden relative"
@@ -278,7 +353,19 @@ const App = observer(function App() {
             </div>
           )}
 
-          {studio.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer />}
+          {studio.graphCenterView === 'map' ? (
+            <Suspense
+              fallback={
+                <div className="flex-1 flex items-center justify-center text-xs text-muted">
+                  Loading map…
+                </div>
+              }
+            >
+              <MetroMapView />
+            </Suspense>
+          ) : (
+            <GuideViewer />
+          )}
 
           {studio.rightPaneOpen && (
             <div
@@ -310,6 +397,7 @@ const App = observer(function App() {
       )}
 
       <StatusBar />
+      <ToastViewport />
     </div>
   );
 });

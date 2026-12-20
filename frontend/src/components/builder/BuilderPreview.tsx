@@ -63,8 +63,10 @@ const BuilderPreview = observer(function BuilderPreview() {
             >
               <div className="flex items-start gap-1.5">
                 <span
-                  className={`text-[8px] font-bold tracking-[0.5px] px-1 py-px rounded-[2px] shrink-0 mt-0.5 ${
-                    ch.correct ? 'bg-accent text-dark' : 'bg-card text-dim'
+                  className={`font-mono text-[8.5px] font-semibold tracking-[0.06em] px-1.5 py-px rounded-[2px] border shrink-0 mt-0.5 ${
+                    ch.correct
+                      ? 'bg-selection border-accent/45 text-accent'
+                      : 'bg-card border-border text-dim'
                   }`}
                 >
                   {ch.correct ? 'CORRECT' : 'OPTION'}

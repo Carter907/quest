@@ -308,8 +308,8 @@ describe('metroMapLayout', () => {
 
     const lessonBand = light.bands.find((b) => b.scope === 'lesson')!;
     const defBand = light.bands.find((b) => b.scope === 'definition')!;
-    expect(lessonBand.color).toBe('#64748b');
-    expect(defBand.color).toBe('#cbd5e1');
+    expect(lessonBand.color).toBe('#60584e');
+    expect(defBand.color).toBe('#cbc2b3');
     expect(lessonBand.railWidth).toBeGreaterThan(defBand.railWidth);
   });
 });

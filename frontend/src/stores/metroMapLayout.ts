@@ -120,19 +120,19 @@ interface MonochromeTierStyle {
 }
 
 // Ordered from highest abstraction (index 0 = strongest contrast, thickest rail)
-// down to leaf scope (softer zinc, sleeker rail).
+// down to leaf scope (softer warm stone, sleeker rail).
 const DARK_MONOCHROME_TIERS: MonochromeTierStyle[] = [
-  { color: '#d4d4d8', soft: 'rgba(228, 228, 231, 0.10)', textColor: '#f4f4f5', railWidth: 4.8 },
-  { color: '#a1a1aa', soft: 'rgba(161, 161, 170, 0.09)', textColor: '#d4d4d8', railWidth: 4.0 },
-  { color: '#71717a', soft: 'rgba(113, 113, 122, 0.10)', textColor: '#a1a1aa', railWidth: 3.3 },
-  { color: '#52525b', soft: 'rgba(82, 82, 91, 0.14)', textColor: '#a1a1aa', railWidth: 2.7 }
+  { color: '#d6cfc2', soft: 'rgba(214, 207, 194, 0.10)', textColor: '#f0ebe1', railWidth: 4.8 },
+  { color: '#a8a093', soft: 'rgba(168, 160, 147, 0.09)', textColor: '#d6cfc2', railWidth: 4.0 },
+  { color: '#7d766b', soft: 'rgba(125, 118, 107, 0.10)', textColor: '#a8a093', railWidth: 3.3 },
+  { color: '#59534a', soft: 'rgba(89, 83, 74, 0.14)', textColor: '#a8a093', railWidth: 2.7 }
 ];
 
 const LIGHT_MONOCHROME_TIERS: MonochromeTierStyle[] = [
-  { color: '#64748b', soft: 'rgba(100, 116, 139, 0.08)', textColor: '#334155', railWidth: 4.4 },
-  { color: '#94a3b8', soft: 'rgba(148, 163, 184, 0.08)', textColor: '#475569', railWidth: 3.7 },
-  { color: '#aebacc', soft: 'rgba(148, 163, 184, 0.09)', textColor: '#475569', railWidth: 3.1 },
-  { color: '#cbd5e1', soft: 'rgba(203, 213, 225, 0.12)', textColor: '#64748b', railWidth: 2.5 }
+  { color: '#60584e', soft: 'rgba(96, 88, 78, 0.08)', textColor: '#332e28', railWidth: 4.4 },
+  { color: '#8a8072', soft: 'rgba(138, 128, 114, 0.08)', textColor: '#4a433b', railWidth: 3.7 },
+  { color: '#ada394', soft: 'rgba(173, 163, 148, 0.09)', textColor: '#4a433b', railWidth: 3.1 },
+  { color: '#cbc2b3', soft: 'rgba(203, 194, 179, 0.12)', textColor: '#60584e', railWidth: 2.5 }
 ];
 
 function getTierStyle(

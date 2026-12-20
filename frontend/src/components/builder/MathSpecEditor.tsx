@@ -34,13 +34,11 @@ const MathSpecEditor = observer(function MathSpecEditor({
     >
       <div className="flex items-center justify-between gap-1.5">
         <span className="field-label">Grading Mode:</span>
-        <div className="inline-flex border border-border rounded-[3px] overflow-hidden">
+        <div className="editorial-tab-group">
           <button
             type="button"
-            className={`border-none text-[10px] px-[7px] py-[3px] cursor-pointer ${
-              spec.gradingMode === 'equivalent'
-                ? 'bg-accent text-dark font-semibold'
-                : 'bg-surface text-dim'
+            className={`editorial-tab editorial-tab-sm h-[22px] text-[10px] px-[7px] ${
+              spec.gradingMode === 'equivalent' ? 'is-active' : ''
             }`}
             onClick={() => {
               spec.gradingMode = 'equivalent';
@@ -51,10 +49,8 @@ const MathSpecEditor = observer(function MathSpecEditor({
           </button>
           <button
             type="button"
-            className={`border-none text-[10px] px-[7px] py-[3px] cursor-pointer ${
-              spec.gradingMode === 'exact'
-                ? 'bg-accent text-dark font-semibold'
-                : 'bg-surface text-dim'
+            className={`editorial-tab editorial-tab-sm h-[22px] text-[10px] px-[7px] ${
+              spec.gradingMode === 'exact' ? 'is-active' : ''
             }`}
             onClick={() => {
               spec.gradingMode = 'exact';
@@ -71,13 +67,13 @@ const MathSpecEditor = observer(function MathSpecEditor({
           <span className="text-[9.5px] text-dim font-semibold">
             Expected Expression{spec.answers.length > 1 ? 's (any accepted)' : ''}
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              className={`border rounded-[3px] px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer ${
+              className={`bg-transparent border-0 border-b rounded-none px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer transition-colors ${
                 rawLatexMode
-                  ? 'bg-selection border-accent text-main'
-                  : 'bg-surface border-border text-muted hover:border-border-focus hover:text-main'
+                  ? 'bg-selection border-b-accent text-main'
+                  : 'border-b-border-focus text-muted hover:border-b-main hover:text-main'
               }`}
               onClick={() => setRawLatexMode((prev) => !prev)}
               title={rawLatexMode ? 'Use visual MathLive input' : 'Edit raw LaTeX'}
@@ -86,7 +82,7 @@ const MathSpecEditor = observer(function MathSpecEditor({
             </button>
             <button
               type="button"
-              className="bg-surface border border-border rounded-[3px] px-1.5 py-0.5 text-[9.5px] font-semibold text-muted cursor-pointer hover:border-border-focus hover:text-main"
+              className="bg-transparent border-0 border-b border-b-border-focus rounded-none px-1.5 py-0.5 text-[9.5px] font-semibold text-muted cursor-pointer hover:border-b-main hover:text-main"
               onClick={addAnswerVariant}
             >
               + Variant
