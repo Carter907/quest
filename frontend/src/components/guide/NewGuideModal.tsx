@@ -39,7 +39,7 @@ const NewGuideModal = observer(function NewGuideModal() {
 
   useEffect(() => {
     if (!isOpen || !activeGraph) return;
-    setGuideId('');
+    setGuideId(studio.newGuideDefaultId || '');
     setScope(activeGraph.scopes?.[0] || '');
     const defFolder = studio.newGuideDefaultFolder || '';
     if (defFolder && !studio.guideFolders.includes(defFolder)) {

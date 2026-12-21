@@ -123,6 +123,7 @@ class StudioState {
   healthInitialTab: 'issues' | 'stats' = 'issues';
   showNewGuideModal: boolean = false;
   newGuideDefaultFolder: string = '';
+  newGuideDefaultId: string = '';
   lifecycleModal: GuideLifecycleModalState | null = null;
 
   // Graph Validation & Stats State
@@ -253,8 +254,11 @@ class StudioState {
       setStatusMessage: (msg) => {
         this.statusMessage = msg;
       },
+      showToast: (msg, opts) => this.layout.showToast(msg, opts),
       selectGuide: (id) => this.selectGuide(id),
-      selectStandaloneQuiz: (quizID) => this.quiz.selectStandaloneQuiz(quizID)
+      selectStandaloneQuiz: (quizID) => this.quiz.selectStandaloneQuiz(quizID),
+      openNewGuideModal: (defaultFolder, defaultId) =>
+        this.openNewGuideModal(defaultFolder, defaultId)
     });
 
     this.quiz = new QuizStore({
@@ -613,16 +617,18 @@ class StudioState {
 
   // --- Guide Lifecycle Modals & Mutations (Create, Move, Rename, Delete) ---
 
-  openNewGuideModal(defaultFolder = '') {
+  openNewGuideModal(defaultFolder = '', defaultId = '') {
     if (!this.graph) return;
     this.editor.runWithUnsavedGuard('create a new guide', () => {
       this.newGuideDefaultFolder = defaultFolder;
+      this.newGuideDefaultId = defaultId;
       this.showNewGuideModal = true;
     });
   }
 
   closeNewGuideModal() {
     this.showNewGuideModal = false;
+    this.newGuideDefaultId = '';
   }
 
   openRenameGuideModal(guideId: string) {
@@ -992,6 +998,15 @@ class StudioState {
   // --- Workspace Mode & Guide Selection ---
 
   setWorkspaceMode(mode: WorkspaceMode) {
+    if (this.workspaceMode === 'curriculums' && mode !== 'curriculums' && this.curriculum.isDraftDirty) {
+      this.curriculum.runWithUnsavedGuard(`switch to ${mode} mode`, () => {
+        this.workspaceMode = mode;
+        if (this.layout.isCompactViewport) {
+          this.layout.closeMobileDrawers();
+        }
+      });
+      return;
+    }
     this.workspaceMode = mode;
     if (this.layout.isCompactViewport) {
       this.layout.closeMobileDrawers();
@@ -1169,6 +1184,10 @@ class StudioState {
       this.lifecycleModal ||
       this.editor.pendingUnsavedGuard ||
       this.editor.isGuideEditing ||
+      this.curriculum.showNewCurriculumModal ||
+      this.curriculum.lifecycleModal ||
+      this.curriculum.pendingUnsavedGuard ||
+      this.curriculum.isEditing ||
       !this.graph
     ) {
       return false;

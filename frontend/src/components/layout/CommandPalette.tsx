@@ -212,6 +212,67 @@ const CommandPalette = observer(function CommandPalette() {
         }
       });
 
+      items.push({
+        id: 'act-new-curriculum',
+        label: 'Curriculum: Create New Curriculum...',
+        category: 'action',
+        action: () => {
+          studio.curriculum.openNewCurriculumModal();
+        }
+      });
+
+      if (studio.curriculum.selectedCurriculum) {
+        const currId = studio.curriculum.selectedCurriculum.id;
+        items.push(
+          {
+            id: 'act-toggle-curriculum-edit',
+            label: studio.curriculum.isEditing
+              ? `Curriculum: Exit Edit Mode (${currId})`
+              : `Curriculum: Edit "${studio.curriculum.selectedCurriculum.title}"`,
+            category: 'action',
+            detail: 'Ctrl+E',
+            action: () => {
+              studio.setWorkspaceMode('curriculums');
+              if (studio.curriculum.isEditing) {
+                studio.curriculum.exitEditMode(false);
+              } else {
+                studio.curriculum.startEditing();
+              }
+            }
+          },
+          {
+            id: 'act-rename-curriculum',
+            label: `Curriculum: Rename "${currId}"...`,
+            category: 'action',
+            action: () => studio.curriculum.openLifecycleModal('rename', currId)
+          },
+          {
+            id: 'act-move-curriculum',
+            label: `Curriculum: Move "${currId}" to Folder...`,
+            category: 'action',
+            action: () => studio.curriculum.openLifecycleModal('move', currId)
+          },
+          {
+            id: 'act-duplicate-curriculum',
+            label: `Curriculum: Duplicate "${currId}"...`,
+            category: 'action',
+            action: () => studio.curriculum.openLifecycleModal('duplicate', currId)
+          },
+          {
+            id: 'act-reset-curriculum',
+            label: `Curriculum: Reset Progress for "${currId}"...`,
+            category: 'action',
+            action: () => studio.curriculum.openLifecycleModal('reset', currId)
+          },
+          {
+            id: 'act-delete-curriculum',
+            label: `Curriculum: Delete "${currId}"...`,
+            category: 'action',
+            action: () => studio.curriculum.openLifecycleModal('delete', currId)
+          }
+        );
+      }
+
       if (studio.selectedGuide) {
         const currentId = studio.selectedGuide.id;
         items.push(

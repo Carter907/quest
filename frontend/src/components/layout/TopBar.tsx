@@ -188,25 +188,21 @@ const TopBar = observer(function TopBar() {
                 </span>
               )}
             </button>
-            {(studio.curriculum.curriculums.length > 0 ||
-              studio.curriculum.curriculumsError ||
-              studio.workspaceMode === 'curriculums') && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={studio.workspaceMode === 'curriculums'}
-                className={`editorial-tab ${studio.workspaceMode === 'curriculums' ? 'is-active' : ''}`}
-                onClick={() => studio.setWorkspaceMode('curriculums')}
-                title="Curriculum Tracks & Study Roadmaps (curriculums/*.yaml)"
-              >
-                Curriculums
-                {studio.curriculum.curriculums.length > 0 && (
-                  <span className="text-[10px] font-medium text-dim font-mono">
-                    {studio.curriculum.curriculums.length}
-                  </span>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studio.workspaceMode === 'curriculums'}
+              className={`editorial-tab ${studio.workspaceMode === 'curriculums' ? 'is-active' : ''}`}
+              onClick={() => studio.setWorkspaceMode('curriculums')}
+              title="Curriculum Tracks & Study Roadmaps (curriculums/*.yaml)"
+            >
+              Curriculums
+              {studio.curriculum.curriculums.length > 0 && (
+                <span className="text-[10px] font-medium text-dim font-mono">
+                  {studio.curriculum.curriculums.length}
+                </span>
+              )}
+            </button>
           </div>
         )}
       </div>

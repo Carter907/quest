@@ -19,6 +19,8 @@ import GraphHealthDrawer from './components/graph/GraphHealthDrawer';
 import UnsavedChangesModal from './components/guide/UnsavedChangesModal';
 import NewGuideModal from './components/guide/NewGuideModal';
 import GuideLifecycleModals from './components/guide/GuideLifecycleModals';
+import NewCurriculumModal from './components/curriculums/NewCurriculumModal';
+import CurriculumLifecycleModals from './components/curriculums/CurriculumLifecycleModals';
 
 const MetroMapView = lazy(() => import('./components/guide/MetroMapView'));
 const QuizWorkspace = lazy(() => import('./components/quizzes/QuizWorkspace'));
@@ -102,7 +104,9 @@ const App = observer(function App() {
 
       if (isCmd && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
-        if (studio.workspaceMode === 'graph' && studio.editor.isGuideEditing) {
+        if (studio.workspaceMode === 'curriculums' && studio.curriculum.isEditing) {
+          void studio.curriculum.saveDraft();
+        } else if (studio.workspaceMode === 'graph' && studio.editor.isGuideEditing) {
           void studio.editor.saveGuideDraft();
         } else if (studio.layout.activeRightTab === 'questions') {
           void studio.builder.saveItem();
@@ -113,22 +117,34 @@ const App = observer(function App() {
       if (
         isCmd &&
         (e.key === 'e' || e.key === 'E') &&
-        studio.workspaceMode === 'graph' &&
-        studio.selectedGuide &&
         !studio.showCommandPalette &&
         !studio.showNewGraphModal &&
         !studio.showSettingsModal &&
         !studio.showNewGuideModal &&
         !studio.lifecycleModal &&
-        !studio.editor.pendingUnsavedGuard
+        !studio.editor.pendingUnsavedGuard &&
+        !studio.curriculum.showNewCurriculumModal &&
+        !studio.curriculum.lifecycleModal &&
+        !studio.curriculum.pendingUnsavedGuard
       ) {
-        e.preventDefault();
-        if (studio.editor.isGuideEditing) {
-          studio.editor.exitGuideEditMode(false);
-        } else {
-          studio.editor.startEditingGuide();
+        if (studio.workspaceMode === 'graph' && studio.selectedGuide) {
+          e.preventDefault();
+          if (studio.editor.isGuideEditing) {
+            studio.editor.exitGuideEditMode(false);
+          } else {
+            studio.editor.startEditingGuide();
+          }
+          return;
         }
-        return;
+        if (studio.workspaceMode === 'curriculums' && studio.curriculum.selectedCurriculum) {
+          e.preventDefault();
+          if (studio.curriculum.isEditing) {
+            studio.curriculum.exitEditMode(false);
+          } else {
+            studio.curriculum.startEditing();
+          }
+          return;
+        }
       }
 
       if (
@@ -161,12 +177,18 @@ const App = observer(function App() {
         );
       });
       offCloseRequested = EventsOn('app:close-requested', () => {
-        studio.editor.handleWindowCloseRequested();
+        if (studio.curriculum.isDraftDirty) {
+          studio.curriculum.runWithUnsavedGuard('close Quest Studio', () => {
+            studio.editor.handleWindowCloseRequested();
+          });
+        } else {
+          studio.editor.handleWindowCloseRequested();
+        }
       });
     }
 
     const disposeDirtyReaction = reaction(
-      () => studio.editor.isGuideDraftDirty,
+      () => studio.editor.isGuideDraftDirty || studio.curriculum.isDraftDirty,
       (dirty) => {
         studio.editor.syncUnsavedChangesToHost(dirty);
       },
@@ -204,6 +226,8 @@ const App = observer(function App() {
       <GraphHealthDrawer />
       <NewGuideModal />
       <GuideLifecycleModals />
+      <NewCurriculumModal />
+      <CurriculumLifecycleModals />
       <UnsavedChangesModal />
 
       {!studio.graph ? (
