@@ -97,9 +97,9 @@ const GuideViewer = observer(function GuideViewer() {
   const [editorScrollLine, setEditorScrollLine] = useState<number | null>(null);
 
   const startLine = studio.startLine;
-  const isEditing = studio.isGuideEditing;
-  const draft = studio.guideDraft;
-  const isDirty = studio.isGuideDraftDirty;
+  const isEditing = studio.editor.isGuideEditing;
+  const draft = studio.editor.guideDraft;
+  const isDirty = studio.editor.isGuideDraftDirty;
 
   useEffect(() => {
     if (!showOverflow) return;
@@ -207,7 +207,7 @@ const GuideViewer = observer(function GuideViewer() {
                         className={`btn btn-secondary btn-sm ${
                           draft.splitPreview ? 'btn-active-toggle' : ''
                         }`}
-                        onClick={() => studio.toggleGuideSplitPreview()}
+                        onClick={() => studio.editor.toggleGuideSplitPreview()}
                         title="Toggle side-by-side live preview"
                       >
                         Split
@@ -216,7 +216,7 @@ const GuideViewer = observer(function GuideViewer() {
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
-                      onClick={() => studio.exitGuideEditMode(false)}
+                      onClick={() => studio.editor.exitGuideEditMode(false)}
                       disabled={draft.saving}
                       title={isDirty ? 'Discard or save changes' : 'Return to Read mode'}
                     >
@@ -225,7 +225,7 @@ const GuideViewer = observer(function GuideViewer() {
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      onClick={() => void studio.saveGuideDraft()}
+                      onClick={() => void studio.editor.saveGuideDraft()}
                       disabled={!isDirty || draft.saving}
                       title="Save guide (Ctrl+S)"
                     >
@@ -236,7 +236,7 @@ const GuideViewer = observer(function GuideViewer() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => studio.startEditingGuide()}
+                    onClick={() => studio.editor.startEditingGuide()}
                     title="Edit guide Markdown and metadata"
                   >
                     Edit
@@ -269,7 +269,7 @@ const GuideViewer = observer(function GuideViewer() {
                           }
                           onClick={() => {
                             setShowOverflow(false);
-                            studio.toggleGuideRawMode();
+                            studio.editor.toggleGuideRawMode();
                           }}
                         >
                           {draft.rawMode ? 'Switch to Structured Editor' : 'Edit Raw File (YAML + Body)'}
@@ -280,7 +280,7 @@ const GuideViewer = observer(function GuideViewer() {
                           className="w-full text-left bg-transparent border-none px-2.5 py-1.5 rounded-[3px] text-xs text-main hover:bg-card-hover"
                           onClick={() => {
                             setShowOverflow(false);
-                            studio.startEditingGuide({ rawMode: true });
+                            studio.editor.startEditingGuide({ rawMode: true });
                           }}
                         >
                           Edit Raw File
@@ -357,7 +357,7 @@ const GuideViewer = observer(function GuideViewer() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm h-6 text-[11px] shrink-0"
-                    onClick={() => studio.startEditingGuide({ rawMode: true })}
+                    onClick={() => studio.editor.startEditingGuide({ rawMode: true })}
                   >
                     Fix in Raw Editor
                   </button>
@@ -376,7 +376,7 @@ const GuideViewer = observer(function GuideViewer() {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm h-6 text-[11px] shrink-0"
-                  onClick={() => studio.initializeGuideFrontmatter()}
+                  onClick={() => studio.editor.initializeGuideFrontmatter()}
                 >
                   {fmStatus === 'missing_frontmatter' ? 'Initialize Frontmatter' : 'Set Scope'}
                 </button>
@@ -387,13 +387,13 @@ const GuideViewer = observer(function GuideViewer() {
                   Select a scope in <span className="font-semibold">Details</span> and press{' '}
                   <span className="font-semibold">Save</span> to write YAML frontmatter.
                 </span>
-                {!studio.rightPaneOpen && (
+                {!studio.layout.rightPaneOpen && (
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm h-6 text-[11px] shrink-0"
                     onClick={() => {
-                      studio.rightPaneOpen = true;
-                      studio.activeRightTab = 'inspector';
+                      studio.layout.rightPaneOpen = true;
+                      studio.layout.activeRightTab = 'inspector';
                     }}
                   >
                     Open Details
@@ -412,14 +412,14 @@ const GuideViewer = observer(function GuideViewer() {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm h-6 text-[11px]"
-                  onClick={() => void studio.reloadGuideDraftFromDisk()}
+                  onClick={() => void studio.editor.reloadGuideDraftFromDisk()}
                 >
                   Reload from Disk
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm h-6 text-[11px]"
-                  onClick={() => studio.keepLocalGuideDraft()}
+                  onClick={() => studio.editor.keepLocalGuideDraft()}
                 >
                   Keep Local Edits
                 </button>
@@ -442,7 +442,7 @@ const GuideViewer = observer(function GuideViewer() {
                   <button
                     type="button"
                     className="bg-transparent border-none text-status-error/80 hover:text-status-error text-[11px] p-0"
-                    onClick={() => studio.clearGuideDraftErrors()}
+                    onClick={() => studio.editor.clearGuideDraftErrors()}
                   >
                     Dismiss
                   </button>
@@ -490,13 +490,13 @@ const GuideViewer = observer(function GuideViewer() {
                     <GuideEditor
                       key={`${draft.guideId}-structured`}
                       value={draft.body}
-                      onChange={(next) => studio.updateGuideDraftBody(next)}
-                      theme={studio.theme}
+                      onChange={(next) => studio.editor.updateGuideDraftBody(next)}
+                      theme={studio.layout.theme}
                       enableLineAnchor={true}
                       activeStartLine={studio.startLine}
                       activeEndLine={studio.endLine}
                       onLineRangeSelect={(s, e) => studio.setActiveLineRange(s, e)}
-                      onSaveShortcut={() => void studio.saveGuideDraft()}
+                      onSaveShortcut={() => void studio.editor.saveGuideDraft()}
                       scrollToLine={editorScrollLine}
                     />
                   </Suspense>
@@ -519,17 +519,17 @@ const GuideViewer = observer(function GuideViewer() {
                     value={draft.rawMode ? draft.rawContent : draft.body}
                     onChange={(next) => {
                       if (draft.rawMode) {
-                        studio.updateGuideDraftRawContent(next);
+                        studio.editor.updateGuideDraftRawContent(next);
                       } else {
-                        studio.updateGuideDraftBody(next);
+                        studio.editor.updateGuideDraftBody(next);
                       }
                     }}
-                    theme={studio.theme}
+                    theme={studio.layout.theme}
                     enableLineAnchor={!draft.rawMode}
                     activeStartLine={studio.startLine}
                     activeEndLine={studio.endLine}
                     onLineRangeSelect={(s, e) => studio.setActiveLineRange(s, e)}
-                    onSaveShortcut={() => void studio.saveGuideDraft()}
+                    onSaveShortcut={() => void studio.editor.saveGuideDraft()}
                     scrollToLine={editorScrollLine}
                   />
                 </Suspense>

@@ -407,7 +407,7 @@ const GraphHealthDrawer = observer(function GraphHealthDrawer() {
                             studio.setWorkspaceMode('graph');
                             studio.setGraphCenterView('reader');
                             void studio.selectGuide(gid);
-                            if (studio.isCompactViewport) {
+                            if (studio.layout.isCompactViewport) {
                               studio.closeHealthDrawer();
                             }
                           }}

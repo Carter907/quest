@@ -9,7 +9,7 @@ const TONE_BORDER: Record<ToastItem['tone'], string> = {
 };
 
 const ToastViewport = observer(function ToastViewport() {
-  if (studio.toasts.length === 0) return null;
+  if (studio.layout.toasts.length === 0) return null;
 
   return (
     <div
@@ -18,7 +18,7 @@ const ToastViewport = observer(function ToastViewport() {
       aria-label="Notifications"
       aria-live="polite"
     >
-      {studio.toasts.map((toast) => (
+      {studio.layout.toasts.map((toast) => (
         <div
           key={toast.id}
           role="status"
@@ -37,7 +37,7 @@ const ToastViewport = observer(function ToastViewport() {
           <button
             type="button"
             className="bg-transparent border-none text-dim hover:text-main hover:bg-tint px-1 py-0.5 -mr-1 -mt-0.5 rounded-[2px] text-[11px] leading-none cursor-pointer shrink-0"
-            onClick={() => studio.dismissToast(toast.id)}
+            onClick={() => studio.layout.dismissToast(toast.id)}
             aria-label="Dismiss notification"
             title="Dismiss"
           >

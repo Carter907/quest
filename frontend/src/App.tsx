@@ -29,7 +29,7 @@ const App = observer(function App() {
     void studio.init();
 
     const handleResize = () => {
-      studio.setViewportWidth(window.innerWidth);
+      studio.layout.setViewportWidth(window.innerWidth);
     };
 
     const handleGlobalWheel = (e: WheelEvent) => {
@@ -39,9 +39,9 @@ const App = observer(function App() {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         if (e.deltaY < 0) {
-          studio.zoomIn();
+          studio.layout.zoomIn();
         } else if (e.deltaY > 0) {
-          studio.zoomOut();
+          studio.layout.zoomOut();
         }
       }
     };
@@ -51,19 +51,19 @@ const App = observer(function App() {
 
       if (isCmd && (e.key === '=' || e.key === '+')) {
         e.preventDefault();
-        studio.zoomIn();
+        studio.layout.zoomIn();
         return;
       }
 
       if (isCmd && (e.key === '-' || e.key === '_')) {
         e.preventDefault();
-        studio.zoomOut();
+        studio.layout.zoomOut();
         return;
       }
 
       if (isCmd && e.key === '0') {
         e.preventDefault();
-        studio.resetZoom();
+        studio.layout.resetZoom();
         return;
       }
 
@@ -76,11 +76,11 @@ const App = observer(function App() {
       if (isCmd && (e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
         if (studio.workspaceMode === 'curriculums') {
-          studio.toggleCurriculumSidebar();
+          studio.layout.toggleCurriculumSidebar();
         } else if (studio.workspaceMode === 'quizzes') {
-          studio.toggleQuizSidebar();
+          studio.layout.toggleQuizSidebar();
         } else {
-          studio.toggleLeftPane();
+          studio.layout.toggleLeftPane();
         }
         return;
       }
@@ -102,9 +102,9 @@ const App = observer(function App() {
 
       if (isCmd && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
-        if (studio.workspaceMode === 'graph' && studio.isGuideEditing) {
-          void studio.saveGuideDraft();
-        } else if (studio.activeRightTab === 'questions') {
+        if (studio.workspaceMode === 'graph' && studio.editor.isGuideEditing) {
+          void studio.editor.saveGuideDraft();
+        } else if (studio.layout.activeRightTab === 'questions') {
           void studio.builder.saveItem();
         }
         return;
@@ -120,27 +120,27 @@ const App = observer(function App() {
         !studio.showSettingsModal &&
         !studio.showNewGuideModal &&
         !studio.lifecycleModal &&
-        !studio.pendingUnsavedGuard
+        !studio.editor.pendingUnsavedGuard
       ) {
         e.preventDefault();
-        if (studio.isGuideEditing) {
-          studio.exitGuideEditMode(false);
+        if (studio.editor.isGuideEditing) {
+          studio.editor.exitGuideEditMode(false);
         } else {
-          studio.startEditingGuide();
+          studio.editor.startEditingGuide();
         }
         return;
       }
 
       if (
         e.key === 'Escape' &&
-        studio.isCompactViewport &&
-        (studio.leftPaneOpen ||
-          studio.rightPaneOpen ||
-          studio.quizSidebarOpen ||
-          studio.curriculumSidebarOpen ||
-          studio.curriculumInspectorOpen)
+        studio.layout.isCompactViewport &&
+        (studio.layout.leftPaneOpen ||
+          studio.layout.rightPaneOpen ||
+          studio.layout.quizSidebarOpen ||
+          studio.layout.curriculumSidebarOpen ||
+          studio.layout.curriculumInspectorOpen)
       ) {
-        studio.closeMobileDrawers();
+        studio.layout.closeMobileDrawers();
         return;
       }
 
@@ -161,14 +161,14 @@ const App = observer(function App() {
         );
       });
       offCloseRequested = EventsOn('app:close-requested', () => {
-        studio.handleWindowCloseRequested();
+        studio.editor.handleWindowCloseRequested();
       });
     }
 
     const disposeDirtyReaction = reaction(
-      () => studio.isGuideDraftDirty,
+      () => studio.editor.isGuideDraftDirty,
       (dirty) => {
-        studio.syncUnsavedChangesToHost(dirty);
+        studio.editor.syncUnsavedChangesToHost(dirty);
       },
       { fireImmediately: true }
     );
@@ -183,14 +183,14 @@ const App = observer(function App() {
     };
   }, []);
 
-  const { leftWidth: graphLeftWidth, rightWidth: graphRightWidth } = studio.graphPanelWidths;
+  const { leftWidth: graphLeftWidth, rightWidth: graphRightWidth } = studio.layout.graphPanelWidths;
   let stageGridTemplateColumns = 'minmax(0, 1fr)';
-  if (!studio.isCompactViewport) {
-    if (studio.leftPaneOpen && studio.rightPaneOpen) {
+  if (!studio.layout.isCompactViewport) {
+    if (studio.layout.leftPaneOpen && studio.layout.rightPaneOpen) {
       stageGridTemplateColumns = `${graphLeftWidth}px minmax(0, 1fr) ${graphRightWidth}px`;
-    } else if (!studio.leftPaneOpen && studio.rightPaneOpen) {
+    } else if (!studio.layout.leftPaneOpen && studio.layout.rightPaneOpen) {
       stageGridTemplateColumns = `minmax(0, 1fr) ${graphRightWidth}px`;
-    } else if (studio.leftPaneOpen && !studio.rightPaneOpen) {
+    } else if (studio.layout.leftPaneOpen && !studio.layout.rightPaneOpen) {
       stageGridTemplateColumns = `${graphLeftWidth}px minmax(0, 1fr)`;
     }
   }
@@ -317,25 +317,25 @@ const App = observer(function App() {
           className="flex-1 grid overflow-hidden relative"
           style={{ gridTemplateColumns: stageGridTemplateColumns }}
         >
-          {studio.isCompactViewport && (studio.leftPaneOpen || studio.rightPaneOpen) && (
+          {studio.layout.isCompactViewport && (studio.layout.leftPaneOpen || studio.layout.rightPaneOpen) && (
             <button
               type="button"
               className="absolute inset-0 bg-scrim border-none p-0 m-0 z-30 cursor-pointer"
               aria-label="Close panel"
-              onClick={() => studio.closeMobileDrawers()}
+              onClick={() => studio.layout.closeMobileDrawers()}
             />
           )}
 
-          {studio.leftPaneOpen && (
+          {studio.layout.leftPaneOpen && (
             <div
               className={`flex flex-col min-h-0 min-w-0 ${
-                studio.isCompactViewport
+                studio.layout.isCompactViewport
                   ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
                   : 'relative'
               }`}
             >
               <GuideSidebar />
-              {!studio.isCompactViewport && (
+              {!studio.layout.isCompactViewport && (
                 <PanelResizeHandle
                   side="left"
                   width={graphLeftWidth}
@@ -343,11 +343,11 @@ const App = observer(function App() {
                   maxWidth={PANEL_WIDTH_CONFIGS.graphLeft.maxWidth}
                   label="Resize guide sidebar"
                   onResize={(nextWidth) =>
-                    studio.setPanelWidth('graphLeft', nextWidth, {
+                    studio.layout.setPanelWidth('graphLeft', nextWidth, {
                       oppositeOpenWidth: graphRightWidth
                     })
                   }
-                  onReset={() => studio.resetPanelWidth('graphLeft')}
+                  onReset={() => studio.layout.resetPanelWidth('graphLeft')}
                 />
               )}
             </div>
@@ -367,15 +367,15 @@ const App = observer(function App() {
             <GuideViewer />
           )}
 
-          {studio.rightPaneOpen && (
+          {studio.layout.rightPaneOpen && (
             <div
               className={`flex flex-col min-h-0 min-w-0 ${
-                studio.isCompactViewport
+                studio.layout.isCompactViewport
                   ? 'overflow-hidden absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
                   : 'relative'
               }`}
             >
-              {!studio.isCompactViewport && (
+              {!studio.layout.isCompactViewport && (
                 <PanelResizeHandle
                   side="right"
                   width={graphRightWidth}
@@ -383,11 +383,11 @@ const App = observer(function App() {
                   maxWidth={PANEL_WIDTH_CONFIGS.graphRight.maxWidth}
                   label="Resize node inspector"
                   onResize={(nextWidth) =>
-                    studio.setPanelWidth('graphRight', nextWidth, {
+                    studio.layout.setPanelWidth('graphRight', nextWidth, {
                       oppositeOpenWidth: graphLeftWidth
                     })
                   }
-                  onReset={() => studio.resetPanelWidth('graphRight')}
+                  onReset={() => studio.layout.resetPanelWidth('graphRight')}
                 />
               )}
               <NodeInspector />

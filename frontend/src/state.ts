@@ -1,108 +1,93 @@
 import { configure, makeAutoObservable, runInAction } from 'mobx';
+import { parseMarkdownBlocksWithLines, type RenderedGuideBlock } from './markdown';
 import {
-  parseMarkdownBlocksWithLines,
-  type RenderedGuideBlock
-} from './markdown';
-import { WindowSetDarkTheme, WindowSetLightTheme } from '../wailsjs/runtime/runtime.js';
-import {
-  LoadGraph,
+  CreateGraphWorkspace,
+  CreateGuide,
+  DeleteGuide,
+  GetGraphStats,
   GetGuide,
   GetLearningPath,
   GetQuizItems,
-  SelectGraphDirectory,
-  SelectParentDirectory,
-  CreateGraphWorkspace,
-  ValidateGraph,
-  GetGraphStats,
-  UpdateManifest,
+  GetRecentGraphs,
   ListGuideFolders,
-  CreateGuide,
-  SaveGuide,
+  LoadGraph,
   MoveGuide,
+  PreviewDeleteGuide,
   PreviewRenameGuide,
   RenameGuide,
-  PreviewDeleteGuide,
-  DeleteGuide,
-  GetRecentGraphs,
-  SetHasUnsavedChanges,
-  ConfirmClose
+  SaveGuide,
+  SelectGraphDirectory,
+  SelectParentDirectory,
+  UpdateManifest,
+  ValidateGraph
 } from '../wailsjs/go/main/App.js';
 import { graph, quiz, workspace } from '../wailsjs/go/models';
-import {
-  type RightTab,
-  type CurriculumInspectorTab,
-  type PracticeScope,
-  type WorkspaceMode,
-  type GraphCenterView,
-  type ThemeMode,
-  type DeckStatusFilter,
-  type QuizDeckFilter,
-  type SessionStage,
-  type QuizStage,
-  type CardSnapshot,
-  type QuizCardSnapshot,
-  type AnchorTiming,
-  type PracticeResultState,
-  type EditableChoice,
-  type EditableNumericSpec,
-  type EditableMathSpec,
-  type EditableSpellingSpec,
-  type EditableBlank,
-  type EditablePair,
-  type BuilderNotice
-} from './stores/types';
 import { BuilderStore } from './stores/builderStore';
 import { CurriculumStore } from './stores/curriculumStore';
+import {
+  EditorStore,
+  type GuideDraftState,
+  type PendingUnsavedGuard
+} from './stores/editorStore';
+import { formatRenameImpactDetail, type ManifestDraft } from './stores/graphHelpers';
+import { formatGuideSaveIssuesToast, type EditableSubGuide } from './stores/guideEditorHelpers';
+import { LayoutStore, type ToastItem } from './stores/layoutStore';
+import type { ResizablePanelId } from './stores/panelWidths';
 import { PracticeStore } from './stores/practiceStore';
 import { QuizStore } from './stores/quizStore';
-import { PREF_KEYS, readStorage, writeStorage } from './stores/storage';
-import { formatRenameImpactDetail, type ManifestDraft } from './stores/graphHelpers';
-import {
-  createGuideDraftSnapshot,
-  formatGuideSaveIssuesToast,
-  isGuideDraftDirty as computeGuideDraftDirty,
-  normalizeLineEndings,
-  serializeStructuredToRaw,
-  type EditableSubGuide,
-  type GuideDraftSnapshot
-} from './stores/guideEditorHelpers';
-import {
-  PANEL_WIDTH_CONFIGS,
-  RESIZABLE_PANEL_IDS,
-  clampDragPanelWidth,
-  createDefaultPanelWidths,
-  getEffectiveViewportWidth,
-  parseStoredPanelWidth,
-  resolveWorkspacePanelWidths,
-  type ResizablePanelId
-} from './stores/panelWidths';
+import type {
+  AnchorTiming,
+  BuilderNotice,
+  CardSnapshot,
+  CurriculumInspectorTab,
+  DeckStatusFilter,
+  EditableBlank,
+  EditableChoice,
+  EditableMathSpec,
+  EditableNumericSpec,
+  EditablePair,
+  EditableSpellingSpec,
+  GraphCenterView,
+  PracticeResultState,
+  PracticeScope,
+  QuizCardSnapshot,
+  QuizDeckFilter,
+  QuizStage,
+  RightTab,
+  SessionStage,
+  ThemeMode,
+  WorkspaceMode
+} from './stores/types';
 
 configure({ enforceActions: 'never' });
 
 export type {
-  RightTab,
-  CurriculumInspectorTab,
-  PracticeScope,
-  WorkspaceMode,
-  GraphCenterView,
-  ThemeMode,
-  DeckStatusFilter,
-  QuizDeckFilter,
-  SessionStage,
-  QuizStage,
-  CardSnapshot,
-  QuizCardSnapshot,
   AnchorTiming,
-  PracticeResultState,
-  EditableChoice,
-  EditableNumericSpec,
-  EditableMathSpec,
-  EditableSpellingSpec,
+  BuilderNotice,
+  CardSnapshot,
+  CurriculumInspectorTab,
+  DeckStatusFilter,
   EditableBlank,
+  EditableChoice,
+  EditableMathSpec,
+  EditableNumericSpec,
   EditablePair,
-  BuilderNotice
+  EditableSpellingSpec,
+  GraphCenterView,
+  GuideDraftState,
+  PendingUnsavedGuard,
+  PracticeResultState,
+  PracticeScope,
+  QuizCardSnapshot,
+  QuizDeckFilter,
+  QuizStage,
+  ResizablePanelId,
+  RightTab,
+  SessionStage,
+  ThemeMode,
+  ToastItem,
+  WorkspaceMode
 };
-export type { ResizablePanelId };
 
 export interface WorkspaceChangeFlags {
   graph?: boolean;
@@ -111,72 +96,25 @@ export interface WorkspaceChangeFlags {
   curriculums?: boolean;
 }
 
-export interface GuideDraftState extends GuideDraftSnapshot {
-  guideId: string;
-  editing: boolean;
-  splitPreview: boolean;
-  loadedModifiedAt: number;
-  baselineGuide: graph.GuideDetailDTO;
-  externalConflict: boolean;
-  externalDiskGuide: graph.GuideDetailDTO | null;
-  saving: boolean;
-  blockingIssues: graph.ValidationIssueDTO[];
-  errorMessage: string;
-}
-
-export interface PendingUnsavedGuard {
-  actionLabel: string;
-  confirmLabel?: string;
-  onContinue: () => Promise<void> | void;
-}
-
 export interface GuideLifecycleModalState {
   type: 'rename' | 'move' | 'delete';
   guideId: string;
-}
-
-export interface ToastItem {
-  id: number;
-  message: string;
-  detail?: string;
-  tone: 'info' | 'success' | 'warning' | 'error';
 }
 
 class StudioState {
   private refreshInFlight = false;
   private pendingRefresh: WorkspaceChangeFlags | null = null;
   private initPromise: Promise<void> | null = null;
-  private nextToastId = 1;
-  private toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
-  // Workspace State
+  // Workspace & Top-Level Navigation State
   graphDir: string = '';
   graph: graph.GraphDTO | null = null;
   recentGraphs: string[] = [];
-  viewportWidth: number = typeof window !== 'undefined' ? window.innerWidth : 1440;
-  isCompactViewport: boolean = false;
-  panelWidths: Record<ResizablePanelId, number> = createDefaultPanelWidths();
   workspaceMode: WorkspaceMode = 'graph';
   graphCenterView: GraphCenterView = 'reader';
-  theme: ThemeMode = 'dark';
-  metroMapGraphKey: string = '';
-  metroMapLocalMode: boolean = true;
-  metroMapEnabledScopes: string[] | null = null;
-  metroMapExpandedStationIds: string[] = [];
-  metroMapExpandAll: boolean = false;
-  metroMapTransform: { x: number; y: number; scale: number } | null = null;
-  metroMapLastSelectedGuideId: string | null = null;
-  leftPaneOpen: boolean = true;
-  guideSidebarViewMode: 'flat' | 'tree' = 'tree';
-  guideSidebarCollapsedByWorkspace: Record<string, string[]> = {};
-  rightPaneOpen: boolean = true;
-  quizSidebarOpen: boolean = true;
-  curriculumSidebarOpen: boolean = true;
-  curriculumInspectorOpen: boolean = true;
-  activeRightTab: RightTab = 'inspector';
-  activeCurriculumTab: CurriculumInspectorTab = 'overview';
   statusMessage: string = 'Ready';
-  toasts: ToastItem[] = [];
+
+  // Global Modals & Drawers
   showCommandPalette: boolean = false;
   showNewGraphModal: boolean = false;
   showSettingsModal: boolean = false;
@@ -192,33 +130,69 @@ class StudioState {
   graphStats: graph.GraphStatsDTO | null = null;
   guideFolders: string[] = [];
 
-  // Guide Authoring Draft & Unsaved Guard State
-  guideDraft: GuideDraftState | null = null;
-  pendingUnsavedGuard: PendingUnsavedGuard | null = null;
-
-  // Selected Guide & Navigator State
+  // Selected Guide & Line-Anchor State
   selectedGuideId: string = '';
   selectedGuide: graph.GuideDetailDTO | null = null;
   guideBodyLines: string[] = [];
   guideRenderedBlocks: RenderedGuideBlock[] = [];
   learningPath: string[] = [];
   quizItems: quiz.QuizItemDTO[] = [];
-
-  // Segment Anchoring
   startLine: number | null = null;
   endLine: number | null = null;
 
   // Composed Domain Sub-Stores
+  readonly layout: LayoutStore;
+  readonly editor: EditorStore;
   readonly builder: BuilderStore;
   readonly curriculum: CurriculumStore;
   readonly quiz: QuizStore;
   readonly practice: PracticeStore;
 
-  // Zoom & UI Scaling State
-  zoomLevel: number = 100;
-
   constructor() {
     const self = this;
+
+    this.layout = new LayoutStore({
+      get graphDir() {
+        return self.graphDir;
+      },
+      isQuizRunning: () => this.quiz.quizSession.stage === 'running'
+    });
+
+    this.editor = new EditorStore({
+      get graphDir() {
+        return self.graphDir;
+      },
+      get selectedGuide() {
+        return self.selectedGuide;
+      },
+      setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
+      setGraphCenterView: (view) => this.setGraphCenterView(view),
+      openInspectorTab: () => {
+        this.layout.rightPaneOpen = true;
+        this.layout.activeRightTab = 'inspector';
+      },
+      setStatusMessage: (msg) => {
+        this.statusMessage = msg;
+      },
+      showToast: (msg, opts) => this.layout.showToast(msg, opts),
+      applySelectedGuideDetail: (detail) => this.applySelectedGuideDetail(detail),
+      onGuideSaved: async ({ savedGuide, learningPath, result }) => {
+        runInAction(() => {
+          if (result.graph) {
+            this.graph = result.graph;
+          }
+          this.validationResult = result.validation;
+          if (result.stats) {
+            this.graphStats = result.stats;
+          }
+          this.applySelectedGuideDetail(savedGuide);
+          this.learningPath = learningPath;
+        });
+        if (this.practice.practiceSession.stage !== 'running') {
+          await this.practice.refreshPracticePool();
+        }
+      }
+    });
 
     this.builder = new BuilderStore({
       get graphDir() {
@@ -233,10 +207,10 @@ class StudioState {
         this.statusMessage = msg;
       },
       openBuilderTab: () => {
-        this.activeRightTab = 'questions';
-        this.rightPaneOpen = true;
-        if (this.isCompactViewport) {
-          this.leftPaneOpen = false;
+        this.layout.activeRightTab = 'questions';
+        this.layout.rightPaneOpen = true;
+        if (this.layout.isCompactViewport) {
+          this.layout.leftPaneOpen = false;
         }
       },
       onQuizItemsMutated: async (guideId) => {
@@ -252,28 +226,28 @@ class StudioState {
         return self.graphDir;
       },
       get isCompactViewport() {
-        return self.isCompactViewport;
+        return self.layout.isCompactViewport;
       },
       get workspaceMode() {
         return self.workspaceMode;
       },
       get activeCurriculumTab() {
-        return self.activeCurriculumTab;
+        return self.layout.activeCurriculumTab;
       },
       set activeCurriculumTab(tab) {
-        self.activeCurriculumTab = tab;
+        self.layout.activeCurriculumTab = tab;
       },
       get curriculumSidebarOpen() {
-        return self.curriculumSidebarOpen;
+        return self.layout.curriculumSidebarOpen;
       },
       set curriculumSidebarOpen(open) {
-        self.curriculumSidebarOpen = open;
+        self.layout.curriculumSidebarOpen = open;
       },
       get curriculumInspectorOpen() {
-        return self.curriculumInspectorOpen;
+        return self.layout.curriculumInspectorOpen;
       },
       set curriculumInspectorOpen(open) {
-        self.curriculumInspectorOpen = open;
+        self.layout.curriculumInspectorOpen = open;
       },
       setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
       setStatusMessage: (msg) => {
@@ -288,16 +262,16 @@ class StudioState {
         return self.graphDir;
       },
       get isCompactViewport() {
-        return self.isCompactViewport;
+        return self.layout.isCompactViewport;
       },
       get workspaceMode() {
         return self.workspaceMode;
       },
       get quizSidebarOpen() {
-        return self.quizSidebarOpen;
+        return self.layout.quizSidebarOpen;
       },
       set quizSidebarOpen(open) {
-        self.quizSidebarOpen = open;
+        self.layout.quizSidebarOpen = open;
       },
       setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
       setStatusMessage: (msg) => {
@@ -325,7 +299,7 @@ class StudioState {
         return self.quizItems;
       },
       get isCompactViewport() {
-        return self.isCompactViewport;
+        return self.layout.isCompactViewport;
       },
       get workspaceMode() {
         return self.workspaceMode;
@@ -334,22 +308,22 @@ class StudioState {
         self.workspaceMode = mode;
       },
       get activeRightTab() {
-        return self.activeRightTab;
+        return self.layout.activeRightTab;
       },
       set activeRightTab(tab) {
-        self.activeRightTab = tab;
+        self.layout.activeRightTab = tab;
       },
       get rightPaneOpen() {
-        return self.rightPaneOpen;
+        return self.layout.rightPaneOpen;
       },
       set rightPaneOpen(open) {
-        self.rightPaneOpen = open;
+        self.layout.rightPaneOpen = open;
       },
       get leftPaneOpen() {
-        return self.leftPaneOpen;
+        return self.layout.leftPaneOpen;
       },
       set leftPaneOpen(open) {
-        self.leftPaneOpen = open;
+        self.layout.leftPaneOpen = open;
       },
       get startLine() {
         return self.startLine;
@@ -375,8 +349,8 @@ class StudioState {
       | 'refreshInFlight'
       | 'pendingRefresh'
       | 'initPromise'
-      | 'nextToastId'
-      | 'toastTimers'
+      | 'layout'
+      | 'editor'
       | 'builder'
       | 'curriculum'
       | 'quiz'
@@ -387,8 +361,8 @@ class StudioState {
         refreshInFlight: false,
         pendingRefresh: false,
         initPromise: false,
-        nextToastId: false,
-        toastTimers: false,
+        layout: false,
+        editor: false,
         builder: false,
         curriculum: false,
         quiz: false,
@@ -398,197 +372,10 @@ class StudioState {
     );
   }
 
-  // --- Viewport & Drawer Management ---
-
-  setViewportWidth(width: number) {
-    this.viewportWidth = width;
-    const nextCompact = width < 1024;
-    if (nextCompact !== this.isCompactViewport) {
-      this.isCompactViewport = nextCompact;
-      if (nextCompact) {
-        this.leftPaneOpen = false;
-        this.rightPaneOpen = false;
-        this.quizSidebarOpen = false;
-        this.curriculumSidebarOpen = false;
-        this.curriculumInspectorOpen = false;
-      } else {
-        this.leftPaneOpen = true;
-        this.rightPaneOpen = true;
-        if (this.quiz.quizSession.stage !== 'running') {
-          this.quizSidebarOpen = true;
-        }
-        this.curriculumSidebarOpen = true;
-        this.curriculumInspectorOpen = true;
-      }
-    }
-  }
-
-  toggleLeftPane() {
-    const next = !this.leftPaneOpen;
-    this.leftPaneOpen = next;
-    if (next && this.isCompactViewport) {
-      this.rightPaneOpen = false;
-    }
-  }
-
-  toggleRightPane() {
-    const next = !this.rightPaneOpen;
-    this.rightPaneOpen = next;
-    if (next && this.isCompactViewport) {
-      this.leftPaneOpen = false;
-    }
-  }
-
-  toggleQuizSidebar() {
-    if (this.quiz.quizSession.stage === 'running') return;
-    this.quizSidebarOpen = !this.quizSidebarOpen;
-  }
-
-  toggleCurriculumSidebar() {
-    const next = !this.curriculumSidebarOpen;
-    this.curriculumSidebarOpen = next;
-    if (next && this.isCompactViewport) {
-      this.curriculumInspectorOpen = false;
-    }
-  }
-
-  toggleCurriculumInspector() {
-    const next = !this.curriculumInspectorOpen;
-    this.curriculumInspectorOpen = next;
-    if (next && this.isCompactViewport) {
-      this.curriculumSidebarOpen = false;
-    }
-  }
-
-  closeMobileDrawers() {
-    if (this.isCompactViewport) {
-      this.leftPaneOpen = false;
-      this.rightPaneOpen = false;
-      this.quizSidebarOpen = false;
-      this.curriculumSidebarOpen = false;
-      this.curriculumInspectorOpen = false;
-    }
-  }
-
-  // --- Resizable Side Panels ---
-
-  get effectiveViewportWidth(): number {
-    return getEffectiveViewportWidth(this.viewportWidth, this.zoomLevel);
-  }
-
-  get graphPanelWidths(): { leftWidth: number; rightWidth: number } {
-    return resolveWorkspacePanelWidths({
-      availableWidth: this.effectiveViewportWidth,
-      leftPanel: {
-        id: 'graphLeft',
-        open: this.leftPaneOpen,
-        width: this.panelWidths.graphLeft
-      },
-      rightPanel: {
-        id: 'graphRight',
-        open: this.rightPaneOpen,
-        width: this.panelWidths.graphRight
-      }
-    });
-  }
-
-  get curriculumPanelWidths(): { leftWidth: number; rightWidth: number } {
-    return resolveWorkspacePanelWidths({
-      availableWidth: this.effectiveViewportWidth,
-      leftPanel: {
-        id: 'curriculumLeft',
-        open: this.curriculumSidebarOpen,
-        width: this.panelWidths.curriculumLeft
-      },
-      rightPanel: {
-        id: 'curriculumRight',
-        open: this.curriculumInspectorOpen,
-        width: this.panelWidths.curriculumRight
-      }
-    });
-  }
-
-  get quizSidebarWidth(): number {
-    return resolveWorkspacePanelWidths({
-      availableWidth: this.effectiveViewportWidth,
-      leftPanel: {
-        id: 'quizLeft',
-        open: this.quizSidebarOpen,
-        width: this.panelWidths.quizLeft
-      }
-    }).leftWidth;
-  }
-
-  setPanelWidth(
-    panelId: ResizablePanelId,
-    proposedWidth: number,
-    options?: { availableWidth?: number; oppositeOpenWidth?: number }
-  ) {
-    const availableWidth = options?.availableWidth ?? this.effectiveViewportWidth;
-    const oppositeOpenWidth = options?.oppositeOpenWidth ?? 0;
-    const next = clampDragPanelWidth({
-      panelId,
-      proposedWidth,
-      availableWidth,
-      oppositeOpenWidth
-    });
-    this.panelWidths[panelId] = next;
-    writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(next));
-  }
-
-  resetPanelWidth(panelId: ResizablePanelId) {
-    const defaultWidth = PANEL_WIDTH_CONFIGS[panelId].defaultWidth;
-    this.panelWidths[panelId] = defaultWidth;
-    writeStorage(PANEL_WIDTH_CONFIGS[panelId].storageKey, String(defaultWidth));
-  }
-
-  get guideSidebarCollapsedFolders(): Set<string> {
-    const key = this.graphDir || '';
-    return new Set(this.guideSidebarCollapsedByWorkspace[key] || []);
-  }
-
-  setGuideSidebarViewMode(mode: 'flat' | 'tree') {
-    this.guideSidebarViewMode = mode;
-  }
-
-  toggleGuideSidebarFolder(path: string) {
-    const key = this.graphDir || '';
-    const next = new Set(this.guideSidebarCollapsedByWorkspace[key] || []);
-    if (next.has(path)) {
-      next.delete(path);
-    } else {
-      next.add(path);
-    }
-    this.guideSidebarCollapsedByWorkspace[key] = Array.from(next);
-  }
-
-  setGuideSidebarCollapsedFolders(paths: Iterable<string>) {
-    const key = this.graphDir || '';
-    this.guideSidebarCollapsedByWorkspace[key] = Array.from(new Set(paths));
-  }
-
-  expandGuideSidebarFolder(path: string, includeAncestors = false) {
-    if (!path) return;
-    const key = this.graphDir || '';
-    const current = this.guideSidebarCollapsedByWorkspace[key];
-    if (!current || current.length === 0) return;
-    const next = new Set(current);
-    let changed = false;
-    if (includeAncestors) {
-      const parts = path.split('/');
-      let acc = '';
-      for (const part of parts) {
-        acc = acc ? `${acc}/${part}` : part;
-        if (next.delete(acc)) {
-          changed = true;
-        }
-      }
-    } else if (next.delete(path)) {
-      changed = true;
-    }
-    if (changed) {
-      this.guideSidebarCollapsedByWorkspace[key] = Array.from(next);
-    }
+  private applySelectedGuideDetail(detail: graph.GuideDetailDTO | null) {
+    this.selectedGuide = detail;
+    this.guideBodyLines = detail?.body ? detail.body.split('\n') : [];
+    this.guideRenderedBlocks = parseMarkdownBlocksWithLines(detail?.body || '');
   }
 
   async init() {
@@ -597,21 +384,9 @@ class StudioState {
     }
     this.initPromise = (async () => {
       runInAction(() => {
-        if (typeof window !== 'undefined') {
-          this.viewportWidth = window.innerWidth;
-          const compact = window.innerWidth < 1024;
-          this.isCompactViewport = compact;
-          if (compact) {
-            this.leftPaneOpen = false;
-            this.rightPaneOpen = false;
-            this.quizSidebarOpen = false;
-            this.curriculumSidebarOpen = false;
-            this.curriculumInspectorOpen = false;
-          }
-        }
-        this.initTheme();
-        this.initZoom();
-        this.initPreferences();
+        this.layout.initViewportAndPrefs();
+        this.practice.loadPrefs();
+        this.quiz.loadPrefs();
       });
       await this.loadRecents();
       if (this.recentGraphs.length > 0) {
@@ -619,98 +394,6 @@ class StudioState {
       }
     })();
     return this.initPromise;
-  }
-
-  initPreferences() {
-    this.practice.loadPrefs();
-    this.quiz.loadPrefs();
-    for (const panelId of RESIZABLE_PANEL_IDS) {
-      const cfg = PANEL_WIDTH_CONFIGS[panelId];
-      this.panelWidths[panelId] = parseStoredPanelWidth(panelId, readStorage(cfg.storageKey));
-    }
-  }
-
-  initTheme() {
-    const saved = readStorage(PREF_KEYS.theme);
-    this.theme = saved === 'light' ? 'light' : 'dark';
-    this.applyTheme();
-  }
-
-  setTheme(mode: ThemeMode) {
-    this.theme = mode;
-    this.applyTheme();
-    writeStorage(PREF_KEYS.theme, mode);
-  }
-
-  toggleTheme() {
-    this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
-  }
-
-  applyTheme() {
-    if (typeof document !== 'undefined' && document.documentElement) {
-      if (this.theme === 'light') {
-        document.documentElement.dataset.theme = 'light';
-      } else {
-        delete document.documentElement.dataset.theme;
-      }
-      document.documentElement.style.colorScheme = this.theme;
-    }
-    if (typeof window !== 'undefined' && (window as any).runtime) {
-      if (this.theme === 'light') {
-        WindowSetLightTheme();
-      } else {
-        WindowSetDarkTheme();
-      }
-    }
-  }
-
-  initZoom() {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const saved = window.localStorage.getItem('qst_studio_ui_zoom');
-        if (saved) {
-          const parsed = parseInt(saved, 10);
-          if (!isNaN(parsed) && parsed >= 70 && parsed <= 200) {
-            this.zoomLevel = parsed;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to load zoom from localStorage', e);
-    }
-    this.applyZoom();
-  }
-
-  zoomIn() {
-    if (this.zoomLevel < 200) {
-      this.zoomLevel = Math.min(200, this.zoomLevel + 10);
-      this.applyZoom();
-    }
-  }
-
-  zoomOut() {
-    if (this.zoomLevel > 70) {
-      this.zoomLevel = Math.max(70, this.zoomLevel - 10);
-      this.applyZoom();
-    }
-  }
-
-  resetZoom() {
-    this.zoomLevel = 100;
-    this.applyZoom();
-  }
-
-  applyZoom() {
-    if (typeof document !== 'undefined' && document.documentElement) {
-      (document.documentElement.style as any).zoom = `${this.zoomLevel}%`;
-    }
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('qst_studio_ui_zoom', this.zoomLevel.toString());
-      }
-    } catch (e) {
-      console.warn('Failed to save zoom to localStorage', e);
-    }
   }
 
   async loadRecents() {
@@ -721,8 +404,10 @@ class StudioState {
     }
   }
 
+  // --- Global Modal & Drawer Triggers ---
+
   openNewGraphModal() {
-    this.runWithUnsavedGuard('create a new knowledge graph', () => {
+    this.editor.runWithUnsavedGuard('create a new knowledge graph', () => {
       this.showSettingsModal = false;
       this.showHealthDrawer = false;
       this.showNewGraphModal = true;
@@ -755,6 +440,8 @@ class StudioState {
   closeHealthDrawer() {
     this.showHealthDrawer = false;
   }
+
+  // --- Graph Health, Manifest & Workspace Lifecycle ---
 
   async refreshGraphHealth() {
     if (!this.graphDir) {
@@ -844,13 +531,13 @@ class StudioState {
         preservePractice: this.practice.practiceSession.stage === 'running'
       });
       if (issue.code === 'guide_frontmatter_parse') {
-        this.startEditingGuide({ rawMode: true });
+        this.editor.startEditingGuide({ rawMode: true });
       } else if (issue.line && issue.line > 0) {
         const clamped = Math.min(issue.line, Math.max(1, this.guideBodyLines.length));
         this.startLine = clamped;
         this.endLine = clamped;
       }
-      if (this.isCompactViewport) {
+      if (this.layout.isCompactViewport) {
         this.showHealthDrawer = false;
       }
       return;
@@ -862,384 +549,9 @@ class StudioState {
     }
   }
 
-  // --- Guide Authoring Draft, Atomic Save & Conflict Management ---
-
-  get isGuideEditing(): boolean {
-    return Boolean(
-      this.guideDraft?.editing &&
-        this.selectedGuide &&
-        this.guideDraft.guideId === this.selectedGuide.id
-    );
-  }
-
-  get isGuideDraftDirty(): boolean {
-    if (!this.isGuideEditing || !this.guideDraft) return false;
-    return computeGuideDraftDirty(this.guideDraft, this.guideDraft.baselineGuide);
-  }
-
-  startEditingGuide(options?: { rawMode?: boolean; splitPreview?: boolean }) {
-    if (!this.selectedGuide) return;
-    this.setWorkspaceMode('graph');
-    this.setGraphCenterView('reader');
-    const detail = this.selectedGuide;
-    const hasParseError = Boolean(detail.parse_error && detail.parse_error.trim() !== '');
-    const rawMode = hasParseError ? true : (options?.rawMode ?? false);
-    const snap = createGuideDraftSnapshot(detail);
-    this.guideDraft = {
-      ...snap,
-      guideId: detail.id,
-      editing: true,
-      splitPreview: rawMode ? false : (options?.splitPreview ?? false),
-      rawMode,
-      loadedModifiedAt: detail.modified_at || 0,
-      baselineGuide: detail,
-      externalConflict: false,
-      externalDiskGuide: null,
-      saving: false,
-      blockingIssues: [],
-      errorMessage: ''
-    };
-  }
-
-  initializeGuideFrontmatter() {
-    if (!this.selectedGuide) return;
-    if (this.selectedGuide.parse_error) {
-      this.startEditingGuide({ rawMode: true });
-      return;
-    }
-    this.startEditingGuide({ rawMode: false, splitPreview: false });
-    this.rightPaneOpen = true;
-    this.activeRightTab = 'inspector';
-  }
-
-  exitGuideEditMode(force = false) {
-    if (!this.guideDraft) return;
-    if (!force && this.isGuideDraftDirty) {
-      this.runWithUnsavedGuard('exit Edit mode', () => {
-        this.guideDraft = null;
-      });
-      return;
-    }
-    this.guideDraft = null;
-  }
-
-  runWithUnsavedGuard(
-    actionLabel: string,
-    onContinue: () => Promise<void> | void,
-    confirmLabel?: string
-  ) {
-    if (!this.isGuideDraftDirty) {
-      void onContinue();
-      return;
-    }
-    this.pendingUnsavedGuard = { actionLabel, confirmLabel, onContinue };
-  }
-
-  syncUnsavedChangesToHost(dirty: boolean) {
-    if (typeof window !== 'undefined' && (window as any).go?.main?.App?.SetHasUnsavedChanges) {
-      void SetHasUnsavedChanges(dirty).catch(() => {
-        // Ignore when running outside the Wails desktop host.
-      });
-    }
-  }
-
-  handleWindowCloseRequested() {
-    this.runWithUnsavedGuard(
-      'close Quest Studio',
-      async () => {
-        if (typeof window !== 'undefined' && (window as any).go?.main?.App?.ConfirmClose) {
-          await ConfirmClose();
-        }
-      },
-      'Save & Quit'
-    );
-  }
-
-  async resolveUnsavedGuard(choice: 'cancel' | 'discard' | 'save') {
-    const pending = this.pendingUnsavedGuard;
-    if (!pending) return;
-
-    if (choice === 'cancel') {
-      this.pendingUnsavedGuard = null;
-      return;
-    }
-
-    if (choice === 'discard') {
-      this.pendingUnsavedGuard = null;
-      this.guideDraft = null;
-      await pending.onContinue();
-      return;
-    }
-
-    // choice === 'save'
-    this.pendingUnsavedGuard = null;
-    const ok = await this.saveGuideDraft();
-    if (ok) {
-      this.guideDraft = null;
-      await pending.onContinue();
-    }
-  }
-
-  private clearDraftErrors() {
-    if (!this.guideDraft) return;
-    if (this.guideDraft.blockingIssues.length > 0) {
-      this.guideDraft.blockingIssues = [];
-    }
-    if (this.guideDraft.errorMessage) {
-      this.guideDraft.errorMessage = '';
-    }
-  }
-
-  clearGuideDraftErrors() {
-    this.clearDraftErrors();
-  }
-
-  updateGuideDraftBody(body: string) {
-    if (!this.guideDraft) return;
-    this.guideDraft.body = body;
-    this.clearDraftErrors();
-  }
-
-  updateGuideDraftRawContent(rawContent: string) {
-    if (!this.guideDraft) return;
-    this.guideDraft.rawContent = rawContent;
-    this.clearDraftErrors();
-  }
-
-  updateGuideDraftScope(scope: string) {
-    if (!this.guideDraft) return;
-    this.guideDraft.scope = scope;
-    this.clearDraftErrors();
-  }
-
-  addGuideDraftTag(tag: string) {
-    if (!this.guideDraft) return;
-    const trimmed = tag.trim();
-    if (!trimmed || this.guideDraft.tags.includes(trimmed)) return;
-    this.guideDraft.tags = [...this.guideDraft.tags, trimmed];
-    this.clearDraftErrors();
-  }
-
-  removeGuideDraftTag(tag: string) {
-    if (!this.guideDraft) return;
-    this.guideDraft.tags = this.guideDraft.tags.filter((t) => t !== tag);
-    this.clearDraftErrors();
-  }
-
-  addGuideDraftPrerequisite(prereqId: string) {
-    if (!this.guideDraft) return;
-    const trimmed = prereqId.trim();
-    if (!trimmed || this.guideDraft.prerequisites.includes(trimmed)) return;
-    this.guideDraft.prerequisites = [...this.guideDraft.prerequisites, trimmed];
-    this.clearDraftErrors();
-  }
-
-  removeGuideDraftPrerequisite(prereqId: string) {
-    if (!this.guideDraft) return;
-    this.guideDraft.prerequisites = this.guideDraft.prerequisites.filter((p) => p !== prereqId);
-    this.clearDraftErrors();
-  }
-
-  addGuideDraftSubGuide(sg: EditableSubGuide) {
-    if (!this.guideDraft) return;
-    this.guideDraft.sub_guides = [...this.guideDraft.sub_guides, { ...sg }];
-    this.clearDraftErrors();
-  }
-
-  updateGuideDraftSubGuide(index: number, sg: EditableSubGuide) {
-    if (!this.guideDraft || index < 0 || index >= this.guideDraft.sub_guides.length) return;
-    this.guideDraft.sub_guides = this.guideDraft.sub_guides.map((item, i) =>
-      i === index ? { ...sg } : item
-    );
-    this.clearDraftErrors();
-  }
-
-  removeGuideDraftSubGuide(index: number) {
-    if (!this.guideDraft) return;
-    this.guideDraft.sub_guides = this.guideDraft.sub_guides.filter((_, i) => i !== index);
-    this.clearDraftErrors();
-  }
-
-  toggleGuideSplitPreview() {
-    if (!this.guideDraft) return;
-    this.guideDraft.splitPreview = !this.guideDraft.splitPreview;
-  }
-
-  toggleGuideRawMode() {
-    if (!this.guideDraft) return;
-    const draft = this.guideDraft;
-    if (!draft.rawMode) {
-      // Carry structured edits cleanly into Raw File mode
-      draft.rawContent = this.isGuideDraftDirty
-        ? serializeStructuredToRaw(draft)
-        : draft.baselineGuide.raw_content || serializeStructuredToRaw(draft);
-      draft.rawMode = true;
-      draft.splitPreview = false;
-      this.clearDraftErrors();
-      return;
-    }
-
-    // Switching Raw -> Structured: block if the file on disk still has a YAML parse error
-    if (draft.baselineGuide.parse_error) {
-      this.statusMessage = 'Fix YAML frontmatter syntax and save before switching to Structured Editor';
-      return;
-    }
-
-    // Switching Raw -> Structured: guard if raw edits are unsaved
-    if (this.isGuideDraftDirty) {
-      this.runWithUnsavedGuard('switch back to structured mode', () => {
-        if (this.selectedGuide) {
-          this.startEditingGuide({ rawMode: false, splitPreview: false });
-        }
-      });
-      return;
-    }
-
-    const fresh = createGuideDraftSnapshot(draft.baselineGuide);
-    this.guideDraft = {
-      ...draft,
-      ...fresh,
-      rawMode: false
-    };
-    this.clearDraftErrors();
-  }
-
   setActiveLineRange(start: number | null, end: number | null) {
     this.startLine = start;
     this.endLine = end;
-  }
-
-  async saveGuideDraft(): Promise<boolean> {
-    if (!this.graphDir || !this.guideDraft || this.guideDraft.saving) return false;
-    const draft = this.guideDraft;
-    draft.saving = true;
-    draft.blockingIssues = [];
-    draft.errorMessage = '';
-
-    try {
-      const payload = graph.SaveGuideRequest.createFrom({
-        id: draft.guideId,
-        raw_mode: draft.rawMode,
-        raw_content: draft.rawContent,
-        scope: draft.scope,
-        body: draft.body,
-        prerequisites: draft.prerequisites,
-        sub_guides: draft.sub_guides,
-        tags: draft.tags
-      });
-      const res = await SaveGuide(this.graphDir, payload);
-
-      if (!res.saved) {
-        const errs = (res.validation?.issues || []).filter((iss) => iss.severity === 'error');
-        runInAction(() => {
-          if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
-            this.guideDraft.blockingIssues = errs;
-            if (errs.length === 0) {
-              this.guideDraft.errorMessage = 'Save blocked by validation errors.';
-            }
-          }
-          this.statusMessage = `Save blocked (${errs.length || 1} validation error${errs.length === 1 ? '' : 's'})`;
-        });
-        return false;
-      }
-
-      const savedGuide = res.guide || (await GetGuide(this.graphDir, draft.guideId));
-      const lp = await GetLearningPath(this.graphDir, draft.guideId);
-
-      runInAction(() => {
-        if (res.graph) {
-          this.graph = res.graph;
-        }
-        this.validationResult = res.validation;
-        if (res.stats) {
-          this.graphStats = res.stats;
-        }
-        this.selectedGuide = savedGuide;
-        this.guideBodyLines = savedGuide.body ? savedGuide.body.split('\n') : [];
-        this.guideRenderedBlocks = parseMarkdownBlocksWithLines(savedGuide.body || '');
-        this.learningPath = lp;
-
-        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
-          const fresh = createGuideDraftSnapshot(savedGuide);
-          this.guideDraft = {
-            ...fresh,
-            guideId: savedGuide.id,
-            editing: true,
-            splitPreview: this.guideDraft.splitPreview,
-            rawMode: this.guideDraft.rawMode,
-            loadedModifiedAt: savedGuide.modified_at || 0,
-            baselineGuide: savedGuide,
-            externalConflict: false,
-            externalDiskGuide: null,
-            saving: false,
-            blockingIssues: [],
-            errorMessage: ''
-          };
-        }
-        this.statusMessage = `Saved "${savedGuide.id}"`;
-        const issueToast = formatGuideSaveIssuesToast('Saved', savedGuide.id, res.validation);
-        if (issueToast) {
-          this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
-        }
-      });
-
-      if (this.practice.practiceSession.stage !== 'running') {
-        await this.practice.refreshPracticePool();
-      }
-      return true;
-    } catch (err: any) {
-      runInAction(() => {
-        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
-          this.guideDraft.errorMessage = String(err?.message || err || 'Failed to save guide');
-        }
-        this.statusMessage = `Save error: ${err}`;
-      });
-      return false;
-    } finally {
-      runInAction(() => {
-        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
-          this.guideDraft.saving = false;
-        }
-      });
-    }
-  }
-
-  async reloadGuideDraftFromDisk() {
-    if (!this.graphDir || !this.guideDraft) return;
-    const draft = this.guideDraft;
-    try {
-      const diskGuide = draft.externalDiskGuide || (await GetGuide(this.graphDir, draft.guideId));
-      runInAction(() => {
-        this.selectedGuide = diskGuide;
-        this.guideBodyLines = diskGuide.body ? diskGuide.body.split('\n') : [];
-        this.guideRenderedBlocks = parseMarkdownBlocksWithLines(diskGuide.body || '');
-        const fresh = createGuideDraftSnapshot(diskGuide);
-        this.guideDraft = {
-          ...fresh,
-          guideId: diskGuide.id,
-          editing: true,
-          splitPreview: draft.splitPreview,
-          rawMode: draft.rawMode,
-          loadedModifiedAt: diskGuide.modified_at || 0,
-          baselineGuide: diskGuide,
-          externalConflict: false,
-          externalDiskGuide: null,
-          saving: false,
-          blockingIssues: [],
-          errorMessage: ''
-        };
-        this.statusMessage = `Reloaded "${diskGuide.id}" from disk`;
-      });
-    } catch (err: any) {
-      this.statusMessage = `Reload error: ${err}`;
-    }
-  }
-
-  keepLocalGuideDraft() {
-    if (!this.guideDraft) return;
-    this.guideDraft.externalConflict = false;
-    this.guideDraft.externalDiskGuide = null;
-    this.statusMessage = 'Keeping local edits — press Ctrl+S to save';
   }
 
   /**
@@ -1283,28 +595,12 @@ class StudioState {
         if (this.selectedGuideId === guideId) {
           this.selectedGuide = updatedGuide;
           this.learningPath = lp;
-          if (this.guideDraft && this.guideDraft.guideId === guideId && !this.isGuideDraftDirty) {
-            const fresh = createGuideDraftSnapshot(updatedGuide);
-            this.guideDraft = {
-              ...fresh,
-              guideId: updatedGuide.id,
-              editing: true,
-              splitPreview: this.guideDraft.splitPreview,
-              rawMode: this.guideDraft.rawMode,
-              loadedModifiedAt: updatedGuide.modified_at || 0,
-              baselineGuide: updatedGuide,
-              externalConflict: false,
-              externalDiskGuide: null,
-              saving: false,
-              blockingIssues: [],
-              errorMessage: ''
-            };
-          }
+          this.editor.syncCleanDraftIfMatching(updatedGuide);
         }
         this.statusMessage = `Updated links for "${guideId}"`;
         const issueToast = formatGuideSaveIssuesToast('Updated', guideId, res.validation);
         if (issueToast) {
-          this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
+          this.layout.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
         }
       });
 
@@ -1319,7 +615,7 @@ class StudioState {
 
   openNewGuideModal(defaultFolder = '') {
     if (!this.graph) return;
-    this.runWithUnsavedGuard('create a new guide', () => {
+    this.editor.runWithUnsavedGuard('create a new guide', () => {
       this.newGuideDefaultFolder = defaultFolder;
       this.showNewGuideModal = true;
     });
@@ -1331,21 +627,21 @@ class StudioState {
 
   openRenameGuideModal(guideId: string) {
     if (!this.graph || !guideId) return;
-    this.runWithUnsavedGuard(`rename "${guideId}"`, () => {
+    this.editor.runWithUnsavedGuard(`rename "${guideId}"`, () => {
       this.lifecycleModal = { type: 'rename', guideId };
     });
   }
 
   openMoveGuideModal(guideId: string) {
     if (!this.graph || !guideId) return;
-    this.runWithUnsavedGuard(`move "${guideId}"`, () => {
+    this.editor.runWithUnsavedGuard(`move "${guideId}"`, () => {
       this.lifecycleModal = { type: 'move', guideId };
     });
   }
 
   openDeleteGuideModal(guideId: string) {
     if (!this.graph || !guideId) return;
-    this.runWithUnsavedGuard(`delete "${guideId}"`, () => {
+    this.editor.runWithUnsavedGuard(`delete "${guideId}"`, () => {
       this.lifecycleModal = { type: 'delete', guideId };
     });
   }
@@ -1378,11 +674,11 @@ class StudioState {
       this.setWorkspaceMode('graph');
       this.setGraphCenterView('reader');
       await this.selectGuide(res.guide.id, { force: true });
-      this.startEditingGuide();
+      this.editor.startEditingGuide();
       this.statusMessage = `Created guide "${res.guide.id}"`;
       const issueToast = formatGuideSaveIssuesToast('Created', res.guide.id, res.validation);
       if (issueToast) {
-        this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
+        this.layout.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
       }
       await this.curriculum.refreshInPlace();
     }
@@ -1411,37 +707,6 @@ class StudioState {
     return res;
   }
 
-  showToast(
-    message: string,
-    options?: { detail?: string; tone?: ToastItem['tone']; durationMs?: number }
-  ): number {
-    const id = this.nextToastId++;
-    const toast: ToastItem = {
-      id,
-      message,
-      detail: options?.detail,
-      tone: options?.tone ?? 'info'
-    };
-    this.toasts = [...this.toasts.slice(-3), toast];
-    const durationMs = options?.durationMs ?? 5000;
-    if (durationMs > 0) {
-      const timer = setTimeout(() => {
-        this.dismissToast(id);
-      }, durationMs);
-      this.toastTimers.set(id, timer);
-    }
-    return id;
-  }
-
-  dismissToast(id: number) {
-    const timer = this.toastTimers.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      this.toastTimers.delete(id);
-    }
-    this.toasts = this.toasts.filter((t) => t.id !== id);
-  }
-
   async previewRenameGuide(oldId: string, newId: string): Promise<workspace.ImpactPreviewDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
     return await PreviewRenameGuide(this.graphDir, oldId, newId);
@@ -1463,7 +728,7 @@ class StudioState {
         this.graph = res.graph!;
         this.validationResult = res.validation;
         if (res.stats) this.graphStats = res.stats;
-        this.guideDraft = null;
+        this.editor.clearDraft();
         this.lifecycleModal = null;
         if (this.practice.practiceAnchorGuideId === oldId) {
           this.practice.practiceAnchorGuideId = newId;
@@ -1471,7 +736,7 @@ class StudioState {
         this.statusMessage = impactDetail
           ? `Renamed "${oldId}" → "${newId}" · ${impactDetail}`
           : `Renamed "${oldId}" → "${newId}"`;
-        this.showToast(`Renamed "${oldId}" → "${newId}"`, {
+        this.layout.showToast(`Renamed "${oldId}" → "${newId}"`, {
           detail: impactDetail,
           tone: 'success'
         });
@@ -1510,7 +775,7 @@ class StudioState {
         this.validationResult = res.validation;
         if (res.stats) this.graphStats = res.stats;
         this.guideFolders = folders;
-        this.guideDraft = null;
+        this.editor.clearDraft();
         this.lifecycleModal = null;
         this.statusMessage = `Deleted guide "${guideId}"`;
       });
@@ -1522,9 +787,7 @@ class StudioState {
         } else {
           runInAction(() => {
             this.selectedGuideId = '';
-            this.selectedGuide = null;
-            this.guideBodyLines = [];
-            this.guideRenderedBlocks = [];
+            this.applySelectedGuideDetail(null);
             this.learningPath = [];
             this.quizItems = [];
             this.startLine = null;
@@ -1540,17 +803,19 @@ class StudioState {
     return res;
   }
 
+  // --- Workspace Loading & Disk Sync ---
+
   async handleLoadGraph(dir: string, options?: { force?: boolean }) {
     if (!dir) return;
-    if (!options?.force && this.isGuideDraftDirty) {
-      this.runWithUnsavedGuard('open another workspace', async () => {
+    if (!options?.force && this.editor.isGuideDraftDirty) {
+      this.editor.runWithUnsavedGuard('open another workspace', async () => {
         await this.handleLoadGraph(dir, { force: true });
       });
       return;
     }
     try {
       this.statusMessage = 'Loading graph...';
-      this.guideDraft = null;
+      this.editor.clearDraft();
       this.graphDir = dir;
       this.graph = await LoadGraph(dir);
       this.practice.resetForWorkspace();
@@ -1567,7 +832,7 @@ class StudioState {
       await this.quiz.loadQuizHistory();
       this.quiz.selectedQuizId = '';
       this.quiz.selectedQuiz = null;
-      this.quizSidebarOpen = !this.isCompactViewport;
+      this.layout.quizSidebarOpen = !this.layout.isCompactViewport;
       this.quiz.quizSession.resetToOverview();
       this.curriculum.selectedCurriculumId = '';
       this.curriculum.selectedCurriculum = null;
@@ -1587,7 +852,7 @@ class StudioState {
         await this.practice.refreshPracticePool();
       } else {
         this.selectedGuideId = '';
-        this.selectedGuide = null;
+        this.applySelectedGuideDetail(null);
         this.practice.practiceAnchorGuideId = '';
         this.practice.practicePool = [];
       }
@@ -1643,47 +908,14 @@ class StudioState {
         );
         if (guideStillExists) {
           const diskGuide = await GetGuide(this.graphDir, this.selectedGuideId);
-          if (this.isGuideEditing && this.guideDraft) {
-            const diskChanged =
-              normalizeLineEndings(diskGuide.raw_content || '') !==
-              normalizeLineEndings(this.guideDraft.baselineGuide.raw_content || '');
-
-            if (this.isGuideDraftDirty) {
-              if (diskChanged) {
-                this.guideDraft.externalConflict = true;
-                this.guideDraft.externalDiskGuide = diskGuide;
-                this.statusMessage = `"${this.selectedGuideId}" was modified externally on disk`;
-              }
-            } else {
-              this.selectedGuide = diskGuide;
-              this.guideBodyLines = diskGuide?.body ? diskGuide.body.split('\n') : [];
-              this.guideRenderedBlocks = parseMarkdownBlocksWithLines(diskGuide?.body || '');
-              const fresh = createGuideDraftSnapshot(diskGuide);
-              this.guideDraft = {
-                ...fresh,
-                guideId: diskGuide.id,
-                editing: true,
-                splitPreview: this.guideDraft.splitPreview,
-                rawMode: this.guideDraft.rawMode,
-                loadedModifiedAt: diskGuide.modified_at || 0,
-                baselineGuide: diskGuide,
-                externalConflict: false,
-                externalDiskGuide: null,
-                saving: false,
-                blockingIssues: [],
-                errorMessage: ''
-              };
-            }
-          } else {
-            this.selectedGuide = diskGuide;
-            this.guideBodyLines = this.selectedGuide?.body ? this.selectedGuide.body.split('\n') : [];
-            this.guideRenderedBlocks = parseMarkdownBlocksWithLines(this.selectedGuide?.body || '');
+          const handledByEditor = this.editor.handleExternalDiskChange(diskGuide);
+          if (!handledByEditor) {
+            this.applySelectedGuideDetail(diskGuide);
           }
           this.learningPath = await GetLearningPath(this.graphDir, this.selectedGuideId);
           this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
 
-          // Clamp active line selection if the guide became shorter
-          if (!this.isGuideDraftDirty) {
+          if (!this.editor.isGuideDraftDirty) {
             const maxLine = this.guideBodyLines.length;
             if (maxLine === 0) {
               this.startLine = null;
@@ -1698,17 +930,15 @@ class StudioState {
             }
           }
         } else if (updatedGraph.guides.length > 0) {
-          this.guideDraft = null;
+          this.editor.clearDraft();
           await this.selectGuide(updatedGraph.guides[0].id, {
             preservePractice: this.practice.practiceSession.stage === 'running',
             force: true
           });
         } else {
-          this.guideDraft = null;
+          this.editor.clearDraft();
           this.selectedGuideId = '';
-          this.selectedGuide = null;
-          this.guideBodyLines = [];
-          this.guideRenderedBlocks = [];
+          this.applySelectedGuideDetail(null);
           this.learningPath = [];
           this.quizItems = [];
           this.startLine = null;
@@ -1759,14 +989,12 @@ class StudioState {
     }
   }
 
+  // --- Workspace Mode & Guide Selection ---
+
   setWorkspaceMode(mode: WorkspaceMode) {
     this.workspaceMode = mode;
-    if (this.isCompactViewport) {
-      this.leftPaneOpen = false;
-      this.rightPaneOpen = false;
-      this.quizSidebarOpen = false;
-      this.curriculumSidebarOpen = false;
-      this.curriculumInspectorOpen = false;
+    if (this.layout.isCompactViewport) {
+      this.layout.closeMobileDrawers();
     }
     if (mode === 'curriculums') {
       void this.curriculum.refreshInPlace();
@@ -1779,16 +1007,6 @@ class StudioState {
 
   toggleGraphCenterView() {
     this.graphCenterView = this.graphCenterView === 'map' ? 'reader' : 'map';
-  }
-
-  resetMetroMapState(graphKey: string) {
-    this.metroMapGraphKey = graphKey;
-    this.metroMapLocalMode = true;
-    this.metroMapEnabledScopes = null;
-    this.metroMapExpandedStationIds = [];
-    this.metroMapExpandAll = false;
-    this.metroMapTransform = null;
-    this.metroMapLastSelectedGuideId = null;
   }
 
   async handleNativeFolderPick() {
@@ -1842,14 +1060,14 @@ class StudioState {
     const force = options?.force ?? false;
 
     const guideChanged = this.selectedGuideId !== id;
-    if (guideChanged && !force && !preservePractice && this.isGuideDraftDirty) {
-      this.runWithUnsavedGuard(`switch to "${id}"`, async () => {
+    if (guideChanged && !force && !preservePractice && this.editor.isGuideDraftDirty) {
+      this.editor.runWithUnsavedGuard(`switch to "${id}"`, async () => {
         await this.selectGuide(id, { ...options, force: true });
       });
       return;
     }
     if (guideChanged) {
-      this.guideDraft = null;
+      this.editor.clearDraft();
     }
 
     this.selectedGuideId = id;
@@ -1857,8 +1075,8 @@ class StudioState {
       this.startLine = null;
       this.endLine = null;
     }
-    if (this.isCompactViewport && !preservePractice) {
-      this.leftPaneOpen = false;
+    if (this.layout.isCompactViewport && !preservePractice) {
+      this.layout.leftPaneOpen = false;
     }
     const practiceRunning = this.practice.practiceSession.stage === 'running';
     if (!preservePractice) {
@@ -1871,13 +1089,11 @@ class StudioState {
     }
 
     try {
-      this.selectedGuide = await GetGuide(this.graphDir, id);
-      this.guideBodyLines = this.selectedGuide?.body ? this.selectedGuide.body.split('\n') : [];
-      this.guideRenderedBlocks = parseMarkdownBlocksWithLines(this.selectedGuide?.body || '');
+      const detail = await GetGuide(this.graphDir, id);
+      this.applySelectedGuideDetail(detail);
       this.quizItems = await GetQuizItems(this.graphDir, id);
       this.learningPath = await GetLearningPath(this.graphDir, id);
 
-      // Update Overview/Summary pool when manually switching guides, but lock active Running sessions
       if (
         !preservePractice &&
         !practiceRunning &&
@@ -1951,8 +1167,8 @@ class StudioState {
       this.showHealthDrawer ||
       this.showNewGuideModal ||
       this.lifecycleModal ||
-      this.pendingUnsavedGuard ||
-      this.isGuideEditing ||
+      this.editor.pendingUnsavedGuard ||
+      this.editor.isGuideEditing ||
       !this.graph
     ) {
       return false;
@@ -1962,7 +1178,11 @@ class StudioState {
       return this.quiz.handleStudyKeydown(e);
     }
 
-    if (this.workspaceMode === 'graph' && this.rightPaneOpen && this.activeRightTab === 'practice') {
+    if (
+      this.workspaceMode === 'graph' &&
+      this.layout.rightPaneOpen &&
+      this.layout.activeRightTab === 'practice'
+    ) {
       return this.practice.handleStudyKeydown(e);
     }
 

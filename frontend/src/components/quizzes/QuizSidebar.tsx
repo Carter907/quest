@@ -261,7 +261,7 @@ const QuizSidebar = observer(function QuizSidebar() {
               type="button"
               className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
               onClick={() => {
-                studio.quizSidebarOpen = false;
+                studio.layout.quizSidebarOpen = false;
               }}
               title="Hide Quizzes Sidebar (Ctrl+B)"
             >

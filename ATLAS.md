@@ -66,7 +66,7 @@ Workspace files on disk:
 |---|---|
 | `frontend/src/main.tsx` | React entry point. |
 | `frontend/src/App.tsx` | Top-level layout, 3 workspace modes (`graph`, `quizzes`, `curriculums`), global shortcuts (`Ctrl+K`, `Ctrl+B`, `Ctrl+S`), `"workspace:changed"` listener, global modals/drawers. |
-| `frontend/src/state.ts` | Singleton MobX store (`export const studio = new StudioState()`). Holds all UI state, active drafts, toasts, and backend RPC calls. |
+| `frontend/src/state.ts` | Thin root MobX coordinator (`export const studio = new StudioState()`) owning workspace/graph lifecycle, disk sync, and guide selection while composing 6 domain sub-stores (`studio.layout`, `studio.editor`, `studio.builder`, `studio.practice`, `studio.quiz`, `studio.curriculum`). |
 | `frontend/src/style.css` | Thin stylesheet manifest importing Tailwind v4 and the partials in `frontend/src/styles/`. |
 | `frontend/src/styles/` | Modular stylesheets: `tokens.css` (single source of truth for `@theme` colors, fonts, shadows, light/dark themes, `--hljs-*`, `--metro-*`, `--editor-*`, MathLive keyboard), `base.css` (resets, focus rings, scrollbars), `primitives.css` (`.btn*`, `.editorial-tab*`, `.input-field`, `.scope-pill`, etc.), `prose.css` (Markdown & KaTeX), `highlight.css` (syntax highlighting rules), `integrations.css` (MathLive & Mermaid). |
 | `frontend/src/themeTokens.ts` | Runtime `readCssToken()` helper for JS renderers (e.g. Mermaid) that cannot evaluate CSS `var(...)` directly. |
@@ -74,8 +74,17 @@ Workspace files on disk:
 | `frontend/src/mermaidRenderer.ts` | Renders fenced `mermaid` code blocks in guides. |
 | `frontend/wailsjs/` | **Auto-generated** Wails JS/TS bindings and DTO models (`models.ts`). Do not hand-edit. |
 
-### Pure Logic & Unit Tests (`frontend/src/stores/`)
-Business logic is intentionally kept framework-free here so Vitest runs in milliseconds without mounting React:
+### Domain Stores & Pure Logic (`frontend/src/stores/`)
+MobX sub-stores (composed onto `studio` via narrow typed host interfaces with zero circular imports):
+- `layoutStore.ts` (`studio.layout`) — viewport/compact drawers, resizable panel widths, theme, zoom, sidebar folder state, Metro Map view state, and toasts.
+- `editorStore.ts` (`studio.editor`) — inline guide drafts, dirty detection, unsaved-change guards, atomic saves, and external-edit conflict resolution.
+- `builderStore.ts` (`studio.builder`) — Question Builder form state and `items.yaml` save/delete mutations.
+- `practiceStore.ts` (`studio.practice`) — graph practice decks, scope/tour/status filters, anchor syncing, and attempt persistence.
+- `quizStore.ts` (`studio.quiz`) — standalone quiz loading, session orchestration, and attempt persistence.
+- `curriculumStore.ts` (`studio.curriculum`) — curriculum tracks/units, checklist toggles, and material/URL launchers.
+- `storage.ts` — shared `localStorage` preference keys and parsers.
+
+Pure, framework-free logic & unit tests (Vitest runs in milliseconds without mounting React):
 - `graphHelpers.ts` — manifest drafts, per-guide/folder issue maps, Health drawer grouping (`By Guide` / `By Rule`), rename impact formatting.
 - `guideEditorHelpers.ts` — draft snapshots, dirty detection, frontmatter status, raw serialization, save-issue toast formatting.
 - `guideTree.ts`, `quizTree.ts`, `curriculumTree.ts` — nested folder tree builders + natural sorting.
@@ -117,7 +126,7 @@ Business logic is intentionally kept framework-free here so Vitest runs in milli
 
 - **Change styling or layout of a screen**: Find the component in `frontend/src/components/` and edit its Tailwind classes using tokens from `frontend/src/styles/tokens.css` (never hardcode hex colors or raw Tailwind palette classes in TS/TSX; use `var(--color-*)` in CSS/SVG or `readCssToken()` in JS-only renderers like Mermaid). Put shared UI primitives in `frontend/src/styles/primitives.css`.
 - **Add/modify pure frontend logic**: Put it in `frontend/src/stores/*.ts` and add a test in the matching `*.test.ts`.
-- **Add new UI state or an action**: Add observable fields/methods to `StudioState` in `frontend/src/state.ts`. (Note: any non-observable internal helper field like timers or in-flight flags must be marked `false` in `makeAutoObservable`.)
+- **Add new UI state or an action**: Add observable fields/methods to the owning domain sub-store in `frontend/src/stores/*Store.ts` (`layoutStore`, `editorStore`, `builderStore`, `practiceStore`, `quizStore`, `curriculumStore`)—or to `StudioState` in `frontend/src/state.ts` only for cross-workspace/graph orchestration. (Note: any non-observable internal helper field like timers, host references, or in-flight flags must be marked `false` in `makeAutoObservable`.)
 - **Add or change a Go backend method**:
   1. Implement & unit-test it in `internal/<domain>/`.
   2. Expose it on `App` in `app.go` (and add a DTO type alias if introducing a new struct).

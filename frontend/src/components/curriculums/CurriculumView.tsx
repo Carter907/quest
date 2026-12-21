@@ -1033,8 +1033,8 @@ const CurriculumView = observer(function CurriculumView() {
                     type="button"
                     className="btn btn-primary"
                     onClick={() => {
-                      studio.activeCurriculumTab = 'signoff';
-                      studio.curriculumInspectorOpen = true;
+                      studio.layout.activeCurriculumTab = 'signoff';
+                      studio.layout.curriculumInspectorOpen = true;
                     }}
                   >
                     Review Capstone Sign-Off →

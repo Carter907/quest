@@ -38,12 +38,12 @@ const CurriculumInspector = observer(function CurriculumInspector() {
           <button
             type="button"
             className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
-              studio.activeCurriculumTab === 'overview'
+              studio.layout.activeCurriculumTab === 'overview'
                 ? 'text-main bg-surface border border-border font-semibold'
                 : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
             }`}
             onClick={() => {
-              studio.activeCurriculumTab = 'overview';
+              studio.layout.activeCurriculumTab = 'overview';
             }}
           >
             Overview
@@ -53,12 +53,12 @@ const CurriculumInspector = observer(function CurriculumInspector() {
             <button
               type="button"
               className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
-                studio.activeCurriculumTab === 'resources'
+                studio.layout.activeCurriculumTab === 'resources'
                   ? 'text-main bg-surface border border-border font-semibold'
                   : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
               }`}
               onClick={() => {
-                studio.activeCurriculumTab = 'resources';
+                studio.layout.activeCurriculumTab = 'resources';
               }}
             >
               Resources
@@ -69,12 +69,12 @@ const CurriculumInspector = observer(function CurriculumInspector() {
             <button
               type="button"
               className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 inline-flex items-center gap-1 ${
-                studio.activeCurriculumTab === 'signoff'
+                studio.layout.activeCurriculumTab === 'signoff'
                   ? 'text-main bg-surface border border-border font-semibold'
                   : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
               }`}
               onClick={() => {
-                studio.activeCurriculumTab = 'signoff';
+                studio.layout.activeCurriculumTab = 'signoff';
               }}
             >
               <span>Sign-Off</span>
@@ -93,7 +93,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
           type="button"
           className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
           onClick={() => {
-            studio.curriculumInspectorOpen = false;
+            studio.layout.curriculumInspectorOpen = false;
           }}
           title="Close Inspector Panel"
         >
@@ -105,7 +105,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
         <div className="flex-1 flex items-center justify-center text-dim text-xs p-4 text-center">
           Select a curriculum to inspect overview, resources, and sign-off gates.
         </div>
-      ) : studio.activeCurriculumTab === 'overview' ? (
+      ) : studio.layout.activeCurriculumTab === 'overview' ? (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
           {/* Track Summary Card */}
           <div className="bg-card border border-border rounded-[5px] px-3 py-2.5 flex flex-col gap-1.5 min-w-0">
@@ -200,7 +200,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
             </div>
           )}
         </div>
-      ) : studio.activeCurriculumTab === 'resources' ? (
+      ) : studio.layout.activeCurriculumTab === 'resources' ? (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-4">
           {detail.resources.primary_spine.length > 0 && (
             <div className="flex flex-col gap-1.5">

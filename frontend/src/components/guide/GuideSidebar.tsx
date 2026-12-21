@@ -37,8 +37,8 @@ const GuideSidebar = observer(function GuideSidebar() {
   const hoverExpandPathRef = useRef<string | null>(null);
 
   const activeGraph = studio.graph;
-  const viewMode = studio.guideSidebarViewMode;
-  const collapsedFolders = studio.guideSidebarCollapsedFolders;
+  const viewMode = studio.layout.guideSidebarViewMode;
+  const collapsedFolders = studio.layout.guideSidebarCollapsedFolders;
 
   useEffect(() => {
     return () => {
@@ -126,15 +126,15 @@ const GuideSidebar = observer(function GuideSidebar() {
   }
 
   function toggleFolder(path: string) {
-    studio.toggleGuideSidebarFolder(path);
+    studio.layout.toggleGuideSidebarFolder(path);
   }
 
   function toggleAllFolders() {
     if (treeFolderPaths.length === 0) return;
     if (allFoldersCollapsed) {
-      studio.setGuideSidebarCollapsedFolders([]);
+      studio.layout.setGuideSidebarCollapsedFolders([]);
     } else {
-      studio.setGuideSidebarCollapsedFolders(treeFolderPaths);
+      studio.layout.setGuideSidebarCollapsedFolders(treeFolderPaths);
     }
   }
 
@@ -155,14 +155,14 @@ const GuideSidebar = observer(function GuideSidebar() {
     clearHoverExpandTimer();
     hoverExpandPathRef.current = folderPath;
     hoverExpandTimerRef.current = setTimeout(() => {
-      studio.expandGuideSidebarFolder(folderPath);
+      studio.layout.expandGuideSidebarFolder(folderPath);
       hoverExpandTimerRef.current = null;
       hoverExpandPathRef.current = null;
     }, 500);
   }
 
   function expandFolderWithAncestors(folderPath: string) {
-    studio.expandGuideSidebarFolder(folderPath, true);
+    studio.layout.expandGuideSidebarFolder(folderPath, true);
   }
 
   function clearDragState() {
@@ -225,7 +225,7 @@ const GuideSidebar = observer(function GuideSidebar() {
           const firstErr = (res.validation?.issues || []).find(
             (iss) => iss.severity === "error",
           );
-          studio.showToast(`Could not move "${moving.id}"`, {
+          studio.layout.showToast(`Could not move "${moving.id}"`, {
             detail: firstErr?.message || "Move failed",
             tone: "error",
           });
@@ -235,7 +235,7 @@ const GuideSidebar = observer(function GuideSidebar() {
           expandFolderWithAncestors(targetFolder);
         }
       } catch (err: any) {
-        studio.showToast(`Could not move "${moving.id}"`, {
+        studio.layout.showToast(`Could not move "${moving.id}"`, {
           detail: String(err?.message || err || "Move failed"),
           tone: "error",
         });
@@ -243,10 +243,10 @@ const GuideSidebar = observer(function GuideSidebar() {
     };
 
     if (
-      studio.isGuideDraftDirty &&
-      studio.guideDraft?.guideId === moving.id
+      studio.editor.isGuideDraftDirty &&
+      studio.editor.guideDraft?.guideId === moving.id
     ) {
-      studio.runWithUnsavedGuard(`move "${moving.id}"`, performMove);
+      studio.editor.runWithUnsavedGuard(`move "${moving.id}"`, performMove);
     } else {
       void performMove();
     }
@@ -467,7 +467,7 @@ const GuideSidebar = observer(function GuideSidebar() {
                     : "bg-transparent text-dim hover:text-main hover:bg-tint"
                 }`}
                 onClick={() =>
-                  studio.setGuideSidebarViewMode(
+                  studio.layout.setGuideSidebarViewMode(
                     viewMode === "flat" ? "tree" : "flat",
                   )
                 }
@@ -578,7 +578,7 @@ const GuideSidebar = observer(function GuideSidebar() {
               type="button"
               className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main ml-0.5"
               onClick={() => {
-                studio.leftPaneOpen = false;
+                studio.layout.leftPaneOpen = false;
               }}
               title="Collapse Guide Navigator (Ctrl+B)"
             >
@@ -693,7 +693,7 @@ const GuideSidebar = observer(function GuideSidebar() {
               setRowMenu(null);
               void studio.selectGuide(target).then(() => {
                 if (studio.selectedGuideId === target) {
-                  studio.startEditingGuide();
+                  studio.editor.startEditingGuide();
                 }
               });
             }}

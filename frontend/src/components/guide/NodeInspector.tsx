@@ -13,8 +13,8 @@ import PracticeRunner from '../practice/PracticeRunner';
 const NodeInspector = observer(function NodeInspector() {
   const guide = studio.selectedGuide;
   const activeGraph = studio.graph;
-  const isEditing = studio.isGuideEditing;
-  const draft = studio.guideDraft;
+  const isEditing = studio.editor.isGuideEditing;
+  const draft = studio.editor.guideDraft;
   const structuredEditing = Boolean(isEditing && draft && !draft.rawMode);
 
   // Compact popover states (at most one open at a time for visual calm)
@@ -93,7 +93,7 @@ const NodeInspector = observer(function NodeInspector() {
 
   function handleConfirmAddSubGuide() {
     if (!newSubGuideTarget.trim()) return;
-    studio.addGuideDraftSubGuide({
+    studio.editor.addGuideDraftSubGuide({
       guide: newSubGuideTarget.trim(),
       adherence: newSubGuideAdherence || adherences[0] || '',
       segment: newSubGuideSegment.trim() || getSelectedOrDefaultSegment()
@@ -109,18 +109,18 @@ const NodeInspector = observer(function NodeInspector() {
         <div className="editorial-tab-group border-b-0 h-full items-end">
           <button
             type="button"
-            className={`editorial-tab h-full ${studio.activeRightTab === 'inspector' ? 'is-active' : ''}`}
+            className={`editorial-tab h-full ${studio.layout.activeRightTab === 'inspector' ? 'is-active' : ''}`}
             onClick={() => {
-              studio.activeRightTab = 'inspector';
+              studio.layout.activeRightTab = 'inspector';
             }}
           >
             Details
           </button>
           <button
             type="button"
-            className={`editorial-tab h-full ${studio.activeRightTab === 'questions' ? 'is-active' : ''}`}
+            className={`editorial-tab h-full ${studio.layout.activeRightTab === 'questions' ? 'is-active' : ''}`}
             onClick={() => {
-              studio.activeRightTab = 'questions';
+              studio.layout.activeRightTab = 'questions';
             }}
           >
             Author
@@ -128,11 +128,11 @@ const NodeInspector = observer(function NodeInspector() {
           </button>
           <button
             type="button"
-            className={`editorial-tab h-full ${studio.activeRightTab === 'practice' ? 'is-active' : ''}`}
+            className={`editorial-tab h-full ${studio.layout.activeRightTab === 'practice' ? 'is-active' : ''}`}
             onClick={() => void studio.practice.openPracticeTab()}
           >
             Practice
-            {studio.practice.practiceStage === 'running' && studio.activeRightTab !== 'practice' && (
+            {studio.practice.practiceStage === 'running' && studio.layout.activeRightTab !== 'practice' && (
               <span
                 className="inline-block w-[6px] h-[6px] rounded-full bg-status-success ml-[2px] align-middle"
                 title="Active practice session in progress"
@@ -145,7 +145,7 @@ const NodeInspector = observer(function NodeInspector() {
           type="button"
           className="bg-transparent border-0 border-b border-transparent text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-none hover:text-main hover:border-b-border-focus"
           onClick={() => {
-            studio.rightPaneOpen = false;
+            studio.layout.rightPaneOpen = false;
           }}
           title="Close Right Panel"
         >
@@ -153,7 +153,7 @@ const NodeInspector = observer(function NodeInspector() {
         </button>
       </div>
 
-      {studio.activeRightTab === 'inspector' ? (
+      {studio.layout.activeRightTab === 'inspector' ? (
         guide ? (
           <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
             {/* Summary Card */}
@@ -168,7 +168,7 @@ const NodeInspector = observer(function NodeInspector() {
                 {structuredEditing ? (
                   <select
                     value={currentScope}
-                    onChange={(e) => studio.updateGuideDraftScope(e.target.value)}
+                    onChange={(e) => studio.editor.updateGuideDraftScope(e.target.value)}
                     aria-label="Guide scope"
                     className={`scope-pill cursor-pointer bg-surface focus:outline-none focus:border-accent ${
                       currentScope
@@ -287,7 +287,7 @@ const NodeInspector = observer(function NodeInspector() {
                   type="button"
                   className="btn btn-secondary w-full mt-0"
                   onClick={() => {
-                    studio.activeRightTab = 'questions';
+                    studio.layout.activeRightTab = 'questions';
                   }}
                 >
                   + Author New Question
@@ -310,7 +310,7 @@ const NodeInspector = observer(function NodeInspector() {
                         <button
                           type="button"
                           className="bg-transparent border-none text-dim hover:text-danger p-0 text-xs leading-none"
-                          onClick={() => studio.removeGuideDraftTag(tag)}
+                          onClick={() => studio.editor.removeGuideDraftTag(tag)}
                           title={`Remove tag ${tag}`}
                         >
                           ×
@@ -347,7 +347,7 @@ const NodeInspector = observer(function NodeInspector() {
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           if (tagInput.trim()) {
-                            studio.addGuideDraftTag(tagInput);
+                            studio.editor.addGuideDraftTag(tagInput);
                             setTagInput('');
                             setAddingTag(false);
                           }
@@ -364,7 +364,7 @@ const NodeInspector = observer(function NodeInspector() {
                       className="btn btn-secondary btn-sm shrink-0"
                       onClick={() => {
                         if (tagInput.trim()) {
-                          studio.addGuideDraftTag(tagInput);
+                          studio.editor.addGuideDraftTag(tagInput);
                         }
                         setTagInput('');
                         setAddingTag(false);
@@ -392,7 +392,7 @@ const NodeInspector = observer(function NodeInspector() {
                         <button
                           type="button"
                           className="bg-transparent border-none text-dim hover:text-danger p-0 text-xs leading-none"
-                          onClick={() => studio.removeGuideDraftPrerequisite(prereq)}
+                          onClick={() => studio.editor.removeGuideDraftPrerequisite(prereq)}
                           title={`Remove prerequisite ${prereq}`}
                         >
                           ×
@@ -470,7 +470,7 @@ const NodeInspector = observer(function NodeInspector() {
                           type="button"
                           className="w-full text-left bg-transparent border-none px-2 py-1 rounded text-xs text-main hover:bg-card-hover flex justify-between items-center"
                           onClick={() => {
-                            studio.addGuideDraftPrerequisite(cand.id);
+                            studio.editor.addGuideDraftPrerequisite(cand.id);
                             setPrereqQuery('');
                             setAddingPrereq(false);
                           }}
@@ -535,7 +535,7 @@ const NodeInspector = observer(function NodeInspector() {
                               type="button"
                               className="bg-transparent border-none text-dim hover:text-danger p-0 text-xs leading-none shrink-0"
                               onClick={() => {
-                                studio.removeGuideDraftSubGuide(idx);
+                                studio.editor.removeGuideDraftSubGuide(idx);
                                 if (editingSubIdx === idx) setEditingSubIdx(null);
                               }}
                               title={`Remove sub-guide ${sg.guide}`}
@@ -554,7 +554,7 @@ const NodeInspector = observer(function NodeInspector() {
                                   <select
                                     value={sg.adherence}
                                     onChange={(e) =>
-                                      studio.updateGuideDraftSubGuide(idx, {
+                                      studio.editor.updateGuideDraftSubGuide(idx, {
                                         ...sg,
                                         adherence: e.target.value
                                       })
@@ -579,7 +579,7 @@ const NodeInspector = observer(function NodeInspector() {
                                     type="text"
                                     value={sg.segment}
                                     onChange={(e) =>
-                                      studio.updateGuideDraftSubGuide(idx, {
+                                      studio.editor.updateGuideDraftSubGuide(idx, {
                                         ...sg,
                                         segment: e.target.value
                                       })
@@ -594,7 +594,7 @@ const NodeInspector = observer(function NodeInspector() {
                                   type="button"
                                   className="btn btn-secondary btn-sm h-6 text-[10.5px]"
                                   onClick={() =>
-                                    studio.updateGuideDraftSubGuide(idx, {
+                                    studio.editor.updateGuideDraftSubGuide(idx, {
                                       ...sg,
                                       segment: getSelectedOrDefaultSegment()
                                     })
@@ -772,7 +772,7 @@ const NodeInspector = observer(function NodeInspector() {
             Select a guide from the sidebar to inspect details.
           </div>
         )
-      ) : studio.activeRightTab === 'questions' ? (
+      ) : studio.layout.activeRightTab === 'questions' ? (
         <QuestionBuilder />
       ) : (
         <PracticeRunner />

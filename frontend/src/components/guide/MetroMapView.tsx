@@ -50,25 +50,25 @@ const MetroMapView = observer(function MetroMapView() {
   const scopes = useMemo(() => graph?.scopes || [], [graph]);
   const selectedGuideId = studio.selectedGuideId || null;
   const graphKey = `${studio.graphDir}::${guides.length}`;
-  const hasPersistedState = studio.metroMapGraphKey === graphKey;
+  const hasPersistedState = studio.layout.metroMapGraphKey === graphKey;
 
   const [transform, setTransformState] = useState<ViewportTransform>(
-    () => (hasPersistedState && studio.metroMapTransform) || { x: 24, y: 24, scale: 1 }
+    () => (hasPersistedState && studio.layout.metroMapTransform) || { x: 24, y: 24, scale: 1 }
   );
   const [isPanning, setIsPanning] = useState(false);
   const [enabledScopes, setEnabledScopesState] = useState<Set<string> | null>(() =>
-    hasPersistedState && studio.metroMapEnabledScopes
-      ? new Set(studio.metroMapEnabledScopes)
+    hasPersistedState && studio.layout.metroMapEnabledScopes
+      ? new Set(studio.layout.metroMapEnabledScopes)
       : null
   );
   const [expandedStationIds, setExpandedStationIdsState] = useState<Set<string>>(() =>
-    hasPersistedState ? new Set(studio.metroMapExpandedStationIds) : new Set()
+    hasPersistedState ? new Set(studio.layout.metroMapExpandedStationIds) : new Set()
   );
   const [expandAll, setExpandAllState] = useState<boolean>(() =>
-    hasPersistedState ? studio.metroMapExpandAll : false
+    hasPersistedState ? studio.layout.metroMapExpandAll : false
   );
   const [localMode, setLocalModeState] = useState<boolean>(() =>
-    hasPersistedState ? studio.metroMapLocalMode : true
+    hasPersistedState ? studio.layout.metroMapLocalMode : true
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{ guideId: string; x: number; y: number } | null>(
@@ -101,7 +101,7 @@ const MetroMapView = observer(function MetroMapView() {
     (next: ViewportTransform | ((prev: ViewportTransform) => ViewportTransform)) => {
       setTransformState((prev) => {
         const resolved = typeof next === 'function' ? next(prev) : next;
-        studio.metroMapTransform = resolved;
+        studio.layout.metroMapTransform = resolved;
         return resolved;
       });
     },
@@ -110,14 +110,14 @@ const MetroMapView = observer(function MetroMapView() {
 
   const setEnabledScopes = useCallback((next: Set<string> | null) => {
     setEnabledScopesState(next);
-    studio.metroMapEnabledScopes = next ? Array.from(next) : null;
+    studio.layout.metroMapEnabledScopes = next ? Array.from(next) : null;
   }, []);
 
   const setExpandedStationIds = useCallback(
     (next: Set<string> | ((prev: Set<string>) => Set<string>)) => {
       setExpandedStationIdsState((prev) => {
         const resolved = typeof next === 'function' ? next(prev) : next;
-        studio.metroMapExpandedStationIds = Array.from(resolved);
+        studio.layout.metroMapExpandedStationIds = Array.from(resolved);
         return resolved;
       });
     },
@@ -127,7 +127,7 @@ const MetroMapView = observer(function MetroMapView() {
   const setExpandAll = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
     setExpandAllState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
-      studio.metroMapExpandAll = resolved;
+      studio.layout.metroMapExpandAll = resolved;
       return resolved;
     });
   }, []);
@@ -135,18 +135,18 @@ const MetroMapView = observer(function MetroMapView() {
   const setLocalMode = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
     setLocalModeState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
-      studio.metroMapLocalMode = resolved;
+      studio.layout.metroMapLocalMode = resolved;
       return resolved;
     });
   }, []);
 
-  const pendingFitRef = useRef<boolean>(!hasPersistedState || !studio.metroMapTransform);
+  const pendingFitRef = useRef<boolean>(!hasPersistedState || !studio.layout.metroMapTransform);
   const transformRef = useRef<ViewportTransform>(transform);
   transformRef.current = transform;
   const animFrameRef = useRef<number | null>(null);
   const skipNextAutoPanIdRef = useRef<string | null>(null);
   const prevSelectedIdRef = useRef<string | null>(
-    hasPersistedState ? studio.metroMapLastSelectedGuideId : selectedGuideId
+    hasPersistedState ? studio.layout.metroMapLastSelectedGuideId : selectedGuideId
   );
 
   const cancelAnimation = useCallback(() => {
@@ -194,8 +194,8 @@ const MetroMapView = observer(function MetroMapView() {
 
   // Reset map state only when switching to a different workspace/graph
   useEffect(() => {
-    if (studio.metroMapGraphKey === graphKey) return;
-    studio.resetMetroMapState(graphKey);
+    if (studio.layout.metroMapGraphKey === graphKey) return;
+    studio.layout.resetMetroMapState(graphKey);
     setEnabledScopesState(null);
     setExpandedStationIdsState(new Set());
     setExpandAllState(false);
@@ -204,7 +204,7 @@ const MetroMapView = observer(function MetroMapView() {
     pendingFitRef.current = true;
   }, [graphKey]);
 
-  const theme = studio.theme;
+  const theme = studio.layout.theme;
   const isLight = theme === 'light';
   const palette = {
     dotGrid: 'var(--color-border)',
@@ -337,7 +337,7 @@ const MetroMapView = observer(function MetroMapView() {
   useEffect(() => {
     const prev = prevSelectedIdRef.current;
     prevSelectedIdRef.current = selectedGuideId;
-    studio.metroMapLastSelectedGuideId = selectedGuideId;
+    studio.layout.metroMapLastSelectedGuideId = selectedGuideId;
     if (!selectedGuideId || selectedGuideId === prev) return;
 
     if (skipNextAutoPanIdRef.current === selectedGuideId) {
@@ -362,7 +362,7 @@ const MetroMapView = observer(function MetroMapView() {
         studio.showHealthDrawer ||
         studio.showNewGuideModal ||
         studio.lifecycleModal ||
-        studio.pendingUnsavedGuard ||
+        studio.editor.pendingUnsavedGuard ||
         contextMenu ||
         edgePopover ||
         studio.workspaceMode !== 'graph' ||
@@ -371,8 +371,8 @@ const MetroMapView = observer(function MetroMapView() {
         return;
       }
       if (
-        studio.rightPaneOpen &&
-        studio.activeRightTab === 'practice' &&
+        studio.layout.rightPaneOpen &&
+        studio.layout.activeRightTab === 'practice' &&
         studio.practice.practiceSession.stage === 'running'
       ) {
         return;
@@ -1195,7 +1195,7 @@ const MetroMapView = observer(function MetroMapView() {
                 setContextMenu(null);
                 void studio.selectGuide(target).then(() => {
                   if (studio.selectedGuideId === target) {
-                    studio.startEditingGuide();
+                    studio.editor.startEditingGuide();
                   }
                 });
               }}

@@ -248,11 +248,11 @@ const TopBar = observer(function TopBar() {
         <button
           type="button"
           className="h-7 w-7 flex items-center justify-center bg-transparent border-0 border-b border-transparent rounded-none text-muted cursor-pointer transition-all duration-130 hover:bg-tint hover:border-border-focus hover:text-main"
-          onClick={() => studio.toggleTheme()}
-          title={studio.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          aria-label={studio.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          onClick={() => studio.layout.toggleTheme()}
+          title={studio.layout.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={studio.layout.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
-          {studio.theme === 'dark' ? (
+          {studio.layout.theme === 'dark' ? (
             <svg
               width="14"
               height="14"
@@ -295,8 +295,8 @@ const TopBar = observer(function TopBar() {
           <button
             type="button"
             className="h-7 w-6 flex items-center justify-center bg-transparent border-0 border-b border-transparent rounded-none text-muted text-sm font-medium cursor-pointer transition-all duration-130 p-0 hover:enabled:bg-tint hover:enabled:border-border-focus hover:enabled:text-main disabled:opacity-25 disabled:cursor-not-allowed"
-            disabled={studio.zoomLevel <= 70}
-            onClick={() => studio.zoomOut()}
+            disabled={studio.layout.zoomLevel <= 70}
+            onClick={() => studio.layout.zoomOut()}
             title="Zoom Out (Ctrl+-)"
           >
             −
@@ -304,16 +304,16 @@ const TopBar = observer(function TopBar() {
           <button
             type="button"
             className="h-7 px-1.5 bg-transparent border-0 border-b border-transparent rounded-none text-muted text-[11px] font-medium font-mono cursor-pointer min-w-[44px] text-center transition-all duration-130 hover:bg-tint hover:border-border-focus hover:text-main"
-            onClick={() => studio.resetZoom()}
+            onClick={() => studio.layout.resetZoom()}
             title="Reset Zoom to 100% (Ctrl+0)"
           >
-            {studio.zoomLevel}%
+            {studio.layout.zoomLevel}%
           </button>
           <button
             type="button"
             className="h-7 w-6 flex items-center justify-center bg-transparent border-0 border-b border-transparent rounded-none text-muted text-sm font-medium cursor-pointer transition-all duration-130 p-0 hover:enabled:bg-tint hover:enabled:border-border-focus hover:enabled:text-main disabled:opacity-25 disabled:cursor-not-allowed"
-            disabled={studio.zoomLevel >= 200}
-            onClick={() => studio.zoomIn()}
+            disabled={studio.layout.zoomLevel >= 200}
+            onClick={() => studio.layout.zoomIn()}
             title="Zoom In (Ctrl++)"
           >
             +
@@ -329,18 +329,18 @@ const TopBar = observer(function TopBar() {
                 <>
                   <button
                     type="button"
-                    aria-pressed={studio.curriculumSidebarOpen}
-                    className={paneToggleClass(studio.curriculumSidebarOpen)}
-                    onClick={() => studio.toggleCurriculumSidebar()}
+                    aria-pressed={studio.layout.curriculumSidebarOpen}
+                    className={paneToggleClass(studio.layout.curriculumSidebarOpen)}
+                    onClick={() => studio.layout.toggleCurriculumSidebar()}
                     title="Toggle Curriculums Sidebar (Ctrl+B)"
                   >
                     Curriculums
                   </button>
                   <button
                     type="button"
-                    aria-pressed={studio.curriculumInspectorOpen}
-                    className={paneToggleClass(studio.curriculumInspectorOpen)}
-                    onClick={() => studio.toggleCurriculumInspector()}
+                    aria-pressed={studio.layout.curriculumInspectorOpen}
+                    className={paneToggleClass(studio.layout.curriculumInspectorOpen)}
+                    onClick={() => studio.layout.toggleCurriculumInspector()}
                     title="Toggle Curriculum Overview, Resources & Sign-Off Inspector"
                   >
                     Inspector
@@ -349,9 +349,9 @@ const TopBar = observer(function TopBar() {
               ) : studio.workspaceMode === 'quizzes' ? (
                 <button
                   type="button"
-                  aria-pressed={studio.quizSidebarOpen}
-                  className={paneToggleClass(studio.quizSidebarOpen)}
-                  onClick={() => studio.toggleQuizSidebar()}
+                  aria-pressed={studio.layout.quizSidebarOpen}
+                  className={paneToggleClass(studio.layout.quizSidebarOpen)}
+                  onClick={() => studio.layout.toggleQuizSidebar()}
                   title="Toggle Quiz List Sidebar (Ctrl+B)"
                 >
                   Quiz List
@@ -387,18 +387,18 @@ const TopBar = observer(function TopBar() {
                   <div className="hidden lg:block w-px h-3.5 bg-border mx-0.5" />
                   <button
                     type="button"
-                    aria-pressed={studio.leftPaneOpen}
-                    className={paneToggleClass(studio.leftPaneOpen)}
-                    onClick={() => studio.toggleLeftPane()}
+                    aria-pressed={studio.layout.leftPaneOpen}
+                    className={paneToggleClass(studio.layout.leftPaneOpen)}
+                    onClick={() => studio.layout.toggleLeftPane()}
                     title="Toggle Left Guide Navigator (Ctrl+B)"
                   >
                     Guides
                   </button>
                   <button
                     type="button"
-                    aria-pressed={studio.rightPaneOpen}
-                    className={paneToggleClass(studio.rightPaneOpen)}
-                    onClick={() => studio.toggleRightPane()}
+                    aria-pressed={studio.layout.rightPaneOpen}
+                    className={paneToggleClass(studio.layout.rightPaneOpen)}
+                    onClick={() => studio.layout.toggleRightPane()}
                     title="Toggle Right Inspector & Authoring Panel"
                   >
                     Inspector

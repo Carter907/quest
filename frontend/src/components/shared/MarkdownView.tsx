@@ -122,7 +122,7 @@ const MarkdownView = observer(function MarkdownView({
 }: MarkdownViewProps) {
   const containerRef = useRef<HTMLDivElement | HTMLSpanElement | null>(null);
   const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
-  const theme = studio.theme;
+  const theme = studio.layout.theme;
 
   const renderedHtml = useMemo(() => {
     if (html !== undefined) {

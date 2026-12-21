@@ -251,7 +251,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
               type="button"
               className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
               onClick={() => {
-                studio.curriculumSidebarOpen = false;
+                studio.layout.curriculumSidebarOpen = false;
               }}
               title="Hide Curriculums Sidebar (Ctrl+B)"
             >

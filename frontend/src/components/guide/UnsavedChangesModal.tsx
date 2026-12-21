@@ -3,15 +3,15 @@ import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
 
 const UnsavedChangesModal = observer(function UnsavedChangesModal() {
-  const pending = studio.pendingUnsavedGuard;
-  const guideId = studio.guideDraft?.guideId || studio.selectedGuideId;
+  const pending = studio.editor.pendingUnsavedGuard;
+  const guideId = studio.editor.guideDraft?.guideId || studio.selectedGuideId;
 
   useEffect(() => {
     if (!pending) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        void studio.resolveUnsavedGuard('cancel');
+        void studio.editor.resolveUnsavedGuard('cancel');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -28,7 +28,7 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
       aria-labelledby="unsaved-changes-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
-          void studio.resolveUnsavedGuard('cancel');
+          void studio.editor.resolveUnsavedGuard('cancel');
         }
       }}
     >
@@ -48,7 +48,7 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
           <button
             type="button"
             className="btn btn-danger"
-            onClick={() => void studio.resolveUnsavedGuard('discard')}
+            onClick={() => void studio.editor.resolveUnsavedGuard('discard')}
           >
             Discard
           </button>
@@ -56,14 +56,14 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => void studio.resolveUnsavedGuard('cancel')}
+              onClick={() => void studio.editor.resolveUnsavedGuard('cancel')}
             >
               Cancel
             </button>
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => void studio.resolveUnsavedGuard('save')}
+              onClick={() => void studio.editor.resolveUnsavedGuard('save')}
             >
               {pending.confirmLabel || 'Save & Continue'}
             </button>

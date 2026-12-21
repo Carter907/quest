@@ -85,35 +85,35 @@ const CommandPalette = observer(function CommandPalette() {
       {
         id: 'act-toggle-theme',
         label:
-          studio.theme === 'dark'
+          studio.layout.theme === 'dark'
             ? 'Theme: Switch to Light Mode'
             : 'Theme: Switch to Dark Mode',
         category: 'action',
-        action: () => studio.toggleTheme()
+        action: () => studio.layout.toggleTheme()
       },
       {
         id: 'act-sidebar',
         label:
           studio.workspaceMode === 'curriculums'
-            ? studio.curriculumSidebarOpen
+            ? studio.layout.curriculumSidebarOpen
               ? 'Hide Curriculum Tracks Sidebar'
               : 'Show Curriculum Tracks Sidebar'
             : studio.workspaceMode === 'quizzes'
-              ? studio.quizSidebarOpen
+              ? studio.layout.quizSidebarOpen
                 ? 'Hide Quiz List Sidebar'
                 : 'Show Quiz List Sidebar'
-              : studio.leftPaneOpen
+              : studio.layout.leftPaneOpen
                 ? 'Hide Left Guide Navigator'
                 : 'Show Left Guide Navigator',
         category: 'action',
         detail: 'Ctrl+B',
         action: () => {
           if (studio.workspaceMode === 'curriculums') {
-            studio.toggleCurriculumSidebar();
+            studio.layout.toggleCurriculumSidebar();
           } else if (studio.workspaceMode === 'quizzes') {
-            studio.toggleQuizSidebar();
+            studio.layout.toggleQuizSidebar();
           } else {
-            studio.toggleLeftPane();
+            studio.layout.toggleLeftPane();
           }
         }
       },
@@ -121,18 +121,18 @@ const CommandPalette = observer(function CommandPalette() {
         id: 'act-inspector',
         label:
           studio.workspaceMode === 'curriculums'
-            ? studio.curriculumInspectorOpen
+            ? studio.layout.curriculumInspectorOpen
               ? 'Hide Curriculum Inspector'
               : 'Show Curriculum Inspector'
-            : studio.rightPaneOpen
+            : studio.layout.rightPaneOpen
               ? 'Hide Right Panel'
               : 'Show Right Panel',
         category: 'action',
         action: () => {
           if (studio.workspaceMode === 'curriculums') {
-            studio.toggleCurriculumInspector();
+            studio.layout.toggleCurriculumInspector();
           } else {
-            studio.toggleRightPane();
+            studio.layout.toggleRightPane();
           }
         }
       },
@@ -142,9 +142,9 @@ const CommandPalette = observer(function CommandPalette() {
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');
-          studio.activeRightTab = 'inspector';
-          studio.rightPaneOpen = true;
-          if (studio.isCompactViewport) studio.leftPaneOpen = false;
+          studio.layout.activeRightTab = 'inspector';
+          studio.layout.rightPaneOpen = true;
+          if (studio.layout.isCompactViewport) studio.layout.leftPaneOpen = false;
         }
       },
       {
@@ -153,9 +153,9 @@ const CommandPalette = observer(function CommandPalette() {
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');
-          studio.activeRightTab = 'questions';
-          studio.rightPaneOpen = true;
-          if (studio.isCompactViewport) studio.leftPaneOpen = false;
+          studio.layout.activeRightTab = 'questions';
+          studio.layout.rightPaneOpen = true;
+          if (studio.layout.isCompactViewport) studio.layout.leftPaneOpen = false;
         }
       },
       {
@@ -172,21 +172,21 @@ const CommandPalette = observer(function CommandPalette() {
         label: 'Zoom In',
         category: 'action',
         detail: 'Ctrl++',
-        action: () => studio.zoomIn()
+        action: () => studio.layout.zoomIn()
       },
       {
         id: 'act-zoom-out',
         label: 'Zoom Out',
         category: 'action',
         detail: 'Ctrl+-',
-        action: () => studio.zoomOut()
+        action: () => studio.layout.zoomOut()
       },
       {
         id: 'act-zoom-reset',
         label: 'Reset Zoom to 100%',
         category: 'action',
         detail: 'Ctrl+0',
-        action: () => studio.resetZoom()
+        action: () => studio.layout.resetZoom()
       }
     ];
 
@@ -217,16 +217,16 @@ const CommandPalette = observer(function CommandPalette() {
         items.push(
           {
             id: 'act-toggle-guide-edit',
-            label: studio.isGuideEditing
+            label: studio.editor.isGuideEditing
               ? `Guide: Exit Edit Mode (${currentId})`
               : `Guide: Edit "${currentId}"`,
             category: 'action',
             detail: 'Ctrl+E',
             action: () => {
-              if (studio.isGuideEditing) {
-                studio.exitGuideEditMode(false);
+              if (studio.editor.isGuideEditing) {
+                studio.editor.exitGuideEditMode(false);
               } else {
-                studio.startEditingGuide();
+                studio.editor.startEditingGuide();
               }
             }
           },
