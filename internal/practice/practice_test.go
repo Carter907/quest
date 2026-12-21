@@ -172,3 +172,76 @@ func TestCorruptedHistoryFileReturnsError(t *testing.T) {
 		t.Fatalf("expected error on corrupted history JSON")
 	}
 }
+
+func TestCurriculumLifecyclePracticeCascades(t *testing.T) {
+	dir := t.TempDir()
+
+	// Seed guide & quiz records alongside two curriculums with a shared prefix ("ml" vs "ml-ops").
+	if err := RecordAttempt(dir, "item-1", "linear-algebra", true); err != nil {
+		t.Fatalf("RecordAttempt failed: %v", err)
+	}
+	if err := RecordQuizAttempt(dir, "quiz-1", "q-1", true); err != nil {
+		t.Fatalf("RecordQuizAttempt failed: %v", err)
+	}
+
+	mlRead := CurriculumUnitItemKey("ml", "u1", "reading", "r1")
+	mlSign := CurriculumSignoffKey("ml", "s1")
+	mlFalse := CurriculumUnitItemKey("ml", "u1", "criterion", "c1")
+	mlOpsRead := CurriculumUnitItemKey("ml-ops", "u1", "reading", "r1")
+
+	if _, err := SetCurriculumCheck(dir, mlRead, true); err != nil {
+		t.Fatalf("SetCurriculumCheck failed: %v", err)
+	}
+	if _, err := SetCurriculumCheck(dir, mlSign, true); err != nil {
+		t.Fatalf("SetCurriculumCheck failed: %v", err)
+	}
+	if _, err := SetCurriculumCheck(dir, mlFalse, false); err != nil {
+		t.Fatalf("SetCurriculumCheck failed: %v", err)
+	}
+	if _, err := SetCurriculumCheck(dir, mlOpsRead, true); err != nil {
+		t.Fatalf("SetCurriculumCheck failed: %v", err)
+	}
+
+	// Count should count only completed checks for "ml" (2) and not touch "ml-ops".
+	cnt, err := CountCurriculumChecks(dir, "ml")
+	if err != nil || cnt != 2 {
+		t.Fatalf("expected 2 completed checks for ml, got %d err=%v", cnt, err)
+	}
+
+	// Rename "ml" -> "machine-learning" should migrate all 3 entries for "ml" and leave "ml-ops" intact.
+	migrated, err := RenameCurriculumRefs(dir, "ml", "machine-learning")
+	if err != nil || migrated != 3 {
+		t.Fatalf("expected 3 migrated checks, got %d err=%v", migrated, err)
+	}
+	curr, err := GetCurriculumProgress(dir)
+	if err != nil {
+		t.Fatalf("GetCurriculumProgress failed: %v", err)
+	}
+	if _, ok := curr[mlRead]; ok {
+		t.Fatalf("old key %q should be gone", mlRead)
+	}
+	if !curr[CurriculumUnitItemKey("machine-learning", "u1", "reading", "r1")].Completed {
+		t.Fatalf("expected migrated reading key completed")
+	}
+	if !curr[CurriculumSignoffKey("machine-learning", "s1")].Completed {
+		t.Fatalf("expected migrated signoff key completed")
+	}
+	if !curr[mlOpsRead].Completed {
+		t.Fatalf("expected ml-ops key untouched")
+	}
+
+	// Delete checks for "machine-learning" should clear its 3 entries, preserve ml-ops, and preserve guide/quiz history.
+	removed, err := DeleteCurriculumChecks(dir, "machine-learning")
+	if err != nil || removed != 3 {
+		t.Fatalf("expected 3 removed checks, got %d err=%v", removed, err)
+	}
+	curr, _ = GetCurriculumProgress(dir)
+	if len(curr) != 1 || !curr[mlOpsRead].Completed {
+		t.Fatalf("expected only ml-ops remaining, got %+v", curr)
+	}
+	hist, _ := GetHistory(dir)
+	qHist, _ := GetQuizHistory(dir)
+	if len(hist) != 1 || len(qHist) != 1 {
+		t.Fatalf("expected guide and quiz practice records preserved, got hist=%d qHist=%d", len(hist), len(qHist))
+	}
+}

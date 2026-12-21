@@ -10,12 +10,20 @@ export function ConfirmClose() {
   return window['go']['main']['App']['ConfirmClose']();
 }
 
+export function CreateCurriculum(arg1, arg2) {
+  return window['go']['main']['App']['CreateCurriculum'](arg1, arg2);
+}
+
 export function CreateGraphWorkspace(arg1, arg2, arg3) {
   return window['go']['main']['App']['CreateGraphWorkspace'](arg1, arg2, arg3);
 }
 
 export function CreateGuide(arg1, arg2) {
   return window['go']['main']['App']['CreateGuide'](arg1, arg2);
+}
+
+export function DeleteCurriculum(arg1, arg2) {
+  return window['go']['main']['App']['DeleteCurriculum'](arg1, arg2);
 }
 
 export function DeleteGuide(arg1, arg2, arg3) {
@@ -26,8 +34,16 @@ export function DeleteQuizItem(arg1, arg2) {
   return window['go']['main']['App']['DeleteQuizItem'](arg1, arg2);
 }
 
+export function DuplicateCurriculum(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['DuplicateCurriculum'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function GetCurriculum(arg1, arg2) {
   return window['go']['main']['App']['GetCurriculum'](arg1, arg2);
+}
+
+export function GetCurriculumCheckCount(arg1, arg2) {
+  return window['go']['main']['App']['GetCurriculumCheckCount'](arg1, arg2);
 }
 
 export function GetGraphStats(arg1) {
@@ -98,6 +114,10 @@ export function LoadGraph(arg1) {
   return window['go']['main']['App']['LoadGraph'](arg1);
 }
 
+export function MoveCurriculum(arg1, arg2, arg3) {
+  return window['go']['main']['App']['MoveCurriculum'](arg1, arg2, arg3);
+}
+
 export function MoveGuide(arg1, arg2, arg3) {
   return window['go']['main']['App']['MoveGuide'](arg1, arg2, arg3);
 }
@@ -126,8 +146,20 @@ export function RecordQuizAttempt(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['RecordQuizAttempt'](arg1, arg2, arg3, arg4);
 }
 
+export function RenameCurriculum(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RenameCurriculum'](arg1, arg2, arg3);
+}
+
 export function RenameGuide(arg1, arg2, arg3) {
   return window['go']['main']['App']['RenameGuide'](arg1, arg2, arg3);
+}
+
+export function ResetCurriculumProgress(arg1, arg2) {
+  return window['go']['main']['App']['ResetCurriculumProgress'](arg1, arg2);
+}
+
+export function SaveCurriculum(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveCurriculum'](arg1, arg2, arg3);
 }
 
 export function SaveGuide(arg1, arg2) {

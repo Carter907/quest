@@ -67,6 +67,17 @@ type (
 	CurriculumProgressSummaryDTO = curriculum.CurriculumProgressSummaryDTO
 	CurriculumSummaryDTO         = curriculum.CurriculumSummaryDTO
 	CurriculumDetailDTO          = curriculum.CurriculumDetailDTO
+	GuideRefInputDTO             = curriculum.GuideRefInputDTO
+	QuizRefInputDTO              = curriculum.QuizRefInputDTO
+	ReadingInputDTO              = curriculum.ReadingInputDTO
+	ProjectInputDTO              = curriculum.ProjectInputDTO
+	MaterialInputDTO             = curriculum.MaterialInputDTO
+	CriterionInputDTO            = curriculum.CriterionInputDTO
+	UnitInputDTO                 = curriculum.UnitInputDTO
+	CurriculumInputDTO           = curriculum.CurriculumInputDTO
+	CreateCurriculumRequest      = curriculum.CreateCurriculumRequest
+	RenameCurriculumResultDTO    = curriculum.RenameCurriculumResultDTO
+	DeleteCurriculumResultDTO    = curriculum.DeleteCurriculumResultDTO
 	STTStatusDTO                 = stt.Status
 	STTTranscribeResultDTO       = stt.TranscribeResult
 )
@@ -418,6 +429,60 @@ func (a *App) GetCurriculum(dirPath string, curriculumID string) (*CurriculumDet
 // SetCurriculumCheck updates a manual curriculum checkoff item in .practice_history.json.
 func (a *App) SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]CurriculumCheckDTO, error) {
 	return practice.SetCurriculumCheck(dirPath, key, completed)
+}
+
+// GetCurriculumCheckCount returns the number of completed manual checkmarks for curriculumID.
+func (a *App) GetCurriculumCheckCount(dirPath string, curriculumID string) (int, error) {
+	return practice.CountCurriculumChecks(dirPath, curriculumID)
+}
+
+// ResetCurriculumProgress clears all manual checkoff entries for curriculumID while preserving guide/quiz mastery.
+func (a *App) ResetCurriculumProgress(dirPath string, curriculumID string) (int, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return practice.DeleteCurriculumChecks(dirPath, curriculumID)
+}
+
+// CreateCurriculum creates a new curriculum YAML file under <dirPath>/curriculums/.
+func (a *App) CreateCurriculum(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return curriculum.Create(dirPath, req)
+}
+
+// SaveCurriculum updates an existing curriculum's structured content on disk.
+func (a *App) SaveCurriculum(dirPath string, curriculumID string, input CurriculumInputDTO) (*CurriculumDetailDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return curriculum.Save(dirPath, curriculumID, input)
+}
+
+// RenameCurriculum renames a curriculum's ID and filename and migrates its .practice_history.json checkmarks.
+func (a *App) RenameCurriculum(dirPath string, oldID string, newID string) (*RenameCurriculumResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return curriculum.Rename(dirPath, oldID, newID)
+}
+
+// MoveCurriculum moves a curriculum YAML file to another subfolder under <dirPath>/curriculums/.
+func (a *App) MoveCurriculum(dirPath string, curriculumID string, targetFolder string) (*CurriculumDetailDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return curriculum.Move(dirPath, curriculumID, targetFolder)
+}
+
+// DuplicateCurriculum clones an existing curriculum into a new ID, title, and folder with fresh 0% progress.
+func (a *App) DuplicateCurriculum(dirPath string, sourceID string, newID string, newTitle string, targetFolder string) (*CurriculumDetailDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return curriculum.Duplicate(dirPath, sourceID, newID, newTitle, targetFolder)
+}
+
+// DeleteCurriculum removes a curriculum YAML file and cleans up its .practice_history.json checkmarks.
+func (a *App) DeleteCurriculum(dirPath string, curriculumID string) (*DeleteCurriculumResultDTO, error) {
+	a.suppressWatcher()
+	defer a.suppressWatcher()
+	return curriculum.Delete(dirPath, curriculumID)
 }
 
 // OpenWorkspaceMaterial validates that relPath is inside .materials/ or .references/ and opens it read-only.

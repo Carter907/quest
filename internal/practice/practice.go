@@ -318,3 +318,106 @@ func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
 	}
 	return removed, nil
 }
+
+// CountCurriculumChecks counts saved manual checkoff entries belonging to curriculumID.
+func CountCurriculumChecks(dirPath string, curriculumID string) (int, error) {
+	id := strings.TrimSpace(curriculumID)
+	if id == "" {
+		return 0, nil
+	}
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return 0, err
+	}
+	prefix := id + "::"
+	count := 0
+	for k, v := range store.CurriculumProgress {
+		if strings.HasPrefix(k, prefix) && v.Completed {
+			count++
+		}
+	}
+	return count, nil
+}
+
+// RenameCurriculumRefs migrates all curriculum checkoff keys from oldID::* to newID::* in .practice_history.json.
+func RenameCurriculumRefs(dirPath string, oldID string, newID string) (int, error) {
+	oldTrim := strings.TrimSpace(oldID)
+	newTrim := strings.TrimSpace(newID)
+	if oldTrim == "" || newTrim == "" || oldTrim == newTrim {
+		return 0, nil
+	}
+	path := getPracticeHistoryPath(dirPath)
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return 0, nil
+	}
+
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return 0, err
+	}
+
+	oldPrefix := oldTrim + "::"
+	newPrefix := newTrim + "::"
+	remapped := make(map[string]CurriculumCheckDTO, len(store.CurriculumProgress))
+	migrated := 0
+	for k, v := range store.CurriculumProgress {
+		if strings.HasPrefix(k, oldPrefix) {
+			remapped[newPrefix+strings.TrimPrefix(k, oldPrefix)] = v
+			migrated++
+		} else {
+			remapped[k] = v
+		}
+	}
+	if migrated == 0 {
+		return 0, nil
+	}
+	store.CurriculumProgress = remapped
+
+	data, err := json.MarshalIndent(store, "", "  ")
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return 0, err
+	}
+	return migrated, nil
+}
+
+// DeleteCurriculumChecks removes all manual checkoff entries belonging to curriculumID
+// from .practice_history.json, leaving guide and standalone quiz practice records intact.
+func DeleteCurriculumChecks(dirPath string, curriculumID string) (int, error) {
+	id := strings.TrimSpace(curriculumID)
+	if id == "" {
+		return 0, nil
+	}
+	path := getPracticeHistoryPath(dirPath)
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return 0, nil
+	}
+
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return 0, err
+	}
+
+	prefix := id + "::"
+	removed := 0
+	for k := range store.CurriculumProgress {
+		if strings.HasPrefix(k, prefix) {
+			delete(store.CurriculumProgress, k)
+			removed++
+		}
+	}
+	if removed == 0 {
+		return 0, nil
+	}
+
+	data, err := json.MarshalIndent(store, "", "  ")
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return 0, err
+	}
+	return removed, nil
+}

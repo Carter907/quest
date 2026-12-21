@@ -1,5 +1,344 @@
 export namespace curriculum {
 	
+	export class CriterionInputDTO {
+	    id: string;
+	    text: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CriterionInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.text = source["text"];
+	    }
+	}
+	export class MaterialInputDTO {
+	    title: string;
+	    path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new MaterialInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.path = source["path"];
+	    }
+	}
+	export class ProjectInputDTO {
+	    id: string;
+	    title: string;
+	    summary: string;
+	    path: string;
+	    commands: Record<string, string>;
+	    optional: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ProjectInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.summary = source["summary"];
+	        this.path = source["path"];
+	        this.commands = source["commands"];
+	        this.optional = source["optional"];
+	    }
+	}
+	export class ReadingInputDTO {
+	    id: string;
+	    title: string;
+	    url: string;
+	    source: string;
+	    optional: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ReadingInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.url = source["url"];
+	        this.source = source["source"];
+	        this.optional = source["optional"];
+	    }
+	}
+	export class QuizRefInputDTO {
+	    id: string;
+	    title: string;
+	    suggested_path: string;
+	    mastery_threshold: number;
+	    optional: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuizRefInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.suggested_path = source["suggested_path"];
+	        this.mastery_threshold = source["mastery_threshold"];
+	        this.optional = source["optional"];
+	    }
+	}
+	export class GuideRefInputDTO {
+	    id: string;
+	    title: string;
+	    suggested_path: string;
+	    optional: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuideRefInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.suggested_path = source["suggested_path"];
+	        this.optional = source["optional"];
+	    }
+	}
+	export class UnitInputDTO {
+	    id: string;
+	    title: string;
+	    goal: string;
+	    time_budget: string;
+	    topics: string[];
+	    guides: GuideRefInputDTO[];
+	    quizzes: QuizRefInputDTO[];
+	    readings: ReadingInputDTO[];
+	    projects: ProjectInputDTO[];
+	    materials: MaterialInputDTO[];
+	    done_criteria: CriterionInputDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new UnitInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.goal = source["goal"];
+	        this.time_budget = source["time_budget"];
+	        this.topics = source["topics"];
+	        this.guides = this.convertValues(source["guides"], GuideRefInputDTO);
+	        this.quizzes = this.convertValues(source["quizzes"], QuizRefInputDTO);
+	        this.readings = this.convertValues(source["readings"], ReadingInputDTO);
+	        this.projects = this.convertValues(source["projects"], ProjectInputDTO);
+	        this.materials = this.convertValues(source["materials"], MaterialInputDTO);
+	        this.done_criteria = this.convertValues(source["done_criteria"], CriterionInputDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class TriageRowDTO {
+	    priority: string;
+	    section: string;
+	    note: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TriageRowDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.priority = source["priority"];
+	        this.section = source["section"];
+	        this.note = source["note"];
+	    }
+	}
+	export class ResourceTriageDTO {
+	    source: string;
+	    path: string;
+	    rows: TriageRowDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ResourceTriageDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.source = source["source"];
+	        this.path = source["path"];
+	        this.rows = this.convertValues(source["rows"], TriageRowDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class ResourceLinkDTO {
+	    title: string;
+	    url: string;
+	    note: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ResourceLinkDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.url = source["url"];
+	        this.note = source["note"];
+	    }
+	}
+	export class CurriculumResourcesDTO {
+	    primary_spine: ResourceLinkDTO[];
+	    triage: ResourceTriageDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumResourcesDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.primary_spine = this.convertValues(source["primary_spine"], ResourceLinkDTO);
+	        this.triage = this.convertValues(source["triage"], ResourceTriageDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CurriculumInputDTO {
+	    id: string;
+	    title: string;
+	    subtitle: string;
+	    description: string;
+	    profile: string;
+	    target_outcome: string;
+	    timeline: string;
+	    tags: string[];
+	    resources: CurriculumResourcesDTO;
+	    units: UnitInputDTO[];
+	    signoff_checklist: CriterionInputDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CurriculumInputDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.subtitle = source["subtitle"];
+	        this.description = source["description"];
+	        this.profile = source["profile"];
+	        this.target_outcome = source["target_outcome"];
+	        this.timeline = source["timeline"];
+	        this.tags = source["tags"];
+	        this.resources = this.convertValues(source["resources"], CurriculumResourcesDTO);
+	        this.units = this.convertValues(source["units"], UnitInputDTO);
+	        this.signoff_checklist = this.convertValues(source["signoff_checklist"], CriterionInputDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CreateCurriculumRequest {
+	    folder_path: string;
+	    curriculum: CurriculumInputDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CreateCurriculumRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.folder_path = source["folder_path"];
+	        this.curriculum = this.convertValues(source["curriculum"], CurriculumInputDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class CurriculumCriterionDTO {
 	    id: string;
 	    text: string;
@@ -274,104 +613,6 @@ export namespace curriculum {
 		    return a;
 		}
 	}
-	export class TriageRowDTO {
-	    priority: string;
-	    section: string;
-	    note: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new TriageRowDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.priority = source["priority"];
-	        this.section = source["section"];
-	        this.note = source["note"];
-	    }
-	}
-	export class ResourceTriageDTO {
-	    source: string;
-	    path: string;
-	    rows: TriageRowDTO[];
-	
-	    static createFrom(source: any = {}) {
-	        return new ResourceTriageDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.source = source["source"];
-	        this.path = source["path"];
-	        this.rows = this.convertValues(source["rows"], TriageRowDTO);
-	    }
-	
-		convertValues(a: any, classs: any, asMap: boolean = false): any {
-		    if (!a) {
-		        return a;
-		    }
-		    if (a.slice && a.map) {
-		        return (a as any[]).map(elem => this.convertValues(elem, classs));
-		    } else if ("object" === typeof a) {
-		        if (asMap) {
-		            for (const key of Object.keys(a)) {
-		                a[key] = new classs(a[key]);
-		            }
-		            return a;
-		        }
-		        return new classs(a);
-		    }
-		    return a;
-		}
-	}
-	export class ResourceLinkDTO {
-	    title: string;
-	    url: string;
-	    note: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new ResourceLinkDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.title = source["title"];
-	        this.url = source["url"];
-	        this.note = source["note"];
-	    }
-	}
-	export class CurriculumResourcesDTO {
-	    primary_spine: ResourceLinkDTO[];
-	    triage: ResourceTriageDTO[];
-	
-	    static createFrom(source: any = {}) {
-	        return new CurriculumResourcesDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.primary_spine = this.convertValues(source["primary_spine"], ResourceLinkDTO);
-	        this.triage = this.convertValues(source["triage"], ResourceTriageDTO);
-	    }
-	
-		convertValues(a: any, classs: any, asMap: boolean = false): any {
-		    if (!a) {
-		        return a;
-		    }
-		    if (a.slice && a.map) {
-		        return (a as any[]).map(elem => this.convertValues(elem, classs));
-		    } else if ("object" === typeof a) {
-		        if (asMap) {
-		            for (const key of Object.keys(a)) {
-		                a[key] = new classs(a[key]);
-		            }
-		            return a;
-		        }
-		        return new classs(a);
-		    }
-		    return a;
-		}
-	}
 	export class CurriculumDetailDTO {
 	    id: string;
 	    title: string;
@@ -435,6 +676,7 @@ export namespace curriculum {
 	
 	
 	
+	
 	export class CurriculumSummaryDTO {
 	    id: string;
 	    title: string;
@@ -488,6 +730,20 @@ export namespace curriculum {
 		}
 	}
 	
+	export class DeleteCurriculumResultDTO {
+	    deleted_file_path: string;
+	    cleared_checks: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeleteCurriculumResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.deleted_file_path = source["deleted_file_path"];
+	        this.cleared_checks = source["cleared_checks"];
+	    }
+	}
 	export class GuideRefImpactDTO {
 	    curriculum_id: string;
 	    curriculum_title: string;
@@ -508,6 +764,28 @@ export namespace curriculum {
 	        this.file_path = source["file_path"];
 	    }
 	}
+	
+	
+	
+	
+	
+	export class RenameCurriculumResultDTO {
+	    new_id: string;
+	    new_file_path: string;
+	    migrated_checks: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new RenameCurriculumResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.new_id = source["new_id"];
+	        this.new_file_path = source["new_file_path"];
+	        this.migrated_checks = source["migrated_checks"];
+	    }
+	}
+	
 	
 	
 	
