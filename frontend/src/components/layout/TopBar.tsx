@@ -182,14 +182,14 @@ const TopBar = observer(function TopBar() {
               title="Standalone Concept Quizzes (quizzes/*.yaml)"
             >
               Quizzes
-              {studio.standaloneQuizzes.length > 0 && (
+              {studio.quiz.standaloneQuizzes.length > 0 && (
                 <span className="text-[10px] font-medium text-dim font-mono">
-                  {studio.standaloneQuizzes.length}
+                  {studio.quiz.standaloneQuizzes.length}
                 </span>
               )}
             </button>
-            {(studio.curriculums.length > 0 ||
-              studio.curriculumsError ||
+            {(studio.curriculum.curriculums.length > 0 ||
+              studio.curriculum.curriculumsError ||
               studio.workspaceMode === 'curriculums') && (
               <button
                 type="button"
@@ -200,9 +200,9 @@ const TopBar = observer(function TopBar() {
                 title="Curriculum Tracks & Study Roadmaps (curriculums/*.yaml)"
               >
                 Curriculums
-                {studio.curriculums.length > 0 && (
+                {studio.curriculum.curriculums.length > 0 && (
                   <span className="text-[10px] font-medium text-dim font-mono">
-                    {studio.curriculums.length}
+                    {studio.curriculum.curriculums.length}
                   </span>
                 )}
               </button>
@@ -214,22 +214,22 @@ const TopBar = observer(function TopBar() {
       {/* Center: Active Guide, Quiz, or Curriculum Title */}
       <div className="hidden lg:flex items-center justify-center gap-2 text-xs min-w-0 overflow-hidden">
         {studio.workspaceMode === 'curriculums' ? (
-          studio.selectedCurriculum ? (
+          studio.curriculum.selectedCurriculum ? (
             <>
               <span className="font-serif font-semibold text-[13.5px] text-main tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">
-                {studio.selectedCurriculum.title}
+                {studio.curriculum.selectedCurriculum.title}
               </span>
               <span className="text-[10px] font-medium px-1.5 py-0.5 border-b border-border text-muted shrink-0 font-mono">
-                {studio.selectedCurriculum.progress.percent}%
+                {studio.curriculum.selectedCurriculum.progress.percent}%
               </span>
             </>
           ) : (
             <span className="font-serif italic text-xs text-dim whitespace-nowrap shrink-0">Curriculums</span>
           )
         ) : studio.workspaceMode === 'quizzes' ? (
-          studio.selectedQuiz ? (
+          studio.quiz.selectedQuiz ? (
             <span className="font-serif font-semibold text-[13.5px] text-main tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">
-              {studio.selectedQuiz.title}
+              {studio.quiz.selectedQuiz.title}
             </span>
           ) : (
             <span className="font-serif italic text-xs text-dim whitespace-nowrap shrink-0">Standalone Quizzes</span>
@@ -320,7 +320,7 @@ const TopBar = observer(function TopBar() {
           </button>
         </div>
 
-        {studio.graph && !(studio.workspaceMode === 'quizzes' && studio.quizStage === 'running') && (
+        {studio.graph && !(studio.workspaceMode === 'quizzes' && studio.quiz.quizStage === 'running') && (
           <>
             <div className="hidden lg:block w-px h-4 bg-border" />
 

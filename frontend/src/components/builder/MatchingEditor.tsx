@@ -9,14 +9,14 @@ const MatchingEditor = observer(function MatchingEditor() {
         <button
           type="button"
           className="btn btn-sm btn-secondary"
-          onClick={() => studio.addMatchingPair()}
+          onClick={() => studio.builder.addMatchingPair()}
         >
           + Pair
         </button>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        {studio.itemPairs.map((pair, pIdx) => (
+        {studio.builder.itemPairs.map((pair, pIdx) => (
           <div
             key={pIdx}
             className="bg-card border border-border rounded-[3px] px-2 py-1.5 flex flex-row items-center gap-1.5"
@@ -43,8 +43,8 @@ const MatchingEditor = observer(function MatchingEditor() {
             <button
               type="button"
               className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px shrink-0 enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
-              disabled={studio.itemPairs.length <= 2}
-              onClick={() => studio.removeMatchingPair(pIdx)}
+              disabled={studio.builder.itemPairs.length <= 2}
+              onClick={() => studio.builder.removeMatchingPair(pIdx)}
             >
               Remove
             </button>
@@ -58,18 +58,18 @@ const MatchingEditor = observer(function MatchingEditor() {
           <button
             type="button"
             className="btn btn-sm btn-secondary"
-            onClick={() => studio.addDistractor()}
+            onClick={() => studio.builder.addDistractor()}
           >
             + Distractor
           </button>
         </div>
-        {studio.itemDistractors.map((dist, dIdx) => (
+        {studio.builder.itemDistractors.map((dist, dIdx) => (
           <div key={dIdx} className="flex items-center gap-1.5">
             <input
               type="text"
               value={dist}
               onChange={(e) => {
-                studio.itemDistractors[dIdx] = e.target.value;
+                studio.builder.itemDistractors[dIdx] = e.target.value;
               }}
               className="flex-1 bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main focus:outline-none focus:border-border-focus"
               placeholder="Distractor option..."
@@ -77,7 +77,7 @@ const MatchingEditor = observer(function MatchingEditor() {
             <button
               type="button"
               className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px hover:text-status-error"
-              onClick={() => studio.removeDistractor(dIdx)}
+              onClick={() => studio.builder.removeDistractor(dIdx)}
             >
               Remove
             </button>

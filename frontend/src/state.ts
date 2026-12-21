@@ -8,10 +8,7 @@ import {
   LoadGraph,
   GetGuide,
   GetLearningPath,
-  GetPracticeDeck,
   GetQuizItems,
-  SaveQuizItem,
-  DeleteQuizItem,
   SelectGraphDirectory,
   SelectParentDirectory,
   CreateGraphWorkspace,
@@ -27,21 +24,10 @@ import {
   PreviewDeleteGuide,
   DeleteGuide,
   GetRecentGraphs,
-  GetPracticeHistory,
-  RecordPracticeAttempt,
-  ListStandaloneQuizzes,
-  GetStandaloneQuiz,
-  GetQuizPracticeHistory,
-  RecordQuizAttempt,
-  ListCurriculums,
-  GetCurriculum,
-  SetCurriculumCheck,
-  OpenWorkspaceMaterial,
-  OpenExternalURL,
   SetHasUnsavedChanges,
   ConfirmClose
 } from '../wailsjs/go/main/App.js';
-import { graph, quiz, workspace, type curriculum, type practice, type quizzes } from '../wailsjs/go/models';
+import { graph, quiz, workspace } from '../wailsjs/go/models';
 import {
   type RightTab,
   type CurriculumInspectorTab,
@@ -63,17 +49,13 @@ import {
   type EditableSpellingSpec,
   type EditableBlank,
   type EditablePair,
-  type BuilderNotice,
-  defaultChoices,
-  defaultTrueFalseChoices,
-  defaultNumericSpec,
-  defaultMathSpec,
-  defaultSpellingSpec,
-  defaultBlank,
-  getQuizRecordKey
+  type BuilderNotice
 } from './stores/types';
-import { SessionRunner } from './stores/sessionRunner';
-import { buildQuizItemPayload } from './stores/builderHelpers';
+import { BuilderStore } from './stores/builderStore';
+import { CurriculumStore } from './stores/curriculumStore';
+import { PracticeStore } from './stores/practiceStore';
+import { QuizStore } from './stores/quizStore';
+import { PREF_KEYS, readStorage, writeStorage } from './stores/storage';
 import { formatRenameImpactDetail, type ManifestDraft } from './stores/graphHelpers';
 import {
   createGuideDraftSnapshot,
@@ -84,8 +66,6 @@ import {
   type EditableSubGuide,
   type GuideDraftSnapshot
 } from './stores/guideEditorHelpers';
-import type { NumericSpecLike } from './stores/numericGrading';
-import { getExpectedMathAnswers, type MathSpecLike } from './stores/mathGrading';
 import {
   PANEL_WIDTH_CONFIGS,
   RESIZABLE_PANEL_IDS,
@@ -117,91 +97,12 @@ export type {
   EditableChoice,
   EditableNumericSpec,
   EditableMathSpec,
+  EditableSpellingSpec,
   EditableBlank,
   EditablePair,
   BuilderNotice
 };
 export type { ResizablePanelId };
-
-const PREF_KEYS = {
-  practiceFilter: 'qst_studio_practice_filter',
-  practiceShuffled: 'qst_studio_practice_shuffled',
-  practiceAnchorTiming: 'qst_studio_practice_anchor_timing',
-  quizFilter: 'qst_studio_quiz_filter',
-  quizShuffled: 'qst_studio_quiz_shuffled',
-  theme: 'qst_studio_theme'
-} as const;
-
-function readStorage(key: string): string | null {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage.getItem(key);
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
-
-function writeStorage(key: string, value: string) {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(key, value);
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function parseDeckFilter(raw: string | null): DeckStatusFilter {
-  if (raw === 'unseen' || raw === 'needs_review' || raw === 'all') {
-    return raw;
-  }
-  return 'all';
-}
-
-function parseAnchorTiming(raw: string | null): AnchorTiming {
-  if (raw === 'always' || raw === 'after_check') {
-    return raw;
-  }
-  return 'after_check';
-}
-
-function numericSpecToEditable(spec?: NumericSpecLike | null): EditableNumericSpec {
-  if (!spec) return defaultNumericSpec();
-  const isRange = typeof spec.min === 'number' || typeof spec.max === 'number';
-  return {
-    mode: isRange ? 'range' : 'value',
-    value: typeof spec.value === 'number' ? String(spec.value) : '',
-    tolerance: typeof spec.tolerance === 'number' ? String(spec.tolerance) : '',
-    toleranceType: (spec.tolerance_type || '').toLowerCase() === 'percent' ? 'percent' : 'absolute',
-    min: typeof spec.min === 'number' ? String(spec.min) : '',
-    max: typeof spec.max === 'number' ? String(spec.max) : '',
-    unit: spec.unit || '',
-    displayAnswer: spec.display_answer || ''
-  };
-}
-
-function mathSpecToEditable(spec?: MathSpecLike | null): EditableMathSpec {
-  if (!spec) return defaultMathSpec();
-  const answers = getExpectedMathAnswers(spec);
-  return {
-    answers: answers.length > 0 ? answers : [''],
-    gradingMode: (spec.grading_mode || '').toLowerCase() === 'exact' ? 'exact' : 'equivalent',
-    variables: Array.isArray(spec.variables) ? spec.variables.join(', ') : ''
-  };
-}
-
-function spellingSpecToEditable(spec?: quiz.SpellingSpecDTO | null): EditableSpellingSpec {
-  if (!spec) return defaultSpellingSpec();
-  return {
-    answer: spec.answer || '',
-    acceptedAnswers: Array.isArray(spec.accepted_answers) ? [...spec.accepted_answers] : [],
-    mask: spec.mask || '',
-    revealRatio: typeof spec.reveal_ratio === 'number' ? String(spec.reveal_ratio) : '',
-    caseSensitive: Boolean(spec.case_sensitive)
-  };
-}
 
 export interface WorkspaceChangeFlags {
   graph?: boolean;
@@ -307,62 +208,179 @@ class StudioState {
   startLine: number | null = null;
   endLine: number | null = null;
 
-  // Question Builder Form
-  editingItemId: string | null = null;
-  itemTitle: string = '';
-  itemPrompt: string = '';
-  itemType: string = 'multiple_choice';
-  builderNotice: BuilderNotice | null = null;
-
-  // Type-Specific Builder States
-  itemChoices: EditableChoice[] = defaultChoices();
-  itemBlanks: EditableBlank[] = [defaultBlank('b1')];
-  itemNumeric: EditableNumericSpec = defaultNumericSpec();
-  itemMath: EditableMathSpec = defaultMathSpec();
-  itemSpelling: EditableSpellingSpec = defaultSpellingSpec();
-  itemPairs: EditablePair[] = [
-    { prompt: '', target: '' },
-    { prompt: '', target: '' }
-  ];
-  itemDistractors: string[] = [];
-  itemOrderItems: string[] = ['', ''];
-  itemTopLabel: string = '';
-  itemBottomLabel: string = '';
-  itemSolution: string = '';
-
-  // Practice Runner State
-  practiceHistory: Record<string, practice.PracticeRecordDTO> = {};
-  practiceScope: PracticeScope = 'guide';
-  practiceAnchorGuideId: string = '';
-  practiceTourName: string = '';
-  practiceFilterScopes: string[] = [];
-  practicePool: quiz.QuizItemDTO[] = [];
-  practiceAnchorTiming: AnchorTiming = 'after_check';
-  practiceSourcePeeked: boolean = false;
-  practiceSession = new SessionRunner();
-
-  // Standalone Quizzes State
-  standaloneQuizzes: quizzes.StandaloneQuizSummaryDTO[] = [];
-  standaloneQuizzesError: string = '';
-  selectedQuizId: string = '';
-  selectedQuiz: quizzes.StandaloneQuizDetailDTO | null = null;
-  quizHistory: Record<string, practice.QuizPracticeRecordDTO> = {};
-  quizSession = new SessionRunner();
-
-  // Curriculums State
-  curriculums: curriculum.CurriculumSummaryDTO[] = [];
-  curriculumsError: string = '';
-  selectedCurriculumId: string = '';
-  selectedCurriculum: curriculum.CurriculumDetailDTO | null = null;
-  selectedCurriculumUnitId: string = '';
+  // Composed Domain Sub-Stores
+  readonly builder: BuilderStore;
+  readonly curriculum: CurriculumStore;
+  readonly quiz: QuizStore;
+  readonly practice: PracticeStore;
 
   // Zoom & UI Scaling State
   zoomLevel: number = 100;
 
   constructor() {
+    const self = this;
+
+    this.builder = new BuilderStore({
+      get graphDir() {
+        return self.graphDir;
+      },
+      get selectedGuide() {
+        return self.selectedGuide;
+      },
+      getActiveSegment: () => this.getActiveSegment(),
+      applySegmentRange: (seg) => this.applySegmentRange(seg),
+      setStatusMessage: (msg) => {
+        this.statusMessage = msg;
+      },
+      openBuilderTab: () => {
+        this.activeRightTab = 'questions';
+        this.rightPaneOpen = true;
+        if (this.isCompactViewport) {
+          this.leftPaneOpen = false;
+        }
+      },
+      onQuizItemsMutated: async (guideId) => {
+        this.quizItems = await GetQuizItems(this.graphDir, guideId);
+        if (this.practice.practiceSession.stage !== 'running') {
+          await this.practice.refreshPracticePool();
+        }
+      }
+    });
+
+    this.curriculum = new CurriculumStore({
+      get graphDir() {
+        return self.graphDir;
+      },
+      get isCompactViewport() {
+        return self.isCompactViewport;
+      },
+      get workspaceMode() {
+        return self.workspaceMode;
+      },
+      get activeCurriculumTab() {
+        return self.activeCurriculumTab;
+      },
+      set activeCurriculumTab(tab) {
+        self.activeCurriculumTab = tab;
+      },
+      get curriculumSidebarOpen() {
+        return self.curriculumSidebarOpen;
+      },
+      set curriculumSidebarOpen(open) {
+        self.curriculumSidebarOpen = open;
+      },
+      get curriculumInspectorOpen() {
+        return self.curriculumInspectorOpen;
+      },
+      set curriculumInspectorOpen(open) {
+        self.curriculumInspectorOpen = open;
+      },
+      setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
+      setStatusMessage: (msg) => {
+        this.statusMessage = msg;
+      },
+      selectGuide: (id) => this.selectGuide(id),
+      selectStandaloneQuiz: (quizID) => this.quiz.selectStandaloneQuiz(quizID)
+    });
+
+    this.quiz = new QuizStore({
+      get graphDir() {
+        return self.graphDir;
+      },
+      get isCompactViewport() {
+        return self.isCompactViewport;
+      },
+      get workspaceMode() {
+        return self.workspaceMode;
+      },
+      get quizSidebarOpen() {
+        return self.quizSidebarOpen;
+      },
+      set quizSidebarOpen(open) {
+        self.quizSidebarOpen = open;
+      },
+      setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
+      setStatusMessage: (msg) => {
+        this.statusMessage = msg;
+      },
+      selectGuide: (id) => this.selectGuide(id),
+      onQuizAttemptRecorded: () => {
+        if (this.curriculum.curriculums.length > 0) {
+          void this.curriculum.refreshInPlace();
+        }
+      }
+    });
+
+    this.practice = new PracticeStore({
+      get graphDir() {
+        return self.graphDir;
+      },
+      get graph() {
+        return self.graph;
+      },
+      get selectedGuideId() {
+        return self.selectedGuideId;
+      },
+      get quizItems() {
+        return self.quizItems;
+      },
+      get isCompactViewport() {
+        return self.isCompactViewport;
+      },
+      get workspaceMode() {
+        return self.workspaceMode;
+      },
+      set workspaceMode(mode) {
+        self.workspaceMode = mode;
+      },
+      get activeRightTab() {
+        return self.activeRightTab;
+      },
+      set activeRightTab(tab) {
+        self.activeRightTab = tab;
+      },
+      get rightPaneOpen() {
+        return self.rightPaneOpen;
+      },
+      set rightPaneOpen(open) {
+        self.rightPaneOpen = open;
+      },
+      get leftPaneOpen() {
+        return self.leftPaneOpen;
+      },
+      set leftPaneOpen(open) {
+        self.leftPaneOpen = open;
+      },
+      get startLine() {
+        return self.startLine;
+      },
+      set startLine(line) {
+        self.startLine = line;
+      },
+      get endLine() {
+        return self.endLine;
+      },
+      set endLine(line) {
+        self.endLine = line;
+      },
+      setStatusMessage: (msg) => {
+        this.statusMessage = msg;
+      },
+      applySegmentRange: (seg) => this.applySegmentRange(seg),
+      selectGuide: (id, options) => this.selectGuide(id, options)
+    });
+
     makeAutoObservable<
       StudioState,
-      'refreshInFlight' | 'pendingRefresh' | 'initPromise' | 'nextToastId' | 'toastTimers'
+      | 'refreshInFlight'
+      | 'pendingRefresh'
+      | 'initPromise'
+      | 'nextToastId'
+      | 'toastTimers'
+      | 'builder'
+      | 'curriculum'
+      | 'quiz'
+      | 'practice'
     >(
       this,
       {
@@ -370,95 +388,14 @@ class StudioState {
         pendingRefresh: false,
         initPromise: false,
         nextToastId: false,
-        toastTimers: false
+        toastTimers: false,
+        builder: false,
+        curriculum: false,
+        quiz: false,
+        practice: false
       },
       { autoBind: true }
     );
-  }
-
-  // --- Practice Session Getters / Setters ---
-  get practiceStage(): SessionStage {
-    return this.practiceSession.stage;
-  }
-  get practiceDeck(): quiz.QuizItemDTO[] {
-    return this.practiceSession.deck;
-  }
-  get practiceIndex(): number {
-    return this.practiceSession.index;
-  }
-  get practiceFilter(): DeckStatusFilter {
-    return this.practiceSession.filter;
-  }
-  set practiceFilter(val: DeckStatusFilter) {
-    this.practiceSession.filter = val;
-    writeStorage(PREF_KEYS.practiceFilter, val);
-  }
-  get practiceShuffled(): boolean {
-    return this.practiceSession.shuffled;
-  }
-  set practiceShuffled(val: boolean) {
-    this.practiceSession.shuffled = val;
-    writeStorage(PREF_KEYS.practiceShuffled, String(val));
-  }
-  get practiceSessionScore() {
-    return this.practiceSession.sessionScore;
-  }
-  get practiceMissedIds(): string[] {
-    return this.practiceSession.missedIds;
-  }
-  get practiceAnswer() {
-    return this.practiceSession.answer;
-  }
-  get practiceChecked(): boolean {
-    return this.practiceSession.checked;
-  }
-  get practiceResult(): PracticeResultState | null {
-    return this.practiceSession.result;
-  }
-
-  setPracticeAnchorTiming(val: AnchorTiming) {
-    this.practiceAnchorTiming = val;
-    writeStorage(PREF_KEYS.practiceAnchorTiming, val);
-  }
-
-  // --- Quiz Session Getters / Setters ---
-  get quizStage(): QuizStage {
-    return this.quizSession.stage;
-  }
-  get quizDeck(): quiz.QuizItemDTO[] {
-    return this.quizSession.deck;
-  }
-  get quizIndex(): number {
-    return this.quizSession.index;
-  }
-  get quizFilter(): QuizDeckFilter {
-    return this.quizSession.filter;
-  }
-  set quizFilter(val: QuizDeckFilter) {
-    this.quizSession.filter = val;
-    writeStorage(PREF_KEYS.quizFilter, val);
-  }
-  get quizShuffled(): boolean {
-    return this.quizSession.shuffled;
-  }
-  set quizShuffled(val: boolean) {
-    this.quizSession.shuffled = val;
-    writeStorage(PREF_KEYS.quizShuffled, String(val));
-  }
-  get quizSessionScore() {
-    return this.quizSession.sessionScore;
-  }
-  get quizMissedIds(): string[] {
-    return this.quizSession.missedIds;
-  }
-  get quizAnswer() {
-    return this.quizSession.answer;
-  }
-  get quizChecked(): boolean {
-    return this.quizSession.checked;
-  }
-  get quizResult(): PracticeResultState | null {
-    return this.quizSession.result;
   }
 
   // --- Viewport & Drawer Management ---
@@ -477,7 +414,7 @@ class StudioState {
       } else {
         this.leftPaneOpen = true;
         this.rightPaneOpen = true;
-        if (this.quizSession.stage !== 'running') {
+        if (this.quiz.quizSession.stage !== 'running') {
           this.quizSidebarOpen = true;
         }
         this.curriculumSidebarOpen = true;
@@ -503,7 +440,7 @@ class StudioState {
   }
 
   toggleQuizSidebar() {
-    if (this.quizSession.stage === 'running') return;
+    if (this.quiz.quizSession.stage === 'running') return;
     this.quizSidebarOpen = !this.quizSidebarOpen;
   }
 
@@ -685,11 +622,8 @@ class StudioState {
   }
 
   initPreferences() {
-    this.practiceSession.filter = parseDeckFilter(readStorage(PREF_KEYS.practiceFilter));
-    this.practiceSession.shuffled = readStorage(PREF_KEYS.practiceShuffled) === 'true';
-    this.practiceAnchorTiming = parseAnchorTiming(readStorage(PREF_KEYS.practiceAnchorTiming));
-    this.quizSession.filter = parseDeckFilter(readStorage(PREF_KEYS.quizFilter));
-    this.quizSession.shuffled = readStorage(PREF_KEYS.quizShuffled) === 'true';
+    this.practice.loadPrefs();
+    this.quiz.loadPrefs();
     for (const panelId of RESIZABLE_PANEL_IDS) {
       const cfg = PANEL_WIDTH_CONFIGS[panelId];
       this.panelWidths[panelId] = parseStoredPanelWidth(panelId, readStorage(cfg.storageKey));
@@ -882,20 +816,21 @@ class StudioState {
           this.graphStats = res.stats;
         }
         const validScopes = new Set(res.graph!.scopes || []);
-        if (this.practiceFilterScopes.length > 0) {
-          this.practiceFilterScopes = this.practiceFilterScopes.filter((s) => validScopes.has(s));
-        }
+        this.practice.pruneFilterScopes(validScopes);
         const tours = res.graph!.tours || [];
-        if (this.practiceScope === 'tour' && tours.length === 0) {
-          this.practiceScope = 'guide';
-          this.practiceTourName = '';
-        } else if (tours.length > 0 && !tours.some((t) => t.name === this.practiceTourName)) {
-          this.practiceTourName = tours[0].name;
+        if (this.practice.practiceScope === 'tour' && tours.length === 0) {
+          this.practice.practiceScope = 'guide';
+          this.practice.practiceTourName = '';
+        } else if (
+          tours.length > 0 &&
+          !tours.some((t) => t.name === this.practice.practiceTourName)
+        ) {
+          this.practice.practiceTourName = tours[0].name;
         }
         this.statusMessage = `Saved ${res.graph!.manifest_file || 'manifest.yaml'}`;
       });
-      if (this.practiceSession.stage !== 'running') {
-        await this.refreshPracticePool();
+      if (this.practice.practiceSession.stage !== 'running') {
+        await this.practice.refreshPracticePool();
       }
     }
     return res;
@@ -906,7 +841,7 @@ class StudioState {
       this.setWorkspaceMode('graph');
       this.setGraphCenterView('reader');
       await this.selectGuide(issue.guide_id, {
-        preservePractice: this.practiceSession.stage === 'running'
+        preservePractice: this.practice.practiceSession.stage === 'running'
       });
       if (issue.code === 'guide_frontmatter_parse') {
         this.startEditingGuide({ rawMode: true });
@@ -1248,8 +1183,8 @@ class StudioState {
         }
       });
 
-      if (this.practiceSession.stage !== 'running') {
-        await this.refreshPracticePool();
+      if (this.practice.practiceSession.stage !== 'running') {
+        await this.practice.refreshPracticePool();
       }
       return true;
     } catch (err: any) {
@@ -1373,8 +1308,8 @@ class StudioState {
         }
       });
 
-      if (this.practiceSession.stage !== 'running') {
-        await this.refreshPracticePool();
+      if (this.practice.practiceSession.stage !== 'running') {
+        await this.practice.refreshPracticePool();
       }
     }
     return res;
@@ -1449,7 +1384,7 @@ class StudioState {
       if (issueToast) {
         this.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
       }
-      await this.refreshCurriculumsInPlace();
+      await this.curriculum.refreshInPlace();
     }
     return res;
   }
@@ -1530,8 +1465,8 @@ class StudioState {
         if (res.stats) this.graphStats = res.stats;
         this.guideDraft = null;
         this.lifecycleModal = null;
-        if (this.practiceAnchorGuideId === oldId) {
-          this.practiceAnchorGuideId = newId;
+        if (this.practice.practiceAnchorGuideId === oldId) {
+          this.practice.practiceAnchorGuideId = newId;
         }
         this.statusMessage = impactDetail
           ? `Renamed "${oldId}" → "${newId}" · ${impactDetail}`
@@ -1541,8 +1476,8 @@ class StudioState {
           tone: 'success'
         });
       });
-      await this.loadPracticeHistory();
-      await this.refreshCurriculumsInPlace();
+      await this.practice.loadPracticeHistory();
+      await this.curriculum.refreshInPlace();
       if (wasSelected) {
         await this.selectGuide(newId, { force: true });
       } else if (this.selectedGuideId) {
@@ -1579,8 +1514,8 @@ class StudioState {
         this.lifecycleModal = null;
         this.statusMessage = `Deleted guide "${guideId}"`;
       });
-      await this.loadPracticeHistory();
-      await this.refreshCurriculumsInPlace();
+      await this.practice.loadPracticeHistory();
+      await this.curriculum.refreshInPlace();
       if (wasSelected) {
         if (res.graph.guides.length > 0) {
           await this.selectGuide(res.graph.guides[0].id, { force: true });
@@ -1594,8 +1529,8 @@ class StudioState {
             this.quizItems = [];
             this.startLine = null;
             this.endLine = null;
-            this.practiceAnchorGuideId = '';
-            this.practicePool = [];
+            this.practice.practiceAnchorGuideId = '';
+            this.practice.practicePool = [];
           });
         }
       } else if (this.selectedGuideId) {
@@ -1618,39 +1553,43 @@ class StudioState {
       this.guideDraft = null;
       this.graphDir = dir;
       this.graph = await LoadGraph(dir);
-      this.practiceFilterScopes = [];
-      this.practiceTourName = this.graph?.tours?.[0]?.name || '';
-      if (this.practiceScope === 'tour' && (!this.graph?.tours || this.graph.tours.length === 0)) {
-        this.practiceScope = 'guide';
+      this.practice.resetForWorkspace();
+      this.practice.practiceTourName = this.graph?.tours?.[0]?.name || '';
+      if (
+        this.practice.practiceScope === 'tour' &&
+        (!this.graph?.tours || this.graph.tours.length === 0)
+      ) {
+        this.practice.practiceScope = 'guide';
       }
       await this.loadRecents();
       await this.refreshGraphHealth();
-      await this.loadPracticeHistory();
-      await this.loadQuizHistory();
-      this.practiceSession.resetToOverview();
-      this.practicePool = [];
-      this.practiceSourcePeeked = false;
-      this.selectedQuizId = '';
-      this.selectedQuiz = null;
+      await this.practice.loadPracticeHistory();
+      await this.quiz.loadQuizHistory();
+      this.quiz.selectedQuizId = '';
+      this.quiz.selectedQuiz = null;
       this.quizSidebarOpen = !this.isCompactViewport;
-      this.quizSession.resetToOverview();
-      this.selectedCurriculumId = '';
-      this.selectedCurriculum = null;
-      this.selectedCurriculumUnitId = '';
-      await this.loadStandaloneQuizzes(true);
-      await this.loadCurriculums(true);
-      if (this.workspaceMode === 'curriculums' && this.curriculums.length === 0 && !this.curriculumsError) {
+      this.quiz.quizSession.resetToOverview();
+      this.curriculum.selectedCurriculumId = '';
+      this.curriculum.selectedCurriculum = null;
+      this.curriculum.selectedCurriculumUnitId = '';
+      await this.quiz.loadStandaloneQuizzes(true);
+      await this.curriculum.loadCurriculums(true);
+      if (
+        this.workspaceMode === 'curriculums' &&
+        this.curriculum.curriculums.length === 0 &&
+        !this.curriculum.curriculumsError
+      ) {
         this.workspaceMode = 'graph';
       }
       if (this.graph && this.graph.guides.length > 0) {
-        this.practiceAnchorGuideId = this.graph.guides[0].id;
+        this.practice.practiceAnchorGuideId = this.graph.guides[0].id;
         await this.selectGuide(this.graph.guides[0].id);
-        await this.refreshPracticePool();
+        await this.practice.refreshPracticePool();
       } else {
         this.selectedGuideId = '';
         this.selectedGuide = null;
-        this.practiceAnchorGuideId = '';
-        this.practicePool = [];
+        this.practice.practiceAnchorGuideId = '';
+        this.practice.practicePool = [];
       }
       this.statusMessage = `Loaded "${this.graph?.title}" (${this.graph?.guides.length} guides)`;
     } catch (err: any) {
@@ -1687,15 +1626,16 @@ class StudioState {
         this.graph = updatedGraph;
 
         const validScopes = new Set(updatedGraph.scopes || []);
-        if (this.practiceFilterScopes.length > 0) {
-          this.practiceFilterScopes = this.practiceFilterScopes.filter((s) => validScopes.has(s));
-        }
+        this.practice.pruneFilterScopes(validScopes);
         const tours = updatedGraph.tours || [];
-        if (this.practiceScope === 'tour' && tours.length === 0) {
-          this.practiceScope = 'guide';
-          this.practiceTourName = '';
-        } else if (tours.length > 0 && !tours.some((t) => t.name === this.practiceTourName)) {
-          this.practiceTourName = tours[0].name;
+        if (this.practice.practiceScope === 'tour' && tours.length === 0) {
+          this.practice.practiceScope = 'guide';
+          this.practice.practiceTourName = '';
+        } else if (
+          tours.length > 0 &&
+          !tours.some((t) => t.name === this.practice.practiceTourName)
+        ) {
+          this.practice.practiceTourName = tours[0].name;
         }
 
         const guideStillExists = Boolean(
@@ -1760,7 +1700,7 @@ class StudioState {
         } else if (updatedGraph.guides.length > 0) {
           this.guideDraft = null;
           await this.selectGuide(updatedGraph.guides[0].id, {
-            preservePractice: this.practiceSession.stage === 'running',
+            preservePractice: this.practice.practiceSession.stage === 'running',
             force: true
           });
         } else {
@@ -1775,8 +1715,8 @@ class StudioState {
           this.endLine = null;
         }
 
-        if (this.practiceSession.stage !== 'running') {
-          await this.refreshPracticePool();
+        if (this.practice.practiceSession.stage !== 'running') {
+          await this.practice.refreshPracticePool();
         }
         await this.refreshGraphHealth();
         updatedParts.push('graph');
@@ -1784,19 +1724,19 @@ class StudioState {
         if (this.selectedGuideId) {
           this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
         }
-        if (this.practiceSession.stage !== 'running') {
-          await this.refreshPracticePool();
+        if (this.practice.practiceSession.stage !== 'running') {
+          await this.practice.refreshPracticePool();
         }
         updatedParts.push('items');
       }
 
       if (changes.quizzes) {
-        await this.refreshStandaloneQuizzesInPlace();
+        await this.quiz.refreshInPlace();
         updatedParts.push('quizzes');
       }
 
       if (changes.curriculums || changes.graph || changes.items || changes.quizzes) {
-        await this.refreshCurriculumsInPlace();
+        await this.curriculum.refreshInPlace();
         if (changes.curriculums) {
           updatedParts.push('curriculums');
         }
@@ -1805,7 +1745,7 @@ class StudioState {
       if (updatedParts.length > 0) {
         this.statusMessage = silent
           ? `Synced ${updatedParts.join(', ')} from disk`
-          : `Reloaded workspace (${this.graph?.guides.length || 0} guides, ${this.standaloneQuizzes.length} quizzes)`;
+          : `Reloaded workspace (${this.graph?.guides.length || 0} guides, ${this.quiz.standaloneQuizzes.length} quizzes)`;
       }
     } catch (err: any) {
       this.statusMessage = `Reload error: ${err}`;
@@ -1819,56 +1759,6 @@ class StudioState {
     }
   }
 
-  private async refreshStandaloneQuizzesInPlace() {
-    if (!this.graphDir) return;
-    try {
-      this.standaloneQuizzesError = '';
-      this.standaloneQuizzes = await ListStandaloneQuizzes(this.graphDir);
-
-      // Do not disturb an active running quiz session; sidebar list & TopBar count still update
-      if (this.quizSession.stage === 'running') {
-        return;
-      }
-
-      if (this.standaloneQuizzes.length === 0) {
-        this.selectedQuizId = '';
-        this.selectedQuiz = null;
-        this.quizSession.resetToOverview();
-        return;
-      }
-
-      const stillExists = this.standaloneQuizzes.some((q) => q.id === this.selectedQuizId);
-      if (stillExists) {
-        this.selectedQuiz = await GetStandaloneQuiz(this.graphDir, this.selectedQuizId);
-      } else {
-        await this.selectStandaloneQuiz(this.standaloneQuizzes[0].id);
-      }
-    } catch (err: any) {
-      this.standaloneQuizzesError = `${err}`;
-      if (this.quizSession.stage !== 'running') {
-        this.standaloneQuizzes = [];
-        this.selectedQuiz = null;
-        this.quizSession.resetToOverview();
-      }
-    }
-  }
-
-  async loadPracticeHistory() {
-    try {
-      this.practiceHistory = await GetPracticeHistory(this.graphDir);
-    } catch {
-      this.practiceHistory = {};
-    }
-  }
-
-  async loadQuizHistory() {
-    try {
-      this.quizHistory = await GetQuizPracticeHistory(this.graphDir);
-    } catch {
-      this.quizHistory = {};
-    }
-  }
-
   setWorkspaceMode(mode: WorkspaceMode) {
     this.workspaceMode = mode;
     if (this.isCompactViewport) {
@@ -1879,7 +1769,7 @@ class StudioState {
       this.curriculumInspectorOpen = false;
     }
     if (mode === 'curriculums') {
-      void this.refreshCurriculumsInPlace();
+      void this.curriculum.refreshInPlace();
     }
   }
 
@@ -1899,336 +1789,6 @@ class StudioState {
     this.metroMapExpandAll = false;
     this.metroMapTransform = null;
     this.metroMapLastSelectedGuideId = null;
-  }
-
-  async loadStandaloneQuizzes(autoSelectFirst = false) {
-    if (!this.graphDir) {
-      this.standaloneQuizzes = [];
-      this.standaloneQuizzesError = '';
-      return;
-    }
-    try {
-      this.standaloneQuizzesError = '';
-      this.standaloneQuizzes = await ListStandaloneQuizzes(this.graphDir);
-      if (this.standaloneQuizzes.length === 0) {
-        this.selectedQuizId = '';
-        this.selectedQuiz = null;
-        this.quizSession.resetToOverview();
-        return;
-      }
-      const stillExists = this.standaloneQuizzes.some((q) => q.id === this.selectedQuizId);
-      if (stillExists) {
-        await this.selectStandaloneQuiz(this.selectedQuizId);
-      } else if (autoSelectFirst || this.workspaceMode === 'quizzes') {
-        await this.selectStandaloneQuiz(this.standaloneQuizzes[0].id);
-      } else {
-        this.selectedQuizId = '';
-        this.selectedQuiz = null;
-        this.quizSession.resetToOverview();
-      }
-    } catch (err: any) {
-      this.standaloneQuizzes = [];
-      this.standaloneQuizzesError = `${err}`;
-      this.selectedQuiz = null;
-      this.quizSession.resetToOverview();
-    }
-  }
-
-  async reloadStandaloneQuizzes() {
-    await this.loadQuizHistory();
-    await this.loadStandaloneQuizzes(true);
-    if (!this.standaloneQuizzesError) {
-      this.statusMessage = `Loaded ${this.standaloneQuizzes.length} standalone quiz${this.standaloneQuizzes.length === 1 ? '' : 'zes'}`;
-    } else {
-      this.statusMessage = `Quiz load error: ${this.standaloneQuizzesError}`;
-    }
-  }
-
-  async selectStandaloneQuiz(quizID: string) {
-    if (!this.graphDir || !quizID) return;
-    try {
-      this.standaloneQuizzesError = '';
-      this.selectedQuizId = quizID;
-      this.selectedQuiz = await GetStandaloneQuiz(this.graphDir, quizID);
-      this.quizSidebarOpen = !this.isCompactViewport;
-      this.quizSession.resetToOverview();
-    } catch (err: any) {
-      this.selectedQuiz = null;
-      this.quizSession.resetToOverview();
-      this.standaloneQuizzesError = `${err}`;
-      this.statusMessage = `Failed to load quiz: ${err}`;
-    }
-  }
-
-  private getQuizHistoryRecord = (item: quiz.QuizItemDTO) => {
-    return this.quizHistory[getQuizRecordKey(this.selectedQuizId, item.id)];
-  };
-
-  getFilteredQuizItems(filter: QuizDeckFilter = this.quizFilter): quiz.QuizItemDTO[] {
-    return this.quizSession.getFilteredItems(
-      this.selectedQuiz?.items || [],
-      this.getQuizHistoryRecord,
-      filter
-    );
-  }
-
-  getQuizMasteredCount(): number {
-    return this.quizSession.getMasteredCount(
-      this.selectedQuiz?.items || [],
-      this.getQuizHistoryRecord
-    );
-  }
-
-  startQuizRun(itemsOverride?: quiz.QuizItemDTO[]) {
-    const baseItems = itemsOverride ?? this.getFilteredQuizItems(this.quizFilter);
-    if (!this.quizSession.startRun(baseItems)) return;
-    this.quizSidebarOpen = false;
-  }
-
-  restartQuizRun() {
-    if (!this.quizSession.restartRun()) return;
-    this.quizSidebarOpen = false;
-  }
-
-  retryMissedQuestions() {
-    if (!this.selectedQuiz) return;
-    if (!this.quizSession.retryMissed(this.selectedQuiz.items)) return;
-    this.quizSidebarOpen = false;
-  }
-
-  exitQuizRun() {
-    this.quizSession.exitRun();
-    this.quizSidebarOpen = !this.isCompactViewport;
-  }
-
-  finishQuizRun() {
-    this.quizSession.finishRun();
-    this.quizSidebarOpen = !this.isCompactViewport;
-  }
-
-  nextQuizCard() {
-    this.quizSession.nextCard();
-  }
-
-  prevQuizCard() {
-    this.quizSession.prevCard();
-  }
-
-  private async persistQuizAttempt(itemID: string, isCorrect: boolean) {
-    try {
-      await RecordQuizAttempt(this.graphDir, this.selectedQuizId, itemID, isCorrect);
-      await this.loadQuizHistory();
-      if (this.curriculums.length > 0) {
-        void this.refreshCurriculumsInPlace();
-      }
-    } catch (err: any) {
-      this.statusMessage = `Quiz record error: ${err}`;
-    }
-  }
-
-  async submitQuizAnswer() {
-    const outcome = await this.quizSession.submitAnswer();
-    if (outcome.kind === 'recorded') {
-      await this.persistQuizAttempt(outcome.card.id, outcome.isCorrect);
-    }
-  }
-
-  async selfGradeQuizEssay(understood: boolean) {
-    const card = this.quizSession.selfGradeEssay(understood);
-    if (card) {
-      await this.persistQuizAttempt(card.id, understood);
-    }
-  }
-
-  async jumpToRelatedGuide(guideID: string) {
-    if (!guideID) return;
-    this.workspaceMode = 'graph';
-    await this.selectGuide(guideID);
-  }
-
-  // --- Curriculums Actions ---
-
-  get selectedCurriculumUnit(): curriculum.CurriculumUnitDTO | null {
-    const units = this.selectedCurriculum?.units || [];
-    if (units.length === 0) return null;
-    return units.find((u) => u.id === this.selectedCurriculumUnitId) || units[0];
-  }
-
-  private syncSelectedCurriculumUnit(
-    detail: curriculum.CurriculumDetailDTO | null,
-    forceDefault = false
-  ) {
-    if (!detail || detail.units.length === 0) {
-      this.selectedCurriculumUnitId = '';
-      this.activeCurriculumTab = 'overview';
-      return;
-    }
-    const hasResources =
-      (detail.resources?.primary_spine?.length || 0) > 0 ||
-      (detail.resources?.triage?.length || 0) > 0;
-    const hasSignoff = (detail.signoff_checklist?.length || 0) > 0;
-    if (this.activeCurriculumTab === 'resources' && !hasResources) {
-      this.activeCurriculumTab = 'overview';
-    }
-    if (this.activeCurriculumTab === 'signoff' && !hasSignoff) {
-      this.activeCurriculumTab = 'overview';
-    }
-    if (!forceDefault && detail.units.some((u) => u.id === this.selectedCurriculumUnitId)) {
-      return;
-    }
-    const firstIncomplete = detail.units.find(
-      (u) => u.progress.total === 0 || u.progress.completed < u.progress.total
-    );
-    this.selectedCurriculumUnitId = firstIncomplete?.id || detail.units[0].id;
-  }
-
-  selectCurriculumUnit(unitId: string) {
-    if (!unitId) return;
-    this.selectedCurriculumUnitId = unitId;
-    if (this.isCompactViewport) {
-      this.curriculumSidebarOpen = false;
-    }
-  }
-
-  jumpToNextIncompleteUnit() {
-    const units = this.selectedCurriculum?.units || [];
-    if (units.length === 0) return;
-    const firstIncomplete = units.find(
-      (u) => u.progress.total === 0 || u.progress.completed < u.progress.total
-    );
-    this.selectedCurriculumUnitId = firstIncomplete?.id || units[0].id;
-    if (this.isCompactViewport) {
-      this.curriculumInspectorOpen = false;
-      this.curriculumSidebarOpen = false;
-    }
-  }
-
-  async loadCurriculums(autoSelectFirst = false) {
-    if (!this.graphDir) {
-      this.curriculums = [];
-      this.curriculumsError = '';
-      this.selectedCurriculumId = '';
-      this.selectedCurriculum = null;
-      this.selectedCurriculumUnitId = '';
-      return;
-    }
-    try {
-      this.curriculumsError = '';
-      this.curriculums = await ListCurriculums(this.graphDir);
-      this.curriculumSidebarOpen = !this.isCompactViewport;
-      this.curriculumInspectorOpen = !this.isCompactViewport;
-      if (this.curriculums.length === 0) {
-        this.selectedCurriculumId = '';
-        this.selectedCurriculum = null;
-        this.selectedCurriculumUnitId = '';
-        return;
-      }
-      const stillExists = this.curriculums.some((c) => c.id === this.selectedCurriculumId);
-      if (stillExists) {
-        await this.selectCurriculum(this.selectedCurriculumId);
-      } else if (autoSelectFirst || this.workspaceMode === 'curriculums') {
-        await this.selectCurriculum(this.curriculums[0].id);
-      }
-    } catch (err: any) {
-      this.curriculums = [];
-      this.curriculumsError = `${err}`;
-      this.selectedCurriculum = null;
-      this.selectedCurriculumUnitId = '';
-    }
-  }
-
-  private async refreshCurriculumsInPlace() {
-    if (!this.graphDir) return;
-    try {
-      this.curriculumsError = '';
-      const list = await ListCurriculums(this.graphDir);
-      this.curriculums = list;
-      if (list.length === 0) {
-        this.selectedCurriculumId = '';
-        this.selectedCurriculum = null;
-        this.selectedCurriculumUnitId = '';
-        if (this.workspaceMode === 'curriculums') {
-          this.workspaceMode = 'graph';
-        }
-        return;
-      }
-      const stillExists = list.some((c) => c.id === this.selectedCurriculumId);
-      const targetId = stillExists ? this.selectedCurriculumId : list[0].id;
-      const trackChanged = targetId !== this.selectedCurriculumId;
-      this.selectedCurriculumId = targetId;
-      this.selectedCurriculum = await GetCurriculum(this.graphDir, targetId);
-      this.syncSelectedCurriculumUnit(this.selectedCurriculum, trackChanged);
-    } catch (err: any) {
-      this.curriculumsError = `${err}`;
-    }
-  }
-
-  async reloadCurriculums() {
-    await this.refreshCurriculumsInPlace();
-    if (!this.curriculumsError) {
-      this.statusMessage = `Loaded ${this.curriculums.length} curriculum${this.curriculums.length === 1 ? '' : 's'}`;
-    } else {
-      this.statusMessage = `Curriculum load error: ${this.curriculumsError}`;
-    }
-  }
-
-  async selectCurriculum(curriculumID: string) {
-    if (!this.graphDir || !curriculumID) return;
-    const trackChanged = this.selectedCurriculumId !== curriculumID;
-    try {
-      this.curriculumsError = '';
-      this.selectedCurriculumId = curriculumID;
-      this.selectedCurriculum = await GetCurriculum(this.graphDir, curriculumID);
-      this.syncSelectedCurriculumUnit(this.selectedCurriculum, trackChanged);
-    } catch (err: any) {
-      this.selectedCurriculum = null;
-      this.selectedCurriculumUnitId = '';
-      this.curriculumsError = `${err}`;
-      this.statusMessage = `Failed to load curriculum: ${err}`;
-    }
-  }
-
-  async toggleCurriculumCheck(checkKey: string, completed: boolean) {
-    if (!this.graphDir || !checkKey) return;
-    try {
-      await SetCurriculumCheck(this.graphDir, checkKey, completed);
-      await this.refreshCurriculumsInPlace();
-    } catch (err: any) {
-      this.statusMessage = `Curriculum check error: ${err}`;
-    }
-  }
-
-  async openCurriculumGuide(guideID: string) {
-    if (!guideID) return;
-    this.setWorkspaceMode('graph');
-    await this.selectGuide(guideID);
-  }
-
-  async openCurriculumQuiz(quizID: string) {
-    if (!quizID) return;
-    this.setWorkspaceMode('quizzes');
-    await this.selectStandaloneQuiz(quizID);
-  }
-
-  async openCurriculumMaterial(relPath: string) {
-    if (!this.graphDir || !relPath) return;
-    try {
-      await OpenWorkspaceMaterial(this.graphDir, relPath);
-      this.statusMessage = `Opened ${relPath}`;
-    } catch (err: any) {
-      this.statusMessage = `Failed to open material: ${err}`;
-    }
-  }
-
-  async openExternalLink(rawURL: string) {
-    if (!rawURL) return;
-    try {
-      await OpenExternalURL(rawURL);
-    } catch {
-      if (typeof window !== 'undefined') {
-        window.open(rawURL, '_blank', 'noopener,noreferrer');
-      }
-    }
   }
 
   async handleNativeFolderPick() {
@@ -2300,13 +1860,13 @@ class StudioState {
     if (this.isCompactViewport && !preservePractice) {
       this.leftPaneOpen = false;
     }
-    const practiceRunning = this.practiceSession.stage === 'running';
+    const practiceRunning = this.practice.practiceSession.stage === 'running';
     if (!preservePractice) {
       if (!practiceRunning) {
-        this.practiceAnchorGuideId = id;
+        this.practice.practiceAnchorGuideId = id;
       }
       if (guideChanged) {
-        this.resetBuilderForm(true);
+        this.builder.resetBuilderForm(true);
       }
     }
 
@@ -2321,13 +1881,13 @@ class StudioState {
       if (
         !preservePractice &&
         !practiceRunning &&
-        this.practiceScope !== 'graph' &&
-        this.practiceScope !== 'tour'
+        this.practice.practiceScope !== 'graph' &&
+        this.practice.practiceScope !== 'tour'
       ) {
-        if (this.practiceSession.stage === 'summary') {
-          this.practiceSession.exitRun();
+        if (this.practice.practiceSession.stage === 'summary') {
+          this.practice.practiceSession.exitRun();
         }
-        await this.refreshPracticePool();
+        await this.practice.refreshPracticePool();
       }
     } catch (err: any) {
       this.statusMessage = `Failed to load guide: ${err}`;
@@ -2383,269 +1943,6 @@ class StudioState {
     return `1-${maxLine}`;
   }
 
-  // --- PRACTICE RUNNER METHODS ---
-
-  private getPracticeHistoryRecord = (item: quiz.QuizItemDTO) => {
-    return this.practiceHistory[item.id];
-  };
-
-  getFilteredPracticeItems(filter: DeckStatusFilter = this.practiceFilter): quiz.QuizItemDTO[] {
-    return this.practiceSession.getFilteredItems(
-      this.practicePool,
-      this.getPracticeHistoryRecord,
-      filter
-    );
-  }
-
-  getPracticeMasteredCount(): number {
-    return this.practiceSession.getMasteredCount(
-      this.practicePool,
-      this.getPracticeHistoryRecord
-    );
-  }
-
-  getPracticeMissedItems(): quiz.QuizItemDTO[] {
-    return this.practiceSession.getMissedItems(this.practicePool);
-  }
-
-  async openPracticeTab(
-    scope?: PracticeScope,
-    anchorGuideId?: string,
-    options?: { forceOverview?: boolean }
-  ) {
-    const forceOverview = options?.forceOverview ?? false;
-    this.activeRightTab = 'practice';
-    this.rightPaneOpen = true;
-    if (this.isCompactViewport) {
-      this.leftPaneOpen = false;
-    }
-
-    // Resume an active running session when switching back via the Practice tab
-    if (!forceOverview && this.practiceSession.stage === 'running') {
-      return;
-    }
-
-    if (forceOverview) {
-      this.practiceSession.exitRun();
-    }
-    if (scope) {
-      this.practiceScope = scope;
-    }
-    if (anchorGuideId) {
-      this.practiceAnchorGuideId = anchorGuideId;
-    } else if (!this.practiceAnchorGuideId && this.selectedGuideId) {
-      this.practiceAnchorGuideId = this.selectedGuideId;
-    }
-
-    await this.refreshPracticePool();
-  }
-
-  async setPracticeScope(scope: PracticeScope, anchorGuideId?: string) {
-    this.practiceScope = scope;
-    if (anchorGuideId) {
-      this.practiceAnchorGuideId = anchorGuideId;
-    } else if (scope !== 'graph' && scope !== 'tour' && this.selectedGuideId) {
-      this.practiceAnchorGuideId = this.selectedGuideId;
-    }
-    if (this.practiceSession.stage !== 'overview') {
-      this.practiceSession.exitRun();
-    }
-    await this.refreshPracticePool();
-  }
-
-  async refreshPracticePool() {
-    const scope = this.practiceScope;
-    if (scope === 'tour') {
-      const tours = this.graph?.tours || [];
-      if (!tours.some((t) => t.name === this.practiceTourName)) {
-        this.practiceTourName = tours[0]?.name || '';
-      }
-    }
-
-    const anchor = this.practiceAnchorGuideId || this.selectedGuideId;
-    if (scope !== 'graph' && scope !== 'tour' && anchor) {
-      this.practiceAnchorGuideId = anchor;
-    }
-
-    if (scope === 'guide' && anchor === this.selectedGuideId && this.practiceFilterScopes.length === 0) {
-      this.practicePool = [...this.quizItems];
-    } else if (
-      this.graphDir &&
-      (scope === 'graph' || (scope === 'tour' && !!this.practiceTourName) || !!anchor)
-    ) {
-      try {
-        this.practicePool = await GetPracticeDeck(
-          this.graphDir,
-          quiz.PracticeDeckOptions.createFrom({
-            scope,
-            anchor_guide_id: anchor || '',
-            tour_name: this.practiceTourName || '',
-            filter_scopes: [...this.practiceFilterScopes]
-          })
-        );
-      } catch (err: any) {
-        this.statusMessage = `Practice deck error: ${err}`;
-        this.practicePool =
-          scope === 'guide' && this.practiceFilterScopes.length === 0 ? [...this.quizItems] : [];
-      }
-    } else {
-      this.practicePool = [];
-    }
-  }
-
-  async selectPracticeTour(tourName: string) {
-    this.practiceTourName = tourName;
-    await this.setPracticeScope('tour');
-  }
-
-  async togglePracticeScopeFilter(scopeName: string) {
-    if (this.practiceFilterScopes.includes(scopeName)) {
-      this.practiceFilterScopes = this.practiceFilterScopes.filter((s) => s !== scopeName);
-    } else {
-      this.practiceFilterScopes = [...this.practiceFilterScopes, scopeName];
-    }
-    await this.refreshPracticePool();
-  }
-
-  async clearPracticeScopeFilters() {
-    if (this.practiceFilterScopes.length === 0) return;
-    this.practiceFilterScopes = [];
-    await this.refreshPracticePool();
-  }
-
-  async startPracticeRun(itemsOverride?: quiz.QuizItemDTO[]) {
-    const baseItems = itemsOverride ?? this.getFilteredPracticeItems(this.practiceFilter);
-    if (!this.practiceSession.startRun(baseItems)) return;
-    this.practiceSourcePeeked = false;
-    await this.syncPracticeCardAnchor();
-  }
-
-  async restartPracticeRun() {
-    if (!this.practiceSession.restartRun()) return;
-    this.practiceSourcePeeked = false;
-    await this.syncPracticeCardAnchor();
-  }
-
-  async retryMissedPracticeQuestions() {
-    if (!this.practiceSession.retryMissed(this.practicePool)) return;
-    this.practiceSourcePeeked = false;
-    await this.syncPracticeCardAnchor();
-  }
-
-  async exitPracticeRun() {
-    this.practiceSession.exitRun();
-    this.practiceSourcePeeked = false;
-    if (
-      this.practiceScope !== 'graph' &&
-      this.practiceScope !== 'tour' &&
-      !this.practiceAnchorGuideId &&
-      this.selectedGuideId
-    ) {
-      this.practiceAnchorGuideId = this.selectedGuideId;
-    }
-    await this.refreshPracticePool();
-  }
-
-  finishPracticeRun() {
-    this.practiceSession.finishRun();
-    this.practiceSourcePeeked = false;
-  }
-
-  async syncPracticeCardAnchor(force = false) {
-    const current = this.practiceSession.currentCard;
-    if (!current) {
-      this.startLine = null;
-      this.endLine = null;
-      return;
-    }
-
-    const shouldReveal =
-      force ||
-      this.practiceAnchorTiming === 'always' ||
-      this.practiceSession.checked ||
-      this.practiceSourcePeeked;
-
-    if (!shouldReveal) {
-      // Clear any previous card's highlight to prevent spoilers until graded or peeked
-      this.startLine = null;
-      this.endLine = null;
-      return;
-    }
-
-    // Ensure GuideViewer matches the active card's guide without altering practiceAnchorGuideId
-    if (current.guide_id && current.guide_id !== this.selectedGuideId) {
-      await this.selectGuide(current.guide_id, { preservePractice: true, preserveAnchor: true });
-    }
-
-    if (current.segment) {
-      this.applySegmentRange(current.segment);
-    } else {
-      this.startLine = null;
-      this.endLine = null;
-    }
-  }
-
-  async peekPracticeSource() {
-    this.practiceSourcePeeked = true;
-    await this.syncPracticeCardAnchor(true);
-  }
-
-  async jumpToPracticeCardSource(item: quiz.QuizItemDTO) {
-    if (!item) return;
-    this.workspaceMode = 'graph';
-    if (item.guide_id && item.guide_id !== this.selectedGuideId) {
-      await this.selectGuide(item.guide_id, { preservePractice: true, preserveAnchor: true });
-    }
-    if (item.segment) {
-      this.applySegmentRange(item.segment);
-    } else {
-      this.startLine = null;
-      this.endLine = null;
-    }
-    if (this.isCompactViewport) {
-      this.rightPaneOpen = false;
-    }
-  }
-
-  async nextPracticeCard() {
-    if (this.practiceSession.nextCard()) {
-      this.practiceSourcePeeked = false;
-      await this.syncPracticeCardAnchor();
-    }
-  }
-
-  async prevPracticeCard() {
-    if (this.practiceSession.prevCard()) {
-      this.practiceSourcePeeked = false;
-      await this.syncPracticeCardAnchor();
-    }
-  }
-
-  private async persistPracticeAttempt(itemID: string, guideID: string, isCorrect: boolean) {
-    try {
-      await RecordPracticeAttempt(this.graphDir, itemID, guideID, isCorrect);
-      await this.loadPracticeHistory();
-    } catch (err: any) {
-      this.statusMessage = `Practice record error: ${err}`;
-    }
-  }
-
-  async submitPracticeAnswer() {
-    const outcome = await this.practiceSession.submitAnswer();
-    if (outcome.kind === 'recorded') {
-      await this.syncPracticeCardAnchor(true);
-      await this.persistPracticeAttempt(outcome.card.id, outcome.card.guide_id, outcome.isCorrect);
-    }
-  }
-
-  async selfGradeEssay(understood: boolean) {
-    const card = this.practiceSession.selfGradeEssay(understood);
-    if (card) {
-      await this.syncPracticeCardAnchor(true);
-      await this.persistPracticeAttempt(card.id, card.guide_id, understood);
-    }
-  }
-
   handleStudyKeydown(e: KeyboardEvent): boolean {
     if (
       this.showCommandPalette ||
@@ -2661,378 +1958,15 @@ class StudioState {
       return false;
     }
 
-    if (this.workspaceMode === 'quizzes' && this.quizSession.stage === 'running') {
-      return this.quizSession.handleStudyKeydown(e, {
-        onSubmit: () => {
-          void this.submitQuizAnswer();
-        },
-        onAdvance: () => {
-          if (this.quizIndex < this.quizDeck.length - 1) {
-            this.nextQuizCard();
-          } else {
-            this.finishQuizRun();
-          }
-        },
-        onPrev: () => {
-          this.prevQuizCard();
-        }
-      });
+    if (this.workspaceMode === 'quizzes') {
+      return this.quiz.handleStudyKeydown(e);
     }
 
-    if (
-      this.workspaceMode === 'graph' &&
-      this.rightPaneOpen &&
-      this.activeRightTab === 'practice' &&
-      this.practiceSession.stage === 'running'
-    ) {
-      return this.practiceSession.handleStudyKeydown(e, {
-        onSubmit: () => {
-          void this.submitPracticeAnswer();
-        },
-        onAdvance: () => {
-          if (this.practiceIndex < this.practiceDeck.length - 1) {
-            void this.nextPracticeCard();
-          } else {
-            this.finishPracticeRun();
-          }
-        },
-        onPrev: () => {
-          void this.prevPracticeCard();
-        }
-      });
+    if (this.workspaceMode === 'graph' && this.rightPaneOpen && this.activeRightTab === 'practice') {
+      return this.practice.handleStudyKeydown(e);
     }
 
     return false;
-  }
-
-  // --- QUESTION AUTHORING METHODS ---
-
-  changeItemType(newType: string) {
-    this.itemType = newType;
-    if (newType === 'true_false' && this.itemChoices.length !== 2) {
-      this.itemChoices = defaultTrueFalseChoices();
-    } else if (newType === 'multiple_choice' || newType === 'multiple_answers') {
-      if (this.itemChoices.length === 0) {
-        this.itemChoices = defaultChoices();
-      }
-    }
-  }
-
-  loadBankItemIntoBuilder(item: quiz.QuizItemDTO) {
-    this.editingItemId = item.id;
-    this.itemTitle = item.title || item.id;
-    this.itemPrompt = item.prompt;
-    const rawType = item.type || 'multiple_choice';
-    this.itemType =
-      rawType === 'choice'
-        ? 'multiple_choice'
-        : rawType === 'numeric'
-          ? 'numerical'
-          : rawType === 'math' || rawType === 'symbolic'
-            ? 'math_expression'
-            : rawType === 'vocab'
-              ? 'spelling'
-              : rawType;
-
-    // Load Choices
-    if (item.choices && item.choices.length > 0) {
-      this.itemChoices = item.choices.map((c, idx) => ({
-        id: c.id || `c${idx + 1}`,
-        text: c.text,
-        correct: c.correct,
-        feedback: c.feedback || ''
-      }));
-    } else {
-      this.itemChoices = this.itemType === 'true_false' ? defaultTrueFalseChoices() : defaultChoices();
-    }
-
-    // Load Blanks
-    if (item.blanks && Object.keys(item.blanks).length > 0) {
-      this.itemBlanks = Object.entries(item.blanks).map(([token, b]) => {
-        const normalizedType =
-          b.type === 'numerical'
-            ? 'numeric'
-            : b.type === 'math_expression' || b.type === 'symbolic'
-              ? 'math'
-              : ((b.type as 'text' | 'dropdown' | 'numeric' | 'math') || 'text');
-        return {
-          token,
-          type: normalizedType,
-          answers: b.answers && b.answers.length > 0 ? [...b.answers] : [''],
-          options: b.options && b.options.length > 0 ? [...b.options] : ['', ''],
-          correct: b.correct || '',
-          numeric: numericSpecToEditable(b),
-          math: mathSpecToEditable(b)
-        };
-      });
-    } else {
-      this.itemBlanks = [defaultBlank('b1')];
-    }
-
-    // Load Numerical, Math & Spelling Specs
-    this.itemNumeric = numericSpecToEditable(item.numeric);
-    this.itemMath = mathSpecToEditable(item.math);
-    this.itemSpelling = spellingSpecToEditable(item.spelling);
-
-    // Load Pairs & Distractors
-    if (item.pairs && item.pairs.length > 0) {
-      this.itemPairs = item.pairs.map((p) => ({ prompt: p.prompt, target: p.target }));
-    } else {
-      this.itemPairs = [
-        { prompt: '', target: '' },
-        { prompt: '', target: '' }
-      ];
-    }
-    this.itemDistractors = item.distractors ? [...item.distractors] : [];
-
-    // Load Ordering Items
-    if (item.items && item.items.length > 0) {
-      this.itemOrderItems = [...item.items];
-    } else {
-      this.itemOrderItems = ['', ''];
-    }
-    this.itemTopLabel = item.top_label || '';
-    this.itemBottomLabel = item.bottom_label || '';
-
-    // Load Essay Solution
-    this.itemSolution = item.solution || '';
-
-    this.builderNotice = null;
-    this.applySegmentRange(item.segment);
-    this.activeRightTab = 'questions';
-    this.rightPaneOpen = true;
-    if (this.isCompactViewport) {
-      this.leftPaneOpen = false;
-    }
-    this.statusMessage = `Editing ${this.itemType} question ${item.id}`;
-  }
-
-  resetBuilderForm(silent = false) {
-    this.editingItemId = null;
-    this.itemTitle = '';
-    this.itemPrompt = '';
-    this.itemChoices = this.itemType === 'true_false' ? defaultTrueFalseChoices() : defaultChoices();
-    this.itemBlanks = [defaultBlank('b1')];
-    this.itemNumeric = defaultNumericSpec();
-    this.itemMath = defaultMathSpec();
-    this.itemSpelling = defaultSpellingSpec();
-    this.itemPairs = [
-      { prompt: '', target: '' },
-      { prompt: '', target: '' }
-    ];
-    this.itemDistractors = [];
-    this.itemOrderItems = ['', ''];
-    this.itemTopLabel = '';
-    this.itemBottomLabel = '';
-    this.itemSolution = '';
-    this.builderNotice = null;
-    if (!silent) {
-      this.statusMessage = 'Cleared builder for new question draft';
-    }
-  }
-
-  // Choices Management
-  private reindexChoices(choices: EditableChoice[]): EditableChoice[] {
-    const hasCorrect = choices.some((c) => c.correct);
-    return choices.map((c, idx) => ({
-      ...c,
-      id: `c${idx + 1}`,
-      correct: hasCorrect ? c.correct : idx === 0
-    }));
-  }
-
-  addChoice() {
-    this.itemChoices = this.reindexChoices([
-      ...this.itemChoices,
-      { id: '', text: '', correct: false, feedback: '' }
-    ]);
-  }
-
-  removeChoice(index: number) {
-    if (this.itemChoices.length > 2) {
-      const filtered = this.itemChoices.filter((_, i) => i !== index);
-      this.itemChoices = this.reindexChoices(filtered);
-    }
-  }
-
-  setCorrectChoice(index: number) {
-    this.itemChoices = this.itemChoices.map((c, i) => ({
-      ...c,
-      correct: i === index
-    }));
-  }
-
-  toggleMultipleAnswerCorrect(index: number) {
-    this.itemChoices = this.itemChoices.map((c, i) => ({
-      ...c,
-      correct: i === index ? !c.correct : c.correct
-    }));
-  }
-
-  // Blanks Management
-  addBlank() {
-    const nextNum = this.itemBlanks.length + 1;
-    this.itemBlanks = [...this.itemBlanks, defaultBlank(`b${nextNum}`)];
-  }
-
-  removeBlank(index: number) {
-    if (this.itemBlanks.length > 1) {
-      this.itemBlanks = this.itemBlanks.filter((_, i) => i !== index);
-    }
-  }
-
-  addBlankAnswer(blankIndex: number) {
-    this.itemBlanks = this.itemBlanks.map((b, i) => {
-      if (i === blankIndex) {
-        return { ...b, answers: [...b.answers, ''] };
-      }
-      return b;
-    });
-  }
-
-  removeBlankAnswer(blankIndex: number, ansIndex: number) {
-    this.itemBlanks = this.itemBlanks.map((b, i) => {
-      if (i === blankIndex && b.answers.length > 1) {
-        return { ...b, answers: b.answers.filter((_, j) => j !== ansIndex) };
-      }
-      return b;
-    });
-  }
-
-  addBlankOption(blankIndex: number) {
-    this.itemBlanks = this.itemBlanks.map((b, i) => {
-      if (i === blankIndex) {
-        return { ...b, options: [...b.options, ''] };
-      }
-      return b;
-    });
-  }
-
-  removeBlankOption(blankIndex: number, optIndex: number) {
-    this.itemBlanks = this.itemBlanks.map((b, i) => {
-      if (i === blankIndex && b.options.length > 1) {
-        return { ...b, options: b.options.filter((_, j) => j !== optIndex) };
-      }
-      return b;
-    });
-  }
-
-  // Matching Pairs Management
-  addMatchingPair() {
-    this.itemPairs = [...this.itemPairs, { prompt: '', target: '' }];
-  }
-
-  removeMatchingPair(index: number) {
-    if (this.itemPairs.length > 2) {
-      this.itemPairs = this.itemPairs.filter((_, i) => i !== index);
-    }
-  }
-
-  addDistractor() {
-    this.itemDistractors = [...this.itemDistractors, ''];
-  }
-
-  removeDistractor(index: number) {
-    this.itemDistractors = this.itemDistractors.filter((_, i) => i !== index);
-  }
-
-  // Ordering Items Management
-  addOrderItem() {
-    this.itemOrderItems = [...this.itemOrderItems, ''];
-  }
-
-  removeOrderItem(index: number) {
-    if (this.itemOrderItems.length > 2) {
-      this.itemOrderItems = this.itemOrderItems.filter((_, i) => i !== index);
-    }
-  }
-
-  moveOrderItem(index: number, direction: 'up' | 'down') {
-    const target = direction === 'up' ? index - 1 : index + 1;
-    if (target < 0 || target >= this.itemOrderItems.length) return;
-    const updated = [...this.itemOrderItems];
-    const temp = updated[index];
-    updated[index] = updated[target];
-    updated[target] = temp;
-    this.itemOrderItems = updated;
-  }
-
-  reorderOrderItems(fromIndex: number, toIndex: number) {
-    if (
-      fromIndex === toIndex ||
-      fromIndex < 0 ||
-      toIndex < 0 ||
-      fromIndex >= this.itemOrderItems.length ||
-      toIndex >= this.itemOrderItems.length
-    ) {
-      return;
-    }
-    const updated = [...this.itemOrderItems];
-    const [moved] = updated.splice(fromIndex, 1);
-    updated.splice(toIndex, 0, moved);
-    this.itemOrderItems = updated;
-  }
-
-  async saveItem() {
-    if (!this.selectedGuide) return;
-
-    const built = buildQuizItemPayload(this.selectedGuide, this.getActiveSegment(), {
-      editingItemId: this.editingItemId,
-      itemTitle: this.itemTitle,
-      itemPrompt: this.itemPrompt,
-      itemType: this.itemType,
-      itemChoices: this.itemChoices,
-      itemBlanks: this.itemBlanks,
-      itemNumeric: this.itemNumeric,
-      itemMath: this.itemMath,
-      itemSpelling: this.itemSpelling,
-      itemPairs: this.itemPairs,
-      itemDistractors: this.itemDistractors,
-      itemOrderItems: this.itemOrderItems,
-      itemTopLabel: this.itemTopLabel,
-      itemBottomLabel: this.itemBottomLabel,
-      itemSolution: this.itemSolution
-    });
-
-    if (!built.ok) {
-      this.statusMessage = built.error;
-      this.builderNotice = { type: 'error', text: built.error };
-      return;
-    }
-
-    const newItem = built.item;
-    try {
-      await SaveQuizItem(this.graphDir, newItem);
-      this.editingItemId = newItem.id;
-      this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuide.id);
-      if (this.practiceSession.stage !== 'running') {
-        await this.refreshPracticePool();
-      }
-      const msg = `Saved ${newItem.type} question (${newItem.id}) to items.yaml`;
-      this.statusMessage = msg;
-      this.builderNotice = { type: 'success', text: msg };
-    } catch (err: any) {
-      const msg = `Save failed: ${err}`;
-      this.statusMessage = msg;
-      this.builderNotice = { type: 'error', text: msg };
-    }
-  }
-
-  async deleteBankItem(itemId: string) {
-    if (!this.selectedGuide || !itemId) return;
-    try {
-      await DeleteQuizItem(this.graphDir, itemId);
-      if (this.editingItemId === itemId) {
-        this.resetBuilderForm(true);
-      }
-      this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuide.id);
-      if (this.practiceSession.stage !== 'running') {
-        await this.refreshPracticePool();
-      }
-      this.statusMessage = `Deleted ${itemId} from items.yaml`;
-    } catch (err: any) {
-      this.statusMessage = `Delete failed: ${err}`;
-    }
   }
 }
 

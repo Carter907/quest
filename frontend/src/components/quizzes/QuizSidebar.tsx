@@ -54,8 +54,8 @@ function saveExpandedToStorage(dir: string, map: Record<string, boolean>) {
 
 const QuizSidebar = observer(function QuizSidebar() {
   const storageDir = studio.graphDir;
-  const selectedQuizId = studio.selectedQuizId;
-  const standaloneQuizzes = studio.standaloneQuizzes;
+  const selectedQuizId = studio.quiz.selectedQuizId;
+  const standaloneQuizzes = studio.quiz.standaloneQuizzes;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>(() =>
@@ -91,9 +91,9 @@ const QuizSidebar = observer(function QuizSidebar() {
   if (!studio.graph) return null;
 
   const isSearching = searchQuery.trim().length > 0;
-  const fullTree = buildQuizTree(standaloneQuizzes, studio.quizHistory);
+  const fullTree = buildQuizTree(standaloneQuizzes, studio.quiz.quizHistory);
   const filteredQuizzes = filterStandaloneQuizzes(standaloneQuizzes, searchQuery);
-  const visibleTree = isSearching ? buildQuizTree(filteredQuizzes, studio.quizHistory) : fullTree;
+  const visibleTree = isSearching ? buildQuizTree(filteredQuizzes, studio.quiz.quizHistory) : fullTree;
   const hasFolders = fullTree.allFolderPaths.length > 0;
   const allFoldersExpanded =
     hasFolders && fullTree.allFolderPaths.every((path) => Boolean(expandedFolders[path]));
@@ -186,7 +186,7 @@ const QuizSidebar = observer(function QuizSidebar() {
         })}
 
         {quizList.map((qSummary) => {
-          const stats = getQuizStats(qSummary, studio.quizHistory);
+          const stats = getQuizStats(qSummary, studio.quiz.quizHistory);
           const isSelected = qSummary.id === selectedQuizId;
           const isMastered = stats.correct === qSummary.item_count && qSummary.item_count > 0;
           return (
@@ -199,7 +199,7 @@ const QuizSidebar = observer(function QuizSidebar() {
                   : 'bg-transparent border-l-transparent hover:bg-tint'
               }`}
               style={{ paddingLeft: `${8 + depth * 12}px` }}
-              onClick={() => void studio.selectStandaloneQuiz(qSummary.id)}
+              onClick={() => void studio.quiz.selectStandaloneQuiz(qSummary.id)}
               title={qSummary.description || qSummary.title}
             >
               <span
@@ -252,7 +252,7 @@ const QuizSidebar = observer(function QuizSidebar() {
             <button
               type="button"
               className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
-              onClick={() => void studio.reloadStandaloneQuizzes()}
+              onClick={() => void studio.quiz.reloadStandaloneQuizzes()}
               title="Reload standalone quizzes from quizzes/"
             >
               Reload

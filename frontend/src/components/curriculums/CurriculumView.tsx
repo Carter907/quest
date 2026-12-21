@@ -223,9 +223,9 @@ function UnitSwitcher({
 }
 
 const CurriculumView = observer(function CurriculumView() {
-  const detail = studio.selectedCurriculum;
-  const unit = studio.selectedCurriculumUnit;
-  const error = studio.curriculumsError;
+  const detail = studio.curriculum.selectedCurriculum;
+  const unit = studio.curriculum.selectedCurriculumUnit;
+  const error = studio.curriculum.curriculumsError;
 
   const [hideCompleted, setHideCompleted] = useState(false);
   const [activeStage, setActiveStage] = useState<CurriculumStageId>('learn');
@@ -274,7 +274,7 @@ const CurriculumView = observer(function CurriculumView() {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => void studio.reloadCurriculums()}
+              onClick={() => void studio.curriculum.reloadCurriculums()}
             >
               Retry Reload
             </button>
@@ -353,7 +353,7 @@ const CurriculumView = observer(function CurriculumView() {
               units={detail.units}
               activeUnitId={unit.id}
               activeIndex={unitIndex}
-              onSelect={(id) => studio.selectCurriculumUnit(id)}
+              onSelect={(id) => studio.curriculum.selectCurriculumUnit(id)}
             />
             <h1 className="m-0 font-serif text-[18px] font-semibold tracking-[-0.015em] text-main truncate">
               {unit.title}
@@ -379,7 +379,7 @@ const CurriculumView = observer(function CurriculumView() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void studio.reloadCurriculums()}
+              onClick={() => void studio.curriculum.reloadCurriculums()}
               title="Reload curriculums from disk"
             >
               Reload
@@ -519,7 +519,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   type="checkbox"
                                   checked={g.completed}
                                   onChange={(e) =>
-                                    void studio.toggleCurriculumCheck(g.check_key, e.target.checked)
+                                    void studio.curriculum.toggleCurriculumCheck(g.check_key, e.target.checked)
                                   }
                                   title={
                                     g.completed ? 'Mark guide unreviewed' : 'Mark guide reviewed'
@@ -529,7 +529,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 <button
                                   type="button"
                                   className="flex items-center justify-between gap-3 flex-1 min-w-0 text-left bg-transparent border-none p-0 cursor-pointer"
-                                  onClick={() => void studio.openCurriculumGuide(g.id)}
+                                  onClick={() => void studio.curriculum.openCurriculumGuide(g.id)}
                                   title={`Open guide "${g.id}" (${g.scope}, ${g.line_count} lines)`}
                                 >
                                   <span
@@ -625,7 +625,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 type="checkbox"
                                 checked={r.completed}
                                 onChange={(e) =>
-                                  void studio.toggleCurriculumCheck(r.check_key, e.target.checked)
+                                  void studio.curriculum.toggleCurriculumCheck(r.check_key, e.target.checked)
                                 }
                                 className="mt-1 accent-status-success cursor-pointer shrink-0"
                               />
@@ -638,7 +638,7 @@ const CurriculumView = observer(function CurriculumView() {
                                     }`}
                                     onClick={(e) => {
                                       e.preventDefault();
-                                      void studio.openExternalLink(r.url);
+                                      void studio.curriculum.openExternalLink(r.url);
                                     }}
                                   >
                                     <InlineMarkdown text={r.title} /> ↗
@@ -701,7 +701,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 ? 'text-status-info hover:underline cursor-pointer'
                                 : 'text-dim cursor-not-allowed'
                             }`}
-                            onClick={() => void studio.openCurriculumMaterial(m.path)}
+                            onClick={() => void studio.curriculum.openCurriculumMaterial(m.path)}
                             title={m.exists ? `Open ${m.path}` : `Missing file: ${m.path}`}
                           >
                             <span className="truncate">{m.title}</span>
@@ -769,7 +769,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   type="checkbox"
                                   checked={q.completed}
                                   onChange={(e) =>
-                                    void studio.toggleCurriculumCheck(q.check_key, e.target.checked)
+                                    void studio.curriculum.toggleCurriculumCheck(q.check_key, e.target.checked)
                                   }
                                   disabled={q.auto_completed && !q.manual_completed}
                                   title={
@@ -782,7 +782,7 @@ const CurriculumView = observer(function CurriculumView() {
                                 <button
                                   type="button"
                                   className="flex items-center justify-between gap-3 flex-1 min-w-0 text-left bg-transparent border-none p-0 cursor-pointer"
-                                  onClick={() => void studio.openCurriculumQuiz(q.id)}
+                                  onClick={() => void studio.curriculum.openCurriculumQuiz(q.id)}
                                   title={`Open quiz "${q.title}"`}
                                 >
                                   <span className="flex items-center gap-2 min-w-0">
@@ -875,7 +875,7 @@ const CurriculumView = observer(function CurriculumView() {
                                   type="checkbox"
                                   checked={p.completed}
                                   onChange={(e) =>
-                                    void studio.toggleCurriculumCheck(
+                                    void studio.curriculum.toggleCurriculumCheck(
                                       p.check_key,
                                       e.target.checked
                                     )
@@ -984,7 +984,7 @@ const CurriculumView = observer(function CurriculumView() {
                             type="checkbox"
                             checked={c.completed}
                             onChange={(e) =>
-                              void studio.toggleCurriculumCheck(c.check_key, e.target.checked)
+                              void studio.curriculum.toggleCurriculumCheck(c.check_key, e.target.checked)
                             }
                             className="mt-1 accent-status-success cursor-pointer shrink-0"
                           />
@@ -1011,7 +1011,7 @@ const CurriculumView = observer(function CurriculumView() {
                 <button
                   type="button"
                   className="btn btn-secondary text-left"
-                  onClick={() => studio.selectCurriculumUnit(prevUnit.id)}
+                  onClick={() => studio.curriculum.selectCurriculumUnit(prevUnit.id)}
                 >
                   ← {prevUnit.title}
                 </button>
@@ -1023,7 +1023,7 @@ const CurriculumView = observer(function CurriculumView() {
                 <button
                   type="button"
                   className="btn btn-primary text-right"
-                  onClick={() => studio.selectCurriculumUnit(nextUnit.id)}
+                  onClick={() => studio.curriculum.selectCurriculumUnit(nextUnit.id)}
                 >
                   Next: {nextUnit.title} →
                 </button>

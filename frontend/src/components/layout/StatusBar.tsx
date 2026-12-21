@@ -18,26 +18,26 @@ const StatusBar = observer(function StatusBar() {
             {studio.workspaceMode === 'curriculums' ? (
               <>
                 <span className="text-muted">
-                  <strong className="text-main font-semibold">{studio.curriculums.length}</strong> Curriculums
+                  <strong className="text-main font-semibold">{studio.curriculum.curriculums.length}</strong> Curriculums
                 </span>
-                {studio.selectedCurriculum && (
+                {studio.curriculum.selectedCurriculum && (
                   <>
                     <span className="text-border">•</span>
                     <span className="text-muted">
                       <strong className="text-main font-semibold">
-                        {studio.selectedCurriculum.progress.completed}/{studio.selectedCurriculum.progress.total}
+                        {studio.curriculum.selectedCurriculum.progress.completed}/{studio.curriculum.selectedCurriculum.progress.total}
                       </strong>{' '}
-                      Completed ({studio.selectedCurriculum.progress.percent}%)
+                      Completed ({studio.curriculum.selectedCurriculum.progress.percent}%)
                     </span>
                   </>
                 )}
-                {studio.selectedCurriculumUnit && (
+                {studio.curriculum.selectedCurriculumUnit && (
                   <>
                     <span className="text-border">•</span>
                     <span className="text-muted">
                       Unit:{' '}
                       <strong className="text-main font-semibold">
-                        {studio.selectedCurriculumUnit.title}
+                        {studio.curriculum.selectedCurriculumUnit.title}
                       </strong>
                     </span>
                   </>
@@ -46,13 +46,13 @@ const StatusBar = observer(function StatusBar() {
             ) : studio.workspaceMode === 'quizzes' ? (
               <>
                 <span className="text-muted">
-                  <strong className="text-main font-semibold">{studio.standaloneQuizzes.length}</strong> Quizzes
+                  <strong className="text-main font-semibold">{studio.quiz.standaloneQuizzes.length}</strong> Quizzes
                 </span>
-                {studio.selectedQuiz && (
+                {studio.quiz.selectedQuiz && (
                   <>
                     <span className="text-border">•</span>
                     <span className="text-muted">
-                      <strong className="text-main font-semibold">{studio.selectedQuiz.items.length}</strong> Questions ({studio.selectedQuiz.id})
+                      <strong className="text-main font-semibold">{studio.quiz.selectedQuiz.items.length}</strong> Questions ({studio.quiz.selectedQuiz.id})
                     </span>
                   </>
                 )}

@@ -22,7 +22,7 @@ const QuizRunner = observer(function QuizRunner() {
         : 'border-b-border text-dim font-medium hover:text-main hover:border-b-border-focus hover:bg-tint'
     }`;
 
-  if (studio.standaloneQuizzesError) {
+  if (studio.quiz.standaloneQuizzesError) {
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
         <div className="flex-1 flex justify-center items-center p-6 text-dim text-xs">
@@ -31,13 +31,13 @@ const QuizRunner = observer(function QuizRunner() {
               Failed to Load Standalone Quizzes
             </h3>
             <p className="m-0 text-[11px] text-danger font-mono leading-[1.5]">
-              {studio.standaloneQuizzesError}
+              {studio.quiz.standaloneQuizzesError}
             </p>
             <div>
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => void studio.reloadStandaloneQuizzes()}
+                onClick={() => void studio.quiz.reloadStandaloneQuizzes()}
               >
                 Reload Quizzes
               </button>
@@ -48,7 +48,7 @@ const QuizRunner = observer(function QuizRunner() {
     );
   }
 
-  if (studio.standaloneQuizzes.length === 0) {
+  if (studio.quiz.standaloneQuizzes.length === 0) {
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
         <div className="flex-1 flex justify-center items-center p-6 text-dim text-xs">
@@ -75,7 +75,7 @@ const QuizRunner = observer(function QuizRunner() {
     );
   }
 
-  if (!studio.selectedQuiz) {
+  if (!studio.quiz.selectedQuiz) {
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
         <div className="flex-1 flex justify-center items-center p-6 text-dim text-xs">
@@ -85,15 +85,15 @@ const QuizRunner = observer(function QuizRunner() {
     );
   }
 
-  const quiz = studio.selectedQuiz;
+  const quiz = studio.quiz.selectedQuiz;
 
-  if (studio.quizStage === 'overview') {
+  if (studio.quiz.quizStage === 'overview') {
     const totalItems = quiz.items.length;
-    const masteredCount = studio.getQuizMasteredCount();
-    const allCount = studio.getFilteredQuizItems('all').length;
-    const unseenCount = studio.getFilteredQuizItems('unseen').length;
-    const reviewCount = studio.getFilteredQuizItems('needs_review').length;
-    const selectedCount = studio.getFilteredQuizItems(studio.quizFilter).length;
+    const masteredCount = studio.quiz.getQuizMasteredCount();
+    const allCount = studio.quiz.getFilteredQuizItems('all').length;
+    const unseenCount = studio.quiz.getFilteredQuizItems('unseen').length;
+    const reviewCount = studio.quiz.getFilteredQuizItems('needs_review').length;
+    const selectedCount = studio.quiz.getFilteredQuizItems(studio.quiz.quizFilter).length;
 
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
@@ -168,7 +168,7 @@ const QuizRunner = observer(function QuizRunner() {
                             exists ? 'clickable-chip' : 'opacity-45 cursor-not-allowed'
                           }`}
                           disabled={!exists}
-                          onClick={() => void studio.jumpToRelatedGuide(gid)}
+                          onClick={() => void studio.quiz.jumpToRelatedGuide(gid)}
                           title={
                             exists
                               ? `Open guide "${gid}" in Graph mode`
@@ -190,27 +190,27 @@ const QuizRunner = observer(function QuizRunner() {
                 <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    className={filterPillClass(studio.quizFilter === 'all')}
+                    className={filterPillClass(studio.quiz.quizFilter === 'all')}
                     onClick={() => {
-                      studio.quizFilter = 'all';
+                      studio.quiz.quizFilter = 'all';
                     }}
                   >
                     All ({allCount})
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.quizFilter === 'unseen')}
+                    className={filterPillClass(studio.quiz.quizFilter === 'unseen')}
                     onClick={() => {
-                      studio.quizFilter = 'unseen';
+                      studio.quiz.quizFilter = 'unseen';
                     }}
                   >
                     Unseen ({unseenCount})
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.quizFilter === 'needs_review')}
+                    className={filterPillClass(studio.quiz.quizFilter === 'needs_review')}
                     onClick={() => {
-                      studio.quizFilter = 'needs_review';
+                      studio.quiz.quizFilter = 'needs_review';
                     }}
                   >
                     Needs Review ({reviewCount})
@@ -223,18 +223,18 @@ const QuizRunner = observer(function QuizRunner() {
                 <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    className={filterPillClass(!studio.quizShuffled)}
+                    className={filterPillClass(!studio.quiz.quizShuffled)}
                     onClick={() => {
-                      studio.quizShuffled = false;
+                      studio.quiz.quizShuffled = false;
                     }}
                   >
                     Sequential
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.quizShuffled)}
+                    className={filterPillClass(studio.quiz.quizShuffled)}
                     onClick={() => {
-                      studio.quizShuffled = true;
+                      studio.quiz.quizShuffled = true;
                     }}
                   >
                     Shuffled
@@ -248,7 +248,7 @@ const QuizRunner = observer(function QuizRunner() {
                 type="button"
                 className="btn btn-primary w-full h-9 text-[12.5px]"
                 disabled={selectedCount === 0}
-                onClick={() => studio.startQuizRun()}
+                onClick={() => studio.quiz.startQuizRun()}
               >
                 {selectedCount === 0
                   ? 'No Matching Questions'
@@ -261,10 +261,10 @@ const QuizRunner = observer(function QuizRunner() {
     );
   }
 
-  if (studio.quizStage === 'running') {
-    const card = studio.quizDeck[studio.quizIndex];
-    const total = studio.quizDeck.length;
-    const pct = total > 0 ? Math.round(((studio.quizIndex + 1) / total) * 100) : 0;
+  if (studio.quiz.quizStage === 'running') {
+    const card = studio.quiz.quizDeck[studio.quiz.quizIndex];
+    const total = studio.quiz.quizDeck.length;
+    const pct = total > 0 ? Math.round(((studio.quiz.quizIndex + 1) / total) * 100) : 0;
 
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
@@ -277,22 +277,22 @@ const QuizRunner = observer(function QuizRunner() {
                 <div className="flex justify-between items-center gap-2.5">
                   <div className="flex items-center gap-2">
                     <span className="text-[11.5px] font-semibold text-muted">
-                      Question {studio.quizIndex + 1} of {total}
+                      Question {studio.quiz.quizIndex + 1} of {total}
                     </span>
                     <span className="text-[9px] font-bold uppercase bg-surface border border-border px-1.5 py-0.5 rounded-[3px] text-dim tracking-[0.4px]">
                       {qType.replace(/_/g, ' ')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {studio.quizSessionScore.total > 0 && (
+                    {studio.quiz.quizSessionScore.total > 0 && (
                       <span className="bg-surface border border-border px-[7px] py-0.5 rounded-[3px] text-[10.5px] font-semibold text-main">
-                        Score: {studio.quizSessionScore.correct}/{studio.quizSessionScore.total}
+                        Score: {studio.quiz.quizSessionScore.correct}/{studio.quiz.quizSessionScore.total}
                       </span>
                     )}
                     <button
                       type="button"
                       className="bg-transparent border border-border rounded px-[9px] py-[3px] text-[11px] font-medium text-muted cursor-pointer transition-all duration-100 hover:border-border-focus hover:text-main hover:bg-surface"
-                      onClick={() => studio.exitQuizRun()}
+                      onClick={() => studio.quiz.exitQuizRun()}
                       title="Exit back to quiz overview"
                     >
                       Exit
@@ -325,85 +325,85 @@ const QuizRunner = observer(function QuizRunner() {
                       <PracticeChoiceCard
                         card={card}
                         qType={qType}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
                       />
                     )}
                     {qType === 'fill_in_the_blank' && (
                       <PracticeBlankCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
-                        result={studio.quizResult}
-                        onSubmit={() => void studio.submitQuizAnswer()}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
+                        result={studio.quiz.quizResult}
+                        onSubmit={() => void studio.quiz.submitQuizAnswer()}
                       />
                     )}
                     {qType === 'numerical' && (
                       <PracticeNumericalCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
-                        result={studio.quizResult}
-                        onSubmit={() => void studio.submitQuizAnswer()}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
+                        result={studio.quiz.quizResult}
+                        onSubmit={() => void studio.quiz.submitQuizAnswer()}
                       />
                     )}
                     {qType === 'math_expression' && (
                       <PracticeMathCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
-                        result={studio.quizResult}
-                        onSubmit={() => void studio.submitQuizAnswer()}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
+                        result={studio.quiz.quizResult}
+                        onSubmit={() => void studio.quiz.submitQuizAnswer()}
                       />
                     )}
                     {qType === 'spelling' && (
                       <PracticeSpellingCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
-                        result={studio.quizResult}
-                        onSubmit={() => void studio.submitQuizAnswer()}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
+                        result={studio.quiz.quizResult}
+                        onSubmit={() => void studio.quiz.submitQuizAnswer()}
                       />
                     )}
                     {qType === 'matching' && (
                       <PracticeMatchingCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
                       />
                     )}
                     {qType === 'ordering' && (
                       <PracticeOrderingCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
-                        result={studio.quizResult}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
+                        result={studio.quiz.quizResult}
                       />
                     )}
                     {qType === 'essay' && (
                       <PracticeEssayCard
                         card={card}
-                        answer={studio.quizAnswer}
-                        checked={studio.quizChecked}
-                        onSelfGrade={(understood) => void studio.selfGradeQuizEssay(understood)}
+                        answer={studio.quiz.quizAnswer}
+                        checked={studio.quiz.quizChecked}
+                        onSelfGrade={(understood) => void studio.quiz.selfGradeQuizEssay(understood)}
                       />
                     )}
                   </div>
 
-                  {studio.quizResult && (
+                  {studio.quiz.quizResult && (
                     <div
                       className={`px-3 py-2.5 rounded flex flex-col gap-1 border ${
-                        studio.quizResult.isCorrect
+                        studio.quiz.quizResult.isCorrect
                           ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
                           : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
                       }`}
                     >
                       <div className="font-bold text-[11px] uppercase tracking-[0.5px]">
-                        {studio.quizResult.isCorrect ? 'Correct' : 'Incorrect'}
+                        {studio.quiz.quizResult.isCorrect ? 'Correct' : 'Incorrect'}
                       </div>
-                      {studio.quizResult.feedback && (
+                      {studio.quiz.quizResult.feedback && (
                         <MarkdownView
-                          source={studio.quizResult.feedback}
+                          source={studio.quiz.quizResult.feedback}
                           className="text-xs text-main qst-prose [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
                         />
                       )}
@@ -411,15 +411,15 @@ const QuizRunner = observer(function QuizRunner() {
                   )}
 
                   <div className="pt-1">
-                    {!studio.quizChecked ? (
+                    {!studio.quiz.quizChecked ? (
                       qType === 'essay' ? (
-                        !studio.quizAnswer.revealed && (
+                        !studio.quiz.quizAnswer.revealed && (
                           <div className="flex gap-2">
-                            {studio.quizIndex > 0 && (
+                            {studio.quiz.quizIndex > 0 && (
                               <button
                                 type="button"
                                 className="btn btn-secondary h-9 px-3.5 text-xs"
-                                onClick={() => studio.prevQuizCard()}
+                                onClick={() => studio.quiz.prevQuizCard()}
                               >
                                 ← Previous
                               </button>
@@ -428,7 +428,7 @@ const QuizRunner = observer(function QuizRunner() {
                               type="button"
                               className="btn btn-primary flex-1 h-9 text-xs"
                               onClick={() => {
-                                studio.quizAnswer.revealed = true;
+                                studio.quiz.quizAnswer.revealed = true;
                               }}
                             >
                               Reveal Solution &amp; Self-Grade
@@ -437,11 +437,11 @@ const QuizRunner = observer(function QuizRunner() {
                         )
                       ) : (
                         <div className="flex gap-2">
-                          {studio.quizIndex > 0 && (
+                          {studio.quiz.quizIndex > 0 && (
                             <button
                               type="button"
                               className="btn btn-secondary h-9 px-3.5 text-xs"
-                              onClick={() => studio.prevQuizCard()}
+                              onClick={() => studio.quiz.prevQuizCard()}
                             >
                               ← Previous
                             </button>
@@ -449,7 +449,7 @@ const QuizRunner = observer(function QuizRunner() {
                           <button
                             type="button"
                             className="btn btn-primary flex-1 h-9 text-xs"
-                            onClick={() => void studio.submitQuizAnswer()}
+                            onClick={() => void studio.quiz.submitQuizAnswer()}
                           >
                             Check Answer
                           </button>
@@ -460,8 +460,8 @@ const QuizRunner = observer(function QuizRunner() {
                         <button
                           type="button"
                           className="btn btn-secondary h-9 px-3.5 text-xs"
-                          disabled={studio.quizIndex === 0}
-                          onClick={() => studio.prevQuizCard()}
+                          disabled={studio.quiz.quizIndex === 0}
+                          onClick={() => studio.quiz.prevQuizCard()}
                         >
                           ← Previous
                         </button>
@@ -469,14 +469,14 @@ const QuizRunner = observer(function QuizRunner() {
                           type="button"
                           className="btn btn-primary flex-1 h-9 text-xs"
                           onClick={() => {
-                            if (studio.quizIndex < total - 1) {
-                              studio.nextQuizCard();
+                            if (studio.quiz.quizIndex < total - 1) {
+                              studio.quiz.nextQuizCard();
                             } else {
-                              studio.finishQuizRun();
+                              studio.quiz.finishQuizRun();
                             }
                           }}
                         >
-                          {studio.quizIndex < total - 1 ? 'Next Question →' : 'Finish Quiz'}
+                          {studio.quiz.quizIndex < total - 1 ? 'Next Question →' : 'Finish Quiz'}
                         </button>
                       </div>
                     )}
@@ -491,10 +491,10 @@ const QuizRunner = observer(function QuizRunner() {
   }
 
   // Stage 3: Quiz Completion Summary
-  const totalAnswered = studio.quizSessionScore.total;
-  const correctAnswered = studio.quizSessionScore.correct;
+  const totalAnswered = studio.quiz.quizSessionScore.total;
+  const correctAnswered = studio.quiz.quizSessionScore.correct;
   const pct = totalAnswered > 0 ? Math.round((correctAnswered / totalAnswered) * 100) : 0;
-  const missedCount = studio.quizMissedIds.length;
+  const missedCount = studio.quiz.quizMissedIds.length;
 
   return (
     <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
@@ -535,7 +535,7 @@ const QuizRunner = observer(function QuizRunner() {
               <button
                 type="button"
                 className="btn btn-primary flex-1 min-w-[140px] h-9 text-xs"
-                onClick={() => studio.retryMissedQuestions()}
+                onClick={() => studio.quiz.retryMissedQuestions()}
               >
                 Retry Missed ({missedCount})
               </button>
@@ -543,14 +543,14 @@ const QuizRunner = observer(function QuizRunner() {
             <button
               type="button"
               className={`btn ${missedCount === 0 ? 'btn-primary' : 'btn-secondary'} flex-1 min-w-[140px] h-9 text-xs`}
-              onClick={() => studio.restartQuizRun()}
+              onClick={() => studio.quiz.restartQuizRun()}
             >
               Restart Quiz
             </button>
             <button
               type="button"
               className="btn btn-secondary flex-1 min-w-[140px] h-9 text-xs"
-              onClick={() => studio.exitQuizRun()}
+              onClick={() => studio.quiz.exitQuizRun()}
             >
               Back to Overview
             </button>

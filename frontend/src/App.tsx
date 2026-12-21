@@ -105,7 +105,7 @@ const App = observer(function App() {
         if (studio.workspaceMode === 'graph' && studio.isGuideEditing) {
           void studio.saveGuideDraft();
         } else if (studio.activeRightTab === 'questions') {
-          void studio.saveItem();
+          void studio.builder.saveItem();
         }
         return;
       }

@@ -20,7 +20,7 @@ const SavedItemsList = observer(function SavedItemsList() {
             <div
               key={qItem.id}
               className={`flex items-center bg-card border rounded-[3px] overflow-hidden transition-colors duration-100 ${
-                studio.editingItemId === qItem.id
+                studio.builder.editingItemId === qItem.id
                   ? 'border-accent'
                   : 'border-border hover:border-border-focus'
               }`}
@@ -28,7 +28,7 @@ const SavedItemsList = observer(function SavedItemsList() {
               <button
                 type="button"
                 className="flex-1 bg-transparent border-none px-2 py-1.5 text-left cursor-pointer min-w-0 text-inherit"
-                onClick={() => studio.loadBankItemIntoBuilder(qItem)}
+                onClick={() => studio.builder.loadBankItemIntoBuilder(qItem)}
               >
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <span className="text-[11px] font-semibold text-main truncate">
@@ -52,7 +52,7 @@ const SavedItemsList = observer(function SavedItemsList() {
                 <button
                   type="button"
                   className="bg-transparent border-none text-dim cursor-pointer text-[9px] px-[5px] py-[3px] hover:text-status-error"
-                  onClick={() => void studio.deleteBankItem(qItem.id)}
+                  onClick={() => void studio.builder.deleteBankItem(qItem.id)}
                   title="Delete item"
                 >
                   Delete

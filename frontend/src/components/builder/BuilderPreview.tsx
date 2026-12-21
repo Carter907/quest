@@ -38,23 +38,23 @@ const BuilderPreview = observer(function BuilderPreview() {
     <div className="bg-card border border-border rounded p-2.5 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <span className="text-[9px] font-bold uppercase bg-surface border border-border rounded-[2px] px-[5px] py-px text-muted">
-          {studio.itemType.replace(/_/g, ' ')}
+          {studio.builder.itemType.replace(/_/g, ' ')}
         </span>
-        {studio.itemTitle && (
-          <div className="text-xs font-semibold text-main">{studio.itemTitle}</div>
+        {studio.builder.itemTitle && (
+          <div className="text-xs font-semibold text-main">{studio.builder.itemTitle}</div>
         )}
       </div>
 
       <MarkdownView
-        source={studio.itemPrompt || '(No prompt entered yet)'}
+        source={studio.builder.itemPrompt || '(No prompt entered yet)'}
         className="qst-prose"
       />
 
-      {studio.itemType === 'multiple_choice' ||
-      studio.itemType === 'true_false' ||
-      studio.itemType === 'multiple_answers' ? (
+      {studio.builder.itemType === 'multiple_choice' ||
+      studio.builder.itemType === 'true_false' ||
+      studio.builder.itemType === 'multiple_answers' ? (
         <div className="flex flex-col gap-[5px]">
-          {studio.itemChoices.map((ch) => (
+          {studio.builder.itemChoices.map((ch) => (
             <div
               key={ch.id}
               className={`bg-surface border rounded-[3px] px-2 py-1.5 ${
@@ -85,10 +85,10 @@ const BuilderPreview = observer(function BuilderPreview() {
             </div>
           ))}
         </div>
-      ) : studio.itemType === 'fill_in_the_blank' ? (
+      ) : studio.builder.itemType === 'fill_in_the_blank' ? (
         <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
           <span className="field-label">Declared Blanks</span>
-          {studio.itemBlanks.map((b, idx) => {
+          {studio.builder.itemBlanks.map((b, idx) => {
             const numExp =
               b.type === 'numeric' ? formatExpectedNumericSpec(previewNumericSpec(b.numeric)) : null;
             const mathAnswers =
@@ -168,9 +168,9 @@ const BuilderPreview = observer(function BuilderPreview() {
             );
           })}
         </div>
-      ) : studio.itemType === 'numerical' ? (
+      ) : studio.builder.itemType === 'numerical' ? (
         (() => {
-          const numExp = formatExpectedNumericSpec(previewNumericSpec(studio.itemNumeric));
+          const numExp = formatExpectedNumericSpec(previewNumericSpec(studio.builder.itemNumeric));
           return (
             <>
               <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
@@ -195,18 +195,18 @@ const BuilderPreview = observer(function BuilderPreview() {
                   {numExp.toleranceNote && <span>({numExp.toleranceNote})</span>}
                 </div>
               </div>
-              {studio.itemSolution && (
+              {studio.builder.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Worked Solution:</span>
-                  <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
+                  <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
                 </div>
               )}
             </>
           );
         })()
-      ) : studio.itemType === 'math_expression' ? (
+      ) : studio.builder.itemType === 'math_expression' ? (
         (() => {
-          const mathAnswers = studio.itemMath.answers
+          const mathAnswers = studio.builder.itemMath.answers
             .map((a) => stripMathDelimiters(a))
             .filter(Boolean);
           return (
@@ -214,7 +214,7 @@ const BuilderPreview = observer(function BuilderPreview() {
               <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
                 <span className="field-label">
                   Expected Math Expression (
-                  {studio.itemMath.gradingMode === 'exact' ? 'Exact Form' : 'Equivalent'})
+                  {studio.builder.itemMath.gradingMode === 'exact' ? 'Exact Form' : 'Equivalent'})
                 </span>
                 <div className="flex items-center gap-1.5 text-[11px] qst-inline-md flex-wrap">
                   {mathAnswers.length > 0 ? (
@@ -230,18 +230,18 @@ const BuilderPreview = observer(function BuilderPreview() {
                   )}
                 </div>
               </div>
-              {studio.itemSolution && (
+              {studio.builder.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Worked Solution:</span>
-                  <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
+                  <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
                 </div>
               )}
             </>
           );
         })()
-      ) : studio.itemType === 'spelling' ? (
+      ) : studio.builder.itemType === 'spelling' ? (
         (() => {
-          const sp = studio.itemSpelling;
+          const sp = studio.builder.itemSpelling;
           const answer = sp.answer.trim();
           const ratioNum = sp.revealRatio.trim() ? Number(sp.revealRatio.trim()) : undefined;
           const previewMask = buildSpellingMask({
@@ -293,19 +293,19 @@ const BuilderPreview = observer(function BuilderPreview() {
                   </div>
                 )}
               </div>
-              {studio.itemSolution && (
+              {studio.builder.itemSolution && (
                 <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
                   <span className="field-label">Explanation:</span>
-                  <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
+                  <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
                 </div>
               )}
             </>
           );
         })()
-      ) : studio.itemType === 'matching' ? (
+      ) : studio.builder.itemType === 'matching' ? (
         <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
           <span className="field-label">Matching Pairs</span>
-          {studio.itemPairs.map((p, idx) => (
+          {studio.builder.itemPairs.map((p, idx) => (
             <div key={idx} className="flex items-center gap-2 text-[11px]">
               <span
                 className="font-semibold text-main qst-inline-md"
@@ -322,13 +322,13 @@ const BuilderPreview = observer(function BuilderPreview() {
               />
             </div>
           ))}
-          {studio.itemDistractors.length > 0 && (
+          {studio.builder.itemDistractors.length > 0 && (
             <div className="mt-1 text-[10px] text-dim flex items-center gap-1.5 flex-wrap">
               <span className="field-label">Distractors:</span>
               <span
                 className="qst-inline-md"
                 dangerouslySetInnerHTML={{
-                  __html: studio.itemDistractors
+                  __html: studio.builder.itemDistractors
                     .filter((d) => d.trim())
                     .map((d) => renderMarkdownWithLatex(d, true))
                     .join(', ')
@@ -337,15 +337,15 @@ const BuilderPreview = observer(function BuilderPreview() {
             </div>
           )}
         </div>
-      ) : studio.itemType === 'ordering' ? (
+      ) : studio.builder.itemType === 'ordering' ? (
         <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
-          {studio.itemTopLabel && (
+          {studio.builder.itemTopLabel && (
             <div className="text-[9px] font-bold uppercase text-dim px-1 py-0.5 bg-card rounded-[2px]">
-              Top: {studio.itemTopLabel}
+              Top: {studio.builder.itemTopLabel}
             </div>
           )}
           <div className="flex flex-col gap-[3px] px-1 py-0.5">
-            {studio.itemOrderItems.map((it, idx) => (
+            {studio.builder.itemOrderItems.map((it, idx) => (
               <div key={idx} className="flex items-center gap-1.5 text-[11px]">
                 <span className="text-[11px] text-dim font-semibold w-4">{idx + 1}.</span>
                 <span
@@ -357,16 +357,16 @@ const BuilderPreview = observer(function BuilderPreview() {
               </div>
             ))}
           </div>
-          {studio.itemBottomLabel && (
+          {studio.builder.itemBottomLabel && (
             <div className="text-[9px] font-bold uppercase text-dim px-1 py-0.5 bg-card rounded-[2px]">
-              Bottom: {studio.itemBottomLabel}
+              Bottom: {studio.builder.itemBottomLabel}
             </div>
           )}
         </div>
-      ) : studio.itemType === 'essay' && studio.itemSolution ? (
+      ) : studio.builder.itemType === 'essay' && studio.builder.itemSolution ? (
         <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
           <span className="field-label">Reference Solution / Rubric:</span>
-          <MarkdownView source={studio.itemSolution} className="qst-prose mt-1" />
+          <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
         </div>
       ) : null}
     </div>

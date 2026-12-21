@@ -11,7 +11,7 @@ const TRIAGE_BADGE_STYLES: Record<string, string> = {
 };
 
 const CurriculumInspector = observer(function CurriculumInspector() {
-  const detail = studio.selectedCurriculum;
+  const detail = studio.curriculum.selectedCurriculum;
 
   const hasResources = Boolean(
     detail &&
@@ -150,7 +150,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
             <button
               type="button"
               className="btn btn-primary w-full"
-              onClick={() => studio.jumpToNextIncompleteUnit()}
+              onClick={() => studio.curriculum.jumpToNextIncompleteUnit()}
             >
               Jump to Next Incomplete Unit →
             </button>
@@ -215,7 +215,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                       <button
                         type="button"
                         className="text-left bg-transparent border-none p-0 text-status-info hover:underline font-medium text-[11.5px] cursor-pointer"
-                        onClick={() => void studio.openExternalLink(res.url)}
+                        onClick={() => void studio.curriculum.openExternalLink(res.url)}
                       >
                         {res.title} ↗
                       </button>
@@ -298,7 +298,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                   type="checkbox"
                   checked={item.completed}
                   onChange={(e) =>
-                    void studio.toggleCurriculumCheck(item.check_key, e.target.checked)
+                    void studio.curriculum.toggleCurriculumCheck(item.check_key, e.target.checked)
                   }
                   className="mt-0.5 accent-status-success cursor-pointer shrink-0"
                 />

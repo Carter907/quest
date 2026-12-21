@@ -1,0 +1,407 @@
+import { makeAutoObservable } from 'mobx';
+import { DeleteQuizItem, SaveQuizItem } from '../../wailsjs/go/main/App.js';
+import type { graph, quiz } from '../../wailsjs/go/models';
+import { buildQuizItemPayload } from './builderHelpers';
+import { getExpectedMathAnswers, type MathSpecLike } from './mathGrading';
+import type { NumericSpecLike } from './numericGrading';
+import {
+  type BuilderNotice,
+  type EditableBlank,
+  type EditableChoice,
+  type EditableMathSpec,
+  type EditableNumericSpec,
+  type EditablePair,
+  type EditableSpellingSpec,
+  defaultBlank,
+  defaultChoices,
+  defaultMathSpec,
+  defaultNumericSpec,
+  defaultSpellingSpec,
+  defaultTrueFalseChoices
+} from './types';
+
+function numericSpecToEditable(spec?: NumericSpecLike | null): EditableNumericSpec {
+  if (!spec) return defaultNumericSpec();
+  const isRange = typeof spec.min === 'number' || typeof spec.max === 'number';
+  return {
+    mode: isRange ? 'range' : 'value',
+    value: typeof spec.value === 'number' ? String(spec.value) : '',
+    tolerance: typeof spec.tolerance === 'number' ? String(spec.tolerance) : '',
+    toleranceType: (spec.tolerance_type || '').toLowerCase() === 'percent' ? 'percent' : 'absolute',
+    min: typeof spec.min === 'number' ? String(spec.min) : '',
+    max: typeof spec.max === 'number' ? String(spec.max) : '',
+    unit: spec.unit || '',
+    displayAnswer: spec.display_answer || ''
+  };
+}
+
+function mathSpecToEditable(spec?: MathSpecLike | null): EditableMathSpec {
+  if (!spec) return defaultMathSpec();
+  const answers = getExpectedMathAnswers(spec);
+  return {
+    answers: answers.length > 0 ? answers : [''],
+    gradingMode: (spec.grading_mode || '').toLowerCase() === 'exact' ? 'exact' : 'equivalent',
+    variables: Array.isArray(spec.variables) ? spec.variables.join(', ') : ''
+  };
+}
+
+function spellingSpecToEditable(spec?: quiz.SpellingSpecDTO | null): EditableSpellingSpec {
+  if (!spec) return defaultSpellingSpec();
+  return {
+    answer: spec.answer || '',
+    acceptedAnswers: Array.isArray(spec.accepted_answers) ? [...spec.accepted_answers] : [],
+    mask: spec.mask || '',
+    revealRatio: typeof spec.reveal_ratio === 'number' ? String(spec.reveal_ratio) : '',
+    caseSensitive: Boolean(spec.case_sensitive)
+  };
+}
+
+export interface BuilderStoreHost {
+  readonly graphDir: string;
+  readonly selectedGuide: graph.GuideDetailDTO | null;
+  getActiveSegment(): string;
+  applySegmentRange(segmentStr: string): void;
+  setStatusMessage(msg: string): void;
+  openBuilderTab(): void;
+  onQuizItemsMutated(guideId: string): Promise<void>;
+}
+
+export class BuilderStore {
+  private readonly host: BuilderStoreHost;
+
+  editingItemId: string | null = null;
+  itemTitle: string = '';
+  itemPrompt: string = '';
+  itemType: string = 'multiple_choice';
+  builderNotice: BuilderNotice | null = null;
+
+  itemChoices: EditableChoice[] = defaultChoices();
+  itemBlanks: EditableBlank[] = [defaultBlank('b1')];
+  itemNumeric: EditableNumericSpec = defaultNumericSpec();
+  itemMath: EditableMathSpec = defaultMathSpec();
+  itemSpelling: EditableSpellingSpec = defaultSpellingSpec();
+  itemPairs: EditablePair[] = [
+    { prompt: '', target: '' },
+    { prompt: '', target: '' }
+  ];
+  itemDistractors: string[] = [];
+  itemOrderItems: string[] = ['', ''];
+  itemTopLabel: string = '';
+  itemBottomLabel: string = '';
+  itemSolution: string = '';
+
+  constructor(host: BuilderStoreHost) {
+    this.host = host;
+    makeAutoObservable<BuilderStore, 'host'>(this, { host: false }, { autoBind: true });
+  }
+
+  changeItemType(newType: string) {
+    this.itemType = newType;
+    if (newType === 'true_false' && this.itemChoices.length !== 2) {
+      this.itemChoices = defaultTrueFalseChoices();
+    } else if (newType === 'multiple_choice' || newType === 'multiple_answers') {
+      if (this.itemChoices.length === 0) {
+        this.itemChoices = defaultChoices();
+      }
+    }
+  }
+
+  loadBankItemIntoBuilder(item: quiz.QuizItemDTO) {
+    this.editingItemId = item.id;
+    this.itemTitle = item.title || item.id;
+    this.itemPrompt = item.prompt;
+    const rawType = item.type || 'multiple_choice';
+    this.itemType =
+      rawType === 'choice'
+        ? 'multiple_choice'
+        : rawType === 'numeric'
+          ? 'numerical'
+          : rawType === 'math' || rawType === 'symbolic'
+            ? 'math_expression'
+            : rawType === 'vocab'
+              ? 'spelling'
+              : rawType;
+
+    if (item.choices && item.choices.length > 0) {
+      this.itemChoices = item.choices.map((c, idx) => ({
+        id: c.id || `c${idx + 1}`,
+        text: c.text,
+        correct: c.correct,
+        feedback: c.feedback || ''
+      }));
+    } else {
+      this.itemChoices = this.itemType === 'true_false' ? defaultTrueFalseChoices() : defaultChoices();
+    }
+
+    if (item.blanks && Object.keys(item.blanks).length > 0) {
+      this.itemBlanks = Object.entries(item.blanks).map(([token, b]) => {
+        const normalizedType =
+          b.type === 'numerical'
+            ? 'numeric'
+            : b.type === 'math_expression' || b.type === 'symbolic'
+              ? 'math'
+              : ((b.type as 'text' | 'dropdown' | 'numeric' | 'math') || 'text');
+        return {
+          token,
+          type: normalizedType,
+          answers: b.answers && b.answers.length > 0 ? [...b.answers] : [''],
+          options: b.options && b.options.length > 0 ? [...b.options] : ['', ''],
+          correct: b.correct || '',
+          numeric: numericSpecToEditable(b),
+          math: mathSpecToEditable(b)
+        };
+      });
+    } else {
+      this.itemBlanks = [defaultBlank('b1')];
+    }
+
+    this.itemNumeric = numericSpecToEditable(item.numeric);
+    this.itemMath = mathSpecToEditable(item.math);
+    this.itemSpelling = spellingSpecToEditable(item.spelling);
+
+    if (item.pairs && item.pairs.length > 0) {
+      this.itemPairs = item.pairs.map((p) => ({ prompt: p.prompt, target: p.target }));
+    } else {
+      this.itemPairs = [
+        { prompt: '', target: '' },
+        { prompt: '', target: '' }
+      ];
+    }
+    this.itemDistractors = item.distractors ? [...item.distractors] : [];
+
+    if (item.items && item.items.length > 0) {
+      this.itemOrderItems = [...item.items];
+    } else {
+      this.itemOrderItems = ['', ''];
+    }
+    this.itemTopLabel = item.top_label || '';
+    this.itemBottomLabel = item.bottom_label || '';
+
+    this.itemSolution = item.solution || '';
+
+    this.builderNotice = null;
+    this.host.applySegmentRange(item.segment);
+    this.host.openBuilderTab();
+    this.host.setStatusMessage(`Editing ${this.itemType} question ${item.id}`);
+  }
+
+  resetBuilderForm(silent = false) {
+    this.editingItemId = null;
+    this.itemTitle = '';
+    this.itemPrompt = '';
+    this.itemChoices = this.itemType === 'true_false' ? defaultTrueFalseChoices() : defaultChoices();
+    this.itemBlanks = [defaultBlank('b1')];
+    this.itemNumeric = defaultNumericSpec();
+    this.itemMath = defaultMathSpec();
+    this.itemSpelling = defaultSpellingSpec();
+    this.itemPairs = [
+      { prompt: '', target: '' },
+      { prompt: '', target: '' }
+    ];
+    this.itemDistractors = [];
+    this.itemOrderItems = ['', ''];
+    this.itemTopLabel = '';
+    this.itemBottomLabel = '';
+    this.itemSolution = '';
+    this.builderNotice = null;
+    if (!silent) {
+      this.host.setStatusMessage('Cleared builder for new question draft');
+    }
+  }
+
+  private reindexChoices(choices: EditableChoice[]): EditableChoice[] {
+    const hasCorrect = choices.some((c) => c.correct);
+    return choices.map((c, idx) => ({
+      ...c,
+      id: `c${idx + 1}`,
+      correct: hasCorrect ? c.correct : idx === 0
+    }));
+  }
+
+  addChoice() {
+    this.itemChoices = this.reindexChoices([
+      ...this.itemChoices,
+      { id: '', text: '', correct: false, feedback: '' }
+    ]);
+  }
+
+  removeChoice(index: number) {
+    if (this.itemChoices.length > 2) {
+      const filtered = this.itemChoices.filter((_, i) => i !== index);
+      this.itemChoices = this.reindexChoices(filtered);
+    }
+  }
+
+  setCorrectChoice(index: number) {
+    this.itemChoices = this.itemChoices.map((c, i) => ({
+      ...c,
+      correct: i === index
+    }));
+  }
+
+  toggleMultipleAnswerCorrect(index: number) {
+    this.itemChoices = this.itemChoices.map((c, i) => ({
+      ...c,
+      correct: i === index ? !c.correct : c.correct
+    }));
+  }
+
+  addBlank() {
+    const nextNum = this.itemBlanks.length + 1;
+    this.itemBlanks = [...this.itemBlanks, defaultBlank(`b${nextNum}`)];
+  }
+
+  removeBlank(index: number) {
+    if (this.itemBlanks.length > 1) {
+      this.itemBlanks = this.itemBlanks.filter((_, i) => i !== index);
+    }
+  }
+
+  addBlankAnswer(blankIndex: number) {
+    this.itemBlanks = this.itemBlanks.map((b, i) => {
+      if (i === blankIndex) {
+        return { ...b, answers: [...b.answers, ''] };
+      }
+      return b;
+    });
+  }
+
+  removeBlankAnswer(blankIndex: number, ansIndex: number) {
+    this.itemBlanks = this.itemBlanks.map((b, i) => {
+      if (i === blankIndex && b.answers.length > 1) {
+        return { ...b, answers: b.answers.filter((_, j) => j !== ansIndex) };
+      }
+      return b;
+    });
+  }
+
+  addBlankOption(blankIndex: number) {
+    this.itemBlanks = this.itemBlanks.map((b, i) => {
+      if (i === blankIndex) {
+        return { ...b, options: [...b.options, ''] };
+      }
+      return b;
+    });
+  }
+
+  removeBlankOption(blankIndex: number, optIndex: number) {
+    this.itemBlanks = this.itemBlanks.map((b, i) => {
+      if (i === blankIndex && b.options.length > 1) {
+        return { ...b, options: b.options.filter((_, j) => j !== optIndex) };
+      }
+      return b;
+    });
+  }
+
+  addMatchingPair() {
+    this.itemPairs = [...this.itemPairs, { prompt: '', target: '' }];
+  }
+
+  removeMatchingPair(index: number) {
+    if (this.itemPairs.length > 2) {
+      this.itemPairs = this.itemPairs.filter((_, i) => i !== index);
+    }
+  }
+
+  addDistractor() {
+    this.itemDistractors = [...this.itemDistractors, ''];
+  }
+
+  removeDistractor(index: number) {
+    this.itemDistractors = this.itemDistractors.filter((_, i) => i !== index);
+  }
+
+  addOrderItem() {
+    this.itemOrderItems = [...this.itemOrderItems, ''];
+  }
+
+  removeOrderItem(index: number) {
+    if (this.itemOrderItems.length > 2) {
+      this.itemOrderItems = this.itemOrderItems.filter((_, i) => i !== index);
+    }
+  }
+
+  moveOrderItem(index: number, direction: 'up' | 'down') {
+    const target = direction === 'up' ? index - 1 : index + 1;
+    if (target < 0 || target >= this.itemOrderItems.length) return;
+    const updated = [...this.itemOrderItems];
+    const temp = updated[index];
+    updated[index] = updated[target];
+    updated[target] = temp;
+    this.itemOrderItems = updated;
+  }
+
+  reorderOrderItems(fromIndex: number, toIndex: number) {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= this.itemOrderItems.length ||
+      toIndex >= this.itemOrderItems.length
+    ) {
+      return;
+    }
+    const updated = [...this.itemOrderItems];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    this.itemOrderItems = updated;
+  }
+
+  async saveItem() {
+    const selectedGuide = this.host.selectedGuide;
+    if (!selectedGuide) return;
+
+    const built = buildQuizItemPayload(selectedGuide, this.host.getActiveSegment(), {
+      editingItemId: this.editingItemId,
+      itemTitle: this.itemTitle,
+      itemPrompt: this.itemPrompt,
+      itemType: this.itemType,
+      itemChoices: this.itemChoices,
+      itemBlanks: this.itemBlanks,
+      itemNumeric: this.itemNumeric,
+      itemMath: this.itemMath,
+      itemSpelling: this.itemSpelling,
+      itemPairs: this.itemPairs,
+      itemDistractors: this.itemDistractors,
+      itemOrderItems: this.itemOrderItems,
+      itemTopLabel: this.itemTopLabel,
+      itemBottomLabel: this.itemBottomLabel,
+      itemSolution: this.itemSolution
+    });
+
+    if (!built.ok) {
+      this.host.setStatusMessage(built.error);
+      this.builderNotice = { type: 'error', text: built.error };
+      return;
+    }
+
+    const newItem = built.item;
+    try {
+      await SaveQuizItem(this.host.graphDir, newItem);
+      this.editingItemId = newItem.id;
+      await this.host.onQuizItemsMutated(selectedGuide.id);
+      const msg = `Saved ${newItem.type} question (${newItem.id}) to items.yaml`;
+      this.host.setStatusMessage(msg);
+      this.builderNotice = { type: 'success', text: msg };
+    } catch (err: any) {
+      const msg = `Save failed: ${err}`;
+      this.host.setStatusMessage(msg);
+      this.builderNotice = { type: 'error', text: msg };
+    }
+  }
+
+  async deleteBankItem(itemId: string) {
+    const selectedGuide = this.host.selectedGuide;
+    if (!selectedGuide || !itemId) return;
+    try {
+      await DeleteQuizItem(this.host.graphDir, itemId);
+      if (this.editingItemId === itemId) {
+        this.resetBuilderForm(true);
+      }
+      await this.host.onQuizItemsMutated(selectedGuide.id);
+      this.host.setStatusMessage(`Deleted ${itemId} from items.yaml`);
+    } catch (err: any) {
+      this.host.setStatusMessage(`Delete failed: ${err}`);
+    }
+  }
+}

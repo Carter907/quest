@@ -11,14 +11,14 @@ const BlankEditor = observer(function BlankEditor() {
         <button
           type="button"
           className="btn btn-sm btn-secondary"
-          onClick={() => studio.addBlank()}
+          onClick={() => studio.builder.addBlank()}
         >
           + Blank
         </button>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        {studio.itemBlanks.map((blank, bIdx) => (
+        {studio.builder.itemBlanks.map((blank, bIdx) => (
           <div
             key={bIdx}
             className="bg-card border border-border rounded-[3px] px-2 py-1.5 flex flex-col gap-[5px]"
@@ -51,8 +51,8 @@ const BlankEditor = observer(function BlankEditor() {
               <button
                 type="button"
                 className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
-                disabled={studio.itemBlanks.length <= 1}
-                onClick={() => studio.removeBlank(bIdx)}
+                disabled={studio.builder.itemBlanks.length <= 1}
+                onClick={() => studio.builder.removeBlank(bIdx)}
               >
                 Remove
               </button>
@@ -65,7 +65,7 @@ const BlankEditor = observer(function BlankEditor() {
                   <button
                     type="button"
                     className="btn btn-sm btn-secondary"
-                    onClick={() => studio.addBlankOption(bIdx)}
+                    onClick={() => studio.builder.addBlankOption(bIdx)}
                   >
                     + Option
                   </button>
@@ -97,7 +97,7 @@ const BlankEditor = observer(function BlankEditor() {
                       type="button"
                       className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
                       disabled={blank.options.length <= 2}
-                      onClick={() => studio.removeBlankOption(bIdx, oIdx)}
+                      onClick={() => studio.builder.removeBlankOption(bIdx, oIdx)}
                     >
                       Remove
                     </button>
@@ -115,7 +115,7 @@ const BlankEditor = observer(function BlankEditor() {
                   <button
                     type="button"
                     className="btn btn-sm btn-secondary"
-                    onClick={() => studio.addBlankAnswer(bIdx)}
+                    onClick={() => studio.builder.addBlankAnswer(bIdx)}
                   >
                     + Answer
                   </button>
@@ -135,7 +135,7 @@ const BlankEditor = observer(function BlankEditor() {
                       type="button"
                       className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
                       disabled={blank.answers.length <= 1}
-                      onClick={() => studio.removeBlankAnswer(bIdx, aIdx)}
+                      onClick={() => studio.builder.removeBlankAnswer(bIdx, aIdx)}
                     >
                       Remove
                     </button>

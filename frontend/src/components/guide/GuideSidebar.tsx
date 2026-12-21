@@ -114,8 +114,8 @@ const GuideSidebar = observer(function GuideSidebar() {
   function getGuidePracticeStats(guideId: string) {
     let attempted = 0;
     let correct = 0;
-    if (studio.practiceHistory) {
-      for (const rec of Object.values(studio.practiceHistory)) {
+    if (studio.practice.practiceHistory) {
+      for (const rec of Object.values(studio.practice.practiceHistory)) {
         if (rec.guide_id === guideId) {
           if (rec.attempts > 0) attempted++;
           if (rec.last_correct) correct++;

@@ -373,7 +373,7 @@ const MetroMapView = observer(function MetroMapView() {
       if (
         studio.rightPaneOpen &&
         studio.activeRightTab === 'practice' &&
-        studio.practiceSession.stage === 'running'
+        studio.practice.practiceSession.stage === 'running'
       ) {
         return;
       }

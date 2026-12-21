@@ -129,10 +129,10 @@ const NodeInspector = observer(function NodeInspector() {
           <button
             type="button"
             className={`editorial-tab h-full ${studio.activeRightTab === 'practice' ? 'is-active' : ''}`}
-            onClick={() => void studio.openPracticeTab()}
+            onClick={() => void studio.practice.openPracticeTab()}
           >
             Practice
-            {studio.practiceStage === 'running' && studio.activeRightTab !== 'practice' && (
+            {studio.practice.practiceStage === 'running' && studio.activeRightTab !== 'practice' && (
               <span
                 className="inline-block w-[6px] h-[6px] rounded-full bg-status-success ml-[2px] align-middle"
                 title="Active practice session in progress"
@@ -253,7 +253,7 @@ const NodeInspector = observer(function NodeInspector() {
                     type="button"
                     className="btn btn-primary w-full mt-0"
                     onClick={() =>
-                      void studio.openPracticeTab('guide', guide.id, { forceOverview: true })
+                      void studio.practice.openPracticeTab('guide', guide.id, { forceOverview: true })
                     }
                   >
                     Practice Questions ({studio.quizItems.length}) →
@@ -264,7 +264,7 @@ const NodeInspector = observer(function NodeInspector() {
                     type="button"
                     className="btn btn-secondary w-full mt-0"
                     onClick={() =>
-                      void studio.openPracticeTab('subtree', guide.id, { forceOverview: true })
+                      void studio.practice.openPracticeTab('subtree', guide.id, { forceOverview: true })
                     }
                   >
                     Practice Subtree →
@@ -275,7 +275,7 @@ const NodeInspector = observer(function NodeInspector() {
                     type="button"
                     className="btn btn-secondary w-full mt-0"
                     onClick={() =>
-                      void studio.openPracticeTab('learning_path', guide.id, {
+                      void studio.practice.openPracticeTab('learning_path', guide.id, {
                         forceOverview: true
                       })
                     }

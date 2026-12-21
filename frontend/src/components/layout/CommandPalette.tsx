@@ -164,7 +164,7 @@ const CommandPalette = observer(function CommandPalette() {
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');
-          void studio.openPracticeTab();
+          void studio.practice.openPracticeTab();
         }
       },
       {
@@ -311,7 +311,7 @@ const CommandPalette = observer(function CommandPalette() {
         });
       });
 
-      studio.standaloneQuizzes.forEach((q) => {
+      studio.quiz.standaloneQuizzes.forEach((q) => {
         const detailParts = [
           q.folder_path || '',
           `${q.item_count} questions`,
@@ -324,12 +324,12 @@ const CommandPalette = observer(function CommandPalette() {
           detail: detailParts.join(' • '),
           action: () => {
             studio.setWorkspaceMode('quizzes');
-            void studio.selectStandaloneQuiz(q.id);
+            void studio.quiz.selectStandaloneQuiz(q.id);
           }
         });
       });
 
-      studio.curriculums.forEach((c) => {
+      studio.curriculum.curriculums.forEach((c) => {
         const detailParts = [
           c.folder_path || '',
           `${c.progress?.percent || 0}%`,
@@ -343,7 +343,7 @@ const CommandPalette = observer(function CommandPalette() {
           detail: detailParts.join(' • '),
           action: () => {
             studio.setWorkspaceMode('curriculums');
-            void studio.selectCurriculum(c.id);
+            void studio.curriculum.selectCurriculum(c.id);
           }
         });
       });

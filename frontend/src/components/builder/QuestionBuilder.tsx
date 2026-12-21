@@ -26,7 +26,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
         <div className="flex items-center gap-1.5">
           <span className="field-label">Author</span>
           <span className="text-[10px] font-mono text-muted bg-surface border border-border px-1.5 py-px rounded-[3px] select-text">
-            {studio.editingItemId ? `Editing ${studio.editingItemId}` : 'New'}
+            {studio.builder.editingItemId ? `Editing ${studio.builder.editingItemId}` : 'New'}
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -38,11 +38,11 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           >
             {builderPreviewMode ? 'Edit Form' : 'Preview'}
           </button>
-          {(studio.editingItemId || studio.itemPrompt.trim() !== '') && (
+          {(studio.builder.editingItemId || studio.builder.itemPrompt.trim() !== '') && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => studio.resetBuilderForm()}
+              onClick={() => studio.builder.resetBuilderForm()}
             >
               New
             </button>
@@ -69,8 +69,8 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           <select
             id="item-type-select"
             className="input-field py-1.5 text-xs cursor-pointer"
-            value={studio.itemType}
-            onChange={(e) => studio.changeItemType(e.target.value)}
+            value={studio.builder.itemType}
+            onChange={(e) => studio.builder.changeItemType(e.target.value)}
           >
             <option value="multiple_choice">Multiple Choice (Single Select)</option>
             <option value="multiple_answers">Multiple Answers (Multi-Select)</option>
@@ -87,16 +87,16 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           </select>
         </div>
 
-        {studio.builderNotice && (
+        {studio.builder.builderNotice && (
           <div
-            className={`px-2.5 py-1.5 rounded-[4px] text-xs flex justify-between items-center gap-2 select-text ${NOTICE_STYLES[studio.builderNotice.type]}`}
+            className={`px-2.5 py-1.5 rounded-[4px] text-xs flex justify-between items-center gap-2 select-text ${NOTICE_STYLES[studio.builder.builderNotice.type]}`}
           >
-            <span>{studio.builderNotice.text}</span>
+            <span>{studio.builder.builderNotice.text}</span>
             <button
               type="button"
               className="bg-transparent border-none text-inherit cursor-pointer text-[11px] underline px-0.5 shrink-0"
               onClick={() => {
-                studio.builderNotice = null;
+                studio.builder.builderNotice = null;
               }}
               title="Dismiss notice"
             >
@@ -116,9 +116,9 @@ const QuestionBuilder = observer(function QuestionBuilder() {
               <input
                 id="item-title-input"
                 type="text"
-                value={studio.itemTitle}
+                value={studio.builder.itemTitle}
                 onChange={(e) => {
-                  studio.itemTitle = e.target.value;
+                  studio.builder.itemTitle = e.target.value;
                 }}
                 className="input-field py-1.5 text-xs"
                 placeholder="Concept title (optional)..."
@@ -132,28 +132,28 @@ const QuestionBuilder = observer(function QuestionBuilder() {
               <textarea
                 id="item-prompt-input"
                 rows={3}
-                value={studio.itemPrompt}
+                value={studio.builder.itemPrompt}
                 onChange={(e) => {
-                  studio.itemPrompt = e.target.value;
+                  studio.builder.itemPrompt = e.target.value;
                 }}
                 className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                 placeholder={
-                  studio.itemType === 'fill_in_the_blank'
+                  studio.builder.itemType === 'fill_in_the_blank'
                     ? 'Stem with tokens like [b1] or [d1]...'
                     : 'Enter question stem...'
                 }
               />
             </div>
 
-            {studio.itemType === 'multiple_choice' ||
-            studio.itemType === 'true_false' ||
-            studio.itemType === 'multiple_answers' ? (
+            {studio.builder.itemType === 'multiple_choice' ||
+            studio.builder.itemType === 'true_false' ||
+            studio.builder.itemType === 'multiple_answers' ? (
               <ChoiceEditor />
-            ) : studio.itemType === 'fill_in_the_blank' ? (
+            ) : studio.builder.itemType === 'fill_in_the_blank' ? (
               <BlankEditor />
-            ) : studio.itemType === 'numerical' ? (
+            ) : studio.builder.itemType === 'numerical' ? (
               <>
-                <NumericSpecEditor spec={studio.itemNumeric} />
+                <NumericSpecEditor spec={studio.builder.itemNumeric} />
                 <div className="flex flex-col gap-1">
                   <label htmlFor="item-num-solution-input" className="field-label">
                     Worked Solution (Optional, Markdown &amp; $LaTeX$)
@@ -161,18 +161,18 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                   <textarea
                     id="item-num-solution-input"
                     rows={3}
-                    value={studio.itemSolution}
+                    value={studio.builder.itemSolution}
                     onChange={(e) => {
-                      studio.itemSolution = e.target.value;
+                      studio.builder.itemSolution = e.target.value;
                     }}
                     className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                     placeholder="Step-by-step derivation revealed after checking..."
                   />
                 </div>
               </>
-            ) : studio.itemType === 'math_expression' ? (
+            ) : studio.builder.itemType === 'math_expression' ? (
               <>
-                <MathSpecEditor spec={studio.itemMath} />
+                <MathSpecEditor spec={studio.builder.itemMath} />
                 <div className="flex flex-col gap-1">
                   <label htmlFor="item-math-solution-input" className="field-label">
                     Worked Solution (Optional, Markdown &amp; $LaTeX$)
@@ -180,18 +180,18 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                   <textarea
                     id="item-math-solution-input"
                     rows={3}
-                    value={studio.itemSolution}
+                    value={studio.builder.itemSolution}
                     onChange={(e) => {
-                      studio.itemSolution = e.target.value;
+                      studio.builder.itemSolution = e.target.value;
                     }}
                     className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                     placeholder="Step-by-step derivation revealed after checking..."
                   />
                 </div>
               </>
-            ) : studio.itemType === 'spelling' ? (
+            ) : studio.builder.itemType === 'spelling' ? (
               <>
-                <SpellingSpecEditor spec={studio.itemSpelling} />
+                <SpellingSpecEditor spec={studio.builder.itemSpelling} />
                 <div className="flex flex-col gap-1">
                   <label htmlFor="item-spelling-solution-input" className="field-label">
                     Explanation / Note (Optional, Markdown &amp; $LaTeX$)
@@ -199,20 +199,20 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                   <textarea
                     id="item-spelling-solution-input"
                     rows={2}
-                    value={studio.itemSolution}
+                    value={studio.builder.itemSolution}
                     onChange={(e) => {
-                      studio.itemSolution = e.target.value;
+                      studio.builder.itemSolution = e.target.value;
                     }}
                     className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                     placeholder="Optional mnemonic or definition revealed after checking..."
                   />
                 </div>
               </>
-            ) : studio.itemType === 'matching' ? (
+            ) : studio.builder.itemType === 'matching' ? (
               <MatchingEditor />
-            ) : studio.itemType === 'ordering' ? (
+            ) : studio.builder.itemType === 'ordering' ? (
               <OrderingEditor />
-            ) : studio.itemType === 'essay' ? (
+            ) : studio.builder.itemType === 'essay' ? (
               <div className="flex flex-col gap-1">
                 <label htmlFor="item-solution-input" className="field-label">
                   Reference Solution / Grading Rubric (Optional)
@@ -220,9 +220,9 @@ const QuestionBuilder = observer(function QuestionBuilder() {
                 <textarea
                   id="item-solution-input"
                   rows={3}
-                  value={studio.itemSolution}
+                  value={studio.builder.itemSolution}
                   onChange={(e) => {
-                    studio.itemSolution = e.target.value;
+                    studio.builder.itemSolution = e.target.value;
                   }}
                   className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
                   placeholder="Reference explanation or solution points for grading..."
@@ -235,9 +235,9 @@ const QuestionBuilder = observer(function QuestionBuilder() {
         <button
           type="button"
           className="btn btn-primary w-full py-2 h-auto text-xs font-semibold"
-          onClick={() => void studio.saveItem()}
+          onClick={() => void studio.builder.saveItem()}
         >
-          {studio.editingItemId ? `Update ${studio.editingItemId}` : 'Save Question'}
+          {studio.builder.editingItemId ? `Update ${studio.builder.editingItemId}` : 'Save Question'}
         </button>
 
         <SavedItemsList />

@@ -28,7 +28,7 @@ const OrderingEditor = observer(function OrderingEditor() {
   function handleDrop(targetIdx: number, e: ReactDragEvent) {
     e.preventDefault();
     if (draggedIdx !== null && draggedIdx !== targetIdx) {
-      studio.reorderOrderItems(draggedIdx, targetIdx);
+      studio.builder.reorderOrderItems(draggedIdx, targetIdx);
     }
     setDraggedIdx(null);
     setDragOverIdx(null);
@@ -49,9 +49,9 @@ const OrderingEditor = observer(function OrderingEditor() {
           <input
             id="top-label-input"
             type="text"
-            value={studio.itemTopLabel}
+            value={studio.builder.itemTopLabel}
             onChange={(e) => {
-              studio.itemTopLabel = e.target.value;
+              studio.builder.itemTopLabel = e.target.value;
             }}
             className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main focus:outline-none focus:border-border-focus"
             placeholder="Earliest / Start..."
@@ -64,9 +64,9 @@ const OrderingEditor = observer(function OrderingEditor() {
           <input
             id="bottom-label-input"
             type="text"
-            value={studio.itemBottomLabel}
+            value={studio.builder.itemBottomLabel}
             onChange={(e) => {
-              studio.itemBottomLabel = e.target.value;
+              studio.builder.itemBottomLabel = e.target.value;
             }}
             className="w-full bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main focus:outline-none focus:border-border-focus"
             placeholder="Latest / End..."
@@ -79,14 +79,14 @@ const OrderingEditor = observer(function OrderingEditor() {
         <button
           type="button"
           className="btn btn-sm btn-secondary"
-          onClick={() => studio.addOrderItem()}
+          onClick={() => studio.builder.addOrderItem()}
         >
           + Item
         </button>
       </div>
 
       <div className="flex flex-col gap-1.5" role="list">
-        {studio.itemOrderItems.map((item, oIdx) => {
+        {studio.builder.itemOrderItems.map((item, oIdx) => {
           const isDragged = draggedIdx === oIdx;
           const isOver = dragOverIdx === oIdx && draggedIdx !== oIdx;
           return (
@@ -127,7 +127,7 @@ const OrderingEditor = observer(function OrderingEditor() {
                 type="text"
                 value={item}
                 onChange={(e) => {
-                  studio.itemOrderItems[oIdx] = e.target.value;
+                  studio.builder.itemOrderItems[oIdx] = e.target.value;
                 }}
                 className="flex-1 min-w-0 bg-card border border-border rounded-[3px] px-[7px] py-[5px] text-[11px] text-main focus:outline-none focus:border-border-focus"
                 placeholder="Step description..."
@@ -137,7 +137,7 @@ const OrderingEditor = observer(function OrderingEditor() {
                   type="button"
                   className="btn btn-secondary btn-sm"
                   disabled={oIdx === 0}
-                  onClick={() => studio.moveOrderItem(oIdx, 'up')}
+                  onClick={() => studio.builder.moveOrderItem(oIdx, 'up')}
                   title="Move Up"
                 >
                   ↑
@@ -145,8 +145,8 @@ const OrderingEditor = observer(function OrderingEditor() {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  disabled={oIdx === studio.itemOrderItems.length - 1}
-                  onClick={() => studio.moveOrderItem(oIdx, 'down')}
+                  disabled={oIdx === studio.builder.itemOrderItems.length - 1}
+                  onClick={() => studio.builder.moveOrderItem(oIdx, 'down')}
                   title="Move Down"
                 >
                   ↓
@@ -154,8 +154,8 @@ const OrderingEditor = observer(function OrderingEditor() {
                 <button
                   type="button"
                   className="bg-transparent border-none text-dim cursor-pointer text-[10px] px-[3px] py-px enabled:hover:text-status-error disabled:opacity-40 disabled:cursor-not-allowed"
-                  disabled={studio.itemOrderItems.length <= 2}
-                  onClick={() => studio.removeOrderItem(oIdx)}
+                  disabled={studio.builder.itemOrderItems.length <= 2}
+                  onClick={() => studio.builder.removeOrderItem(oIdx)}
                 >
                   Remove
                 </button>

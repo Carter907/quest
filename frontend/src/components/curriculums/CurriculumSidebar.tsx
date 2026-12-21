@@ -10,10 +10,10 @@ import {
 } from '../../stores/curriculumTree';
 
 const CurriculumSidebar = observer(function CurriculumSidebar() {
-  const selectedId = studio.selectedCurriculumId;
-  const selectedDetail = studio.selectedCurriculum;
-  const selectedUnitId = studio.selectedCurriculumUnit?.id || '';
-  const tracks = studio.curriculums;
+  const selectedId = studio.curriculum.selectedCurriculumId;
+  const selectedDetail = studio.curriculum.selectedCurriculum;
+  const selectedUnitId = studio.curriculum.selectedCurriculumUnit?.id || '';
+  const tracks = studio.curriculum.curriculums;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -138,7 +138,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                     : 'bg-transparent border-transparent hover:bg-card-hover'
                 }`}
                 style={{ paddingLeft: `${8 + depth * 12}px` }}
-                onClick={() => void studio.selectCurriculum(track.id)}
+                onClick={() => void studio.curriculum.selectCurriculum(track.id)}
                 title={track.subtitle ? `${track.title} — ${track.subtitle}` : track.title}
               >
                 <div className="flex flex-col min-w-0">
@@ -188,7 +188,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                             ? 'bg-selection border-l-accent text-main'
                             : 'bg-transparent border-l-transparent text-muted hover:bg-tint hover:text-main'
                         }`}
-                        onClick={() => studio.selectCurriculumUnit(unit.id)}
+                        onClick={() => studio.curriculum.selectCurriculumUnit(unit.id)}
                         title={`${unit.title} (${up.completed}/${up.total})`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
