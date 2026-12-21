@@ -1,4 +1,5 @@
 import type { ThemeMode } from './stores/types';
+import { readCssToken } from './themeTokens';
 
 type MermaidModule = typeof import('mermaid')['default'];
 
@@ -18,66 +19,60 @@ function getMermaidModule(): Promise<MermaidModule> {
 }
 
 function getThemeVariables(theme: ThemeMode): Record<string, string> {
-  if (theme === 'light') {
-    return {
-      background: '#efeae0',
-      primaryColor: '#fcfaf5',
-      primaryTextColor: '#1e1b18',
-      primaryBorderColor: '#b0a695',
-      secondaryColor: '#e6dfd2',
-      secondaryTextColor: '#1e1b18',
-      secondaryBorderColor: '#b0a695',
-      tertiaryColor: '#f6f2ea',
-      tertiaryTextColor: '#332e28',
-      tertiaryBorderColor: '#ddd6c7',
-      lineColor: '#60584e',
-      textColor: '#1e1b18',
-      mainBkg: '#fcfaf5',
-      nodeBorder: '#b0a695',
-      clusterBkg: '#e6dfd2',
-      clusterBorder: '#b0a695',
-      edgeLabelBackground: '#efeae0',
-      actorBkg: '#fcfaf5',
-      actorBorder: '#b0a695',
-      actorTextColor: '#1e1b18',
-      actorLineColor: '#7a7165',
-      signalColor: '#332e28',
-      signalTextColor: '#1e1b18',
-      noteBkgColor: '#e5efe9',
-      noteBorderColor: '#1f6b50',
-      noteTextColor: '#16523d',
-      fontFamily: '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif'
-    };
-  }
+  const isLight = theme === 'light';
+  const card = readCssToken('--color-card');
+  const surface = readCssToken('--color-surface');
+  const cardHover = readCssToken('--color-card-hover');
+  const elevated = readCssToken('--color-elevated');
+  const primary = readCssToken('--color-primary');
+  const border = readCssToken('--color-border');
+  const borderFocus = readCssToken('--color-border-focus');
+  const main = readCssToken('--color-main');
+  const body = readCssToken('--color-body');
+  const muted = readCssToken('--color-muted');
+  const dim = readCssToken('--color-dim');
+  const accent = readCssToken('--color-accent');
+  const accentSurface = readCssToken('--color-accent-surface');
+  const accentInk = readCssToken('--color-accent-ink');
+  const clusterBorder = readCssToken('--metro-cluster-border', borderFocus);
+  const fontFamily = readCssToken(
+    '--font-sans',
+    '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif'
+  );
+
+  const nodeFill = isLight ? surface : cardHover;
+  const secondaryFill = isLight ? cardHover : elevated;
+  const tertiaryFill = isLight ? primary : surface;
+  const clusterFill = isLight ? cardHover : surface;
 
   return {
-    background: '#1f1d1a',
-    primaryColor: '#272420',
-    primaryTextColor: '#f0ebe1',
-    primaryBorderColor: '#504940',
-    secondaryColor: '#302c27',
-    secondaryTextColor: '#f0ebe1',
-    secondaryBorderColor: '#504940',
-    tertiaryColor: '#181614',
-    tertiaryTextColor: '#d6cfc2',
-    tertiaryBorderColor: '#2d2924',
-    lineColor: '#a8a093',
-    textColor: '#f0ebe1',
-    mainBkg: '#272420',
-    nodeBorder: '#504940',
-    clusterBkg: '#181614',
-    clusterBorder: '#3a352e',
-    edgeLabelBackground: '#1f1d1a',
-    actorBkg: '#272420',
-    actorBorder: '#504940',
-    actorTextColor: '#f0ebe1',
-    actorLineColor: '#7d766b',
-    signalColor: '#d6cfc2',
-    signalTextColor: '#f0ebe1',
-    noteBkgColor: '#1c2924',
-    noteBorderColor: '#6fb396',
-    noteTextColor: '#d9eee4',
-    fontFamily: '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif'
+    background: card,
+    primaryColor: nodeFill,
+    primaryTextColor: main,
+    primaryBorderColor: borderFocus,
+    secondaryColor: secondaryFill,
+    secondaryTextColor: main,
+    secondaryBorderColor: borderFocus,
+    tertiaryColor: tertiaryFill,
+    tertiaryTextColor: body,
+    tertiaryBorderColor: border,
+    lineColor: muted,
+    textColor: main,
+    mainBkg: nodeFill,
+    nodeBorder: borderFocus,
+    clusterBkg: clusterFill,
+    clusterBorder,
+    edgeLabelBackground: card,
+    actorBkg: nodeFill,
+    actorBorder: borderFocus,
+    actorTextColor: main,
+    actorLineColor: dim,
+    signalColor: body,
+    signalTextColor: main,
+    noteBkgColor: accentSurface,
+    noteBorderColor: accent,
+    noteTextColor: accentInk,
+    fontFamily
   };
 }
 

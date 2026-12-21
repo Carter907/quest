@@ -35,8 +35,8 @@ function buildEditorTheme(mode: ThemeMode) {
     {
       '&': {
         height: '100%',
-        backgroundColor: 'var(--bg-primary)',
-        color: 'var(--text-main)',
+        backgroundColor: 'var(--color-primary)',
+        color: 'var(--color-main)',
         fontSize: '13px',
         fontFamily: 'var(--font-mono)'
       },
@@ -46,20 +46,20 @@ function buildEditorTheme(mode: ThemeMode) {
         padding: '12px 0'
       },
       '.cm-content': {
-        caretColor: 'var(--accent-white)',
+        caretColor: 'var(--color-accent)',
         padding: '0 16px 40px 8px'
       },
       '.cm-cursor, .cm-dropCursor': {
-        borderLeftColor: 'var(--accent-white)',
+        borderLeftColor: 'var(--color-accent)',
         borderLeftWidth: '2px'
       },
       '&.cm-focused': {
         outline: 'none'
       },
       '.cm-gutters': {
-        backgroundColor: 'var(--bg-primary)',
-        color: 'var(--text-dim)',
-        borderRight: '1px solid var(--border-subtle)',
+        backgroundColor: 'var(--color-primary)',
+        color: 'var(--color-dim)',
+        borderRight: '1px solid var(--color-border-subtle)',
         paddingLeft: '6px',
         paddingRight: '4px',
         userSelect: 'none'
@@ -71,29 +71,29 @@ function buildEditorTheme(mode: ThemeMode) {
         cursor: 'pointer'
       },
       '.cm-activeLine': {
-        backgroundColor: isDark ? 'rgba(240, 235, 225, 0.028)' : 'rgba(30, 27, 24, 0.032)'
+        backgroundColor: 'var(--editor-active-line)'
       },
       '.cm-activeLineGutter': {
         backgroundColor: 'transparent',
-        color: 'var(--text-main)',
+        color: 'var(--color-main)',
         fontWeight: '600'
       },
       '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
-        backgroundColor: 'var(--selection-bg)'
+        backgroundColor: 'var(--color-selection)'
       },
       '.cm-selectionMatch': {
-        backgroundColor: isDark ? 'rgba(111, 179, 150, 0.20)' : 'rgba(31, 107, 80, 0.14)'
+        backgroundColor: 'var(--editor-selection-match)'
       },
       '.cm-panels': {
-        backgroundColor: 'var(--bg-surface)',
-        color: 'var(--text-main)',
-        borderColor: 'var(--border-color)'
+        backgroundColor: 'var(--color-surface)',
+        color: 'var(--color-main)',
+        borderColor: 'var(--color-border)'
       },
       '.cm-panels.cm-panels-top': {
-        borderBottom: '1px solid var(--border-color)'
+        borderBottom: '1px solid var(--color-border)'
       },
       '.cm-panels.cm-panels-bottom': {
-        borderTop: '1px solid var(--border-color)'
+        borderTop: '1px solid var(--color-border)'
       },
       '.cm-search': {
         fontSize: '12px',
@@ -101,25 +101,25 @@ function buildEditorTheme(mode: ThemeMode) {
       },
       '.cm-search input': {
         backgroundColor: 'var(--color-tint)',
-        color: 'var(--text-main)',
+        color: 'var(--color-main)',
         border: 'none',
-        borderBottom: '1px solid var(--border-focus)',
+        borderBottom: '1px solid var(--color-border-focus)',
         borderRadius: '0',
         fontSize: '11.5px',
         padding: '2px 6px'
       },
       '.cm-search button': {
         backgroundColor: 'transparent',
-        color: 'var(--text-muted)',
+        color: 'var(--color-muted)',
         border: 'none',
-        borderBottom: '1px solid var(--border-focus)',
+        borderBottom: '1px solid var(--color-border-focus)',
         borderRadius: '0',
         fontSize: '11.5px',
         padding: '2px 7px'
       },
       '.cm-search button:hover': {
-        color: 'var(--text-main)',
-        borderBottomColor: 'var(--text-main)'
+        color: 'var(--color-main)',
+        borderBottomColor: 'var(--color-main)'
       }
     },
     { dark: isDark }
@@ -131,13 +131,13 @@ function buildHighlightStyle(mode: ThemeMode) {
   return HighlightStyle.define([
     {
       tag: tags.heading,
-      color: isDark ? '#8dc9af' : '#1f6b50',
+      color: isDark ? 'var(--color-accent-hover)' : 'var(--color-accent)',
       fontWeight: '700'
     },
     {
       tag: [tags.strong],
       fontWeight: '700',
-      color: 'var(--text-main)'
+      color: 'var(--color-main)'
     },
     {
       tag: [tags.emphasis],
@@ -145,24 +145,24 @@ function buildHighlightStyle(mode: ThemeMode) {
     },
     {
       tag: [tags.monospace, tags.processingInstruction],
-      color: isDark ? '#bfa0d4' : '#664482'
+      color: 'var(--hljs-entity)'
     },
     {
       tag: [tags.link, tags.url],
-      color: isDark ? '#6fb396' : '#1f6b50',
+      color: 'var(--color-accent)',
       textDecoration: 'underline'
     },
     {
       tag: [tags.quote, tags.meta, tags.comment],
-      color: 'var(--text-dim)'
+      color: 'var(--color-dim)'
     },
     {
       tag: [tags.keyword, tags.atom, tags.bool],
-      color: isDark ? '#df7b72' : '#a8332c'
+      color: 'var(--hljs-keyword)'
     },
     {
       tag: [tags.string, tags.number],
-      color: isDark ? '#dfa962' : '#965712'
+      color: 'var(--hljs-variable)'
     }
   ]);
 }

@@ -393,7 +393,7 @@ const CurriculumView = observer(function CurriculumView() {
             className="h-full transition-all duration-300"
             style={{
               width: `${up.percent}%`,
-              backgroundColor: unitComplete ? 'var(--color-status-success)' : 'var(--accent-white)'
+              backgroundColor: unitComplete ? 'var(--color-status-success)' : 'var(--color-accent)'
             }}
           />
         </div>

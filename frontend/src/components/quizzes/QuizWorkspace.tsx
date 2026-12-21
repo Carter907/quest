@@ -20,7 +20,7 @@ const QuizWorkspace = observer(function QuizWorkspace() {
       {studio.isCompactViewport && studio.quizSidebarOpen && (
         <button
           type="button"
-          className="absolute inset-0 bg-[var(--scrim-bg)] border-none p-0 m-0 z-30 cursor-pointer"
+          className="absolute inset-0 bg-scrim border-none p-0 m-0 z-30 cursor-pointer"
           aria-label="Close quiz list"
           onClick={() => {
             studio.quizSidebarOpen = false;

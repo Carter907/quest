@@ -320,7 +320,7 @@ const App = observer(function App() {
           {studio.isCompactViewport && (studio.leftPaneOpen || studio.rightPaneOpen) && (
             <button
               type="button"
-              className="absolute inset-0 bg-[var(--scrim-bg)] border-none p-0 m-0 z-30 cursor-pointer"
+              className="absolute inset-0 bg-scrim border-none p-0 m-0 z-30 cursor-pointer"
               aria-label="Close panel"
               onClick={() => studio.closeMobileDrawers()}
             />

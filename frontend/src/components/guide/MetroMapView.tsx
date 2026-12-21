@@ -205,64 +205,35 @@ const MetroMapView = observer(function MetroMapView() {
   }, [graphKey]);
 
   const theme = studio.theme;
-  const palette =
-    theme === 'light'
-      ? {
-          dotGrid: '#ddd6c7',
-          canvasBg: '#f6f2ea',
-          activeStroke: '#1f6b50',
-          activeTransferStroke: '#1f6b50',
-          activeHalo: '#1f6b50',
-          activeHaloOpacity: 0.14,
-          activeRailHaloPad: 4,
-          activeRailWidthBump: 0.8,
-          activeTransferHaloWidth: 5,
-          activeTransferWidth: 2.2,
-          inactiveTransferStroke: '#cfc7b8',
-          inactiveTransferOpacity: 0.72,
-          inactiveTransferDimOpacity: 0.28,
-          pillFill: '#fcfaf5',
-          pillSelectedFill: '#e6f0eb',
-          pillStroke: '#cfc7b8',
-          pillHoverStroke: '#7a7165',
-          pillSelectedStroke: '#1f6b50',
-          pillText: '#332e28',
-          pillActiveText: '#16523d',
-          badgeFillCollapsed: '#e6dfd2',
-          badgeFillExpanded: '#fcfaf5',
-          badgeStrokeCollapsed: '#9c9282',
-          badgeStrokeExpanded: '#cfc7b8',
-          badgeTextCollapsed: '#332e28',
-          badgeTextExpanded: '#60584e'
-        }
-      : {
-          dotGrid: '#2d2924',
-          canvasBg: '#12110f',
-          activeStroke: '#6fb396',
-          activeTransferStroke: '#8dc9af',
-          activeHalo: '#6fb396',
-          activeHaloOpacity: 0.18,
-          activeRailHaloPad: 6,
-          activeRailWidthBump: 1.2,
-          activeTransferHaloWidth: 6,
-          activeTransferWidth: 2.6,
-          inactiveTransferStroke: '#504940',
-          inactiveTransferOpacity: 0.45,
-          inactiveTransferDimOpacity: 0.18,
-          pillFill: '#181614',
-          pillSelectedFill: '#1e2b25',
-          pillStroke: '#2d2924',
-          pillHoverStroke: '#7d766b',
-          pillSelectedStroke: '#6fb396',
-          pillText: '#ded7c9',
-          pillActiveText: '#f0ebe1',
-          badgeFillCollapsed: '#272420',
-          badgeFillExpanded: '#181614',
-          badgeStrokeCollapsed: '#a8a093',
-          badgeStrokeExpanded: '#3f3a34',
-          badgeTextCollapsed: '#f0ebe1',
-          badgeTextExpanded: '#a8a093'
-        };
+  const isLight = theme === 'light';
+  const palette = {
+    dotGrid: 'var(--color-border)',
+    canvasBg: 'var(--color-primary)',
+    activeStroke: 'var(--color-accent)',
+    activeTransferStroke: isLight ? 'var(--color-accent)' : 'var(--color-accent-hover)',
+    activeHalo: 'var(--color-accent)',
+    activeHaloOpacity: isLight ? 0.14 : 0.18,
+    activeRailHaloPad: isLight ? 4 : 6,
+    activeRailWidthBump: isLight ? 0.8 : 1.2,
+    activeTransferHaloWidth: isLight ? 5 : 6,
+    activeTransferWidth: isLight ? 2.2 : 2.6,
+    inactiveTransferStroke: 'var(--metro-transfer-inactive)',
+    inactiveTransferOpacity: isLight ? 0.72 : 0.45,
+    inactiveTransferDimOpacity: isLight ? 0.28 : 0.18,
+    pillFill: 'var(--color-surface)',
+    pillSelectedFill: 'var(--metro-pill-selected-fill)',
+    pillStroke: 'var(--metro-pill-stroke)',
+    pillHoverStroke: 'var(--color-dim)',
+    pillSelectedStroke: 'var(--color-accent)',
+    pillText: isLight ? 'var(--color-body)' : 'var(--color-silver)',
+    pillActiveText: isLight ? 'var(--color-accent-ink)' : 'var(--color-main)',
+    badgeFillCollapsed: 'var(--color-card-hover)',
+    badgeFillExpanded: 'var(--color-surface)',
+    badgeStrokeCollapsed: 'var(--metro-badge-stroke-collapsed)',
+    badgeStrokeExpanded: 'var(--metro-badge-stroke-expanded)',
+    badgeTextCollapsed: isLight ? 'var(--color-body)' : 'var(--color-main)',
+    badgeTextExpanded: 'var(--color-muted)'
+  };
 
   const layout = useMemo(
     () =>

@@ -67,7 +67,9 @@ Workspace files on disk:
 | `frontend/src/main.tsx` | React entry point. |
 | `frontend/src/App.tsx` | Top-level layout, 3 workspace modes (`graph`, `quizzes`, `curriculums`), global shortcuts (`Ctrl+K`, `Ctrl+B`, `Ctrl+S`), `"workspace:changed"` listener, global modals/drawers. |
 | `frontend/src/state.ts` | Singleton MobX store (`export const studio = new StudioState()`). Holds all UI state, active drafts, toasts, and backend RPC calls. |
-| `frontend/src/style.css` | Tailwind v4 theme tokens (`bg-surface`, `bg-card`, `text-main`, `text-muted`, `text-dim`, `border-border`, `border-border-subtle`, `status-error`, `status-warn`, `status-success`) + light/dark themes. |
+| `frontend/src/style.css` | Thin stylesheet manifest importing Tailwind v4 and the partials in `frontend/src/styles/`. |
+| `frontend/src/styles/` | Modular stylesheets: `tokens.css` (single source of truth for `@theme` colors, fonts, shadows, light/dark themes, `--hljs-*`, `--metro-*`, `--editor-*`, MathLive keyboard), `base.css` (resets, focus rings, scrollbars), `primitives.css` (`.btn*`, `.editorial-tab*`, `.input-field`, `.scope-pill`, etc.), `prose.css` (Markdown & KaTeX), `highlight.css` (syntax highlighting rules), `integrations.css` (MathLive & Mermaid). |
+| `frontend/src/themeTokens.ts` | Runtime `readCssToken()` helper for JS renderers (e.g. Mermaid) that cannot evaluate CSS `var(...)` directly. |
 | `frontend/src/markdown.ts` | Markdown + KaTeX parsing and line-indexed block rendering for guides. |
 | `frontend/src/mermaidRenderer.ts` | Renders fenced `mermaid` code blocks in guides. |
 | `frontend/wailsjs/` | **Auto-generated** Wails JS/TS bindings and DTO models (`models.ts`). Do not hand-edit. |
@@ -113,7 +115,7 @@ Business logic is intentionally kept framework-free here so Vitest runs in milli
 
 ## 4. How to Make Common Changes
 
-- **Change styling or layout of a screen**: Find the component in `frontend/src/components/` and edit its Tailwind classes using tokens from `frontend/src/style.css`.
+- **Change styling or layout of a screen**: Find the component in `frontend/src/components/` and edit its Tailwind classes using tokens from `frontend/src/styles/tokens.css` (never hardcode hex colors or raw Tailwind palette classes in TS/TSX; use `var(--color-*)` in CSS/SVG or `readCssToken()` in JS-only renderers like Mermaid). Put shared UI primitives in `frontend/src/styles/primitives.css`.
 - **Add/modify pure frontend logic**: Put it in `frontend/src/stores/*.ts` and add a test in the matching `*.test.ts`.
 - **Add new UI state or an action**: Add observable fields/methods to `StudioState` in `frontend/src/state.ts`. (Note: any non-observable internal helper field like timers or in-flight flags must be marked `false` in `makeAutoObservable`.)
 - **Add or change a Go backend method**:

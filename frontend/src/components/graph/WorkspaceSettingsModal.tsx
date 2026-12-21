@@ -169,7 +169,7 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
 
   return (
     <div
-      className="fixed inset-0 bg-[var(--scrim-strong-bg)] backdrop-blur-[2px] z-[9990] flex justify-center items-center p-4"
+      className="fixed inset-0 bg-scrim-strong backdrop-blur-[2px] z-[9990] flex justify-center items-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="workspace-settings-title"

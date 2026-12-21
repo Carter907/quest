@@ -52,7 +52,7 @@ function MermaidLightbox({
   return createPortal(
     <div
       className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6"
-      style={{ backgroundColor: 'var(--scrim-strong-bg)' }}
+      style={{ backgroundColor: 'var(--color-scrim-strong)' }}
       onClick={onClose}
       role="dialog"
       aria-modal="true"

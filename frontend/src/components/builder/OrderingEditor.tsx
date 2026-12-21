@@ -96,7 +96,7 @@ const OrderingEditor = observer(function OrderingEditor() {
                 isDragged
                   ? 'opacity-35 border-dashed border-accent'
                   : isOver
-                    ? 'border-accent bg-selection shadow-[0_0_0_1px_var(--accent-white)]'
+                    ? 'border-accent bg-selection shadow-[0_0_0_1px_var(--color-accent)]'
                     : 'border-border'
               }`}
               role="listitem"

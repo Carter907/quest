@@ -1,0 +1,209 @@
+@theme {
+  /* Editorial Typography Stacks */
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, Cambria, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Editorial Scholar Dark Palette — Warm Ink & Botanical Sage */
+  --color-primary: #12110f;
+  --color-surface: #181614;
+  --color-card: #1f1d1a;
+  --color-card-hover: #272420;
+  --color-elevated: #302c27;
+
+  --color-border: #2d2924;
+  --color-border-subtle: #221f1b;
+  --color-border-focus: #504940;
+  --color-border-bright: #e8e2d5;
+
+  --color-main: #f0ebe1;
+  --color-body: #d6cfc2;
+  --color-muted: #a8a093;
+  --color-dim: #7d766b;
+  --color-dark: #12110f;
+
+  --color-accent: #6fb396;
+  --color-accent-hover: #8dc9af;
+  --color-accent-surface: #1c2924;
+  --color-accent-ink: #d9eee4;
+  --color-silver: #ded7c9;
+  --color-danger: #d96b63;
+  --color-selection: rgba(111, 179, 150, 0.13);
+
+  /* Theme-adaptive subtle tints, scrims & editorial status accents */
+  --color-tint: rgba(240, 235, 225, 0.035);
+  --color-tint-hover: rgba(240, 235, 225, 0.075);
+  --color-tint-strong: rgba(240, 235, 225, 0.06);
+  --color-tint-border: rgba(240, 235, 225, 0.11);
+  --color-scrim: rgba(10, 9, 8, 0.58);
+  --color-scrim-strong: rgba(10, 9, 8, 0.72);
+
+  --color-status-success: #6fb396;
+  --color-status-info: #7ba4c7;
+  --color-status-warn: #d9a452;
+  --color-status-error: #d96b63;
+  --color-status-action: #b497c9;
+
+  /* Elevation shadows */
+  --shadow-drawer: 0 12px 32px rgba(0, 0, 0, 0.65);
+  --shadow-popover: 0 10px 26px rgba(0, 0, 0, 0.62);
+  --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.44);
+  --shadow-pill: 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+:root {
+  /* Editor highlight tints */
+  --editor-active-line: rgba(240, 235, 225, 0.028);
+  --editor-selection-match: rgba(111, 179, 150, 0.20);
+
+  /* Metro Map scope tiers (index 0 = highest abstraction, 3 = leaf) */
+  --metro-tier-0: #d6cfc2;
+  --metro-tier-0-soft: rgba(214, 207, 194, 0.10);
+  --metro-tier-0-text: var(--color-main);
+  --metro-tier-1: #a8a093;
+  --metro-tier-1-soft: rgba(168, 160, 147, 0.09);
+  --metro-tier-1-text: var(--color-body);
+  --metro-tier-2: #7d766b;
+  --metro-tier-2-soft: rgba(125, 118, 107, 0.10);
+  --metro-tier-2-text: var(--color-muted);
+  --metro-tier-3: #59534a;
+  --metro-tier-3-soft: rgba(89, 83, 74, 0.14);
+  --metro-tier-3-text: var(--color-muted);
+
+  --metro-pill-selected-fill: #1e2b25;
+  --metro-pill-stroke: var(--color-border);
+  --metro-transfer-inactive: var(--color-border-focus);
+  --metro-badge-stroke-collapsed: var(--color-muted);
+  --metro-badge-stroke-expanded: #3f3a34;
+  --metro-cluster-border: #3a352e;
+
+  /* Syntax highlighting (Warm Editorial Dark Ink) */
+  --hljs-fg: #e8e2d5;
+  --hljs-keyword: #df7b72;
+  --hljs-entity: #bfa0d4;
+  --hljs-constant: #82aecf;
+  --hljs-string: #88bfa3;
+  --hljs-variable: #dfa962;
+  --hljs-comment: #857e72;
+  --hljs-tag: #6fb396;
+  --hljs-addition-fg: #a9d9c0;
+  --hljs-addition-bg: rgba(111, 179, 150, 0.16);
+  --hljs-deletion-fg: #f5c6c2;
+  --hljs-deletion-bg: rgba(217, 107, 99, 0.18);
+
+  /* MathLive dark-theme virtual keyboard overrides */
+  --keyboard-zindex: 200;
+  --keyboard-background: #151412;
+  --keyboard-border: var(--color-border);
+  --keyboard-toolbar-text: var(--color-muted);
+  --keyboard-toolbar-text-active: var(--color-main);
+  --keyboard-toolbar-background-hover: #24211d;
+  --keycap-background: var(--color-card);
+  --keycap-background-hover: #2a2622;
+  --keycap-background-active: #34302a;
+  --keycap-border: #332e28;
+  --keycap-text: var(--color-main);
+  --keycap-secondary-text: var(--color-muted);
+  --keycap-shift-text: var(--color-muted);
+  --keycap-background-alternate: #26231f;
+}
+
+:root[data-theme="light"] {
+  /* Editorial Scholar Light Palette — Archival Cream Paper & Deep Forest */
+  --color-primary: #f6f2ea;
+  --color-surface: #fcfaf5;
+  --color-card: #efeae0;
+  --color-card-hover: #e6dfd2;
+  --color-elevated: #dad2c2;
+
+  --color-border: #ddd6c7;
+  --color-border-subtle: #eae4d8;
+  --color-border-focus: #b0a695;
+  --color-border-bright: #1e1b18;
+
+  --color-main: #1e1b18;
+  --color-body: #332e28;
+  --color-muted: #60584e;
+  --color-dim: #7a7165;
+  --color-dark: #fcfaf5;
+
+  --color-accent: #1f6b50;
+  --color-accent-hover: #16523d;
+  --color-accent-surface: #e5efe9;
+  --color-accent-ink: #16523d;
+  --color-silver: #4a433b;
+  --color-danger: #b33a32;
+  --color-selection: rgba(31, 107, 80, 0.09);
+
+  --color-tint: rgba(30, 27, 24, 0.04);
+  --color-tint-hover: rgba(30, 27, 24, 0.08);
+  --color-tint-strong: rgba(30, 27, 24, 0.065);
+  --color-tint-border: rgba(30, 27, 24, 0.14);
+  --color-scrim: rgba(30, 27, 24, 0.28);
+  --color-scrim-strong: rgba(30, 27, 24, 0.42);
+
+  --color-status-success: #1f6b50;
+  --color-status-info: #2c5d87;
+  --color-status-warn: #a16207;
+  --color-status-error: #b33a32;
+  --color-status-action: #6b4c8a;
+
+  --shadow-drawer: 0 12px 32px rgba(30, 27, 24, 0.15);
+  --shadow-popover: 0 10px 24px rgba(30, 27, 24, 0.13);
+  --shadow-float: 0 6px 18px rgba(30, 27, 24, 0.10);
+  --shadow-pill: 0 4px 12px rgba(30, 27, 24, 0.08);
+
+  /* Editor highlight tints */
+  --editor-active-line: rgba(30, 27, 24, 0.032);
+  --editor-selection-match: rgba(31, 107, 80, 0.14);
+
+  /* Metro Map scope tiers (light ink-on-paper) */
+  --metro-tier-0: #60584e;
+  --metro-tier-0-soft: rgba(96, 88, 78, 0.08);
+  --metro-tier-0-text: var(--color-body);
+  --metro-tier-1: #8a8072;
+  --metro-tier-1-soft: rgba(138, 128, 114, 0.08);
+  --metro-tier-1-text: var(--color-silver);
+  --metro-tier-2: #ada394;
+  --metro-tier-2-soft: rgba(173, 163, 148, 0.09);
+  --metro-tier-2-text: var(--color-silver);
+  --metro-tier-3: #cbc2b3;
+  --metro-tier-3-soft: rgba(203, 194, 179, 0.12);
+  --metro-tier-3-text: var(--color-muted);
+
+  --metro-pill-selected-fill: #e6f0eb;
+  --metro-pill-stroke: #cfc7b8;
+  --metro-transfer-inactive: #cfc7b8;
+  --metro-badge-stroke-collapsed: #9c9282;
+  --metro-badge-stroke-expanded: #cfc7b8;
+  --metro-cluster-border: var(--color-border-focus);
+
+  /* Syntax highlighting (Light Archival Paper) */
+  --hljs-fg: #2b2621;
+  --hljs-keyword: #a8332c;
+  --hljs-entity: #664482;
+  --hljs-constant: #24577d;
+  --hljs-string: #1f6b50;
+  --hljs-variable: #965712;
+  --hljs-comment: #7d7468;
+  --hljs-tag: #1f6b50;
+  --hljs-addition-fg: #16523d;
+  --hljs-addition-bg: rgba(31, 107, 80, 0.12);
+  --hljs-deletion-fg: #8c2620;
+  --hljs-deletion-bg: rgba(179, 58, 50, 0.12);
+
+  /* MathLive light-theme virtual keyboard overrides */
+  --keyboard-background: var(--color-card);
+  --keyboard-border: #d4ccbc;
+  --keyboard-toolbar-text: var(--color-muted);
+  --keyboard-toolbar-text-active: var(--color-main);
+  --keyboard-toolbar-background-hover: var(--color-card-hover);
+  --keycap-background: var(--color-surface);
+  --keycap-background-hover: var(--color-primary);
+  --keycap-background-active: var(--color-card-hover);
+  --keycap-border: #d4ccbc;
+  --keycap-text: var(--color-main);
+  --keycap-secondary-text: var(--color-muted);
+  --keycap-shift-text: var(--color-muted);
+  --keycap-background-alternate: var(--color-card-hover);
+}

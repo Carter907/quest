@@ -296,7 +296,7 @@ describe('metroMapLayout', () => {
     expect(findNextMetroStation(layout, 'heap-lifecycle', 'down')).toBe('pointer-math');
   });
 
-  it('uses ink-on-paper tier colors in light theme while preserving rail width hierarchy', () => {
+  it('maps scope bands to semantic metro tier CSS tokens while preserving rail width hierarchy', () => {
     const light = buildMetroMapLayout({
       guides: SAMPLE_GUIDES,
       scopes: SAMPLE_SCOPES,
@@ -308,8 +308,8 @@ describe('metroMapLayout', () => {
 
     const lessonBand = light.bands.find((b) => b.scope === 'lesson')!;
     const defBand = light.bands.find((b) => b.scope === 'definition')!;
-    expect(lessonBand.color).toBe('#60584e');
-    expect(defBand.color).toBe('#cbc2b3');
+    expect(lessonBand.color).toBe('var(--metro-tier-0)');
+    expect(defBand.color).toBe('var(--metro-tier-3)');
     expect(lessonBand.railWidth).toBeGreaterThan(defBand.railWidth);
   });
 });

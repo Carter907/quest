@@ -86,7 +86,7 @@ const GraphHealthDrawer = observer(function GraphHealthDrawer() {
       {/* Subtle scrim */}
       <button
         type="button"
-        className="flex-1 bg-[var(--scrim-bg)] border-none p-0 m-0 cursor-pointer"
+        className="flex-1 bg-scrim border-none p-0 m-0 cursor-pointer"
         aria-label="Close health drawer"
         onClick={() => studio.closeHealthDrawer()}
       />

@@ -384,7 +384,7 @@ const CommandPalette = observer(function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 bg-[var(--scrim-strong-bg)] backdrop-blur-[2px] z-[9999] flex justify-center items-start pt-[100px]"
+      className="fixed inset-0 bg-scrim-strong backdrop-blur-[2px] z-[9999] flex justify-center items-start pt-[100px]"
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
