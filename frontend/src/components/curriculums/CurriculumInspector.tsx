@@ -2,6 +2,7 @@ import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
 import { renderMarkdownWithLatex } from '../../markdown';
 import MarkdownView from '../shared/MarkdownView';
+import CurriculumInspectorEditor from './CurriculumInspectorEditor';
 
 const TRIAGE_BADGE_STYLES: Record<string, string> = {
   skip: 'bg-tint text-dim border-border',
@@ -12,13 +13,15 @@ const TRIAGE_BADGE_STYLES: Record<string, string> = {
 
 const CurriculumInspector = observer(function CurriculumInspector() {
   const detail = studio.curriculum.selectedCurriculum;
+  const isEditing = studio.curriculum.isEditing && Boolean(studio.curriculum.draft);
 
   const hasResources = Boolean(
-    detail &&
-      ((detail.resources?.primary_spine?.length || 0) > 0 ||
-        (detail.resources?.triage?.length || 0) > 0)
+    isEditing ||
+      (detail &&
+        ((detail.resources?.primary_spine?.length || 0) > 0 ||
+          (detail.resources?.triage?.length || 0) > 0))
   );
-  const hasSignoff = Boolean(detail && detail.signoff_checklist.length > 0);
+  const hasSignoff = Boolean(isEditing || (detail && detail.signoff_checklist.length > 0));
   const totalPlanned =
     (detail?.progress?.planned_guides || 0) + (detail?.progress?.planned_quizzes || 0);
   const signoffComplete = Boolean(
@@ -105,6 +108,8 @@ const CurriculumInspector = observer(function CurriculumInspector() {
         <div className="flex-1 flex items-center justify-center text-dim text-xs p-4 text-center">
           Select a curriculum to inspect overview, resources, and sign-off gates.
         </div>
+      ) : isEditing ? (
+        <CurriculumInspectorEditor />
       ) : studio.layout.activeCurriculumTab === 'overview' ? (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
           {/* Track Summary Card */}

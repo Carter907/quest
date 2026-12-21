@@ -50,6 +50,7 @@ Workspace files on disk:
 | `internal/quiz/quiz.go` | Parses/writes `items.yaml`, filters practice decks, cascades guide renames/deletes. |
 | `internal/quizzes/quizzes.go` | Loads standalone quizzes from `quizzes/*.yaml`. |
 | `internal/curriculum/curriculum.go` | Loads `curriculums/*.yaml` and computes per-unit / per-track progress. |
+| `internal/curriculum/mutate.go` | Atomic curriculum CRUD & lifecycle mutations (`Create`, `Save`, `Rename`, `Move`, `Duplicate`, `Delete`) with canonical YAML serialization. |
 | `internal/curriculum/cascade.go` | Finds and updates guide references inside curriculum files on rename. |
 | `internal/curriculum/materials.go` | Opens local `.materials/` study files safely with the OS handler. |
 | `internal/practice/practice.go` | Reads/writes `.practice_history.json` (attempts, quiz runs, curriculum checkboxes). |
@@ -89,6 +90,7 @@ Pure, framework-free logic & unit tests (Vitest runs in milliseconds without mou
 - `guideEditorHelpers.ts` — draft snapshots, dirty detection, frontmatter status, raw serialization, save-issue toast formatting.
 - `guideTree.ts`, `quizTree.ts`, `curriculumTree.ts` — nested folder tree builders + natural sorting.
 - `curriculumHelpers.ts` — curriculum unit stage tabs (`Learn` · `Practice` · `Verify`) and planned-item partitioning.
+- `curriculumEditorHelpers.ts` — curriculum draft conversion, validation, starter seeding (Blank / Tour / Folder / Scope), and planned-guide target parsing.
 - `metroMapLayout.ts` — computes node/edge geometry for the Metro Map view.
 - `sessionRunner.ts` — shared card-stepping state machine for Practice and Standalone Quizzes.
 - `practiceGrading.ts`, `numericGrading.ts`, `mathGrading.ts`, `spellingGrading.ts` — client-side answer grading (including Compute Engine symbolic math).
@@ -117,7 +119,7 @@ Pure, framework-free logic & unit tests (Vitest runs in milliseconds without mou
 - **`practice/`** — Spaced practice runner & per-question-type cards (`PracticeRunner.tsx`, `PracticeChoiceCard.tsx`, `PracticeMathCard.tsx`, `MathFieldInput.tsx`, etc.).
 - **`builder/`** — Question authoring UI for `items.yaml` (`QuestionBuilder.tsx`, `SavedItemsList.tsx`, type-specific editors).
 - **`quizzes/`** — Standalone quiz mode (`QuizWorkspace.tsx`, `QuizSidebar.tsx`, `QuizRunner.tsx`).
-- **`curriculums/`** — Curriculum mode (`CurriculumWorkspace.tsx`, `CurriculumSidebar.tsx`, `CurriculumView.tsx`, `CurriculumInspector.tsx`).
+- **`curriculums/`** — Curriculum mode (`CurriculumWorkspace.tsx`, `CurriculumSidebar.tsx`, `CurriculumView.tsx`, `CurriculumInspector.tsx`, `CurriculumUnitEditor.tsx`, `CurriculumInspectorEditor.tsx`, `NewCurriculumModal.tsx`, `CurriculumLifecycleModals.tsx`).
 - **`shared/`** — Reusable UI (`MarkdownView.tsx`).
 
 ---

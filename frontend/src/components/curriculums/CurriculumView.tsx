@@ -8,6 +8,8 @@ import {
   partitionByPlanned,
   type CurriculumStageId
 } from '../../stores/curriculumHelpers';
+import { parsePlannedGuideTarget } from '../../stores/curriculumEditorHelpers';
+import CurriculumUnitEditor from './CurriculumUnitEditor';
 
 function InlineMarkdown({ text, className = '' }: { text: string; className?: string }) {
   return (
@@ -287,13 +289,86 @@ const CurriculumView = observer(function CurriculumView() {
   if (!detail) {
     return (
       <main className="flex-1 bg-primary flex items-center justify-center p-6 min-w-0">
-        <div className="max-w-md text-center flex flex-col gap-2">
-          <div className="text-sm font-semibold text-main">No Curriculum Selected</div>
+        <div className="max-w-md text-center flex flex-col items-center gap-3">
+          <div className="text-sm font-semibold text-main">
+            {studio.curriculum.curriculums.length === 0
+              ? 'Create Your First Curriculum'
+              : 'No Curriculum Selected'}
+          </div>
           <p className="m-0 text-xs text-dim leading-relaxed">
-            Add YAML tracks under <code className="text-muted">curriculums/*.yaml</code> to plan
-            weekly units, readings, linked guides, standalone quizzes, and mastery sign-offs.
+            Organize weekly study units with linked knowledge-graph guides, readings, standalone
+            quizzes, projects, and mastery sign-off gates.
           </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => studio.curriculum.openNewCurriculumModal()}
+          >
+            + Create Curriculum
+          </button>
         </div>
+      </main>
+    );
+  }
+
+  if (studio.curriculum.isEditing && studio.curriculum.draft) {
+    const draft = studio.curriculum.draft;
+    const activeUnit = studio.curriculum.activeDraftUnit;
+    return (
+      <main className="flex-1 bg-primary flex flex-col overflow-hidden min-w-0">
+        <div className="bg-surface border-b border-border shrink-0">
+          <div className="px-5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/35 shrink-0">
+                Editing
+              </span>
+              <h1 className="m-0 font-serif text-[17px] font-semibold tracking-[-0.015em] text-main truncate">
+                {activeUnit ? activeUnit.title || '(Untitled Unit)' : draft.title || detail.title}
+              </h1>
+              {studio.curriculum.isDraftDirty && (
+                <span className="text-[10.5px] text-status-warn font-medium shrink-0">
+                  ● Unsaved
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={!studio.curriculum.isDraftDirty || studio.curriculum.saving}
+                onClick={() => studio.curriculum.discardDraft()}
+              >
+                Discard
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={studio.curriculum.saving}
+                onClick={() => void studio.curriculum.saveDraft()}
+                title="Save Curriculum (Ctrl+S)"
+              >
+                {studio.curriculum.saving ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={studio.curriculum.saving}
+                onClick={() => studio.curriculum.exitEditMode(false)}
+                title="Exit Edit Mode (Ctrl+E)"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+          {studio.curriculum.saveError && (
+            <div className="px-5 py-2 bg-status-error/10 border-t border-status-error/30 text-xs text-status-error">
+              {studio.curriculum.saveError}
+            </div>
+          )}
+        </div>
+
+        <CurriculumUnitEditor />
       </main>
     );
   }
@@ -301,11 +376,21 @@ const CurriculumView = observer(function CurriculumView() {
   if (!unit) {
     return (
       <main className="flex-1 bg-primary flex items-center justify-center p-6 min-w-0">
-        <div className="max-w-md text-center flex flex-col gap-2">
+        <div className="max-w-md text-center flex flex-col items-center gap-3">
           <div className="text-sm font-semibold text-main">{detail.title}</div>
           <p className="m-0 text-xs text-dim leading-relaxed">
             This curriculum has no units defined yet.
           </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              studio.curriculum.startEditing();
+              studio.curriculum.addUnit();
+            }}
+          >
+            + Edit &amp; Add First Unit
+          </button>
         </div>
       </main>
     );
@@ -376,6 +461,14 @@ const CurriculumView = observer(function CurriculumView() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => studio.curriculum.startEditing()}
+              title="Edit Curriculum (Ctrl+E)"
+            >
+              Edit
+            </button>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -590,9 +683,25 @@ const CurriculumView = observer(function CurriculumView() {
                               </span>
                             )}
                           </div>
-                          <span className="text-[9px] uppercase font-bold tracking-[0.4px] px-1.5 py-0.5 rounded bg-tint text-dim shrink-0">
-                            Planned
-                          </span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              className="px-2 py-0.5 rounded bg-card border border-border text-[10.5px] font-medium text-accent hover:border-accent/60 hover:bg-card-hover cursor-pointer transition-colors"
+                              onClick={() => {
+                                const target = parsePlannedGuideTarget(g);
+                                studio.curriculum.openPlannedGuideCreation(
+                                  target.id,
+                                  target.folder
+                                );
+                              }}
+                              title={`Create guide "${g.id}" in workspace`}
+                            >
+                              + Create Guide
+                            </button>
+                            <span className="text-[9px] uppercase font-bold tracking-[0.4px] px-1.5 py-0.5 rounded bg-tint text-dim shrink-0">
+                              Planned
+                            </span>
+                          </div>
                         </div>
                       ))}
                     </PlannedSubgroup>
