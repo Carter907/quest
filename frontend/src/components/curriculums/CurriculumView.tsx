@@ -319,7 +319,7 @@ const CurriculumView = observer(function CurriculumView() {
         <div className="bg-surface border-b border-border shrink-0">
           <div className="px-5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/35 shrink-0">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded bg-accent-secondary/15 text-accent-secondary border border-accent-secondary/35 shrink-0">
                 Editing
               </span>
               <h1 className="m-0 font-serif text-[17px] font-semibold tracking-[-0.015em] text-main truncate">

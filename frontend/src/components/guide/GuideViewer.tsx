@@ -172,11 +172,18 @@ const GuideViewer = observer(function GuideViewer() {
                   </span>
                 )}
                 {isEditing && draft?.rawMode ? (
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-[2px] bg-tint-strong border border-border text-muted">
+                  <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded-[2px] bg-accent-secondary/15 border border-accent-secondary/35 text-accent-secondary">
                     Raw File
                   </span>
                 ) : (
-                  <span className="font-mono text-[11px] text-dim">{displayLineCount} lines</span>
+                  <>
+                    {isEditing && (
+                      <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded-[2px] bg-accent-secondary/15 border border-accent-secondary/35 text-accent-secondary">
+                        Editing
+                      </span>
+                    )}
+                    <span className="font-mono text-[11px] text-dim">{displayLineCount} lines</span>
+                  </>
                 )}
 
                 {hasActiveSegment && !(isEditing && draft?.rawMode) && (

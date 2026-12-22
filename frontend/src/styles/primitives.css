@@ -28,7 +28,7 @@
     font-size: 11.5px;
   }
 
-  /* Primary CTA: Crisp 2px botanical bottom rule + ink weight + subtle tinted wash */
+  /* Primary CTA: Crisp 2px accent bottom rule + ink weight + subtle tinted wash */
   .btn-primary {
     color: var(--color-main);
     font-weight: 600;
@@ -168,7 +168,7 @@
     font-size: 11px;
   }
 
-  /* Pane Toggle Buttons (borderless at rest, crisp botanical underline when active) */
+  /* Pane Toggle Buttons (borderless at rest, crisp accent underline when active) */
   .editorial-toggle {
     display: inline-flex;
     align-items: center;
@@ -267,7 +267,7 @@
     background: var(--color-selection);
   }
 
-  /* Multiline Textareas retain crisp 1px warm hairline framing */
+  /* Multiline Textareas retain crisp 1px hairline framing */
   textarea.input-field,
   .input-field.textarea {
     background: var(--color-card);

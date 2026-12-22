@@ -114,9 +114,16 @@ const CurriculumInspector = observer(function CurriculumInspector() {
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
           {/* Track Summary Card */}
           <div className="bg-card border border-border rounded-[5px] px-3 py-2.5 flex flex-col gap-1.5 min-w-0">
-            <h3 className="m-0 text-[13.5px] font-semibold text-main leading-snug">
-              {detail.title}
-            </h3>
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <h3 className="m-0 text-[13.5px] font-semibold text-main leading-snug">
+                {detail.title}
+              </h3>
+              {trackComplete && (
+                <span className="text-[9.5px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded-[2px] bg-accent-secondary/15 text-accent-secondary border border-accent-secondary/35 shrink-0">
+                  ★ Complete
+                </span>
+              )}
+            </div>
             {detail.subtitle && (
               <div className="text-[11px] text-muted">{detail.subtitle}</div>
             )}
