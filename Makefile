@@ -2,10 +2,10 @@ WAILS_FLAGS ?=
 GO_STUDIO_TAGS ?= webkit2_41
 
 .PHONY: check test test-ts test-go test-go-core test-go-studio build build-ts build-cli \
-	ensure-dist studio-dev studio-linux studio-win studio-win-nsis studio-icon studio-bindings \
+	ensure-dist sync-brand check-brand studio-dev studio-linux studio-win studio-win-nsis studio-icon studio-bindings \
 	viewer-dev site-dev
 
-check:
+check: check-brand
 	pnpm check
 	go vet ./packages/... ./apps/web-cli/...
 	$(MAKE) ensure-dist
@@ -53,7 +53,13 @@ studio-win: ensure-dist
 studio-win-nsis: ensure-dist
 	cd apps/studio && CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc wails build -platform windows/amd64 -nsis $(WAILS_FLAGS)
 
-studio-icon:
+sync-brand:
+	./scripts/sync-brand-assets.sh
+
+check-brand:
+	./scripts/sync-brand-assets.sh --check
+
+studio-icon: sync-brand
 	cd apps/studio && python3 -c "import gi; gi.require_version('GdkPixbuf', '2.0'); from gi.repository import GdkPixbuf; GdkPixbuf.Pixbuf.new_from_file_at_size('build/appicon.svg', 1024, 1024).savev('build/appicon.png', 'png', [], [])"
 	rm -f apps/studio/build/windows/icon.ico
 

@@ -21,7 +21,8 @@
     },
     "./styles/*": "./src/styles/*",
     "./stores/*": "./src/stores/*.ts",
-    "./components/*": "./src/components/*.tsx"
+    "./components/*": "./src/components/*.tsx",
+    "./assets/brand/*": "./assets/brand/*"
   },
   "peerDependencies": {
     "mobx": "^6.13.7",
