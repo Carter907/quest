@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { parseMarkdownBlocksWithLines, renderMarkdownWithLatex } from './markdown';
+
+describe('renderMarkdownWithLatex', () => {
+  it('highlights fenced code blocks with a recognized language', () => {
+    const md = '```python\ndef add(a, b):\n    return a + b\n```';
+    const html = renderMarkdownWithLatex(md);
+
+    expect(html).toContain('<code class="hljs language-python">');
+    expect(html).toContain('hljs-keyword');
+    expect(html).toContain('hljs-title');
+  });
+
+  it('keeps untagged and unrecognized fenced code blocks as plain monospace', () => {
+    const untagged = renderMarkdownWithLatex('```\nplain <text> & $not_math$\n```');
+    expect(untagged).toContain('<pre><code>plain &lt;text&gt; &amp; $not_math$');
+    expect(untagged).not.toContain('class="hljs');
+    expect(untagged).not.toContain('qst-math-inline');
+
+    const unknown = renderMarkdownWithLatex('```notarealLang123\nfoo bar\n```');
+    expect(unknown).toContain('<pre><code>foo bar');
+    expect(unknown).not.toContain('class="hljs');
+  });
+
+  it('emits a mermaid placeholder block with encoded diagram source', () => {
+    const diagram = 'flowchart LR\n  A["Start ($x$)"] --> B[End]';
+    const html = renderMarkdownWithLatex(`\`\`\`mermaid\n${diagram}\n\`\`\``);
+
+    expect(html).toContain('class="qst-mermaid-block"');
+    expect(html).toContain(`data-mermaid-source="${encodeURIComponent(diagram)}"`);
+    expect(html).not.toContain('qst-math-inline');
+  });
+
+  it('protects tilde-fenced code blocks from LaTeX delimiter collisions', () => {
+    const html = renderMarkdownWithLatex('~~~bash\necho $HOME and $USER\n~~~');
+    expect(html).toContain('<code class="hljs language-bash">');
+    expect(html).not.toContain('qst-math-inline');
+  });
+
+  it('renders mixed prose and syntax-highlighted fenced code blocks for choice content', () => {
+    const choice = 'Use a slice literal:\n\n```go\nnums := []int{1, 2, 3}\n```';
+    const html = renderMarkdownWithLatex(choice, false);
+
+    expect(html).toContain('<p>Use a slice literal:</p>');
+    expect(html).toContain('<pre><code class="hljs language-go">');
+    expect(html).toContain('hljs-type');
+  });
+});
+
+describe('parseMarkdownBlocksWithLines', () => {
+  it('preserves exact line ranges for mermaid and highlighted code blocks', () => {
+    const body = [
+      '# Architecture',
+      '',
+      '```mermaid',
+      'graph TD',
+      '  A --> B',
+      '```',
+      '',
+      '```go',
+      'package main',
+      '```'
+    ].join('\n');
+
+    const blocks = parseMarkdownBlocksWithLines(body);
+    expect(blocks).toHaveLength(3);
+
+    expect(blocks[0].startLine).toBe(1);
+    expect(blocks[0].endLine).toBe(1);
+
+    expect(blocks[1].startLine).toBe(3);
+    expect(blocks[1].endLine).toBe(6);
+    expect(blocks[1].html).toContain('class="qst-mermaid-block"');
+
+    expect(blocks[2].startLine).toBe(8);
+    expect(blocks[2].endLine).toBe(10);
+    expect(blocks[2].html).toContain('class="hljs language-go"');
+  });
+});

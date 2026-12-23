@@ -1,7 +1,7 @@
 {
   "name": "qst-web-viewer",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,9 +23,14 @@
   },
   "dependencies": {
     "@cortex-js/compute-engine": "^0.173.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "highlight.js": "^11.13.0",
     "katex": "^0.16.21",
     "marked": "^15.0.7",
     "mathlive": "^0.111.4",
+    "mermaid": "^12.4.1",
     "mobx": "^6.13.7",
     "mobx-react-lite": "^4.1.0",
     "react": "^19.1.0",

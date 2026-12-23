@@ -1,0 +1,217 @@
+@theme {
+  /* Editorial Typography Stacks */
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, Cambria, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Quest Studio Dark Palette — Neutral Graphite, Compass Cyan & Solar Gold */
+  --color-primary: #111214;
+  --color-surface: #16181b;
+  --color-card: #1d2024;
+  --color-card-hover: #24282e;
+  --color-elevated: #2c3138;
+
+  --color-border: #2a2e35;
+  --color-border-subtle: #202328;
+  --color-border-focus: #484f5a;
+  --color-border-bright: #e6e9ee;
+
+  --color-main: #eef1f5;
+  --color-body: #d2d7df;
+  --color-muted: #9aa2ae;
+  --color-dim: #727a86;
+  --color-dark: #111214;
+
+  --color-accent: #28b8d5;
+  --color-accent-hover: #4fd0ea;
+  --color-accent-surface: #13272e;
+  --color-accent-ink: #ccf3fb;
+  --color-accent-secondary: #e8bc3c;
+  --color-accent-secondary-hover: #f5d061;
+  --color-accent-secondary-surface: #2b2515;
+  --color-accent-secondary-ink: #fbf0c4;
+  --color-silver: #c9d0da;
+  --color-danger: #e06c6c;
+  --color-selection: rgba(40, 184, 213, 0.13);
+
+  /* Theme-adaptive subtle tints, scrims & semantic status accents */
+  --color-tint: rgba(238, 241, 245, 0.035);
+  --color-tint-hover: rgba(238, 241, 245, 0.075);
+  --color-tint-strong: rgba(238, 241, 245, 0.06);
+  --color-tint-border: rgba(238, 241, 245, 0.11);
+  --color-scrim: rgba(8, 9, 11, 0.60);
+  --color-scrim-strong: rgba(8, 9, 11, 0.74);
+
+  --color-status-success: #3ec48f;
+  --color-status-info: #5ba8e6;
+  --color-status-warn: #e8bc3c;
+  --color-status-error: #e06c6c;
+  --color-status-action: #a78bfa;
+
+  /* Elevation shadows */
+  --shadow-drawer: 0 12px 32px rgba(0, 0, 0, 0.65);
+  --shadow-popover: 0 10px 26px rgba(0, 0, 0, 0.62);
+  --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.44);
+  --shadow-pill: 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+:root {
+  /* Editor highlight tints */
+  --editor-active-line: rgba(238, 241, 245, 0.028);
+  --editor-selection-match: rgba(40, 184, 213, 0.22);
+
+  /* Metro Map scope tiers (index 0 = highest abstraction, 3 = leaf) */
+  --metro-tier-0: #d2d7df;
+  --metro-tier-0-soft: rgba(210, 215, 223, 0.10);
+  --metro-tier-0-text: var(--color-main);
+  --metro-tier-1: #9aa2ae;
+  --metro-tier-1-soft: rgba(154, 162, 174, 0.09);
+  --metro-tier-1-text: var(--color-body);
+  --metro-tier-2: #727a86;
+  --metro-tier-2-soft: rgba(114, 122, 134, 0.10);
+  --metro-tier-2-text: var(--color-muted);
+  --metro-tier-3: #4f5661;
+  --metro-tier-3-soft: rgba(79, 86, 97, 0.14);
+  --metro-tier-3-text: var(--color-muted);
+
+  --metro-pill-selected-fill: #152830;
+  --metro-pill-stroke: var(--color-border);
+  --metro-transfer-inactive: var(--color-border-focus);
+  --metro-badge-stroke-collapsed: var(--color-muted);
+  --metro-badge-stroke-expanded: #383d46;
+  --metro-cluster-border: #343942;
+
+  /* Syntax highlighting (Neutral Graphite & Compass) */
+  --hljs-fg: #e4e8ee;
+  --hljs-keyword: #e57a7a;
+  --hljs-entity: #b69cf0;
+  --hljs-constant: #68b5e8;
+  --hljs-string: #5cc99d;
+  --hljs-variable: #e8bc3c;
+  --hljs-comment: #7a828f;
+  --hljs-tag: #28b8d5;
+  --hljs-addition-fg: #8ce0bc;
+  --hljs-addition-bg: rgba(62, 196, 143, 0.16);
+  --hljs-deletion-fg: #f5bcbc;
+  --hljs-deletion-bg: rgba(224, 108, 108, 0.18);
+
+  /* MathLive dark-theme virtual keyboard overrides */
+  --keyboard-zindex: 200;
+  --keyboard-background: #141619;
+  --keyboard-border: var(--color-border);
+  --keyboard-toolbar-text: var(--color-muted);
+  --keyboard-toolbar-text-active: var(--color-main);
+  --keyboard-toolbar-background-hover: #22262c;
+  --keycap-background: var(--color-card);
+  --keycap-background-hover: #292d34;
+  --keycap-background-active: #313740;
+  --keycap-border: #2e333b;
+  --keycap-text: var(--color-main);
+  --keycap-secondary-text: var(--color-muted);
+  --keycap-shift-text: var(--color-muted);
+  --keycap-background-alternate: #23272d;
+}
+
+:root[data-theme="light"] {
+  /* Quest Studio Light Palette — Clean Studio Paper, Deep Cerulean & Burnished Gold */
+  --color-primary: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-card: #f0f2f5;
+  --color-card-hover: #e6e9ef;
+  --color-elevated: #dce1e8;
+
+  --color-border: #dce1e8;
+  --color-border-subtle: #e8ecf1;
+  --color-border-focus: #aeb6c2;
+  --color-border-bright: #16181c;
+
+  --color-main: #16181c;
+  --color-body: #2c313a;
+  --color-muted: #59616e;
+  --color-dim: #707885;
+  --color-dark: #ffffff;
+
+  --color-accent: #0278a8;
+  --color-accent-hover: #035e86;
+  --color-accent-surface: #e6f4fa;
+  --color-accent-ink: #035478;
+  --color-accent-secondary: #a67400;
+  --color-accent-secondary-hover: #875d00;
+  --color-accent-secondary-surface: #fdf6dc;
+  --color-accent-secondary-ink: #734e00;
+  --color-silver: #434a54;
+  --color-danger: #be3a3a;
+  --color-selection: rgba(2, 120, 168, 0.09);
+
+  --color-tint: rgba(22, 24, 28, 0.035);
+  --color-tint-hover: rgba(22, 24, 28, 0.075);
+  --color-tint-strong: rgba(22, 24, 28, 0.06);
+  --color-tint-border: rgba(22, 24, 28, 0.13);
+  --color-scrim: rgba(22, 24, 28, 0.28);
+  --color-scrim-strong: rgba(22, 24, 28, 0.42);
+
+  --color-status-success: #167956;
+  --color-status-info: #1d6496;
+  --color-status-warn: #a67400;
+  --color-status-error: #be3a3a;
+  --color-status-action: #6d49a8;
+
+  --shadow-drawer: 0 12px 32px rgba(22, 24, 28, 0.15);
+  --shadow-popover: 0 10px 24px rgba(22, 24, 28, 0.13);
+  --shadow-float: 0 6px 18px rgba(22, 24, 28, 0.10);
+  --shadow-pill: 0 4px 12px rgba(22, 24, 28, 0.08);
+
+  /* Editor highlight tints */
+  --editor-active-line: rgba(22, 24, 28, 0.03);
+  --editor-selection-match: rgba(2, 120, 168, 0.14);
+
+  /* Metro Map scope tiers (clean graphite on paper) */
+  --metro-tier-0: #59616e;
+  --metro-tier-0-soft: rgba(89, 97, 110, 0.08);
+  --metro-tier-0-text: var(--color-body);
+  --metro-tier-1: #808996;
+  --metro-tier-1-soft: rgba(128, 137, 150, 0.08);
+  --metro-tier-1-text: var(--color-silver);
+  --metro-tier-2: #a5adb8;
+  --metro-tier-2-soft: rgba(165, 173, 184, 0.09);
+  --metro-tier-2-text: var(--color-silver);
+  --metro-tier-3: #c8ced6;
+  --metro-tier-3-soft: rgba(200, 206, 214, 0.12);
+  --metro-tier-3-text: var(--color-muted);
+
+  --metro-pill-selected-fill: #e6f4fa;
+  --metro-pill-stroke: #cfd5de;
+  --metro-transfer-inactive: #cfd5de;
+  --metro-badge-stroke-collapsed: #8d96a3;
+  --metro-badge-stroke-expanded: #cfd5de;
+  --metro-cluster-border: var(--color-border-focus);
+
+  /* Syntax highlighting (Clean Studio Paper) */
+  --hljs-fg: #242930;
+  --hljs-keyword: #b83232;
+  --hljs-entity: #6a45a1;
+  --hljs-constant: #1d6496;
+  --hljs-string: #167956;
+  --hljs-variable: #9a6b00;
+  --hljs-comment: #707885;
+  --hljs-tag: #0278a8;
+  --hljs-addition-fg: #126144;
+  --hljs-addition-bg: rgba(22, 121, 86, 0.12);
+  --hljs-deletion-fg: #992626;
+  --hljs-deletion-bg: rgba(190, 58, 58, 0.12);
+
+  /* MathLive light-theme virtual keyboard overrides */
+  --keyboard-background: var(--color-card);
+  --keyboard-border: #d3d9e2;
+  --keyboard-toolbar-text: var(--color-muted);
+  --keyboard-toolbar-text-active: var(--color-main);
+  --keyboard-toolbar-background-hover: var(--color-card-hover);
+  --keycap-background: var(--color-surface);
+  --keycap-background-hover: var(--color-primary);
+  --keycap-background-active: var(--color-card-hover);
+  --keycap-border: #d3d9e2;
+  --keycap-text: var(--color-main);
+  --keycap-secondary-text: var(--color-muted);
+  --keycap-shift-text: var(--color-muted);
+  --keycap-background-alternate: var(--color-card-hover);
+}

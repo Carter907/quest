@@ -19,6 +19,7 @@ type SubGuideDTO struct {
 type GuideSummaryDTO struct {
 	ID            string        `json:"id"`
 	Scope         string        `json:"scope"`
+	FolderPath    string        `json:"folder_path"`
 	LineCount     int           `json:"line_count"`
 	Prerequisites []string      `json:"prerequisites"`
 	SubGuides     []SubGuideDTO `json:"sub_guides"`
@@ -45,6 +46,7 @@ type GuideDetailDTO struct {
 	ID            string        `json:"id" yaml:"-"`
 	Scope         string        `json:"scope" yaml:"scope"`
 	Path          string        `json:"-" yaml:"-"`
+	FolderPath    string        `json:"folder_path" yaml:"-"`
 	Body          string        `json:"body" yaml:"-"`
 	LineCount     int           `json:"line_count" yaml:"-"`
 	Prerequisites []string      `json:"prerequisites" yaml:"prerequisites"`
@@ -76,6 +78,7 @@ func LoadFull(dirPath string) (*LoadedWorkspace, error) {
 		summaries = append(summaries, GuideSummaryDTO{
 			ID:            gd.ID,
 			Scope:         gd.Scope,
+			FolderPath:    gd.FolderPath,
 			LineCount:     gd.LineCount,
 			Prerequisites: gd.Prerequisites,
 			SubGuides:     gd.SubGuides,
@@ -211,6 +214,9 @@ func parseGraphDir(dirPath string) (map[string]GuideDetailDTO, error) {
 			g, err := parseGuideFile(path)
 			if err != nil {
 				return err
+			}
+			if rel, relErr := filepath.Rel(dirPath, filepath.Dir(path)); relErr == nil && rel != "." {
+				g.FolderPath = filepath.ToSlash(rel)
 			}
 			if prev, exists := guides[g.ID]; exists {
 				return fmt.Errorf("duplicate guide id %q in %s and %s", g.ID, prev.Path, g.Path)

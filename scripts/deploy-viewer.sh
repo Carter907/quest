@@ -30,6 +30,36 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 VIEWER_DIR="$REPO_ROOT/viewer"
 DIST_DIR="$VIEWER_DIR/dist"
 
+# Load defaults from repo-root .env without overriding already-exported shell vars.
+load_dotenv() {
+  local env_file="$1"
+  [[ -f "$env_file" ]] || return 0
+  local line key val
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*($|#) ]] && continue
+    line="${line#export }"
+    [[ "$line" == *"="* ]] || continue
+    key="${line%%=*}"
+    val="${line#*=}"
+    key="$(printf '%s' "$key" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    val="$(printf '%s' "$val" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if [[ ${#val} -ge 2 ]]; then
+      if [[ "${val:0:1}" == '"' && "${val: -1}" == '"' ]]; then
+        val="${val:1:${#val}-2}"
+      elif [[ "${val:0:1}" == "'" && "${val: -1}" == "'" ]]; then
+        val="${val:1:${#val}-2}"
+      fi
+    fi
+    if [[ -z "${!key+x}" ]]; then
+      export "$key=$val"
+    fi
+  done < "$env_file"
+}
+
+load_dotenv "$REPO_ROOT/.env"
+
 echo "==> Building React viewer..."
 (cd "$VIEWER_DIR" && npm run check && npm run build)
 

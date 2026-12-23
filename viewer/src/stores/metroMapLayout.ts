@@ -120,30 +120,25 @@ interface MonochromeTierStyle {
 }
 
 // Ordered from highest abstraction (index 0 = strongest contrast, thickest rail)
-// down to leaf scope (softer zinc, sleeker rail).
-const DARK_MONOCHROME_TIERS: MonochromeTierStyle[] = [
-  { color: '#d4d4d8', soft: 'rgba(228, 228, 231, 0.10)', textColor: '#f4f4f5', railWidth: 4.8 },
-  { color: '#a1a1aa', soft: 'rgba(161, 161, 170, 0.09)', textColor: '#d4d4d8', railWidth: 4.0 },
-  { color: '#71717a', soft: 'rgba(113, 113, 122, 0.10)', textColor: '#a1a1aa', railWidth: 3.3 },
-  { color: '#52525b', soft: 'rgba(82, 82, 91, 0.14)', textColor: '#a1a1aa', railWidth: 2.7 }
-];
-
-const LIGHT_MONOCHROME_TIERS: MonochromeTierStyle[] = [
-  { color: '#64748b', soft: 'rgba(100, 116, 139, 0.08)', textColor: '#334155', railWidth: 4.4 },
-  { color: '#94a3b8', soft: 'rgba(148, 163, 184, 0.08)', textColor: '#475569', railWidth: 3.7 },
-  { color: '#aebacc', soft: 'rgba(148, 163, 184, 0.09)', textColor: '#475569', railWidth: 3.1 },
-  { color: '#cbd5e1', soft: 'rgba(203, 213, 225, 0.12)', textColor: '#64748b', railWidth: 2.5 }
-];
+// down to leaf scope (softer warm stone, sleeker rail). Colors resolve via CSS
+// tokens in style.css so dark/light palettes stay single-sourced.
+const DARK_RAIL_WIDTHS = [4.8, 4.0, 3.3, 2.7];
+const LIGHT_RAIL_WIDTHS = [4.4, 3.7, 3.1, 2.5];
 
 function getTierStyle(
   level: number,
   maxLevel: number,
   theme: 'dark' | 'light' = 'dark'
 ): MonochromeTierStyle {
-  const tiers = theme === 'light' ? LIGHT_MONOCHROME_TIERS : DARK_MONOCHROME_TIERS;
+  const widths = theme === 'light' ? LIGHT_RAIL_WIDTHS : DARK_RAIL_WIDTHS;
   const depthFromTop = Math.max(0, maxLevel - level);
-  const idx = Math.min(depthFromTop, tiers.length - 1);
-  return tiers[idx];
+  const idx = Math.min(depthFromTop, widths.length - 1);
+  return {
+    color: `var(--metro-tier-${idx})`,
+    soft: `var(--metro-tier-${idx}-soft)`,
+    textColor: `var(--metro-tier-${idx}-text)`,
+    railWidth: widths[idx]
+  };
 }
 
 /**

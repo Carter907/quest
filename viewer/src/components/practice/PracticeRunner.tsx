@@ -1,82 +1,79 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import PracticeChoiceCard from './PracticeChoiceCard';
 import PracticeBlankCard from './PracticeBlankCard';
 import PracticeNumericalCard from './PracticeNumericalCard';
 import PracticeMathCard from './PracticeMathCard';
+import PracticeSpellingCard from './PracticeSpellingCard';
 import PracticeMatchingCard from './PracticeMatchingCard';
 import PracticeOrderingCard from './PracticeOrderingCard';
 import PracticeEssayCard from './PracticeEssayCard';
 
 function getScopeSummaryLabel(): string {
-  switch (studio.practiceScope) {
+  switch (studio.practice.practiceScope) {
     case 'guide':
-      return studio.practiceAnchorGuideId
-        ? `Guide: ${studio.practiceAnchorGuideId}`
+      return studio.practice.practiceAnchorGuideId
+        ? `Guide: ${studio.practice.practiceAnchorGuideId}`
         : 'Guide Practice';
     case 'subtree':
-      return studio.practiceAnchorGuideId
-        ? `Subtree: ${studio.practiceAnchorGuideId}`
+      return studio.practice.practiceAnchorGuideId
+        ? `Subtree: ${studio.practice.practiceAnchorGuideId}`
         : 'Subtree Practice';
     case 'learning_path':
-      return studio.practiceAnchorGuideId
-        ? `Path → ${studio.practiceAnchorGuideId}`
+      return studio.practice.practiceAnchorGuideId
+        ? `Path → ${studio.practice.practiceAnchorGuideId}`
         : 'Learning Path';
     case 'tour':
-      return studio.practiceTourName ? `Tour: ${studio.practiceTourName}` : 'Tour Practice';
+      return studio.practice.practiceTourName ? `Tour: ${studio.practice.practiceTourName}` : 'Tour Practice';
     case 'graph':
       return 'Whole Graph';
   }
 }
 
 const PracticeRunner = observer(function PracticeRunner() {
-  if (studio.practiceStage === 'overview') {
-    const totalItems = studio.practicePool.length;
-    const masteredCount = studio.getPracticeMasteredCount();
-    const allCount = studio.getFilteredPracticeItems('all').length;
-    const unseenCount = studio.getFilteredPracticeItems('unseen').length;
-    const reviewCount = studio.getFilteredPracticeItems('needs_review').length;
-    const selectedCount = studio.getFilteredPracticeItems(studio.practiceFilter).length;
+  if (studio.practice.practiceStage === 'overview') {
+    const totalItems = studio.practice.practicePool.length;
+    const masteredCount = studio.practice.getPracticeMasteredCount();
+    const allCount = studio.practice.getFilteredPracticeItems('all').length;
+    const unseenCount = studio.practice.getFilteredPracticeItems('unseen').length;
+    const reviewCount = studio.practice.getFilteredPracticeItems('needs_review').length;
+    const selectedCount = studio.practice.getFilteredPracticeItems(studio.practice.practiceFilter).length;
 
     const scopeBtnClass = (active: boolean) =>
-      `flex-1 border-none px-[5px] py-1 text-[10px] cursor-pointer rounded-[3px] transition-all duration-100 ${
-        active
-          ? 'bg-accent text-dark font-semibold'
-          : 'bg-transparent text-dim font-medium hover:text-main'
-      }`;
+      `editorial-tab editorial-tab-sm flex-1 px-1.5 text-[10.5px] ${active ? 'is-active' : ''}`;
 
     const filterPillClass = (active: boolean) =>
-      `flex-1 min-w-fit border rounded text-[10px] px-[7px] py-[5px] cursor-pointer text-center transition-all duration-100 ${
+      `flex-1 min-w-fit bg-transparent border-0 border-b-2 rounded-none text-[10.5px] px-[7px] py-[5px] cursor-pointer text-center transition-all duration-130 ${
         active
-          ? 'bg-accent text-dark border-accent font-semibold'
-          : 'bg-card border-border text-dim font-medium hover:text-main hover:border-border-focus'
+          ? 'border-b-accent bg-selection text-main font-semibold'
+          : 'border-b-border text-dim font-medium hover:text-main hover:border-b-border-focus hover:bg-tint'
       }`;
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
         <div className="px-2.5 py-2 border-b border-border bg-card flex flex-col gap-1.5 shrink-0">
-          <div className="flex bg-surface border border-border rounded p-0.5">
+          <div className="editorial-tab-group w-full">
             <button
               type="button"
-              className={scopeBtnClass(studio.practiceScope === 'guide')}
-              onClick={() => void studio.setPracticeScope('guide')}
+              className={scopeBtnClass(studio.practice.practiceScope === 'guide')}
+              onClick={() => void studio.practice.setPracticeScope('guide')}
               title="Practice questions in the anchored guide"
             >
               Guide
             </button>
             <button
               type="button"
-              className={scopeBtnClass(studio.practiceScope === 'subtree')}
-              onClick={() => void studio.setPracticeScope('subtree')}
+              className={scopeBtnClass(studio.practice.practiceScope === 'subtree')}
+              onClick={() => void studio.practice.setPracticeScope('subtree')}
               title="Practice recursive sub-guides bottom-up to this guide"
             >
               Subtree
             </button>
             <button
               type="button"
-              className={scopeBtnClass(studio.practiceScope === 'learning_path')}
-              onClick={() => void studio.setPracticeScope('learning_path')}
+              className={scopeBtnClass(studio.practice.practiceScope === 'learning_path')}
+              onClick={() => void studio.practice.setPracticeScope('learning_path')}
               title="Practice upstream prerequisites in topological order to this guide"
             >
               Path
@@ -84,8 +81,8 @@ const PracticeRunner = observer(function PracticeRunner() {
             {studio.graph?.tours && studio.graph.tours.length > 0 && (
               <button
                 type="button"
-                className={scopeBtnClass(studio.practiceScope === 'tour')}
-                onClick={() => void studio.setPracticeScope('tour')}
+                className={scopeBtnClass(studio.practice.practiceScope === 'tour')}
+                onClick={() => void studio.practice.setPracticeScope('tour')}
                 title="Practice guides along a manifest tour"
               >
                 Tour
@@ -93,31 +90,31 @@ const PracticeRunner = observer(function PracticeRunner() {
             )}
             <button
               type="button"
-              className={scopeBtnClass(studio.practiceScope === 'graph')}
-              onClick={() => void studio.setPracticeScope('graph')}
+              className={scopeBtnClass(studio.practice.practiceScope === 'graph')}
+              onClick={() => void studio.practice.setPracticeScope('graph')}
               title="Practice all questions across the entire knowledge graph"
             >
               Graph
             </button>
           </div>
 
-          {(studio.practiceScope === 'guide' ||
-            studio.practiceScope === 'subtree' ||
-            studio.practiceScope === 'learning_path') &&
-            studio.practiceAnchorGuideId && (
+          {(studio.practice.practiceScope === 'guide' ||
+            studio.practice.practiceScope === 'subtree' ||
+            studio.practice.practiceScope === 'learning_path') &&
+            studio.practice.practiceAnchorGuideId && (
               <div
-                className="text-[10px] text-muted font-medium whitespace-nowrap overflow-hidden text-ellipsis"
+                className="text-[10px] font-mono text-muted whitespace-nowrap overflow-hidden text-ellipsis"
                 title={getScopeSummaryLabel()}
               >
                 {getScopeSummaryLabel()}
               </div>
             )}
 
-          {studio.practiceScope === 'tour' && studio.graph?.tours && studio.graph.tours.length > 0 && (
+          {studio.practice.practiceScope === 'tour' && studio.graph?.tours && studio.graph.tours.length > 0 && (
             <select
-              className="w-full bg-surface border border-border rounded px-1.5 py-1 text-[11px] text-main focus:outline-none focus:border-border-focus"
-              value={studio.practiceTourName}
-              onChange={(e) => void studio.selectPracticeTour(e.currentTarget.value)}
+              className="input-field py-1 text-[11px]"
+              value={studio.practice.practiceTourName}
+              onChange={(e) => void studio.practice.selectPracticeTour(e.currentTarget.value)}
               aria-label="Select tour"
             >
               {studio.graph.tours.map((tour) => (
@@ -129,15 +126,15 @@ const PracticeRunner = observer(function PracticeRunner() {
           )}
 
           {studio.graph?.scopes && studio.graph.scopes.length > 0 && (
-            <div className="flex flex-wrap gap-[3px]" aria-label="Filter by scope level">
+            <div className="flex flex-wrap gap-1 pt-0.5" aria-label="Filter by scope level">
               <button
                 type="button"
-                className={`border rounded-[3px] text-[9px] capitalize px-[5px] py-px cursor-pointer transition-all duration-100 ${
-                  studio.practiceFilterScopes.length === 0
-                    ? 'bg-accent text-dark border-accent font-semibold'
-                    : 'bg-transparent border-border text-dim hover:text-main hover:border-border-focus'
+                className={`bg-transparent border-0 border-b-2 rounded-none font-mono text-[9.5px] uppercase tracking-[0.04em] px-1.5 py-0.5 cursor-pointer transition-all duration-130 ${
+                  studio.practice.practiceFilterScopes.length === 0
+                    ? 'border-b-accent bg-selection text-main font-semibold'
+                    : 'border-b-transparent text-dim hover:text-main hover:border-b-border-focus'
                 }`}
-                onClick={() => void studio.clearPracticeScopeFilters()}
+                onClick={() => void studio.practice.clearPracticeScopeFilters()}
               >
                 All
               </button>
@@ -145,12 +142,12 @@ const PracticeRunner = observer(function PracticeRunner() {
                 <button
                   key={sc}
                   type="button"
-                  className={`border rounded-[3px] text-[9px] capitalize px-[5px] py-px cursor-pointer transition-all duration-100 ${
-                    studio.practiceFilterScopes.includes(sc)
-                      ? 'bg-accent text-dark border-accent font-semibold'
-                      : 'bg-transparent border-border text-dim hover:text-main hover:border-border-focus'
+                  className={`bg-transparent border-0 border-b-2 rounded-none font-mono text-[9.5px] uppercase tracking-[0.04em] px-1.5 py-0.5 cursor-pointer transition-all duration-130 ${
+                    studio.practice.practiceFilterScopes.includes(sc)
+                      ? 'border-b-accent bg-selection text-main font-semibold'
+                      : 'border-b-transparent text-dim hover:text-main hover:border-b-border-focus'
                   }`}
-                  onClick={() => void studio.togglePracticeScopeFilter(sc)}
+                  onClick={() => void studio.practice.togglePracticeScopeFilter(sc)}
                   title={`Toggle ${sc} scope filter`}
                 >
                   {sc}
@@ -163,15 +160,15 @@ const PracticeRunner = observer(function PracticeRunner() {
         {totalItems === 0 ? (
           <div className="flex-1 flex flex-col justify-center items-center p-5 text-center gap-2.5 text-dim text-xs">
             <p className="m-0">
-              {studio.practiceFilterScopes.length > 0
+              {studio.practice.practiceFilterScopes.length > 0
                 ? 'No questions match the selected scope filters.'
                 : 'No questions found in this scope.'}
             </p>
-            {studio.practiceFilterScopes.length > 0 && (
+            {studio.practice.practiceFilterScopes.length > 0 && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => void studio.clearPracticeScopeFilters()}
+                onClick={() => void studio.practice.clearPracticeScopeFilters()}
               >
                 Clear Scope Filters
               </button>
@@ -200,27 +197,27 @@ const PracticeRunner = observer(function PracticeRunner() {
                 <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    className={filterPillClass(studio.practiceFilter === 'all')}
+                    className={filterPillClass(studio.practice.practiceFilter === 'all')}
                     onClick={() => {
-                      studio.practiceFilter = 'all';
+                      studio.practice.practiceFilter = 'all';
                     }}
                   >
                     All ({allCount})
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.practiceFilter === 'unseen')}
+                    className={filterPillClass(studio.practice.practiceFilter === 'unseen')}
                     onClick={() => {
-                      studio.practiceFilter = 'unseen';
+                      studio.practice.practiceFilter = 'unseen';
                     }}
                   >
                     Unseen ({unseenCount})
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.practiceFilter === 'needs_review')}
+                    className={filterPillClass(studio.practice.practiceFilter === 'needs_review')}
                     onClick={() => {
-                      studio.practiceFilter = 'needs_review';
+                      studio.practice.practiceFilter = 'needs_review';
                     }}
                   >
                     Review ({reviewCount})
@@ -233,18 +230,18 @@ const PracticeRunner = observer(function PracticeRunner() {
                 <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    className={filterPillClass(!studio.practiceShuffled)}
+                    className={filterPillClass(!studio.practice.practiceShuffled)}
                     onClick={() => {
-                      studio.practiceShuffled = false;
+                      studio.practice.practiceShuffled = false;
                     }}
                   >
                     Sequential
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.practiceShuffled)}
+                    className={filterPillClass(studio.practice.practiceShuffled)}
                     onClick={() => {
-                      studio.practiceShuffled = true;
+                      studio.practice.practiceShuffled = true;
                     }}
                   >
                     Shuffled
@@ -257,16 +254,16 @@ const PracticeRunner = observer(function PracticeRunner() {
                 <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    className={filterPillClass(studio.practiceAnchorTiming === 'after_check')}
-                    onClick={() => studio.setPracticeAnchorTiming('after_check')}
+                    className={filterPillClass(studio.practice.practiceAnchorTiming === 'after_check')}
+                    onClick={() => studio.practice.setPracticeAnchorTiming('after_check')}
                     title="Hide source line highlight until you check your answer (or click Peek Source)"
                   >
                     After Check
                   </button>
                   <button
                     type="button"
-                    className={filterPillClass(studio.practiceAnchorTiming === 'always')}
-                    onClick={() => studio.setPracticeAnchorTiming('always')}
+                    className={filterPillClass(studio.practice.practiceAnchorTiming === 'always')}
+                    onClick={() => studio.practice.setPracticeAnchorTiming('always')}
                     title="Always jump and highlight source lines when each card loads"
                   >
                     Always Show
@@ -280,18 +277,18 @@ const PracticeRunner = observer(function PracticeRunner() {
                 type="button"
                 className="btn btn-primary w-full h-[34px] text-xs"
                 disabled={selectedCount === 0}
-                onClick={() => void studio.startPracticeRun()}
+                onClick={() => void studio.practice.startPracticeRun()}
               >
                 {selectedCount === 0
                   ? 'No Matching Questions'
                   : `Start Practice (${selectedCount} question${selectedCount === 1 ? '' : 's'})`}
               </button>
-              {selectedCount === 0 && studio.practiceFilter !== 'all' && (
+              {selectedCount === 0 && studio.practice.practiceFilter !== 'all' && (
                 <button
                   type="button"
                   className="bg-transparent border-none text-muted text-[10px] underline cursor-pointer px-1 py-0.5 hover:text-main"
                   onClick={() => {
-                    studio.practiceFilter = 'all';
+                    studio.practice.practiceFilter = 'all';
                   }}
                 >
                   Show all {allCount} questions
@@ -304,10 +301,10 @@ const PracticeRunner = observer(function PracticeRunner() {
     );
   }
 
-  if (studio.practiceStage === 'running') {
-    const card = studio.practiceDeck[studio.practiceIndex];
-    const total = studio.practiceDeck.length;
-    const pct = total > 0 ? Math.round(((studio.practiceIndex + 1) / total) * 100) : 0;
+  if (studio.practice.practiceStage === 'running') {
+    const card = studio.practice.practiceDeck[studio.practice.practiceIndex];
+    const total = studio.practice.practiceDeck.length;
+    const pct = total > 0 ? Math.round(((studio.practice.practiceIndex + 1) / total) * 100) : 0;
 
     if (!card) {
       return <div className="flex flex-col h-full overflow-hidden" />;
@@ -315,9 +312,9 @@ const PracticeRunner = observer(function PracticeRunner() {
 
     const qType = card.type || 'multiple_choice';
     const anchorHidden =
-      studio.practiceAnchorTiming === 'after_check' &&
-      !studio.practiceChecked &&
-      !studio.practiceSourcePeeked;
+      studio.practice.practiceAnchorTiming === 'after_check' &&
+      !studio.practice.practiceChecked &&
+      !studio.practice.practiceSourcePeeked;
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
@@ -325,22 +322,22 @@ const PracticeRunner = observer(function PracticeRunner() {
           <div className="flex justify-between items-center gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-[10.5px] font-semibold text-muted whitespace-nowrap">
-                Q {studio.practiceIndex + 1}/{total}
+                Q {studio.practice.practiceIndex + 1}/{total}
               </span>
               <span className="text-[8px] font-bold uppercase bg-surface border border-border px-[5px] py-px rounded-[2px] text-dim whitespace-nowrap overflow-hidden text-ellipsis">
                 {qType.replace(/_/g, ' ')}
               </span>
             </div>
             <div className="flex items-center gap-1.5 min-w-0">
-              {studio.practiceSessionScore.total > 0 && (
+              {studio.practice.practiceSessionScore.total > 0 && (
                 <span className="bg-surface border border-border px-[5px] py-px rounded-[3px] text-[10px] font-semibold text-main font-mono">
-                  {studio.practiceSessionScore.correct}/{studio.practiceSessionScore.total}
+                  {studio.practice.practiceSessionScore.correct}/{studio.practice.practiceSessionScore.total}
                 </span>
               )}
               <button
                 type="button"
                 className="bg-transparent border border-border rounded-[3px] px-[7px] py-0.5 text-[10px] font-medium text-muted cursor-pointer transition-all duration-100 hover:border-border-focus hover:text-main hover:bg-surface"
-                onClick={() => void studio.exitPracticeRun()}
+                onClick={() => void studio.practice.exitPracticeRun()}
                 title="Exit back to practice setup"
               >
                 Exit
@@ -357,7 +354,7 @@ const PracticeRunner = observer(function PracticeRunner() {
 
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-[11px]">
           <div className="flex items-center justify-between gap-1.5">
-            {studio.practiceScope !== 'guide' && card.guide_id && (
+            {studio.practice.practiceScope !== 'guide' && card.guide_id && (
               <span
                 className="text-[10px] text-muted bg-card border border-border px-1.5 py-px rounded-[3px] whitespace-nowrap overflow-hidden text-ellipsis min-w-0"
                 title={`Source guide: ${card.guide_id}`}
@@ -369,7 +366,7 @@ const PracticeRunner = observer(function PracticeRunner() {
               <button
                 type="button"
                 className="ml-auto bg-transparent border border-border rounded-[3px] px-1.5 py-0.5 text-[9.5px] font-medium text-muted cursor-pointer transition-all duration-100 whitespace-nowrap hover:border-border-focus hover:text-main hover:bg-card"
-                onClick={() => void studio.peekPracticeSource()}
+                onClick={() => void studio.practice.peekPracticeSource()}
                 title="Reveal anchored passage in the Guide Viewer"
               >
                 Peek Source
@@ -378,7 +375,7 @@ const PracticeRunner = observer(function PracticeRunner() {
               <button
                 type="button"
                 className="ml-auto bg-transparent border border-border rounded-[3px] px-1.5 py-0.5 text-[9.5px] font-medium font-mono text-dim cursor-pointer transition-all duration-100 whitespace-nowrap hover:border-border-focus hover:text-main hover:bg-card"
-                onClick={() => void studio.syncPracticeCardAnchor(true)}
+                onClick={() => void studio.practice.syncPracticeCardAnchor(true)}
                 title="Focus anchored lines in the Guide Viewer"
               >
                 {card.segment ? `Lines ${card.segment}` : 'Show Source'}
@@ -388,9 +385,9 @@ const PracticeRunner = observer(function PracticeRunner() {
 
           {card.title && <h4 className="m-0 text-[13px] font-semibold text-main">{card.title}</h4>}
 
-          <div
+          <MarkdownView
+            source={card.prompt}
             className="text-[12.5px] leading-[1.55] qst-prose"
-            dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(card.prompt) }}
           />
 
           <div className="flex flex-col gap-2">
@@ -400,94 +397,101 @@ const PracticeRunner = observer(function PracticeRunner() {
               <PracticeChoiceCard
                 card={card}
                 qType={qType}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
               />
             )}
             {qType === 'fill_in_the_blank' && (
               <PracticeBlankCard
                 card={card}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
-                result={studio.practiceResult}
-                onSubmit={() => void studio.submitPracticeAnswer()}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
+                result={studio.practice.practiceResult}
+                onSubmit={() => void studio.practice.submitPracticeAnswer()}
               />
             )}
             {qType === 'numerical' && (
               <PracticeNumericalCard
                 card={card}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
-                result={studio.practiceResult}
-                onSubmit={() => void studio.submitPracticeAnswer()}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
+                result={studio.practice.practiceResult}
+                onSubmit={() => void studio.practice.submitPracticeAnswer()}
               />
             )}
             {qType === 'math_expression' && (
               <PracticeMathCard
                 card={card}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
-                result={studio.practiceResult}
-                onSubmit={() => void studio.submitPracticeAnswer()}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
+                result={studio.practice.practiceResult}
+                onSubmit={() => void studio.practice.submitPracticeAnswer()}
+              />
+            )}
+            {qType === 'spelling' && (
+              <PracticeSpellingCard
+                card={card}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
+                result={studio.practice.practiceResult}
+                onSubmit={() => void studio.practice.submitPracticeAnswer()}
               />
             )}
             {qType === 'matching' && (
               <PracticeMatchingCard
                 card={card}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
               />
             )}
             {qType === 'ordering' && (
               <PracticeOrderingCard
                 card={card}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
-                result={studio.practiceResult}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
+                result={studio.practice.practiceResult}
               />
             )}
             {qType === 'essay' && (
               <PracticeEssayCard
                 card={card}
-                answer={studio.practiceAnswer}
-                checked={studio.practiceChecked}
-                onSelfGrade={(understood) => void studio.selfGradeEssay(understood)}
+                answer={studio.practice.practiceAnswer}
+                checked={studio.practice.practiceChecked}
+                onSelfGrade={(understood) => void studio.practice.selfGradeEssay(understood)}
               />
             )}
           </div>
 
-          {studio.practiceResult && (
+          {studio.practice.practiceResult && (
             <div
               className={`px-2.5 py-2 rounded flex flex-col gap-1 border ${
-                studio.practiceResult.isCorrect
+                studio.practice.practiceResult.isCorrect
                   ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
                   : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
               }`}
             >
               <div className="font-bold text-[11px] uppercase tracking-[0.5px]">
-                {studio.practiceResult.isCorrect ? 'Correct' : 'Incorrect'}
+                {studio.practice.practiceResult.isCorrect ? 'Correct' : 'Incorrect'}
               </div>
-              {studio.practiceResult.feedback && (
-                <div
+              {studio.practice.practiceResult.feedback && (
+                <MarkdownView
+                  source={studio.practice.practiceResult.feedback}
                   className="text-[11px] text-main qst-prose [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
-                  dangerouslySetInnerHTML={{
-                    __html: renderMarkdownWithLatex(studio.practiceResult.feedback, false)
-                  }}
                 />
               )}
             </div>
           )}
 
           <div className="mt-auto pt-2">
-            {!studio.practiceChecked ? (
+            {!studio.practice.practiceChecked ? (
               qType === 'essay' ? (
-                !studio.practiceAnswer.revealed && (
+                !studio.practice.practiceAnswer.revealed && (
                   <div className="flex gap-1.5">
-                    {studio.practiceIndex > 0 && (
+                    {studio.practice.practiceIndex > 0 && (
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
-                        onClick={() => void studio.prevPracticeCard()}
+                        onClick={() => void studio.practice.prevPracticeCard()}
                       >
                         ← Prev
                       </button>
@@ -496,7 +500,7 @@ const PracticeRunner = observer(function PracticeRunner() {
                       type="button"
                       className="btn btn-primary flex-1 h-[30px] text-[11.5px]"
                       onClick={() => {
-                        studio.practiceAnswer.revealed = true;
+                        studio.practice.practiceAnswer.revealed = true;
                       }}
                     >
                       Reveal Solution &amp; Self-Grade
@@ -505,11 +509,11 @@ const PracticeRunner = observer(function PracticeRunner() {
                 )
               ) : (
                 <div className="flex gap-1.5">
-                  {studio.practiceIndex > 0 && (
+                  {studio.practice.practiceIndex > 0 && (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
-                      onClick={() => void studio.prevPracticeCard()}
+                      onClick={() => void studio.practice.prevPracticeCard()}
                     >
                       ← Prev
                     </button>
@@ -517,7 +521,7 @@ const PracticeRunner = observer(function PracticeRunner() {
                   <button
                     type="button"
                     className="btn btn-primary flex-1 h-[30px] text-[11.5px]"
-                    onClick={() => void studio.submitPracticeAnswer()}
+                    onClick={() => void studio.practice.submitPracticeAnswer()}
                   >
                     Check Answer
                   </button>
@@ -528,8 +532,8 @@ const PracticeRunner = observer(function PracticeRunner() {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  disabled={studio.practiceIndex === 0}
-                  onClick={() => void studio.prevPracticeCard()}
+                  disabled={studio.practice.practiceIndex === 0}
+                  onClick={() => void studio.practice.prevPracticeCard()}
                 >
                   ← Prev
                 </button>
@@ -537,14 +541,14 @@ const PracticeRunner = observer(function PracticeRunner() {
                   type="button"
                   className="btn btn-primary flex-1 h-[30px] text-[11.5px]"
                   onClick={() => {
-                    if (studio.practiceIndex < total - 1) {
-                      void studio.nextPracticeCard();
+                    if (studio.practice.practiceIndex < total - 1) {
+                      void studio.practice.nextPracticeCard();
                     } else {
-                      studio.finishPracticeRun();
+                      studio.practice.finishPracticeRun();
                     }
                   }}
                 >
-                  {studio.practiceIndex < total - 1 ? 'Next Question →' : 'Finish Practice'}
+                  {studio.practice.practiceIndex < total - 1 ? 'Next Question →' : 'Finish Practice'}
                 </button>
               </div>
             )}
@@ -555,10 +559,10 @@ const PracticeRunner = observer(function PracticeRunner() {
   }
 
   // Stage 3: Completion Summary
-  const totalAnswered = studio.practiceSessionScore.total;
-  const correctAnswered = studio.practiceSessionScore.correct;
+  const totalAnswered = studio.practice.practiceSessionScore.total;
+  const correctAnswered = studio.practice.practiceSessionScore.correct;
   const pct = totalAnswered > 0 ? Math.round((correctAnswered / totalAnswered) * 100) : 0;
-  const missedItems = studio.getPracticeMissedItems();
+  const missedItems = studio.practice.getPracticeMissedItems();
   const missedCount = missedItems.length;
 
   return (
@@ -611,7 +615,7 @@ const PracticeRunner = observer(function PracticeRunner() {
                   key={item.id}
                   type="button"
                   className="w-full text-left bg-card border border-border rounded px-2 py-1.5 flex flex-col gap-0.5 cursor-pointer text-inherit transition-colors duration-100 hover:border-border-focus hover:bg-card-hover"
-                  onClick={() => void studio.jumpToPracticeCardSource(item)}
+                  onClick={() => void studio.practice.jumpToPracticeCardSource(item)}
                   title={`Open ${item.guide_id} ${item.segment ? `(Lines ${item.segment})` : ''} in reader`}
                 >
                   <div className="flex justify-between items-center gap-1.5">
@@ -624,7 +628,7 @@ const PracticeRunner = observer(function PracticeRunner() {
                       </span>
                     )}
                   </div>
-                  {studio.practiceScope !== 'guide' && item.guide_id && (
+                  {studio.practice.practiceScope !== 'guide' && item.guide_id && (
                     <span className="text-[9.5px] text-dim whitespace-nowrap overflow-hidden text-ellipsis">
                       {item.guide_id}
                     </span>
@@ -640,7 +644,7 @@ const PracticeRunner = observer(function PracticeRunner() {
             <button
               type="button"
               className="btn btn-primary w-full mt-0"
-              onClick={() => void studio.retryMissedPracticeQuestions()}
+              onClick={() => void studio.practice.retryMissedPracticeQuestions()}
             >
               Retry Missed ({missedCount})
             </button>
@@ -648,14 +652,14 @@ const PracticeRunner = observer(function PracticeRunner() {
           <button
             type="button"
             className={`btn ${missedCount === 0 ? 'btn-primary' : 'btn-secondary'} w-full mt-0`}
-            onClick={() => void studio.restartPracticeRun()}
+            onClick={() => void studio.practice.restartPracticeRun()}
           >
             Restart Practice
           </button>
           <button
             type="button"
             className="btn btn-secondary w-full mt-0"
-            onClick={() => void studio.exitPracticeRun()}
+            onClick={() => void studio.practice.exitPracticeRun()}
           >
             Back to Overview
           </button>

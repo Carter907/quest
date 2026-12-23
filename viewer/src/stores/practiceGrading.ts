@@ -2,6 +2,7 @@ import type { quiz } from '../data/models';
 import { shuffleArray } from './types';
 import { evaluateNumericMatch, parseNumericExpression } from './numericGrading';
 import { evaluateLatexToNumber, gradeMathExpression } from './mathGrading';
+import { buildSpellingMask, gradeSpellingAnswer } from './spellingGrading';
 
 export interface GradeResult {
   isCorrect: boolean;
@@ -56,6 +57,15 @@ export function initPracticeAnswer(card: quiz.QuizItemDTO): Record<string, any> 
   }
   if (qType === 'math_expression') {
     return { latex: '', rawMode: false, validationError: '' };
+  }
+  if (qType === 'spelling') {
+    const maskState = buildSpellingMask(card.spelling);
+    return {
+      rawInput: '',
+      answerChars: maskState.answerChars,
+      revealed: maskState.revealed,
+      validationError: ''
+    };
   }
   if (qType === 'matching') {
     const pairsAns: Record<string, string> = {};
@@ -145,6 +155,16 @@ export async function gradePracticeAnswer(
     return { isCorrect, feedback };
   } else if (qType === 'math_expression') {
     const res = await gradeMathExpression(answer.latex || '', card.math);
+    if (!res.ok) {
+      return {
+        isCorrect: false,
+        feedback: '',
+        validationError: res.error
+      };
+    }
+    return { isCorrect: res.isCorrect, feedback };
+  } else if (qType === 'spelling') {
+    const res = gradeSpellingAnswer(answer.rawInput || '', card.spelling);
     if (!res.ok) {
       return {
         isCorrect: false,

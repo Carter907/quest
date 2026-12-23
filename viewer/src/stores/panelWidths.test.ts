@@ -15,6 +15,8 @@ describe('panelWidths', () => {
     expect(createDefaultPanelWidths()).toEqual({
       graphLeft: 220,
       graphRight: 320,
+      curriculumLeft: 260,
+      curriculumRight: 320,
       quizLeft: 260
     });
   });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { observer } from 'mobx-react-lite';
 import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import {
   formatExpectedNumericSpec,
   formatNumericValue,
@@ -229,10 +230,7 @@ const PracticeNumericalCard = observer(function PracticeNumericalCard({
           {card.solution && (
             <div className="bg-card border border-border rounded p-2.5 flex flex-col gap-1.5">
               <span className="field-label">Worked Solution:</span>
-              <div
-                className="qst-prose"
-                dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(card.solution) }}
-              />
+              <MarkdownView source={card.solution} className="qst-prose" />
             </div>
           )}
         </>

@@ -98,7 +98,7 @@ const PracticeOrderingCard = observer(function PracticeOrderingCard({
                   : isDragged
                     ? 'opacity-35 border-dashed border-accent cursor-grabbing'
                     : isOver
-                      ? 'border-accent bg-selection shadow-[0_0_0_1px_var(--accent-white)] scale-[1.01] cursor-grab'
+                      ? 'border-accent bg-selection shadow-[0_0_0_1px_var(--color-accent)] scale-[1.01] cursor-grab'
                       : 'border-border cursor-grab active:cursor-grabbing hover:border-border-focus hover:bg-card-hover'
               }`}
               draggable={!checked}

@@ -8,6 +8,7 @@ export namespace graph {
   export interface GuideSummaryDTO {
     id: string;
     scope: string;
+    folder_path?: string;
     line_count: number;
     prerequisites: string[];
     sub_guides: SubGuideDTO[];
@@ -34,6 +35,7 @@ export namespace graph {
   export interface GuideDetailDTO {
     id: string;
     scope: string;
+    folder_path?: string;
     body: string;
     line_count: number;
     prerequisites: string[];
@@ -65,6 +67,15 @@ export namespace quiz {
     answers?: string[];
     grading_mode?: string;
     variables?: string[];
+  }
+
+  export interface SpellingSpecDTO {
+    answer: string;
+    accepted_answers?: string[];
+    mask?: string;
+    reveal_ratio?: number;
+    case_sensitive?: boolean;
+    hint?: string;
   }
 
   export interface BlankDTO {
@@ -103,6 +114,7 @@ export namespace quiz {
     blanks?: Record<string, BlankDTO>;
     numeric?: NumericSpecDTO;
     math?: MathSpecDTO;
+    spelling?: SpellingSpecDTO;
     pairs?: MatchingPairDTO[];
     distractors?: string[];
     items?: string[];
@@ -164,11 +176,179 @@ export namespace quizzes {
   }
 }
 
+export namespace curriculum {
+  export interface ResourceLinkDTO {
+    title: string;
+    url: string;
+    note: string;
+  }
+
+  export interface TriageRowDTO {
+    priority: string;
+    section: string;
+    note: string;
+  }
+
+  export interface ResourceTriageDTO {
+    source: string;
+    path: string;
+    rows: TriageRowDTO[];
+  }
+
+  export interface CurriculumResourcesDTO {
+    primary_spine: ResourceLinkDTO[];
+    triage: ResourceTriageDTO[];
+  }
+
+  export interface CurriculumGuideRefDTO {
+    id: string;
+    title: string;
+    suggested_path: string;
+    optional: boolean;
+    status: string; // "available" | "planned"
+    scope: string;
+    line_count: number;
+    item_count: number;
+    mastered_count: number;
+    attempted_count: number;
+    check_key: string;
+    completed: boolean;
+  }
+
+  export interface CurriculumQuizRefDTO {
+    id: string;
+    title: string;
+    suggested_path: string;
+    mastery_threshold: number;
+    optional: boolean;
+    status: string; // "available" | "planned"
+    item_count: number;
+    mastered_count: number;
+    attempted_count: number;
+    mastery_ratio: number;
+    auto_completed: boolean;
+    manual_completed: boolean;
+    completed: boolean;
+    check_key: string;
+  }
+
+  export interface CurriculumReadingDTO {
+    id: string;
+    title: string;
+    url: string;
+    source: string;
+    optional: boolean;
+    check_key: string;
+    completed: boolean;
+  }
+
+  export interface CurriculumProjectDTO {
+    id: string;
+    title: string;
+    summary: string;
+    path: string;
+    exists: boolean;
+    commands: Record<string, string>;
+    optional: boolean;
+    check_key: string;
+    completed: boolean;
+  }
+
+  export interface CurriculumMaterialDTO {
+    title: string;
+    path: string;
+    exists: boolean;
+    data_path?: string;
+  }
+
+  export interface CurriculumCriterionDTO {
+    id: string;
+    text: string;
+    check_key: string;
+    completed: boolean;
+  }
+
+  export interface UnitProgressDTO {
+    completed: number;
+    total: number;
+    percent: number;
+    readings_completed: number;
+    readings_total: number;
+    projects_completed: number;
+    projects_total: number;
+    criteria_completed: number;
+    criteria_total: number;
+    quizzes_completed: number;
+    quizzes_total: number;
+    guides_available: number;
+    guides_planned: number;
+    quizzes_available: number;
+    quizzes_planned: number;
+  }
+
+  export interface CurriculumUnitDTO {
+    id: string;
+    title: string;
+    goal: string;
+    time_budget: string;
+    topics: string[];
+    guides: CurriculumGuideRefDTO[];
+    quizzes: CurriculumQuizRefDTO[];
+    readings: CurriculumReadingDTO[];
+    projects: CurriculumProjectDTO[];
+    materials: CurriculumMaterialDTO[];
+    done_criteria: CurriculumCriterionDTO[];
+    progress: UnitProgressDTO;
+  }
+
+  export interface CurriculumProgressSummaryDTO {
+    completed: number;
+    total: number;
+    percent: number;
+    signoff_completed: number;
+    signoff_total: number;
+    planned_guides: number;
+    planned_quizzes: number;
+  }
+
+  export interface CurriculumSummaryDTO {
+    id: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    profile: string;
+    target_outcome: string;
+    timeline: string;
+    folder_path: string;
+    tags: string[];
+    unit_count: number;
+    data_path?: string;
+    progress?: CurriculumProgressSummaryDTO;
+  }
+
+  export interface CurriculumDetailDTO {
+    id: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    profile: string;
+    target_outcome: string;
+    timeline: string;
+    folder_path: string;
+    tags: string[];
+    resources: CurriculumResourcesDTO;
+    units: CurriculumUnitDTO[];
+    signoff_checklist: CurriculumCriterionDTO[];
+    progress: CurriculumProgressSummaryDTO;
+  }
+}
+
 export interface BundleManifest {
   schema_version: number;
   release_hash: string;
   built_at: string;
   graph: graph.GraphDTO;
   standalone_quizzes: quizzes.StandaloneQuizSummaryDTO[];
+  curriculums?: curriculum.CurriculumSummaryDTO[];
   item_counts_by_guide: Record<string, number>;
 }

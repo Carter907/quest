@@ -8,44 +8,41 @@ const NodeInspector = observer(function NodeInspector() {
   return (
     <section className="bg-surface border-l border-border flex flex-col overflow-hidden h-full">
       <div className="h-10 px-2.5 border-b border-border bg-card flex justify-between items-center shrink-0">
-        <div className="flex gap-1">
+        <div className="editorial-tab-group border-b-0 h-full items-end">
           <button
             type="button"
-            className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
-              studio.activeRightTab === 'inspector'
-                ? 'text-main bg-surface border border-border font-semibold'
-                : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
+            className={`editorial-tab h-full ${
+              studio.layout.activeRightTab === 'inspector' ? 'is-active' : ''
             }`}
             onClick={() => {
-              studio.activeRightTab = 'inspector';
+              studio.layout.activeRightTab = 'inspector';
             }}
           >
             Details
           </button>
           <button
             type="button"
-            className={`px-2.5 py-1 text-xs rounded-[4px] cursor-pointer transition-all duration-100 ${
-              studio.activeRightTab === 'practice'
-                ? 'text-main bg-surface border border-border font-semibold'
-                : 'bg-transparent border border-transparent text-muted font-medium hover:text-main'
+            className={`editorial-tab h-full ${
+              studio.layout.activeRightTab === 'practice' ? 'is-active' : ''
             }`}
-            onClick={() => void studio.openPracticeTab()}
+            onClick={() => void studio.practice.openPracticeTab()}
           >
             Practice
-            {studio.practiceStage === 'running' && studio.activeRightTab !== 'practice' && (
-              <span
-                className="inline-block w-[6px] h-[6px] rounded-full bg-status-success ml-[5px] align-middle"
-                title="Active practice session in progress"
-              />
-            )}
+            {studio.practice.practiceStage === 'running' &&
+              studio.layout.activeRightTab !== 'practice' && (
+                <span
+                  className="inline-block w-[6px] h-[6px] rounded-full bg-status-success ml-[2px] align-middle"
+                  title="Active practice session in progress"
+                />
+              )}
           </button>
         </div>
 
         <button
           type="button"
-          className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
+          className="bg-transparent border-0 border-b border-transparent text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-none hover:text-main hover:border-b-border-focus"
           onClick={() => {
-            studio.rightPaneOpen = false;
+            studio.layout.rightPaneOpen = false;
           }}
           title="Close Right Panel"
         >
@@ -53,14 +50,14 @@ const NodeInspector = observer(function NodeInspector() {
         </button>
       </div>
 
-      {studio.activeRightTab === 'inspector' ? (
+      {studio.layout.activeRightTab === 'inspector' ? (
         guide ? (
           <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
             {/* Summary Card */}
-            <div className="bg-card border border-border rounded-[5px] px-3 py-2.5 flex flex-col gap-1 min-w-0">
+            <div className="bg-card border border-border rounded-[2px] px-3 py-2.5 flex flex-col gap-1 min-w-0">
               <div className="flex justify-between items-center gap-2 min-w-0">
                 <h3
-                  className="m-0 text-sm font-semibold text-main min-w-0 overflow-hidden text-ellipsis whitespace-nowrap select-text"
+                  className="m-0 font-serif text-[15px] font-semibold text-main min-w-0 overflow-hidden text-ellipsis whitespace-nowrap select-text"
                   title={guide.id}
                 >
                   {guide.id}
@@ -69,12 +66,20 @@ const NodeInspector = observer(function NodeInspector() {
                   {guide.scope}
                 </span>
               </div>
-              <div className="text-xs text-dim flex items-center gap-1.5">
+              <div className="text-xs text-dim flex items-center gap-1.5 flex-wrap">
                 <span>{guide.line_count} lines</span>
                 <span>•</span>
                 <span>
                   {studio.quizItems.length} question{studio.quizItems.length === 1 ? '' : 's'}
                 </span>
+                {guide.folder_path && (
+                  <>
+                    <span>•</span>
+                    <span className="font-mono text-[10.5px] truncate" title={guide.folder_path}>
+                      {guide.folder_path}/
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -85,7 +90,7 @@ const NodeInspector = observer(function NodeInspector() {
                   type="button"
                   className="btn btn-primary w-full mt-0"
                   onClick={() =>
-                    void studio.openPracticeTab('guide', guide.id, { forceOverview: true })
+                    void studio.practice.openPracticeTab('guide', guide.id, { forceOverview: true })
                   }
                 >
                   Practice Questions ({studio.quizItems.length}) →
@@ -96,7 +101,9 @@ const NodeInspector = observer(function NodeInspector() {
                   type="button"
                   className="btn btn-secondary w-full mt-0"
                   onClick={() =>
-                    void studio.openPracticeTab('subtree', guide.id, { forceOverview: true })
+                    void studio.practice.openPracticeTab('subtree', guide.id, {
+                      forceOverview: true
+                    })
                   }
                 >
                   Practice Subtree →
@@ -107,7 +114,7 @@ const NodeInspector = observer(function NodeInspector() {
                   type="button"
                   className="btn btn-secondary w-full mt-0"
                   onClick={() =>
-                    void studio.openPracticeTab('learning_path', guide.id, {
+                    void studio.practice.openPracticeTab('learning_path', guide.id, {
                       forceOverview: true
                     })
                   }
@@ -116,6 +123,23 @@ const NodeInspector = observer(function NodeInspector() {
                 </button>
               )}
             </div>
+
+            {/* Tags */}
+            {guide.tags && guide.tags.length > 0 && (
+              <div className="flex flex-col gap-[5px]">
+                <span className="field-label">Tags ({guide.tags.length})</span>
+                <div className="flex flex-wrap gap-1 items-center">
+                  {guide.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="bg-card border border-border rounded-[4px] px-2 py-0.5 text-[11px] text-muted inline-flex items-center gap-1"
+                    >
+                      <span>{tag}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Prerequisites */}
             <div className="flex flex-col gap-[5px]">

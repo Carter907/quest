@@ -6,9 +6,9 @@ import QuizSidebar from './QuizSidebar';
 import QuizRunner from './QuizRunner';
 
 const QuizWorkspace = observer(function QuizWorkspace() {
-  const leftWidth = studio.quizSidebarWidth;
+  const leftWidth = studio.layout.quizSidebarWidth;
   const gridTemplateColumns =
-    !studio.isCompactViewport && studio.quizSidebarOpen
+    !studio.layout.isCompactViewport && studio.layout.quizSidebarOpen
       ? `${leftWidth}px minmax(0, 1fr)`
       : 'minmax(0, 1fr)';
 
@@ -17,35 +17,35 @@ const QuizWorkspace = observer(function QuizWorkspace() {
       className="flex-1 grid overflow-hidden relative"
       style={{ gridTemplateColumns }}
     >
-      {studio.isCompactViewport && studio.quizSidebarOpen && (
+      {studio.layout.isCompactViewport && studio.layout.quizSidebarOpen && (
         <button
           type="button"
-          className="absolute inset-0 bg-[var(--scrim-bg)] border-none p-0 m-0 z-30 cursor-pointer"
+          className="absolute inset-0 bg-scrim border-none p-0 m-0 z-30 cursor-pointer"
           aria-label="Close quiz list"
           onClick={() => {
-            studio.quizSidebarOpen = false;
+            studio.layout.quizSidebarOpen = false;
           }}
         />
       )}
 
-      {studio.quizSidebarOpen && (
+      {studio.layout.quizSidebarOpen && (
         <div
           className={`flex flex-col min-h-0 min-w-0 ${
-            studio.isCompactViewport
+            studio.layout.isCompactViewport
               ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(290px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
               : 'relative'
           }`}
         >
           <QuizSidebar />
-          {!studio.isCompactViewport && (
+          {!studio.layout.isCompactViewport && (
             <PanelResizeHandle
               side="left"
               width={leftWidth}
               minWidth={PANEL_WIDTH_CONFIGS.quizLeft.minWidth}
               maxWidth={PANEL_WIDTH_CONFIGS.quizLeft.maxWidth}
               label="Resize quiz sidebar"
-              onResize={(nextWidth) => studio.setPanelWidth('quizLeft', nextWidth)}
-              onReset={() => studio.resetPanelWidth('quizLeft')}
+              onResize={(nextWidth) => studio.layout.setPanelWidth('quizLeft', nextWidth)}
+              onReset={() => studio.layout.resetPanelWidth('quizLeft')}
             />
           )}
         </div>

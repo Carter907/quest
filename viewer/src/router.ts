@@ -9,6 +9,11 @@ export type AppRoute =
   | {
       mode: 'quizzes';
       quizId?: string;
+    }
+  | {
+      mode: 'curriculums';
+      curriculumId?: string;
+      unitId?: string;
     };
 
 function safeDecode(raw: string): string {
@@ -29,6 +34,25 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     const encoded = cleanPath.slice('/quizzes/'.length);
     const quizId = safeDecode(encoded);
     return quizId ? { mode: 'quizzes', quizId } : { mode: 'quizzes' };
+  }
+
+  if (cleanPath === '/curriculums') {
+    return { mode: 'curriculums' };
+  }
+  if (cleanPath.startsWith('/curriculums/')) {
+    const encoded = cleanPath.slice('/curriculums/'.length);
+    const curriculumId = safeDecode(encoded);
+    let unitId: string | undefined;
+    if (search) {
+      const params = new URLSearchParams(search);
+      const rawUnit = (params.get('unit') || '').trim();
+      if (rawUnit) {
+        unitId = rawUnit;
+      }
+    }
+    return curriculumId
+      ? { mode: 'curriculums', curriculumId, ...(unitId ? { unitId } : {}) }
+      : { mode: 'curriculums' };
   }
 
   let guideId: string | undefined;
@@ -70,6 +94,19 @@ export function buildRouteUrl(route: AppRoute): string {
       return `/quizzes/${encodeURIComponent(route.quizId)}`;
     }
     return '/quizzes';
+  }
+
+  if (route.mode === 'curriculums') {
+    if (!route.curriculumId) {
+      return '/curriculums';
+    }
+    const base = `/curriculums/${encodeURIComponent(route.curriculumId)}`;
+    if (route.unitId) {
+      const params = new URLSearchParams();
+      params.set('unit', route.unitId);
+      return `${base}?${params.toString()}`;
+    }
+    return base;
   }
 
   const base = route.guideId ? `/guide/${encodeURIComponent(route.guideId)}` : '/';

@@ -1,4 +1,9 @@
-export type ResizablePanelId = 'graphLeft' | 'graphRight' | 'quizLeft';
+export type ResizablePanelId =
+  | 'graphLeft'
+  | 'graphRight'
+  | 'curriculumLeft'
+  | 'curriculumRight'
+  | 'quizLeft';
 
 export interface PanelWidthConfig {
   defaultWidth: number;
@@ -22,6 +27,18 @@ export const PANEL_WIDTH_CONFIGS: Record<ResizablePanelId, PanelWidthConfig> = {
     maxWidth: 700,
     storageKey: 'qst_web_panel_width_graph_right'
   },
+  curriculumLeft: {
+    defaultWidth: 260,
+    minWidth: 180,
+    maxWidth: 480,
+    storageKey: 'qst_web_panel_width_curriculum_left'
+  },
+  curriculumRight: {
+    defaultWidth: 320,
+    minWidth: 260,
+    maxWidth: 700,
+    storageKey: 'qst_web_panel_width_curriculum_right'
+  },
   quizLeft: {
     defaultWidth: 260,
     minWidth: 180,
@@ -30,12 +47,20 @@ export const PANEL_WIDTH_CONFIGS: Record<ResizablePanelId, PanelWidthConfig> = {
   }
 };
 
-export const RESIZABLE_PANEL_IDS: ResizablePanelId[] = ['graphLeft', 'graphRight', 'quizLeft'];
+export const RESIZABLE_PANEL_IDS: ResizablePanelId[] = [
+  'graphLeft',
+  'graphRight',
+  'curriculumLeft',
+  'curriculumRight',
+  'quizLeft'
+];
 
 export function createDefaultPanelWidths(): Record<ResizablePanelId, number> {
   return {
     graphLeft: PANEL_WIDTH_CONFIGS.graphLeft.defaultWidth,
     graphRight: PANEL_WIDTH_CONFIGS.graphRight.defaultWidth,
+    curriculumLeft: PANEL_WIDTH_CONFIGS.curriculumLeft.defaultWidth,
+    curriculumRight: PANEL_WIDTH_CONFIGS.curriculumRight.defaultWidth,
     quizLeft: PANEL_WIDTH_CONFIGS.quizLeft.defaultWidth
   };
 }

@@ -80,6 +80,16 @@ items:
         correct: true
       - text: Disk
         correct: false
+  - id: Q2
+    guide_id: variables
+    segment: 1-3
+    scope: definition
+    type: spelling
+    prompt: "Spell the storage unit name:"
+    spelling:
+      answer: variable
+      mask: v_r___le
+      hint: "Holds a value"
 `)
 
 	writeFile(t, filepath.Join(root, "quizzes", "unit-1", "basics-drill.yaml"), `title: Basics Drill
@@ -95,6 +105,30 @@ items:
     numeric:
       value: 4
       tolerance: 0
+`)
+
+	writeFile(t, filepath.Join(root, ".materials", "sheet.pdf"), "%PDF-1.4-FAKE")
+	writeFile(t, filepath.Join(root, ".materials", "notes.html"), "<html>unsafe</html>")
+
+	writeFile(t, filepath.Join(root, "curriculums", "track", "intro.yaml"), `title: Intro Track
+subtitle: First steps
+tags:
+  - core
+units:
+  - id: u1
+    title: Unit One
+    guides:
+      - variables
+      - planned-guide
+    quizzes:
+      - unit-1/basics-drill
+    materials:
+      - title: Reference Sheet
+        path: .materials/sheet.pdf
+      - title: HTML Notes
+        path: .materials/notes.html
+    done_criteria:
+      - Finish reading
 `)
 
 	return root
@@ -139,6 +173,28 @@ func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
 		}
 	}
 
+	if b1.Manifest.SchemaVersion != 3 {
+		t.Fatalf("expected schema_version=3, got %d", b1.Manifest.SchemaVersion)
+	}
+
+	// Verify curriculum compilation & material bundling
+	if len(b1.Manifest.Curriculums) != 1 {
+		t.Fatalf("expected 1 curriculum in manifest, got %d", len(b1.Manifest.Curriculums))
+	}
+	mc := b1.Manifest.Curriculums[0]
+	if mc.FolderPath != "track" || mc.UnitCount != 1 {
+		t.Fatalf("unexpected manifest curriculum summary: %+v", mc)
+	}
+	if _, ok := b1.Files[mc.DataPath]; !ok {
+		t.Fatalf("expected compiled curriculum file %q", mc.DataPath)
+	}
+	if _, ok := b1.Files["materials/sheet.pdf"]; !ok {
+		t.Fatalf("expected bundled PDF material at materials/sheet.pdf")
+	}
+	if _, ok := b1.Files["materials/notes.html"]; ok {
+		t.Fatalf("disallowed HTML material should not be bundled")
+	}
+
 	// Verify manifest counts and unique data paths for colliding guide slugs
 	if len(b1.Manifest.Graph.Guides) != 3 {
 		t.Fatalf("expected 3 guides, got %d", len(b1.Manifest.Graph.Guides))
@@ -152,6 +208,9 @@ func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
 		seenPaths[g.DataPath] = true
 		if _, ok := b1.Files[g.DataPath]; !ok {
 			t.Fatalf("manifest references missing guide file %q", g.DataPath)
+		}
+		if g.FolderPath != "guides" {
+			t.Fatalf("expected folder_path=\"guides\" for %q, got %q", g.ID, g.FolderPath)
 		}
 		if g.ID == "variables" {
 			variablesPath = g.DataPath
@@ -176,16 +235,19 @@ func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
 		t.Fatalf("expected warning for workspace-escaping media reference")
 	}
 
-	// Verify items.json media rewrite and count
+	// Verify items.json media rewrite, spelling spec, and count
 	var items []quiz.QuizItemDTO
 	if err := json.Unmarshal(b1.Files["items.json"].Data, &items); err != nil {
 		t.Fatalf("unmarshal items.json: %v", err)
 	}
-	if len(items) != 1 || !strings.Contains(items[0].Prompt, "/data/media/images/diagram.png") {
+	if len(items) != 2 || !strings.Contains(items[0].Prompt, "/data/media/images/diagram.png") {
 		t.Fatalf("unexpected items.json payload: %+v", items)
 	}
-	if b1.Manifest.ItemCountsByGuide["variables"] != 1 {
-		t.Fatalf("expected item_counts_by_guide[variables]=1, got %d", b1.Manifest.ItemCountsByGuide["variables"])
+	if items[1].Type != "spelling" || items[1].Spelling == nil || items[1].Spelling.Answer != "variable" || items[1].Spelling.Mask != "v_r___le" {
+		t.Fatalf("unexpected spelling item payload: %+v", items[1])
+	}
+	if b1.Manifest.ItemCountsByGuide["variables"] != 2 {
+		t.Fatalf("expected item_counts_by_guide[variables]=2, got %d", b1.Manifest.ItemCountsByGuide["variables"])
 	}
 
 	// Verify standalone quiz

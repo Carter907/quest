@@ -14,17 +14,39 @@ import (
 	"time"
 	"unicode"
 
+	"qst-web/cli/internal/curriculum"
 	"qst-web/cli/internal/graph"
 	"qst-web/cli/internal/quiz"
 	"qst-web/cli/internal/quizzes"
 )
 
-const SchemaVersion = 1
+const SchemaVersion = 3
+
+var allowedMaterialExtensions = map[string]bool{
+	".json":  true,
+	".png":   true,
+	".jpg":   true,
+	".jpeg":  true,
+	".gif":   true,
+	".svg":   true,
+	".webp":  true,
+	".avif":  true,
+	".pdf":   true,
+	".mp3":   true,
+	".wav":   true,
+	".ogg":   true,
+	".mp4":   true,
+	".webm":  true,
+	".woff":  true,
+	".woff2": true,
+	".txt":   true,
+}
 
 // ManifestGuideSummary extends graph.GuideSummaryDTO with the compiled relative data path.
 type ManifestGuideSummary struct {
 	ID            string              `json:"id"`
 	Scope         string              `json:"scope"`
+	FolderPath    string              `json:"folder_path"`
 	LineCount     int                 `json:"line_count"`
 	Prerequisites []string            `json:"prerequisites"`
 	SubGuides     []graph.SubGuideDTO `json:"sub_guides"`
@@ -56,6 +78,21 @@ type ManifestStandaloneQuizSummary struct {
 	DataPath      string   `json:"data_path"`
 }
 
+// ManifestCurriculumSummary extends curriculum metadata with the compiled data_path.
+type ManifestCurriculumSummary struct {
+	ID            string   `json:"id"`
+	Title         string   `json:"title"`
+	Subtitle      string   `json:"subtitle"`
+	Description   string   `json:"description"`
+	Profile       string   `json:"profile"`
+	TargetOutcome string   `json:"target_outcome"`
+	Timeline      string   `json:"timeline"`
+	FolderPath    string   `json:"folder_path"`
+	Tags          []string `json:"tags"`
+	UnitCount     int      `json:"unit_count"`
+	DataPath      string   `json:"data_path"`
+}
+
 // Manifest is the top-level manifest.json written into every release.
 type Manifest struct {
 	SchemaVersion     int                             `json:"schema_version"`
@@ -63,6 +100,7 @@ type Manifest struct {
 	BuiltAt           string                          `json:"built_at"`
 	Graph             ManifestGraph                   `json:"graph"`
 	StandaloneQuizzes []ManifestStandaloneQuizSummary `json:"standalone_quizzes"`
+	Curriculums       []ManifestCurriculumSummary     `json:"curriculums"`
 	ItemCountsByGuide map[string]int                  `json:"item_counts_by_guide"`
 }
 
@@ -166,6 +204,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		manifestGuides = append(manifestGuides, ManifestGuideSummary{
 			ID:            gs.ID,
 			Scope:         gs.Scope,
+			FolderPath:    gs.FolderPath,
 			LineCount:     gs.LineCount,
 			Prerequisites: nonNilStrings(gs.Prerequisites),
 			SubGuides:     nonNilSubGuides(gs.SubGuides),
@@ -222,6 +261,62 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		})
 	}
 
+	// 3b. Compile curriculums into curriculums/<slug>.json and bundle safe referenced materials
+	curriculumList, err := curriculum.LoadAll(absRoot, ws.Graph, standaloneList, itemCounts)
+	if err != nil {
+		return nil, err
+	}
+
+	curriculumIDs := make([]string, 0, len(curriculumList))
+	for _, c := range curriculumList {
+		curriculumIDs = append(curriculumIDs, c.ID)
+	}
+	curriculumSlugs := assignUniqueSlugs(curriculumIDs)
+
+	manifestCurriculums := make([]ManifestCurriculumSummary, 0, len(curriculumList))
+	for i := range curriculumList {
+		c := curriculumList[i]
+		cDir := filepath.Dir(c.FilePath)
+		c.Description = media.rewriteMarkdownMedia(c.Description, cDir)
+
+		for ui := range c.Units {
+			c.Units[ui].Goal = media.rewriteMarkdownMedia(c.Units[ui].Goal, cDir)
+			for pi := range c.Units[ui].Projects {
+				c.Units[ui].Projects[pi].Summary = media.rewriteMarkdownMedia(c.Units[ui].Projects[pi].Summary, cDir)
+			}
+			for mi := range c.Units[ui].Materials {
+				m := &c.Units[ui].Materials[mi]
+				dataPath, ok, warn := bundleCurriculumMaterial(absRoot, m.Path, files)
+				if warn != "" {
+					media.warnings = append(media.warnings, warn)
+				}
+				m.Exists = ok
+				m.DataPath = dataPath
+			}
+		}
+
+		dataPath := "curriculums/" + curriculumSlugs[c.ID] + ".json"
+		raw, err := marshalCanonicalJSON(c)
+		if err != nil {
+			return nil, fmt.Errorf("marshal curriculum %q: %w", c.ID, err)
+		}
+		addCompiledFile(files, dataPath, raw)
+
+		manifestCurriculums = append(manifestCurriculums, ManifestCurriculumSummary{
+			ID:            c.ID,
+			Title:         c.Title,
+			Subtitle:      c.Subtitle,
+			Description:   c.Description,
+			Profile:       c.Profile,
+			TargetOutcome: c.TargetOutcome,
+			Timeline:      c.Timeline,
+			FolderPath:    c.FolderPath,
+			Tags:          nonNilStrings(c.Tags),
+			UnitCount:     len(c.Units),
+			DataPath:      dataPath,
+		})
+	}
+
 	// 4. Add collected media files
 	for relPath, data := range media.files {
 		addCompiledFile(files, relPath, data)
@@ -242,6 +337,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			Guides:           manifestGuides,
 		},
 		StandaloneQuizzes: manifestQuizzes,
+		Curriculums:       manifestCurriculums,
 		ItemCountsByGuide: itemCounts,
 	}
 
@@ -515,4 +611,45 @@ func nonNilTours(s []graph.TourDTO) []graph.TourDTO {
 		return []graph.TourDTO{}
 	}
 	return s
+}
+
+func bundleCurriculumMaterial(absRoot string, rawPath string, files map[string]CompiledFile) (string, bool, string) {
+	trimmed := strings.TrimSpace(rawPath)
+	if trimmed == "" {
+		return "", false, ""
+	}
+	cleanSlash := strings.TrimPrefix(filepath.ToSlash(filepath.Clean(trimmed)), "./")
+	if cleanSlash == "" || cleanSlash == "." || strings.HasPrefix(cleanSlash, "/") || strings.HasPrefix(cleanSlash, "..") || strings.Contains(cleanSlash, "/../") {
+		return "", false, fmt.Sprintf("curriculum material path escapes workspace root: %q", rawPath)
+	}
+
+	absTarget := filepath.Join(absRoot, filepath.FromSlash(cleanSlash))
+	rel, err := filepath.Rel(absRoot, absTarget)
+	if err != nil || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+		return "", false, fmt.Sprintf("curriculum material path escapes workspace root: %q", rawPath)
+	}
+
+	ext := strings.ToLower(filepath.Ext(cleanSlash))
+	if !allowedMaterialExtensions[ext] {
+		return "", false, fmt.Sprintf("curriculum material %q skipped: extension %q is not allowed in web releases", rawPath, ext)
+	}
+
+	info, err := os.Stat(absTarget)
+	if err != nil || info.IsDir() {
+		return "", false, fmt.Sprintf("curriculum material %q not found on disk", rawPath)
+	}
+
+	data, err := os.ReadFile(absTarget)
+	if err != nil {
+		return "", false, fmt.Sprintf("curriculum material %q unreadable: %v", rawPath, err)
+	}
+
+	// Strip leading dot from directory segments like ".materials/" so R2/data paths stay clean
+	relSlash := filepath.ToSlash(rel)
+	relSlash = strings.TrimPrefix(relSlash, ".materials/")
+	dataPath := "materials/" + relSlash
+	if _, exists := files[dataPath]; !exists {
+		addCompiledFile(files, dataPath, data)
+	}
+	return dataPath, true, ""
 }

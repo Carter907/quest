@@ -5,15 +5,16 @@ import { studio } from '../../state';
 interface PaletteItem {
   id: string;
   label: string;
-  category: 'guide' | 'quiz' | 'action';
+  category: 'guide' | 'quiz' | 'curriculum' | 'action';
   detail?: string;
   action: () => void;
 }
 
 const TAG_STYLES: Record<PaletteItem['category'], string> = {
-  guide: 'bg-status-info/15 text-status-info',
-  quiz: 'bg-status-success/15 text-status-success',
-  action: 'bg-status-action/15 text-status-action'
+  guide: 'text-status-info',
+  quiz: 'text-status-success',
+  curriculum: 'text-status-warn',
+  action: 'text-status-action'
 };
 
 const CommandPalette = observer(function CommandPalette() {
@@ -45,22 +46,24 @@ const CommandPalette = observer(function CommandPalette() {
       {
         id: 'act-toggle-theme',
         label:
-          studio.theme === 'dark'
+          studio.layout.theme === 'dark'
             ? 'Theme: Switch to Light Mode'
             : 'Theme: Switch to Dark Mode',
         category: 'action',
-        action: () => studio.toggleTheme()
+        action: () => studio.layout.toggleTheme()
       },
       {
         id: 'act-graph-view',
         label:
-          studio.graphCenterView === 'map'
+          studio.layout.graphCenterView === 'map'
             ? 'Graph View: Switch to Reader'
             : 'Graph View: Switch to Metro Map',
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');
-          studio.setGraphCenterView(studio.graphCenterView === 'map' ? 'reader' : 'map');
+          studio.layout.setGraphCenterView(
+            studio.layout.graphCenterView === 'map' ? 'reader' : 'map'
+          );
         }
       },
       {
@@ -80,30 +83,36 @@ const CommandPalette = observer(function CommandPalette() {
       {
         id: 'act-sidebar',
         label:
-          studio.workspaceMode === 'quizzes'
-            ? studio.quizSidebarOpen
-              ? 'Hide Quiz List Sidebar'
-              : 'Show Quiz List Sidebar'
-            : studio.leftPaneOpen
-              ? 'Hide Guide Navigator'
-              : 'Show Guide Navigator',
+          studio.workspaceMode === 'curriculums'
+            ? studio.layout.curriculumSidebarOpen
+              ? 'Hide Curriculums Sidebar'
+              : 'Show Curriculums Sidebar'
+            : studio.workspaceMode === 'quizzes'
+              ? studio.layout.quizSidebarOpen
+                ? 'Hide Quiz List Sidebar'
+                : 'Show Quiz List Sidebar'
+              : studio.layout.leftPaneOpen
+                ? 'Hide Guide Navigator'
+                : 'Show Guide Navigator',
         category: 'action',
         detail: 'Ctrl+B',
         action: () => {
-          if (studio.workspaceMode === 'quizzes') {
-            studio.toggleQuizSidebar();
+          if (studio.workspaceMode === 'curriculums') {
+            studio.layout.toggleCurriculumSidebar();
+          } else if (studio.workspaceMode === 'quizzes') {
+            studio.layout.toggleQuizSidebar();
           } else {
-            studio.toggleLeftPane();
+            studio.layout.toggleLeftPane();
           }
         }
       },
       {
         id: 'act-inspector',
-        label: studio.rightPaneOpen
+        label: studio.layout.rightPaneOpen
           ? 'Hide Practice & Details Panel'
           : 'Show Practice & Details Panel',
         category: 'action',
-        action: () => studio.toggleRightPane()
+        action: () => studio.layout.toggleRightPane()
       },
       {
         id: 'act-tab-inspector',
@@ -111,9 +120,9 @@ const CommandPalette = observer(function CommandPalette() {
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');
-          studio.activeRightTab = 'inspector';
-          studio.rightPaneOpen = true;
-          if (studio.isCompactViewport) studio.leftPaneOpen = false;
+          studio.layout.activeRightTab = 'inspector';
+          studio.layout.rightPaneOpen = true;
+          if (studio.layout.isCompactViewport) studio.layout.leftPaneOpen = false;
         }
       },
       {
@@ -122,7 +131,7 @@ const CommandPalette = observer(function CommandPalette() {
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');
-          void studio.openPracticeTab();
+          void studio.practice.openPracticeTab();
         }
       },
       {
@@ -130,25 +139,40 @@ const CommandPalette = observer(function CommandPalette() {
         label: 'Zoom In',
         category: 'action',
         detail: 'Ctrl++',
-        action: () => studio.zoomIn()
+        action: () => studio.layout.zoomIn()
       },
       {
         id: 'act-zoom-out',
         label: 'Zoom Out',
         category: 'action',
         detail: 'Ctrl+-',
-        action: () => studio.zoomOut()
+        action: () => studio.layout.zoomOut()
       },
       {
         id: 'act-zoom-reset',
         label: 'Reset Zoom to 100%',
         category: 'action',
         detail: 'Ctrl+0',
-        action: () => studio.resetZoom()
+        action: () => studio.layout.resetZoom()
       }
     ];
 
-    if (studio.standaloneQuizzes.length > 0) {
+    if (studio.curriculum.curriculums.length > 0) {
+      items.unshift({
+        id: 'act-mode-curriculums',
+        label:
+          studio.workspaceMode === 'curriculums'
+            ? 'Mode: Switch to Graph Workspace'
+            : 'Mode: Switch to Curriculums',
+        category: 'action',
+        action: () =>
+          studio.setWorkspaceMode(
+            studio.workspaceMode === 'curriculums' ? 'graph' : 'curriculums'
+          )
+      });
+    }
+
+    if (studio.quiz.standaloneQuizzes.length > 0) {
       items.unshift({
         id: 'act-mode-toggle',
         label:
@@ -172,11 +196,16 @@ const CommandPalette = observer(function CommandPalette() {
 
     if (studio.graph) {
       studio.graph.guides.forEach((g) => {
+        const detailParts = [
+          g.folder_path || '',
+          g.scope,
+          `${g.line_count} lines`
+        ].filter(Boolean);
         items.push({
           id: `guide-${g.id}`,
           label: g.id,
           category: 'guide',
-          detail: `${g.scope} • ${g.line_count} lines`,
+          detail: detailParts.join(' • '),
           action: () => {
             studio.setWorkspaceMode('graph');
             void studio.selectGuide(g.id);
@@ -184,7 +213,7 @@ const CommandPalette = observer(function CommandPalette() {
         });
       });
 
-      studio.standaloneQuizzes.forEach((q) => {
+      studio.quiz.standaloneQuizzes.forEach((q) => {
         const detailParts = [
           q.folder_path || '',
           `${q.item_count} questions`,
@@ -197,7 +226,25 @@ const CommandPalette = observer(function CommandPalette() {
           detail: detailParts.join(' • '),
           action: () => {
             studio.setWorkspaceMode('quizzes');
-            void studio.selectStandaloneQuiz(q.id);
+            void studio.quiz.selectStandaloneQuiz(q.id);
+          }
+        });
+      });
+
+      studio.curriculum.curriculums.forEach((c) => {
+        const detailParts = [
+          c.folder_path || '',
+          `${c.unit_count} units`,
+          c.progress && c.progress.total > 0 ? `${c.progress.percent}%` : ''
+        ].filter(Boolean);
+        items.push({
+          id: `curriculum-${c.id}`,
+          label: c.title,
+          category: 'curriculum',
+          detail: detailParts.join(' • '),
+          action: () => {
+            studio.setWorkspaceMode('curriculums');
+            void studio.curriculum.selectCurriculum(c.id);
           }
         });
       });
@@ -236,7 +283,7 @@ const CommandPalette = observer(function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 bg-[var(--scrim-strong-bg)] backdrop-blur-[2px] z-[9999] flex justify-center items-start pt-[100px]"
+      className="fixed inset-0 bg-scrim-strong backdrop-blur-[2px] z-[9999] flex justify-center items-start pt-[100px]"
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
@@ -245,9 +292,9 @@ const CommandPalette = observer(function CommandPalette() {
       }}
       onKeyDown={handleKeydown}
     >
-      <div className="w-[540px] max-w-[90vw] bg-surface border border-border rounded-[6px] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
+      <div className="w-[540px] max-w-[90vw] bg-surface border border-border rounded-[2px] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
         <div className="flex items-center px-3.5 py-2.5 gap-2.5 border-b border-border bg-card">
-          <span className="text-[10px] font-bold uppercase text-dim tracking-[0.5px]">Find</span>
+          <span className="font-mono text-[10px] font-semibold uppercase text-dim tracking-[0.08em]">Find</span>
           <input
             ref={inputRef}
             type="text"
@@ -260,14 +307,14 @@ const CommandPalette = observer(function CommandPalette() {
             className="flex-1 bg-transparent border-none text-[13px] text-main outline-none"
             onKeyDown={handleKeydown}
           />
-          <kbd className="bg-surface border border-border rounded-[3px] px-1.5 py-0.5 text-[10px] text-dim">
+          <kbd className="bg-surface border border-border rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] text-dim">
             Esc
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-1 flex flex-col gap-px">
           {items.length === 0 ? (
-            <div className="p-5 text-center text-dim text-xs">
+            <div className="p-5 text-center text-dim text-xs font-serif italic">
               No matching guides, quizzes, or commands
             </div>
           ) : (
@@ -275,10 +322,10 @@ const CommandPalette = observer(function CommandPalette() {
               <button
                 key={it.id}
                 type="button"
-                className={`w-full flex justify-between items-center px-2.5 py-2 rounded-[4px] border-none text-xs cursor-pointer text-left transition-colors duration-75 ${
+                className={`w-full flex justify-between items-center px-2.5 py-2 rounded-none border-0 border-l-2 text-xs cursor-pointer text-left transition-colors duration-75 ${
                   idx === safeSelectedIndex
-                    ? 'bg-card-hover text-main'
-                    : 'bg-transparent text-muted hover:bg-card-hover hover:text-main'
+                    ? 'bg-selection border-l-accent text-main'
+                    : 'bg-transparent border-l-transparent text-muted hover:bg-card-hover hover:text-main'
                 }`}
                 onClick={() => {
                   it.action();
@@ -288,14 +335,14 @@ const CommandPalette = observer(function CommandPalette() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`text-[10px] font-bold uppercase px-1.5 py-px rounded-[3px] tracking-[0.4px] shrink-0 ${TAG_STYLES[it.category]}`}
+                    className={`font-mono text-[9.5px] font-medium uppercase tracking-[0.07em] w-[72px] shrink-0 ${TAG_STYLES[it.category]}`}
                   >
                     {it.category}
                   </span>
                   <span className="whitespace-nowrap overflow-hidden text-ellipsis">{it.label}</span>
                 </div>
                 {it.detail && (
-                  <span className="text-[11px] text-dim shrink-0 ml-2">{it.detail}</span>
+                  <span className="font-mono text-[10.5px] text-dim shrink-0 ml-2">{it.detail}</span>
                 )}
               </button>
             ))

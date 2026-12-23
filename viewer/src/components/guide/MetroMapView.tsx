@@ -49,25 +49,25 @@ const MetroMapView = observer(function MetroMapView() {
   const scopes = useMemo(() => graph?.scopes || [], [graph]);
   const selectedGuideId = studio.selectedGuideId || null;
   const graphKey = `${studio.manifest?.release_hash || studio.graph?.title || ''}::${guides.length}`;
-  const hasPersistedState = studio.metroMapGraphKey === graphKey;
+  const hasPersistedState = studio.layout.metroMapGraphKey === graphKey;
 
   const [transform, setTransformState] = useState<ViewportTransform>(
-    () => (hasPersistedState && studio.metroMapTransform) || { x: 24, y: 24, scale: 1 }
+    () => (hasPersistedState && studio.layout.metroMapTransform) || { x: 24, y: 24, scale: 1 }
   );
   const [isPanning, setIsPanning] = useState(false);
   const [enabledScopes, setEnabledScopesState] = useState<Set<string> | null>(() =>
-    hasPersistedState && studio.metroMapEnabledScopes
-      ? new Set(studio.metroMapEnabledScopes)
+    hasPersistedState && studio.layout.metroMapEnabledScopes
+      ? new Set(studio.layout.metroMapEnabledScopes)
       : null
   );
   const [expandedStationIds, setExpandedStationIdsState] = useState<Set<string>>(() =>
-    hasPersistedState ? new Set(studio.metroMapExpandedStationIds) : new Set()
+    hasPersistedState ? new Set(studio.layout.metroMapExpandedStationIds) : new Set()
   );
   const [expandAll, setExpandAllState] = useState<boolean>(() =>
-    hasPersistedState ? studio.metroMapExpandAll : false
+    hasPersistedState ? studio.layout.metroMapExpandAll : false
   );
   const [localMode, setLocalModeState] = useState<boolean>(() =>
-    hasPersistedState ? studio.metroMapLocalMode : true
+    hasPersistedState ? studio.layout.metroMapLocalMode : true
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -75,7 +75,7 @@ const MetroMapView = observer(function MetroMapView() {
     (next: ViewportTransform | ((prev: ViewportTransform) => ViewportTransform)) => {
       setTransformState((prev) => {
         const resolved = typeof next === 'function' ? next(prev) : next;
-        studio.metroMapTransform = resolved;
+        studio.layout.metroMapTransform = resolved;
         return resolved;
       });
     },
@@ -84,14 +84,14 @@ const MetroMapView = observer(function MetroMapView() {
 
   const setEnabledScopes = useCallback((next: Set<string> | null) => {
     setEnabledScopesState(next);
-    studio.metroMapEnabledScopes = next ? Array.from(next) : null;
+    studio.layout.metroMapEnabledScopes = next ? Array.from(next) : null;
   }, []);
 
   const setExpandedStationIds = useCallback(
     (next: Set<string> | ((prev: Set<string>) => Set<string>)) => {
       setExpandedStationIdsState((prev) => {
         const resolved = typeof next === 'function' ? next(prev) : next;
-        studio.metroMapExpandedStationIds = Array.from(resolved);
+        studio.layout.metroMapExpandedStationIds = Array.from(resolved);
         return resolved;
       });
     },
@@ -101,7 +101,7 @@ const MetroMapView = observer(function MetroMapView() {
   const setExpandAll = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
     setExpandAllState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
-      studio.metroMapExpandAll = resolved;
+      studio.layout.metroMapExpandAll = resolved;
       return resolved;
     });
   }, []);
@@ -109,18 +109,18 @@ const MetroMapView = observer(function MetroMapView() {
   const setLocalMode = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
     setLocalModeState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
-      studio.metroMapLocalMode = resolved;
+      studio.layout.metroMapLocalMode = resolved;
       return resolved;
     });
   }, []);
 
-  const pendingFitRef = useRef<boolean>(!hasPersistedState || !studio.metroMapTransform);
+  const pendingFitRef = useRef<boolean>(!hasPersistedState || !studio.layout.metroMapTransform);
   const transformRef = useRef<ViewportTransform>(transform);
   transformRef.current = transform;
   const animFrameRef = useRef<number | null>(null);
   const skipNextAutoPanIdRef = useRef<string | null>(null);
   const prevSelectedIdRef = useRef<string | null>(
-    hasPersistedState ? studio.metroMapLastSelectedGuideId : selectedGuideId
+    hasPersistedState ? studio.layout.metroMapLastSelectedGuideId : selectedGuideId
   );
 
   const cancelAnimation = useCallback(() => {
@@ -168,8 +168,8 @@ const MetroMapView = observer(function MetroMapView() {
 
   // Reset map state only when switching to a different workspace/graph
   useEffect(() => {
-    if (studio.metroMapGraphKey === graphKey) return;
-    studio.resetMetroMapState(graphKey);
+    if (studio.layout.metroMapGraphKey === graphKey) return;
+    studio.layout.resetMetroMapState(graphKey);
     setEnabledScopesState(null);
     setExpandedStationIdsState(new Set());
     setExpandAllState(false);
@@ -178,65 +178,36 @@ const MetroMapView = observer(function MetroMapView() {
     pendingFitRef.current = true;
   }, [graphKey]);
 
-  const theme = studio.theme;
-  const palette =
-    theme === 'light'
-      ? {
-          dotGrid: '#e2e8f0',
-          canvasBg: '#fafafa',
-          activeStroke: '#2563eb',
-          activeTransferStroke: '#3b82f6',
-          activeHalo: '#3b82f6',
-          activeHaloOpacity: 0.12,
-          activeRailHaloPad: 4,
-          activeRailWidthBump: 0.8,
-          activeTransferHaloWidth: 5,
-          activeTransferWidth: 2.2,
-          inactiveTransferStroke: '#cbd5e1',
-          inactiveTransferOpacity: 0.72,
-          inactiveTransferDimOpacity: 0.28,
-          pillFill: '#ffffff',
-          pillSelectedFill: '#eff6ff',
-          pillStroke: '#cbd5e1',
-          pillHoverStroke: '#64748b',
-          pillSelectedStroke: '#3b82f6',
-          pillText: '#334155',
-          pillActiveText: '#1e3a8a',
-          badgeFillCollapsed: '#e2e8f0',
-          badgeFillExpanded: '#ffffff',
-          badgeStrokeCollapsed: '#94a3b8',
-          badgeStrokeExpanded: '#cbd5e1',
-          badgeTextCollapsed: '#334155',
-          badgeTextExpanded: '#64748b'
-        }
-      : {
-          dotGrid: '#27272a',
-          canvasBg: '#121214',
-          activeStroke: '#ffffff',
-          activeTransferStroke: '#f4f4f5',
-          activeHalo: '#ffffff',
-          activeHaloOpacity: 0.18,
-          activeRailHaloPad: 6,
-          activeRailWidthBump: 1.2,
-          activeTransferHaloWidth: 6,
-          activeTransferWidth: 2.6,
-          inactiveTransferStroke: '#52525b',
-          inactiveTransferOpacity: 0.45,
-          inactiveTransferDimOpacity: 0.18,
-          pillFill: '#18181b',
-          pillSelectedFill: '#27272a',
-          pillStroke: '#27272a',
-          pillHoverStroke: '#71717a',
-          pillSelectedStroke: '#f4f4f5',
-          pillText: '#e4e4e7',
-          pillActiveText: '#ffffff',
-          badgeFillCollapsed: '#27272a',
-          badgeFillExpanded: '#18181b',
-          badgeStrokeCollapsed: '#a1a1aa',
-          badgeStrokeExpanded: '#3f3f46',
-          badgeTextCollapsed: '#f4f4f5',
-          badgeTextExpanded: '#a1a1aa'
-        };
+  const theme = studio.layout.theme;
+  const isLight = theme === 'light';
+  const palette = {
+    dotGrid: 'var(--color-border)',
+    canvasBg: 'var(--color-primary)',
+    activeStroke: 'var(--color-accent)',
+    activeTransferStroke: isLight ? 'var(--color-accent)' : 'var(--color-accent-hover)',
+    activeHalo: 'var(--color-accent)',
+    activeHaloOpacity: isLight ? 0.14 : 0.18,
+    activeRailHaloPad: isLight ? 4 : 6,
+    activeRailWidthBump: isLight ? 0.8 : 1.2,
+    activeTransferHaloWidth: isLight ? 5 : 6,
+    activeTransferWidth: isLight ? 2.2 : 2.6,
+    inactiveTransferStroke: 'var(--metro-transfer-inactive)',
+    inactiveTransferOpacity: isLight ? 0.72 : 0.45,
+    inactiveTransferDimOpacity: isLight ? 0.28 : 0.18,
+    pillFill: 'var(--color-surface)',
+    pillSelectedFill: 'var(--metro-pill-selected-fill)',
+    pillStroke: 'var(--metro-pill-stroke)',
+    pillHoverStroke: 'var(--color-dim)',
+    pillSelectedStroke: 'var(--color-accent)',
+    pillText: isLight ? 'var(--color-body)' : 'var(--color-silver)',
+    pillActiveText: isLight ? 'var(--color-accent-ink)' : 'var(--color-main)',
+    badgeFillCollapsed: 'var(--color-card-hover)',
+    badgeFillExpanded: 'var(--color-surface)',
+    badgeStrokeCollapsed: 'var(--metro-badge-stroke-collapsed)',
+    badgeStrokeExpanded: 'var(--metro-badge-stroke-expanded)',
+    badgeTextCollapsed: isLight ? 'var(--color-body)' : 'var(--color-main)',
+    badgeTextExpanded: 'var(--color-muted)'
+  };
 
   const layout = useMemo(
     () =>
@@ -340,7 +311,7 @@ const MetroMapView = observer(function MetroMapView() {
   useEffect(() => {
     const prev = prevSelectedIdRef.current;
     prevSelectedIdRef.current = selectedGuideId;
-    studio.metroMapLastSelectedGuideId = selectedGuideId;
+    studio.layout.metroMapLastSelectedGuideId = selectedGuideId;
     if (!selectedGuideId || selectedGuideId === prev) return;
 
     if (skipNextAutoPanIdRef.current === selectedGuideId) {
@@ -358,13 +329,17 @@ const MetroMapView = observer(function MetroMapView() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (studio.showCommandPalette || studio.workspaceMode !== 'graph' || studio.graphCenterView !== 'map') {
+      if (
+        studio.showCommandPalette ||
+        studio.workspaceMode !== 'graph' ||
+        studio.layout.graphCenterView !== 'map'
+      ) {
         return;
       }
       if (
-        studio.rightPaneOpen &&
-        studio.activeRightTab === 'practice' &&
-        studio.practiceSession.stage === 'running'
+        studio.layout.rightPaneOpen &&
+        studio.layout.activeRightTab === 'practice' &&
+        studio.practice.practiceSession.stage === 'running'
       ) {
         return;
       }
@@ -400,7 +375,7 @@ const MetroMapView = observer(function MetroMapView() {
 
       if (e.key === 'Enter' && selectedGuideId) {
         e.preventDefault();
-        studio.setGraphCenterView('reader');
+        studio.layout.setGraphCenterView('reader');
         return;
       }
 
@@ -579,7 +554,7 @@ const MetroMapView = observer(function MetroMapView() {
 
   const handleStationDoubleClick = (station: MetroStation) => {
     void studio.selectGuide(station.id);
-    studio.setGraphCenterView('reader');
+    studio.layout.setGraphCenterView('reader');
   };
 
   const handleToggleStationExpand = (e: React.MouseEvent, stationId: string) => {
@@ -632,14 +607,12 @@ const MetroMapView = observer(function MetroMapView() {
     <main className="bg-primary flex flex-col overflow-hidden min-w-0 h-full">
       {/* Minimal Map Toolbar with Local View + Explicit Scope Track Toggles */}
       <div className="px-3 py-1.5 border-b border-border bg-surface flex items-center justify-between gap-2 flex-wrap shrink-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             aria-pressed={localMode}
-            className={`h-[26px] px-2.5 rounded text-[11px] border transition-colors cursor-pointer ${
-              localMode
-                ? 'bg-accent text-dark border-accent font-semibold'
-                : 'bg-primary border-border text-muted hover:text-main'
+            className={`editorial-toggle h-[26px] px-2 text-[11px] ${
+              localMode ? 'is-active' : ''
             }`}
             onClick={() => {
               setLocalMode((prev) => !prev);
@@ -652,7 +625,7 @@ const MetroMapView = observer(function MetroMapView() {
 
           {layout.scopeSummaries.length > 1 && (
             <div
-              className={`inline-flex items-center bg-primary border border-border rounded p-0.5 gap-0.5 flex-wrap transition-opacity ${
+              className={`inline-flex items-center gap-1 flex-wrap border-l border-border pl-2 transition-opacity ${
                 localMode ? 'opacity-55 hover:opacity-100' : ''
               }`}
               role="group"
@@ -665,10 +638,10 @@ const MetroMapView = observer(function MetroMapView() {
                     key={s.scope}
                     type="button"
                     aria-pressed={isActive}
-                    className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[3px] text-[10.5px] border-none transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 h-[24px] px-1.5 rounded-none text-[10.5px] border-0 border-b-2 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-card-hover text-main font-medium'
-                        : 'bg-transparent text-dim hover:text-muted'
+                        ? 'bg-tint text-main border-b-accent font-medium'
+                        : 'bg-transparent text-dim border-b-transparent hover:text-muted hover:border-b-border-focus'
                     }`}
                     onClick={() => handleToggleScopeTrack(s.scope)}
                     title={
@@ -696,10 +669,8 @@ const MetroMapView = observer(function MetroMapView() {
           {!localMode && layout.scopeSummaries.length > 2 && (
             <button
               type="button"
-              className={`h-[26px] px-2 rounded text-[11px] border transition-colors ${
-                allScopesEnabled
-                  ? 'bg-accent text-dark border-accent font-semibold'
-                  : 'bg-primary border-border text-muted hover:text-main'
+              className={`editorial-toggle h-[26px] px-2 text-[11px] ${
+                allScopesEnabled ? 'is-active' : ''
               }`}
               onClick={() => {
                 if (allScopesEnabled) {

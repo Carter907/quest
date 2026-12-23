@@ -43,6 +43,8 @@ func main() {
 }
 
 func run(args []string) error {
+	loadDotEnv(".env")
+
 	if len(args) == 0 {
 		printUsage()
 		return nil

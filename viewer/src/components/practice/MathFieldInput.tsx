@@ -228,7 +228,7 @@ export default function MathFieldInput({
         : status === 'warn'
           ? 'border-status-warn bg-card'
           : 'border-border bg-card ' +
-            (!disabled ? 'focus-within:border-border-focus focus-within:shadow-[0_0_0_1px_var(--border-focus)]' : '');
+            (!disabled ? 'focus-within:border-border-focus focus-within:shadow-[0_0_0_1px_var(--color-border-focus)]' : '');
 
   return (
     <div

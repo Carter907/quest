@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { renderMarkdownWithLatex } from '../../markdown';
+import MarkdownView from '../shared/MarkdownView';
 import type { quiz } from '../../data/models';
 
 interface PracticeChoiceCardProps {
@@ -54,9 +54,9 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
                 <span className="text-[11px] font-mono text-dim shrink-0">
                   {isSelected ? '[✓]' : '[ ]'}
                 </span>
-                <span
-                  className="flex-1 leading-[1.4] qst-inline-md"
-                  dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(ch.text, true) }}
+                <MarkdownView
+                  source={ch.text}
+                  className="flex-1 min-w-0 qst-prose qst-prose-compact"
                 />
               </button>
             );
@@ -76,9 +76,9 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
                 <span className="text-[11px] font-mono text-dim shrink-0">
                   {isSelected ? '●' : '○'}
                 </span>
-                <span
-                  className="flex-1 leading-[1.4] qst-inline-md"
-                  dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(ch.text, true) }}
+                <MarkdownView
+                  source={ch.text}
+                  className="flex-1 min-w-0 qst-prose qst-prose-compact"
                 />
               </button>
             );

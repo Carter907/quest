@@ -10,16 +10,48 @@ const StatusBar = observer(function StatusBar() {
 
       <div className="hidden sm:flex items-center gap-2 shrink-0">
         {studio.graph && (
-          studio.workspaceMode === 'quizzes' ? (
+          studio.workspaceMode === 'curriculums' ? (
             <>
               <span className="text-muted">
-                <strong className="text-main font-semibold">{studio.standaloneQuizzes.length}</strong> Quizzes
+                <strong className="text-main font-semibold">
+                  {studio.curriculum.curriculums.length}
+                </strong>{' '}
+                Curriculums
               </span>
-              {studio.selectedQuiz && (
+              {studio.curriculum.selectedCurriculum && (
                 <>
                   <span className="text-border">•</span>
                   <span className="text-muted">
-                    <strong className="text-main font-semibold">{studio.selectedQuiz.items.length}</strong> Questions ({studio.selectedQuiz.id})
+                    <strong className="text-main font-semibold">
+                      {studio.curriculum.selectedCurriculum.progress.completed}/
+                      {studio.curriculum.selectedCurriculum.progress.total}
+                    </strong>{' '}
+                    Completed ({studio.curriculum.selectedCurriculum.progress.percent}%)
+                  </span>
+                </>
+              )}
+              {studio.curriculum.selectedCurriculumUnit && (
+                <>
+                  <span className="text-border">•</span>
+                  <span className="text-muted">
+                    Unit:{' '}
+                    <strong className="text-main font-semibold">
+                      {studio.curriculum.selectedCurriculumUnit.title}
+                    </strong>
+                  </span>
+                </>
+              )}
+            </>
+          ) : studio.workspaceMode === 'quizzes' ? (
+            <>
+              <span className="text-muted">
+                <strong className="text-main font-semibold">{studio.quiz.standaloneQuizzes.length}</strong> Quizzes
+              </span>
+              {studio.quiz.selectedQuiz && (
+                <>
+                  <span className="text-border">•</span>
+                  <span className="text-muted">
+                    <strong className="text-main font-semibold">{studio.quiz.selectedQuiz.items.length}</strong> Questions ({studio.quiz.selectedQuiz.id})
                   </span>
                 </>
               )}

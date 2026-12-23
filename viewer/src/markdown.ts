@@ -1,4 +1,5 @@
-import { marked } from 'marked';
+import { marked, type Tokens } from 'marked';
+import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 
@@ -9,9 +10,42 @@ export interface RenderedGuideBlock {
   html: string;
 }
 
-marked.setOptions({
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+marked.use({
   gfm: true,
-  breaks: true
+  breaks: true,
+  renderer: {
+    code({ text, lang }: Tokens.Code): string {
+      const normalizedLang = (lang || '').trim().split(/\s+/)[0].toLowerCase();
+
+      if (normalizedLang === 'mermaid') {
+        const encoded = encodeURIComponent(text);
+        return `<div class="qst-mermaid-block" data-mermaid-source="${encoded}"><pre class="qst-mermaid-fallback"><code>${escapeHtml(text)}</code></pre></div>\n`;
+      }
+
+      if (normalizedLang && hljs.getLanguage(normalizedLang)) {
+        try {
+          const highlighted = hljs.highlight(text, {
+            language: normalizedLang,
+            ignoreIllegals: true
+          }).value;
+          return `<pre><code class="hljs language-${escapeHtml(normalizedLang)}">${highlighted}</code></pre>\n`;
+        } catch {
+          // Fall through to plain monospace block
+        }
+      }
+
+      return `<pre><code>${escapeHtml(text)}</code></pre>\n`;
+    }
+  }
 });
 
 /**
@@ -26,8 +60,8 @@ export function renderMarkdownWithLatex(source: string, inlineOnly = false): str
   const codePlaceholders: string[] = [];
   const mathPlaceholders: string[] = [];
 
-  // 1. Protect fenced code blocks (```...```) and inline code (`...`) first
-  let text = source.replace(/```[\s\S]*?```|`[^`\n]+`/g, (match) => {
+  // 1. Protect fenced code blocks (```...``` or ~~~...~~~) and inline code (`...`) first
+  let text = source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`/g, (match) => {
     const idx = codePlaceholders.length;
     codePlaceholders.push(match);
     return `@@QST_CODE_${idx}@@`;

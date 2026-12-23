@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateNumericMatch, parseNumericExpression } from './numericGrading';
 import { gradePracticeAnswer, initPracticeAnswer } from './practiceGrading';
+import { buildSpellingMask, diffSpellingChars } from './spellingGrading';
 import type { quiz } from '../data/models';
 
 describe('numericGrading', () => {
@@ -177,5 +178,87 @@ describe('practiceGrading', () => {
 
     const wrong = await gradePracticeAnswer(mathCard, { latex: 'x^2 + 1' });
     expect(wrong.isCorrect).toBe(false);
+  });
+
+  it('initializes and grades spelling cards with explicit and auto masks', async () => {
+    const spellingCard: quiz.QuizItemDTO = {
+      id: 'sp1',
+      guide_id: 'G',
+      segment: '1-5',
+      scope: 'lesson',
+      type: 'spelling',
+      prompt: 'The powerhouse of the cell.',
+      spelling: {
+        answer: 'mitochondria',
+        accepted_answers: ['mitochondrion'],
+        mask: 'm_t_ch_ndr_a',
+        case_sensitive: false
+      }
+    };
+
+    const init = initPracticeAnswer(spellingCard);
+    expect(init.answerChars.join('')).toBe('mitochondria');
+    expect(init.revealed).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]);
+
+    const empty = await gradePracticeAnswer(spellingCard, { rawInput: '   ' });
+    expect(empty.validationError).toBeTruthy();
+
+    const exact = await gradePracticeAnswer(spellingCard, { rawInput: '  Mitochondria ' });
+    expect(exact.validationError).toBeUndefined();
+    expect(exact.isCorrect).toBe(true);
+
+    const alt = await gradePracticeAnswer(spellingCard, { rawInput: 'mitochondrion' });
+    expect(alt.isCorrect).toBe(true);
+
+    const wrong = await gradePracticeAnswer(spellingCard, { rawInput: 'mitocondria' });
+    expect(wrong.isCorrect).toBe(false);
+
+    const caseSensCard: quiz.QuizItemDTO = {
+      id: 'sp2',
+      guide_id: 'G',
+      segment: '1-5',
+      scope: 'lesson',
+      type: 'spelling',
+      prompt: 'Genetic molecule abbreviation',
+      spelling: { answer: 'DNA', case_sensitive: true }
+    };
+    expect((await gradePracticeAnswer(caseSensCard, { rawInput: 'dna' })).isCorrect).toBe(false);
+    expect((await gradePracticeAnswer(caseSensCard, { rawInput: 'DNA' })).isCorrect).toBe(true);
+  });
+
+  it('auto-masks spelling phrases while keeping spaces and punctuation visible', () => {
+    const mask = buildSpellingMask(
+      { answer: 'T-cell receptor', reveal_ratio: 0.4 },
+      () => 0.25
+    );
+    expect(mask.answerChars.join('')).toBe('T-cell receptor');
+    expect(mask.revealed[1]).toBe(true);
+    expect(mask.revealed[6]).toBe(true);
+    const letterStates = mask.answerChars
+      .map((ch, idx) => ({ ch, rev: mask.revealed[idx] }))
+      .filter((x) => /[A-Za-z]/.test(x.ch));
+    expect(letterStates.some((x) => x.rev)).toBe(true);
+    expect(letterStates.some((x) => !x.rev)).toBe(true);
+  });
+
+  it('computes per-character spelling diffs without cascading after missing letters', () => {
+    const tiles = diffSpellingChars('mitocondria', 'mitochondria');
+    expect(tiles).toHaveLength(12);
+    expect(tiles[5]).toMatchObject({ char: 'h', status: 'missing' });
+    expect(tiles[6]).toMatchObject({ char: 'o', status: 'match' });
+    expect(tiles[11]).toMatchObject({ char: 'a', status: 'match' });
   });
 });

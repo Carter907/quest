@@ -1,16 +1,23 @@
 import type { practice } from './models';
-import { getQuizRecordKey } from '../stores/types';
+import {
+  getQuizRecordKey,
+  type AnchorTiming,
+  type DeckStatusFilter
+} from '../stores/types';
 
 const KEYS = {
   practiceHistory: 'qst_web_practice_history_v1',
   quizHistory: 'qst_web_quiz_history_v1',
+  curriculumChecks: 'qst_web_curriculum_checks_v1',
   uiZoom: 'qst_web_ui_zoom',
   theme: 'qst_web_theme',
   practiceFilter: 'qst_web_practice_filter',
   practiceShuffled: 'qst_web_practice_shuffled',
   practiceAnchorTiming: 'qst_web_practice_anchor_timing',
   quizFilter: 'qst_web_quiz_filter',
-  quizShuffled: 'qst_web_quiz_shuffled'
+  quizShuffled: 'qst_web_quiz_shuffled',
+  guideSidebarViewMode: 'qst_web_guide_sidebar_view_mode',
+  guideSidebarCollapsed: 'qst_web_guide_sidebar_collapsed'
 } as const;
 
 export const PREF_KEYS = {
@@ -20,8 +27,24 @@ export const PREF_KEYS = {
   practiceShuffled: KEYS.practiceShuffled,
   practiceAnchorTiming: KEYS.practiceAnchorTiming,
   quizFilter: KEYS.quizFilter,
-  quizShuffled: KEYS.quizShuffled
+  quizShuffled: KEYS.quizShuffled,
+  guideSidebarViewMode: KEYS.guideSidebarViewMode,
+  guideSidebarCollapsed: KEYS.guideSidebarCollapsed
 } as const;
+
+export function parseDeckFilter(raw: string | null): DeckStatusFilter {
+  if (raw === 'unseen' || raw === 'needs_review' || raw === 'all') {
+    return raw;
+  }
+  return 'all';
+}
+
+export function parseAnchorTiming(raw: string | null): AnchorTiming {
+  if (raw === 'always' || raw === 'after_check') {
+    return raw;
+  }
+  return 'after_check';
+}
 
 export function readStorage(key: string): string | null {
   try {
@@ -132,25 +155,67 @@ export function recordQuizAttempt(
   return updated;
 }
 
+export function loadCurriculumChecks(): Record<string, boolean> {
+  const raw = readStorage(KEYS.curriculumChecks);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const out: Record<string, boolean> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'boolean' && v) {
+          out[k] = true;
+        }
+      }
+      return out;
+    }
+  } catch {
+    // ignore corrupted storage
+  }
+  return {};
+}
+
+export function saveCurriculumChecks(checks: Record<string, boolean>): void {
+  writeStorage(KEYS.curriculumChecks, JSON.stringify(checks));
+}
+
+export function setCurriculumCheck(
+  current: Record<string, boolean>,
+  checkKey: string,
+  completed: boolean
+): Record<string, boolean> {
+  const updated = { ...current };
+  if (completed) {
+    updated[checkKey] = true;
+  } else {
+    delete updated[checkKey];
+  }
+  saveCurriculumChecks(updated);
+  return updated;
+}
+
 export interface ProgressBackupPayload {
   schema_version: 1;
   exported_at: string;
   graph_title?: string;
   practice_history: Record<string, practice.PracticeRecordDTO>;
   quiz_history: Record<string, practice.QuizPracticeRecordDTO>;
+  curriculum_checks?: Record<string, boolean>;
 }
 
 export function serializeProgressBackup(
   graphTitle: string,
   practiceHistory: Record<string, practice.PracticeRecordDTO>,
-  quizHistory: Record<string, practice.QuizPracticeRecordDTO>
+  quizHistory: Record<string, practice.QuizPracticeRecordDTO>,
+  curriculumChecks: Record<string, boolean> = {}
 ): string {
   const payload: ProgressBackupPayload = {
     schema_version: 1,
     exported_at: new Date().toISOString(),
     graph_title: graphTitle,
     practice_history: practiceHistory,
-    quiz_history: quizHistory
+    quiz_history: quizHistory,
+    ...(Object.keys(curriculumChecks).length > 0 ? { curriculum_checks: curriculumChecks } : {})
   };
   return JSON.stringify(payload, null, 2) + '\n';
 }
@@ -158,8 +223,10 @@ export function serializeProgressBackup(
 export function parseProgressBackup(rawText: string): {
   practiceHistory: Record<string, practice.PracticeRecordDTO>;
   quizHistory: Record<string, practice.QuizPracticeRecordDTO>;
+  curriculumChecks: Record<string, boolean>;
   practiceCount: number;
   quizCount: number;
+  curriculumCheckCount: number;
 } {
   let parsed: any;
   try {
@@ -206,15 +273,27 @@ export function parseProgressBackup(rawText: string): {
     }
   }
 
+  const curriculumChecks: Record<string, boolean> = {};
+  if (parsed.curriculum_checks && typeof parsed.curriculum_checks === 'object') {
+    for (const [k, v] of Object.entries(parsed.curriculum_checks)) {
+      if (typeof v === 'boolean' && v) {
+        curriculumChecks[k] = true;
+      }
+    }
+  }
+
   return {
     practiceHistory,
     quizHistory,
+    curriculumChecks,
     practiceCount: Object.keys(practiceHistory).length,
-    quizCount: Object.keys(quizHistory).length
+    quizCount: Object.keys(quizHistory).length,
+    curriculumCheckCount: Object.keys(curriculumChecks).length
   };
 }
 
 export function clearAllProgress(): void {
   removeStorage(KEYS.practiceHistory);
   removeStorage(KEYS.quizHistory);
+  removeStorage(KEYS.curriculumChecks);
 }

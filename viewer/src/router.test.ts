@@ -51,6 +51,26 @@ describe('router', () => {
     });
   });
 
+  it('parses and builds curriculum routes with optional unit query param', () => {
+    expect(parseRoute('/curriculums', '')).toEqual({ mode: 'curriculums' });
+    expect(parseRoute('/curriculums/systems%2Fintro', '')).toEqual({
+      mode: 'curriculums',
+      curriculumId: 'systems/intro'
+    });
+    expect(parseRoute('/curriculums/systems%2Fintro', '?unit=u2')).toEqual({
+      mode: 'curriculums',
+      curriculumId: 'systems/intro',
+      unitId: 'u2'
+    });
+    expect(buildRouteUrl({ mode: 'curriculums' })).toBe('/curriculums');
+    expect(buildRouteUrl({ mode: 'curriculums', curriculumId: 'systems/intro' })).toBe(
+      '/curriculums/systems%2Fintro'
+    );
+    expect(
+      buildRouteUrl({ mode: 'curriculums', curriculumId: 'systems/intro', unitId: 'u2' })
+    ).toBe('/curriculums/systems%2Fintro?unit=u2');
+  });
+
   it('round-trips routes through buildRouteUrl', () => {
     expect(buildRouteUrl({ mode: 'graph' })).toBe('/');
     expect(buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis' })).toBe(

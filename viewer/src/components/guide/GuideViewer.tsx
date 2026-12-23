@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
+import MarkdownView from '../shared/MarkdownView';
 
 const GuideViewer = observer(function GuideViewer() {
   const viewerRef = useRef<HTMLElement | null>(null);
@@ -49,23 +50,23 @@ const GuideViewer = observer(function GuideViewer() {
     <main className="bg-primary flex flex-col overflow-hidden min-w-0" ref={viewerRef}>
       {studio.selectedGuide ? (
         <>
-          <div className="px-3 py-2 sm:px-[18px] sm:py-2.5 border-b border-border bg-surface">
+          <div className="px-3 py-2 sm:px-[18px] sm:py-2.5 border-b border-border bg-surface shrink-0">
             <div className="flex justify-between items-center gap-2.5">
               <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                <h2 className="m-0 text-[15px] font-semibold tracking-[-0.2px] text-main select-text">
+                <h2 className="m-0 font-serif text-[17px] font-semibold tracking-[-0.015em] text-main select-text">
                   {studio.selectedGuide.id}
                 </h2>
                 <span className="scope-pill active-scope-pill">{studio.selectedGuide.scope}</span>
-                <span className="text-xs text-dim">
+                <span className="font-mono text-[11px] text-dim">
                   {studio.selectedGuide.line_count} lines
                 </span>
 
                 {hasActiveSegment && (
-                  <div className="inline-flex items-center gap-1.5 bg-selection border border-accent/35 rounded-[3px] px-2 py-0.5 text-[11px] text-accent font-semibold">
-                    <span>Lines {studio.getActiveSegment()}</span>
+                  <div className="inline-flex items-center gap-1.5 bg-selection border-b border-accent px-2 py-0.5 font-mono text-[11px] text-accent font-medium">
+                    <span>L{studio.getActiveSegment()}</span>
                     <button
                       type="button"
-                      className="bg-transparent border-none text-muted text-[11px] cursor-pointer px-0.5 hover:text-accent"
+                      className="bg-transparent border-0 border-b border-transparent text-muted text-[10.5px] cursor-pointer px-0.5 hover:text-accent hover:border-b-accent"
                       onClick={() => studio.clearLineAnchor()}
                       title="Clear line highlight"
                     >
@@ -113,19 +114,19 @@ const GuideViewer = observer(function GuideViewer() {
                   'block-selected bg-selection border-l-[3px] border-l-accent border-r border-r-border opacity-100 ';
                 if (isSingle) {
                   rowClasses +=
-                    'border-t border-t-border border-b border-b-border rounded-r-[6px] py-2 mt-1.5 mb-2';
+                    'border-t border-t-border border-b border-b-border rounded-r-[2px] py-2 mt-1.5 mb-2';
                 } else if (isFirst) {
                   rowClasses +=
-                    'border-t border-t-border border-b-0 rounded-tr-[6px] pt-2 pb-[5px] mt-1.5 mb-0';
+                    'border-t border-t-border border-b-0 rounded-tr-[2px] pt-2 pb-[5px] mt-1.5 mb-0';
                 } else if (isLast) {
                   rowClasses +=
-                    'border-t-0 border-b border-b-border rounded-br-[6px] pt-[5px] pb-2 mt-0 mb-2';
+                    'border-t-0 border-b border-b-border rounded-br-[2px] pt-[5px] pb-2 mt-0 mb-2';
                 } else if (isMiddle) {
                   rowClasses += 'border-y-0 rounded-none py-1 my-0';
                 }
               } else {
                 rowClasses +=
-                  'py-1 mb-1 rounded border border-transparent hover:bg-tint ' +
+                  'py-1 mb-1 rounded-none border border-transparent hover:bg-tint ' +
                   (hasActiveSegment ? 'opacity-65 hover:opacity-100' : '');
               }
 
@@ -144,9 +145,9 @@ const GuideViewer = observer(function GuideViewer() {
                     {blk.startLine}
                     {blk.endLine > blk.startLine ? `–${blk.endLine}` : ''}
                   </button>
-                  <div
+                  <MarkdownView
+                    html={blk.html}
                     className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
-                    dangerouslySetInnerHTML={{ __html: blk.html }}
                   />
                 </div>
               );

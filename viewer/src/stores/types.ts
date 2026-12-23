@@ -1,6 +1,7 @@
 export type RightTab = 'inspector' | 'practice';
+export type CurriculumInspectorTab = 'overview' | 'resources' | 'signoff';
 export type PracticeScope = 'guide' | 'subtree' | 'learning_path' | 'tour' | 'graph';
-export type WorkspaceMode = 'graph' | 'quizzes';
+export type WorkspaceMode = 'graph' | 'quizzes' | 'curriculums';
 export type GraphCenterView = 'reader' | 'map';
 export type ThemeMode = 'dark' | 'light';
 export type DeckStatusFilter = 'all' | 'unseen' | 'needs_review';
