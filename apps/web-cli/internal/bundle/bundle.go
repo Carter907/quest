@@ -1,0 +1,655 @@
+package bundle
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"mime"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+	"unicode"
+
+	"qst-web/cli/internal/curriculum"
+	"qst-web/cli/internal/graph"
+	"qst-web/cli/internal/quiz"
+	"qst-web/cli/internal/quizzes"
+)
+
+const SchemaVersion = 3
+
+var allowedMaterialExtensions = map[string]bool{
+	".json":  true,
+	".png":   true,
+	".jpg":   true,
+	".jpeg":  true,
+	".gif":   true,
+	".svg":   true,
+	".webp":  true,
+	".avif":  true,
+	".pdf":   true,
+	".mp3":   true,
+	".wav":   true,
+	".ogg":   true,
+	".mp4":   true,
+	".webm":  true,
+	".woff":  true,
+	".woff2": true,
+	".txt":   true,
+}
+
+// ManifestGuideSummary extends graph.GuideSummaryDTO with the compiled relative data path.
+type ManifestGuideSummary struct {
+	ID            string              `json:"id"`
+	Scope         string              `json:"scope"`
+	FolderPath    string              `json:"folder_path"`
+	LineCount     int                 `json:"line_count"`
+	Prerequisites []string            `json:"prerequisites"`
+	SubGuides     []graph.SubGuideDTO `json:"sub_guides"`
+	DataPath      string              `json:"data_path"`
+}
+
+// ManifestGraph represents the graph section inside manifest.json.
+type ManifestGraph struct {
+	Title            string                 `json:"title"`
+	Description      string                 `json:"description"`
+	Scopes           []string               `json:"scopes"`
+	Adherences       []string               `json:"adherences"`
+	RelaxedSubguides bool                   `json:"relaxed_subguides"`
+	StrictCoverage   bool                   `json:"strict_coverage"`
+	RequireSubguides bool                   `json:"require_subguides"`
+	Tours            []graph.TourDTO        `json:"tours"`
+	Guides           []ManifestGuideSummary `json:"guides"`
+}
+
+// ManifestStandaloneQuizSummary extends StandaloneQuizSummaryDTO with data_path.
+type ManifestStandaloneQuizSummary struct {
+	ID            string   `json:"id"`
+	Title         string   `json:"title"`
+	Description   string   `json:"description"`
+	FolderPath    string   `json:"folder_path"`
+	Tags          []string `json:"tags"`
+	RelatedGuides []string `json:"related_guides"`
+	ItemCount     int      `json:"item_count"`
+	DataPath      string   `json:"data_path"`
+}
+
+// ManifestCurriculumSummary extends curriculum metadata with the compiled data_path.
+type ManifestCurriculumSummary struct {
+	ID            string   `json:"id"`
+	Title         string   `json:"title"`
+	Subtitle      string   `json:"subtitle"`
+	Description   string   `json:"description"`
+	Profile       string   `json:"profile"`
+	TargetOutcome string   `json:"target_outcome"`
+	Timeline      string   `json:"timeline"`
+	FolderPath    string   `json:"folder_path"`
+	Tags          []string `json:"tags"`
+	UnitCount     int      `json:"unit_count"`
+	DataPath      string   `json:"data_path"`
+}
+
+// Manifest is the top-level manifest.json written into every release.
+type Manifest struct {
+	SchemaVersion     int                             `json:"schema_version"`
+	ReleaseHash       string                          `json:"release_hash"`
+	BuiltAt           string                          `json:"built_at"`
+	Graph             ManifestGraph                   `json:"graph"`
+	StandaloneQuizzes []ManifestStandaloneQuizSummary `json:"standalone_quizzes"`
+	Curriculums       []ManifestCurriculumSummary     `json:"curriculums"`
+	ItemCountsByGuide map[string]int                  `json:"item_counts_by_guide"`
+}
+
+// CompiledFile represents a single output file in a release bundle.
+type CompiledFile struct {
+	Path        string // Forward-slash relative path inside the release (e.g. "manifest.json", "guides/pointers.json")
+	Data        []byte
+	ContentType string
+	Size        int64
+	SHA256      string
+}
+
+// CompiledBundle holds the complete compiled output of a qst workspace.
+type CompiledBundle struct {
+	ReleaseHash string
+	Manifest    Manifest
+	Files       map[string]CompiledFile // keyed by CompiledFile.Path
+	Warnings    []string
+}
+
+// SortedFiles returns all compiled files in deterministic lexicographical path order.
+func (b *CompiledBundle) SortedFiles() []CompiledFile {
+	keys := make([]string, 0, len(b.Files))
+	for k := range b.Files {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := make([]CompiledFile, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, b.Files[k])
+	}
+	return out
+}
+
+// TotalSize returns the aggregate byte size of all files in the bundle.
+func (b *CompiledBundle) TotalSize() int64 {
+	var total int64
+	for _, f := range b.Files {
+		total += f.Size
+	}
+	return total
+}
+
+// CompileOptions configures workspace compilation.
+type CompileOptions struct {
+	// Now overrides the manifest built_at timestamp (defaults to time.Now().UTC()).
+	Now func() time.Time
+}
+
+// Compile reads a qst workspace directory and builds a deterministic split-JSON CompiledBundle.
+func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) {
+	absRoot, err := filepath.Abs(workspaceDir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workspace dir: %w", err)
+	}
+	info, err := os.Stat(absRoot)
+	if err != nil {
+		return nil, fmt.Errorf("workspace dir %q: %w", absRoot, err)
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("workspace path %q is not a directory", absRoot)
+	}
+
+	ws, err := graph.LoadFull(absRoot)
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := quiz.GetItems(absRoot, "")
+	if err != nil {
+		return nil, err
+	}
+
+	standaloneList, err := quizzes.LoadAll(absRoot)
+	if err != nil {
+		return nil, err
+	}
+
+	media := newMediaCollector(absRoot)
+	files := make(map[string]CompiledFile)
+
+	// 1. Compile guides into guides/<slug>.json
+	guideIDs := make([]string, 0, len(ws.Graph.Guides))
+	for _, gs := range ws.Graph.Guides {
+		guideIDs = append(guideIDs, gs.ID)
+	}
+	guideSlugs := assignUniqueSlugs(guideIDs)
+
+	manifestGuides := make([]ManifestGuideSummary, 0, len(ws.Graph.Guides))
+	for _, gs := range ws.Graph.Guides {
+		detail := ws.Guides[gs.ID]
+		detail.Body = media.rewriteMarkdownMedia(detail.Body, filepath.Dir(detail.Path))
+
+		dataPath := "guides/" + guideSlugs[gs.ID] + ".json"
+		raw, err := marshalCanonicalJSON(detail)
+		if err != nil {
+			return nil, fmt.Errorf("marshal guide %q: %w", gs.ID, err)
+		}
+		addCompiledFile(files, dataPath, raw)
+
+		manifestGuides = append(manifestGuides, ManifestGuideSummary{
+			ID:            gs.ID,
+			Scope:         gs.Scope,
+			FolderPath:    gs.FolderPath,
+			LineCount:     gs.LineCount,
+			Prerequisites: nonNilStrings(gs.Prerequisites),
+			SubGuides:     nonNilSubGuides(gs.SubGuides),
+			DataPath:      dataPath,
+		})
+	}
+
+	// 2. Rewrite media in items.yaml and compile items.json
+	itemCounts := make(map[string]int)
+	for i := range items {
+		rewriteQuizItemMedia(&items[i], absRoot, media)
+		if items[i].GuideID != "" {
+			itemCounts[items[i].GuideID]++
+		}
+	}
+	itemsJSON, err := marshalCanonicalJSON(items)
+	if err != nil {
+		return nil, fmt.Errorf("marshal items.json: %w", err)
+	}
+	addCompiledFile(files, "items.json", itemsJSON)
+
+	// 3. Compile standalone quizzes into quizzes/<slug>.json
+	quizIDs := make([]string, 0, len(standaloneList))
+	for _, q := range standaloneList {
+		quizIDs = append(quizIDs, q.ID)
+	}
+	quizSlugs := assignUniqueSlugs(quizIDs)
+
+	manifestQuizzes := make([]ManifestStandaloneQuizSummary, 0, len(standaloneList))
+	for i := range standaloneList {
+		q := standaloneList[i]
+		qDir := filepath.Dir(q.FilePath)
+		q.Description = media.rewriteMarkdownMedia(q.Description, qDir)
+		for j := range q.Items {
+			rewriteQuizItemMedia(&q.Items[j], qDir, media)
+		}
+
+		dataPath := "quizzes/" + quizSlugs[q.ID] + ".json"
+		raw, err := marshalCanonicalJSON(q)
+		if err != nil {
+			return nil, fmt.Errorf("marshal standalone quiz %q: %w", q.ID, err)
+		}
+		addCompiledFile(files, dataPath, raw)
+
+		manifestQuizzes = append(manifestQuizzes, ManifestStandaloneQuizSummary{
+			ID:            q.ID,
+			Title:         q.Title,
+			Description:   q.Description,
+			FolderPath:    q.FolderPath,
+			Tags:          nonNilStrings(q.Tags),
+			RelatedGuides: nonNilStrings(q.RelatedGuides),
+			ItemCount:     len(q.Items),
+			DataPath:      dataPath,
+		})
+	}
+
+	// 3b. Compile curriculums into curriculums/<slug>.json and bundle safe referenced materials
+	curriculumList, err := curriculum.LoadAll(absRoot, ws.Graph, standaloneList, itemCounts)
+	if err != nil {
+		return nil, err
+	}
+
+	curriculumIDs := make([]string, 0, len(curriculumList))
+	for _, c := range curriculumList {
+		curriculumIDs = append(curriculumIDs, c.ID)
+	}
+	curriculumSlugs := assignUniqueSlugs(curriculumIDs)
+
+	manifestCurriculums := make([]ManifestCurriculumSummary, 0, len(curriculumList))
+	for i := range curriculumList {
+		c := curriculumList[i]
+		cDir := filepath.Dir(c.FilePath)
+		c.Description = media.rewriteMarkdownMedia(c.Description, cDir)
+
+		for ui := range c.Units {
+			c.Units[ui].Goal = media.rewriteMarkdownMedia(c.Units[ui].Goal, cDir)
+			for pi := range c.Units[ui].Projects {
+				c.Units[ui].Projects[pi].Summary = media.rewriteMarkdownMedia(c.Units[ui].Projects[pi].Summary, cDir)
+			}
+			for mi := range c.Units[ui].Materials {
+				m := &c.Units[ui].Materials[mi]
+				dataPath, ok, warn := bundleCurriculumMaterial(absRoot, m.Path, files)
+				if warn != "" {
+					media.warnings = append(media.warnings, warn)
+				}
+				m.Exists = ok
+				m.DataPath = dataPath
+			}
+		}
+
+		dataPath := "curriculums/" + curriculumSlugs[c.ID] + ".json"
+		raw, err := marshalCanonicalJSON(c)
+		if err != nil {
+			return nil, fmt.Errorf("marshal curriculum %q: %w", c.ID, err)
+		}
+		addCompiledFile(files, dataPath, raw)
+
+		manifestCurriculums = append(manifestCurriculums, ManifestCurriculumSummary{
+			ID:            c.ID,
+			Title:         c.Title,
+			Subtitle:      c.Subtitle,
+			Description:   c.Description,
+			Profile:       c.Profile,
+			TargetOutcome: c.TargetOutcome,
+			Timeline:      c.Timeline,
+			FolderPath:    c.FolderPath,
+			Tags:          nonNilStrings(c.Tags),
+			UnitCount:     len(c.Units),
+			DataPath:      dataPath,
+		})
+	}
+
+	// 4. Add collected media files
+	for relPath, data := range media.files {
+		addCompiledFile(files, relPath, data)
+	}
+
+	// 5. Build Manifest (excluding release_hash and built_at for deterministic hashing)
+	manifest := Manifest{
+		SchemaVersion: SchemaVersion,
+		Graph: ManifestGraph{
+			Title:            ws.Graph.Title,
+			Description:      ws.Graph.Description,
+			Scopes:           nonNilStrings(ws.Graph.Scopes),
+			Adherences:       nonNilStrings(ws.Graph.Adherences),
+			RelaxedSubguides: ws.Graph.RelaxedSubguides,
+			StrictCoverage:   ws.Graph.StrictCoverage,
+			RequireSubguides: ws.Graph.RequireSubguides,
+			Tours:            nonNilTours(ws.Graph.Tours),
+			Guides:           manifestGuides,
+		},
+		StandaloneQuizzes: manifestQuizzes,
+		Curriculums:       manifestCurriculums,
+		ItemCountsByGuide: itemCounts,
+	}
+
+	releaseHash, err := computeReleaseHash(manifest, files)
+	if err != nil {
+		return nil, fmt.Errorf("compute release hash: %w", err)
+	}
+	nowFn := opts.Now
+	if nowFn == nil {
+		nowFn = func() time.Time { return time.Now().UTC() }
+	}
+	manifest.ReleaseHash = releaseHash
+	manifest.BuiltAt = nowFn().UTC().Format(time.RFC3339)
+
+	manifestJSON, err := marshalCanonicalJSON(manifest)
+	if err != nil {
+		return nil, fmt.Errorf("marshal manifest.json: %w", err)
+	}
+	addCompiledFile(files, "manifest.json", manifestJSON)
+
+	return &CompiledBundle{
+		ReleaseHash: releaseHash,
+		Manifest:    manifest,
+		Files:       files,
+		Warnings:    media.warnings,
+	}, nil
+}
+
+// WriteOptions controls how a CompiledBundle is emitted to disk.
+type WriteOptions struct {
+	// Standalone merges ViewerDir into outDir and places data files under outDir/data/.
+	Standalone bool
+	// ViewerDir is the path to the built React viewer dist directory (required when Standalone is true).
+	ViewerDir string
+	// Clean removes outDir before writing when true.
+	Clean bool
+}
+
+// WriteToDir writes the compiled bundle to outDir.
+// In data-only mode (Standalone == false), files are written directly under outDir (manifest.json, guides/*, ...).
+// In standalone mode (Standalone == true), ViewerDir is copied to outDir and data files are written under outDir/data/.
+func (b *CompiledBundle) WriteToDir(outDir string, opts WriteOptions) error {
+	if opts.Standalone {
+		if strings.TrimSpace(opts.ViewerDir) == "" {
+			return fmt.Errorf("standalone export requires a viewer dist directory (--viewer-dir)")
+		}
+		indexPath := filepath.Join(opts.ViewerDir, "index.html")
+		if _, err := os.Stat(indexPath); err != nil {
+			return fmt.Errorf("viewer dist directory %q is missing index.html: %w", opts.ViewerDir, err)
+		}
+	}
+
+	if opts.Clean {
+		if err := os.RemoveAll(outDir); err != nil {
+			return fmt.Errorf("clean output dir: %w", err)
+		}
+	}
+	if err := os.MkdirAll(outDir, 0755); err != nil {
+		return fmt.Errorf("create output dir: %w", err)
+	}
+
+	dataRoot := outDir
+	if opts.Standalone {
+		if err := copyDir(opts.ViewerDir, outDir); err != nil {
+			return fmt.Errorf("copy viewer assets: %w", err)
+		}
+		dataRoot = filepath.Join(outDir, "data")
+	}
+
+	for _, f := range b.SortedFiles() {
+		dest := filepath.Join(dataRoot, filepath.FromSlash(f.Path))
+		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+			return fmt.Errorf("create dir for %s: %w", f.Path, err)
+		}
+		if err := os.WriteFile(dest, f.Data, 0644); err != nil {
+			return fmt.Errorf("write %s: %w", f.Path, err)
+		}
+	}
+	return nil
+}
+
+func rewriteQuizItemMedia(item *quiz.QuizItemDTO, baseDir string, media *mediaCollector) {
+	item.Prompt = media.rewriteMarkdownMedia(item.Prompt, baseDir)
+	item.Feedback = media.rewriteMarkdownMedia(item.Feedback, baseDir)
+	item.Solution = media.rewriteMarkdownMedia(item.Solution, baseDir)
+	for i := range item.Choices {
+		item.Choices[i].Text = media.rewriteMarkdownMedia(item.Choices[i].Text, baseDir)
+		item.Choices[i].Feedback = media.rewriteMarkdownMedia(item.Choices[i].Feedback, baseDir)
+	}
+}
+
+func computeReleaseHash(manifestWithoutMeta Manifest, files map[string]CompiledFile) (string, error) {
+	h := sha256.New()
+
+	manifestBase, err := marshalCanonicalJSON(manifestWithoutMeta)
+	if err != nil {
+		return "", err
+	}
+	h.Write([]byte("manifest-base\n"))
+	h.Write(manifestBase)
+	h.Write([]byte("\n"))
+
+	paths := make([]string, 0, len(files))
+	for p := range files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+
+	for _, p := range paths {
+		f := files[p]
+		h.Write([]byte(p))
+		h.Write([]byte{0})
+		h.Write([]byte(f.SHA256))
+		h.Write([]byte{'\n'})
+	}
+
+	sum := hex.EncodeToString(h.Sum(nil))
+	return sum[:16], nil
+}
+
+func addCompiledFile(files map[string]CompiledFile, relPath string, data []byte) {
+	sum := sha256.Sum256(data)
+	files[relPath] = CompiledFile{
+		Path:        relPath,
+		Data:        data,
+		ContentType: detectContentType(relPath),
+		Size:        int64(len(data)),
+		SHA256:      hex.EncodeToString(sum[:]),
+	}
+}
+
+func detectContentType(relPath string) string {
+	ext := strings.ToLower(filepath.Ext(relPath))
+	switch ext {
+	case ".json":
+		return "application/json; charset=utf-8"
+	case ".html":
+		return "text/html; charset=utf-8"
+	case ".css":
+		return "text/css; charset=utf-8"
+	case ".js", ".mjs":
+		return "application/javascript; charset=utf-8"
+	case ".svg":
+		return "image/svg+xml"
+	case ".png":
+		return "image/png"
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".gif":
+		return "image/gif"
+	case ".webp":
+		return "image/webp"
+	case ".woff2":
+		return "font/woff2"
+	case ".woff":
+		return "font/woff"
+	case ".pdf":
+		return "application/pdf"
+	}
+	if detected := mime.TypeByExtension(ext); detected != "" {
+		return detected
+	}
+	return "application/octet-stream"
+}
+
+func marshalCanonicalJSON(v any) ([]byte, error) {
+	data, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(data, '\n'), nil
+}
+
+// assignUniqueSlugs maps each ID to a deterministic, URL-safe, collision-free filename stem.
+func assignUniqueSlugs(ids []string) map[string]string {
+	sortedIDs := append([]string(nil), ids...)
+	sort.Strings(sortedIDs)
+
+	rawCounts := make(map[string]int, len(sortedIDs))
+	rawSlugs := make(map[string]string, len(sortedIDs))
+	for _, id := range sortedIDs {
+		s := sanitizeSlug(id)
+		rawSlugs[id] = s
+		rawCounts[s]++
+	}
+
+	result := make(map[string]string, len(sortedIDs))
+	used := make(map[string]bool, len(sortedIDs))
+	for _, id := range sortedIDs {
+		base := rawSlugs[id]
+		slug := base
+		if rawCounts[base] > 1 || used[slug] {
+			sum := sha256.Sum256([]byte(id))
+			slug = fmt.Sprintf("%s-%s", base, hex.EncodeToString(sum[:])[:8])
+		}
+		used[slug] = true
+		result[id] = slug
+	}
+	return result
+}
+
+func sanitizeSlug(id string) string {
+	var b strings.Builder
+	prevDash := false
+	for _, r := range strings.TrimSpace(id) {
+		if r == '/' || r == '\\' {
+			b.WriteString("__")
+			prevDash = false
+			continue
+		}
+		lr := unicode.ToLower(r)
+		if (lr >= 'a' && lr <= 'z') || (lr >= '0' && lr <= '9') || lr == '_' {
+			b.WriteRune(lr)
+			prevDash = false
+		} else if !prevDash {
+			b.WriteRune('-')
+			prevDash = true
+		}
+	}
+	s := strings.Trim(b.String(), "-")
+	if s == "" {
+		sum := sha256.Sum256([]byte(id))
+		return "item-" + hex.EncodeToString(sum[:])[:8]
+	}
+	return s
+}
+
+func copyDir(srcDir string, dstDir string) error {
+	return filepath.WalkDir(srcDir, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		rel, err := filepath.Rel(srcDir, path)
+		if err != nil {
+			return err
+		}
+		if rel == "." {
+			return nil
+		}
+		target := filepath.Join(dstDir, rel)
+		if d.IsDir() {
+			return os.MkdirAll(target, 0755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0644)
+	})
+}
+
+func nonNilStrings(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+func nonNilSubGuides(s []graph.SubGuideDTO) []graph.SubGuideDTO {
+	if s == nil {
+		return []graph.SubGuideDTO{}
+	}
+	return s
+}
+
+func nonNilTours(s []graph.TourDTO) []graph.TourDTO {
+	if s == nil {
+		return []graph.TourDTO{}
+	}
+	return s
+}
+
+func bundleCurriculumMaterial(absRoot string, rawPath string, files map[string]CompiledFile) (string, bool, string) {
+	trimmed := strings.TrimSpace(rawPath)
+	if trimmed == "" {
+		return "", false, ""
+	}
+	cleanSlash := strings.TrimPrefix(filepath.ToSlash(filepath.Clean(trimmed)), "./")
+	if cleanSlash == "" || cleanSlash == "." || strings.HasPrefix(cleanSlash, "/") || strings.HasPrefix(cleanSlash, "..") || strings.Contains(cleanSlash, "/../") {
+		return "", false, fmt.Sprintf("curriculum material path escapes workspace root: %q", rawPath)
+	}
+
+	absTarget := filepath.Join(absRoot, filepath.FromSlash(cleanSlash))
+	rel, err := filepath.Rel(absRoot, absTarget)
+	if err != nil || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+		return "", false, fmt.Sprintf("curriculum material path escapes workspace root: %q", rawPath)
+	}
+
+	ext := strings.ToLower(filepath.Ext(cleanSlash))
+	if !allowedMaterialExtensions[ext] {
+		return "", false, fmt.Sprintf("curriculum material %q skipped: extension %q is not allowed in web releases", rawPath, ext)
+	}
+
+	info, err := os.Stat(absTarget)
+	if err != nil || info.IsDir() {
+		return "", false, fmt.Sprintf("curriculum material %q not found on disk", rawPath)
+	}
+
+	data, err := os.ReadFile(absTarget)
+	if err != nil {
+		return "", false, fmt.Sprintf("curriculum material %q unreadable: %v", rawPath, err)
+	}
+
+	// Strip leading dot from directory segments like ".materials/" so R2/data paths stay clean
+	relSlash := filepath.ToSlash(rel)
+	relSlash = strings.TrimPrefix(relSlash, ".materials/")
+	dataPath := "materials/" + relSlash
+	if _, exists := files[dataPath]; !exists {
+		addCompiledFile(files, dataPath, data)
+	}
+	return dataPath, true, ""
+}

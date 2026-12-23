@@ -1,0 +1,30 @@
+name = "qst-web-publish-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+routes = [
+  { pattern = "api.graphs.example.com/*", zone_name = "example.com" }
+]
+
+[vars]
+BASE_DOMAIN = "graphs.example.com"
+R2_BUCKET_NAME = "qst-web-graphs"
+PRESIGN_EXPIRES_SECONDS = "900"
+GC_RETENTION_DAYS = "14"
+
+# Set secrets after initial deploy via `wrangler secret put`:
+#   PUBLISHER_API_KEY
+#   R2_ACCOUNT_ID
+#   R2_ACCESS_KEY_ID
+#   R2_SECRET_ACCESS_KEY
+
+[[kv_namespaces]]
+binding = "GRAPHS_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "GRAPHS_BUCKET"
+bucket_name = "qst-web-graphs"
+
+[triggers]
+crons = ["0 3 * * *"]

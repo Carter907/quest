@@ -1,0 +1,164 @@
+/* =========================================================================
+ * Editorial Serif Rendered Markdown & KaTeX Typography
+ * ========================================================================= */
+.qst-prose {
+  font-family: var(--font-serif);
+  color: var(--color-body);
+  font-size: 14.5px;
+  line-height: 1.72;
+  user-select: text;
+}
+.qst-prose > *:first-child {
+  margin-top: 0;
+}
+.qst-prose > *:last-child {
+  margin-bottom: 0;
+}
+.qst-prose h1,
+.qst-prose h2,
+.qst-prose h3,
+.qst-prose h4 {
+  font-family: var(--font-serif);
+  color: var(--color-main);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0.55em 0 0.35em 0;
+  line-height: 1.28;
+}
+.qst-prose h1 {
+  font-size: 22px;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 7px;
+}
+.qst-prose h2 {
+  font-size: 17.5px;
+}
+.qst-prose h3 {
+  font-size: 15.5px;
+}
+.qst-prose p {
+  margin: 0.42em 0;
+}
+.qst-prose strong {
+  color: var(--color-main);
+  font-weight: 600;
+}
+.qst-prose em {
+  color: var(--color-silver);
+  font-style: italic;
+}
+.qst-prose a {
+  color: var(--color-accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+  transition: border-color 130ms ease, color 130ms ease;
+}
+.qst-prose a:hover {
+  color: var(--color-accent-hover);
+  border-bottom-color: var(--color-accent-hover);
+}
+.qst-prose ul,
+.qst-prose ol {
+  margin: 0.42em 0;
+  padding-left: 22px;
+}
+.qst-prose ul {
+  list-style-type: disc;
+}
+.qst-prose ol {
+  list-style-type: decimal;
+}
+.qst-prose li {
+  margin: 0.24em 0;
+}
+.qst-prose blockquote {
+  margin: 0.65em 0;
+  padding: 8px 14px;
+  border-left: 2px solid var(--color-accent);
+  background: var(--color-card);
+  color: var(--color-muted);
+  font-style: italic;
+  border-radius: 0 2px 2px 0;
+}
+.qst-prose code,
+.qst-inline-md code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-main);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+.qst-prose pre {
+  margin: 0.6em 0;
+  padding: 11px 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  overflow-x: auto;
+}
+.qst-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.58;
+  color: var(--color-silver);
+}
+.qst-prose.qst-prose-compact {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: inherit;
+}
+.qst-prose.qst-prose-compact p,
+.qst-prose.qst-prose-compact ul,
+.qst-prose.qst-prose-compact ol {
+  margin: 0.25em 0;
+}
+.qst-prose.qst-prose-compact pre {
+  margin: 0.35em 0;
+  padding: 6px 8px;
+  background: var(--color-surface);
+}
+.qst-prose.qst-prose-compact pre code {
+  font-size: 11px;
+  line-height: 1.45;
+}
+.qst-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.7em 0;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
+.qst-prose th,
+.qst-prose td {
+  border-bottom: 1px solid var(--color-border);
+  padding: 7px 10px;
+  text-align: left;
+}
+.qst-prose th {
+  background: var(--color-card);
+  border-bottom: 1.5px solid var(--color-border-focus);
+  color: var(--color-main);
+  font-weight: 600;
+}
+.qst-math-block {
+  margin: 10px 0;
+  padding: 10px 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  overflow-x: auto;
+  text-align: center;
+  color: var(--color-main);
+}
+.qst-math-inline {
+  color: var(--color-main);
+}
+.katex {
+  font-size: 1.03em !important;
+  color: var(--color-main);
+}

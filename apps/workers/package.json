@@ -1,0 +1,16 @@
+{
+  "name": "qst-web-workers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "deploy:edge": "wrangler deploy -c edge-router/wrangler.toml",
+    "deploy:publish": "wrangler deploy -c publish-api/wrangler.toml"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "typescript": "^5.6.3",
+    "wrangler": "^4.0.0"
+  }
+}

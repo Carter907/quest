@@ -1,0 +1,19 @@
+name = "qst-web-edge-router"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+routes = [
+  { pattern = "*.graphs.example.com/*", zone_name = "example.com" }
+]
+
+[vars]
+BASE_DOMAIN = "graphs.example.com"
+DEFAULT_VIEWER_VERSION = "v0.5.0"
+
+[[kv_namespaces]]
+binding = "GRAPHS_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "GRAPHS_BUCKET"
+bucket_name = "qst-web-graphs"

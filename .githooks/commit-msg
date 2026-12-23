@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMIT_MSG_FILE="${1:-}"
+if [[ -z "$COMMIT_MSG_FILE" || ! -f "$COMMIT_MSG_FILE" ]]; then
+  echo "commit-msg hook: missing commit message file" >&2
+  exit 1
+fi
+
+SUBJECT="$(head -n 1 "$COMMIT_MSG_FILE" | tr -d '\r')"
+
+# Allow Git-generated merge, revert, fixup, and squash commits
+if [[ "$SUBJECT" =~ ^(Merge|Revert|fixup!|squash!)[[:space:]] ]]; then
+  exit 0
+fi
+
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?(!)?: .+'
+
+if [[ ! "$SUBJECT" =~ $PATTERN ]]; then
+  cat >&2 <<EOF
+Invalid commit message:
+  "$SUBJECT"
+
+Expected Conventional Commits format:
+  <type>[optional (<scope>)][optional !]: <description>
+
+Allowed types:
+  feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
+
+Suggested scopes:
+  cli, viewer, site, workers, docs, deps
+
+Examples:
+  feat(site): add Cloudflare Pages landing page
+  fix(workers): handle missing ETag on 304 responses
+  docs: add onboarding and learning resource catalog
+EOF
+  exit 1
+fi
