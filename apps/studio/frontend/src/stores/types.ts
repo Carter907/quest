@@ -1,5 +1,6 @@
 export {
   getQuizRecordKey,
+  shuffleArray,
   type AnchorTiming,
   type CardSnapshot,
   type CurriculumInspectorTab,
@@ -131,15 +132,6 @@ export function defaultTrueFalseChoices(): EditableChoice[] {
     { id: 'c1', text: 'True', correct: true, feedback: '' },
     { id: 'c2', text: 'False', correct: false, feedback: '' }
   ];
-}
-
-export function shuffleArray<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 /** Extracts the final directory name from a POSIX or Windows path. */

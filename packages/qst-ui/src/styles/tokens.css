@@ -56,10 +56,6 @@
 }
 
 :root {
-  /* Editor highlight tints */
-  --editor-active-line: rgba(238, 241, 245, 0.028);
-  --editor-selection-match: rgba(40, 184, 213, 0.22);
-
   /* Metro Map scope tiers (index 0 = highest abstraction, 3 = leaf) */
   --metro-tier-0: #d2d7df;
   --metro-tier-0-soft: rgba(210, 215, 223, 0.10);
@@ -160,10 +156,6 @@
   --shadow-popover: 0 10px 24px rgba(22, 24, 28, 0.13);
   --shadow-float: 0 6px 18px rgba(22, 24, 28, 0.10);
   --shadow-pill: 0 4px 12px rgba(22, 24, 28, 0.08);
-
-  /* Editor highlight tints */
-  --editor-active-line: rgba(22, 24, 28, 0.03);
-  --editor-selection-match: rgba(2, 120, 168, 0.14);
 
   /* Metro Map scope tiers (clean graphite on paper) */
   --metro-tier-0: #59616e;

@@ -42,12 +42,12 @@ export function GetCurriculum(arg1, arg2) {
   return window['go']['main']['App']['GetCurriculum'](arg1, arg2);
 }
 
-export function GetCurriculumProgress(arg1) {
-  return window['go']['main']['App']['GetCurriculumProgress'](arg1);
-}
-
 export function GetCurriculumCheckCount(arg1, arg2) {
   return window['go']['main']['App']['GetCurriculumCheckCount'](arg1, arg2);
+}
+
+export function GetCurriculumProgress(arg1) {
+  return window['go']['main']['App']['GetCurriculumProgress'](arg1);
 }
 
 export function GetGraphStats(arg1) {

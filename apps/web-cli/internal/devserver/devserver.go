@@ -204,7 +204,7 @@ var fallbackTmpl = template.Must(template.New("fallback").Parse(`<!doctype html>
       Release <code>{{.ReleaseHash}}</code> · {{len .Manifest.Graph.Guides}} guides · {{len .Manifest.StandaloneQuizzes}} standalone quizzes · {{len .Files}} files
     </div>
     <div class="notice">
-      <strong>qst-web dev data server is running.</strong> No built React viewer directory was found (pass <code>--viewer-dir</code> once <code>viewer/</code> is built). Compiled data endpoints are live below.
+      <strong>qst-web dev data server is running.</strong> No built React viewer directory was found (pass <code>--viewer-dir</code> once <code>apps/web-viewer/</code> is built). Compiled data endpoints are live below.
     </div>
 
     <section>

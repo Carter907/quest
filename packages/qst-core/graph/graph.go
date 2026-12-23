@@ -76,7 +76,7 @@ type LoadedWorkspace struct {
 	Guides map[string]GuideDetailDTO
 }
 
-// LoadFull parses the manifest and all markdown guides in a single pass.
+// LoadFull parses the manifest and all markdown guides in a single pass (tolerant of frontmatter parse errors).
 func LoadFull(dirPath string) (*LoadedWorkspace, error) {
 	graph, err := parseManifest(dirPath)
 	if err != nil {
@@ -92,6 +92,28 @@ func LoadFull(dirPath string) (*LoadedWorkspace, error) {
 	return &LoadedWorkspace{
 		Graph:  graph,
 		Guides: guidesMap,
+	}, nil
+}
+
+// LoadFullStrict parses the manifest and all markdown guides, returning an error if any guide has frontmatter parse errors.
+func LoadFullStrict(dirPath string) (*LoadedWorkspace, error) {
+	graph, err := parseManifest(dirPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse manifest: %w", err)
+	}
+
+	scan, err := scanGraphDir(dirPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse graph guides: %w", err)
+	}
+	if len(scan.ParseIssues) > 0 {
+		return nil, fmt.Errorf("failed to parse graph guides: %s", scan.ParseIssues[0].Message)
+	}
+
+	graph.Guides = buildGuideSummaries(scan.Guides)
+	return &LoadedWorkspace{
+		Graph:  graph,
+		Guides: scan.Guides,
 	}, nil
 }
 

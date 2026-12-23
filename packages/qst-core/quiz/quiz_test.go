@@ -160,48 +160,48 @@ func TestNumericalValidationErrors(t *testing.T) {
 		wantErr string
 	}{
 		{
-			name: "missing numeric spec",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x"},
+			name:    "missing numeric spec",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x"},
 			wantErr: "requires a numeric specification",
 		},
 		{
-			name: "empty numeric spec",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{}},
+			name:    "empty numeric spec",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{}},
 			wantErr: "requires either a numeric value or a min/max range",
 		},
 		{
-			name: "combined value and range",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(1), Min: floatPtr(0), Max: floatPtr(2)}},
+			name:    "combined value and range",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(1), Min: floatPtr(0), Max: floatPtr(2)}},
 			wantErr: "cannot combine value with min/max range",
 		},
 		{
-			name: "only min without max",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Min: floatPtr(0)}},
+			name:    "only min without max",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Min: floatPtr(0)}},
 			wantErr: "must specify both min and max",
 		},
 		{
-			name: "min greater than max",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Min: floatPtr(5), Max: floatPtr(2)}},
+			name:    "min greater than max",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Min: floatPtr(5), Max: floatPtr(2)}},
 			wantErr: "cannot be greater than max",
 		},
 		{
-			name: "negative tolerance",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(5), Tolerance: floatPtr(-0.1)}},
+			name:    "negative tolerance",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(5), Tolerance: floatPtr(-0.1)}},
 			wantErr: "tolerance cannot be negative",
 		},
 		{
-			name: "invalid tolerance type",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(5), Tolerance: floatPtr(0.1), ToleranceType: "sigfigs"}},
+			name:    "invalid tolerance type",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(5), Tolerance: floatPtr(0.1), ToleranceType: "sigfigs"}},
 			wantErr: "unsupported tolerance_type",
 		},
 		{
-			name: "percent without tolerance",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(5), ToleranceType: "percent"}},
+			name:    "percent without tolerance",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(5), ToleranceType: "percent"}},
 			wantErr: "requires a tolerance value",
 		},
 		{
-			name: "NaN value",
-			item: QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(math.NaN())}},
+			name:    "NaN value",
+			item:    QuizItemDTO{Type: "numerical", Prompt: "Find x", Numeric: &NumericSpecDTO{Value: floatPtr(math.NaN())}},
 			wantErr: "finite numbers",
 		},
 		{

@@ -42,6 +42,46 @@ var allowedMaterialExtensions = map[string]bool{
 	".txt":   true,
 }
 
+// bundleGuideDetail is the web-safe serialized guide JSON (omits local paths, raw_content, modified_at).
+type bundleGuideDetail struct {
+	ID            string              `json:"id"`
+	Scope         string              `json:"scope"`
+	FolderPath    string              `json:"folder_path"`
+	Body          string              `json:"body"`
+	LineCount     int                 `json:"line_count"`
+	Prerequisites []string            `json:"prerequisites"`
+	SubGuides     []graph.SubGuideDTO `json:"sub_guides"`
+	Tags          []string            `json:"tags"`
+}
+
+// bundleStandaloneQuizDetail is the web-safe serialized standalone quiz JSON (omits local file_path).
+type bundleStandaloneQuizDetail struct {
+	ID            string             `json:"id"`
+	Title         string             `json:"title"`
+	Description   string             `json:"description"`
+	FolderPath    string             `json:"folder_path"`
+	Tags          []string           `json:"tags"`
+	RelatedGuides []string           `json:"related_guides"`
+	Items         []quiz.QuizItemDTO `json:"items"`
+}
+
+// bundleCurriculumDetail is the web-safe serialized curriculum JSON (omits local file_path).
+type bundleCurriculumDetail struct {
+	ID               string                                  `json:"id"`
+	Title            string                                  `json:"title"`
+	Subtitle         string                                  `json:"subtitle"`
+	Description      string                                  `json:"description"`
+	Profile          string                                  `json:"profile"`
+	TargetOutcome    string                                  `json:"target_outcome"`
+	Timeline         string                                  `json:"timeline"`
+	FolderPath       string                                  `json:"folder_path"`
+	Tags             []string                                `json:"tags"`
+	Resources        curriculum.CurriculumResourcesDTO       `json:"resources"`
+	Units            []curriculum.CurriculumUnitDTO          `json:"units"`
+	SignoffChecklist []curriculum.CurriculumCriterionDTO     `json:"signoff_checklist"`
+	Progress         curriculum.CurriculumProgressSummaryDTO `json:"progress"`
+}
+
 // ManifestGuideSummary extends graph.GuideSummaryDTO with the compiled relative data path.
 type ManifestGuideSummary struct {
 	ID            string              `json:"id"`
@@ -164,7 +204,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		return nil, fmt.Errorf("workspace path %q is not a directory", absRoot)
 	}
 
-	ws, err := graph.LoadFull(absRoot)
+	ws, err := graph.LoadFullStrict(absRoot)
 	if err != nil {
 		return nil, err
 	}
@@ -192,10 +232,21 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	manifestGuides := make([]ManifestGuideSummary, 0, len(ws.Graph.Guides))
 	for _, gs := range ws.Graph.Guides {
 		detail := ws.Guides[gs.ID]
-		detail.Body = media.rewriteMarkdownMedia(detail.Body, filepath.Dir(detail.Path))
+		rewrittenBody := media.rewriteMarkdownMedia(detail.Body, filepath.Dir(detail.Path))
+
+		webDetail := bundleGuideDetail{
+			ID:            detail.ID,
+			Scope:         detail.Scope,
+			FolderPath:    detail.FolderPath,
+			Body:          rewrittenBody,
+			LineCount:     detail.LineCount,
+			Prerequisites: nonNilStrings(detail.Prerequisites),
+			SubGuides:     nonNilSubGuides(detail.SubGuides),
+			Tags:          nonNilStrings(detail.Tags),
+		}
 
 		dataPath := "guides/" + guideSlugs[gs.ID] + ".json"
-		raw, err := marshalCanonicalJSON(detail)
+		raw, err := marshalCanonicalJSON(webDetail)
 		if err != nil {
 			return nil, fmt.Errorf("marshal guide %q: %w", gs.ID, err)
 		}
@@ -242,8 +293,21 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			rewriteQuizItemMedia(&q.Items[j], qDir, media)
 		}
 
+		webQuiz := bundleStandaloneQuizDetail{
+			ID:            q.ID,
+			Title:         q.Title,
+			Description:   q.Description,
+			FolderPath:    q.FolderPath,
+			Tags:          nonNilStrings(q.Tags),
+			RelatedGuides: nonNilStrings(q.RelatedGuides),
+			Items:         q.Items,
+		}
+		if webQuiz.Items == nil {
+			webQuiz.Items = []quiz.QuizItemDTO{}
+		}
+
 		dataPath := "quizzes/" + quizSlugs[q.ID] + ".json"
-		raw, err := marshalCanonicalJSON(q)
+		raw, err := marshalCanonicalJSON(webQuiz)
 		if err != nil {
 			return nil, fmt.Errorf("marshal standalone quiz %q: %w", q.ID, err)
 		}
@@ -295,8 +359,24 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			}
 		}
 
+		webCurr := bundleCurriculumDetail{
+			ID:               c.ID,
+			Title:            c.Title,
+			Subtitle:         c.Subtitle,
+			Description:      c.Description,
+			Profile:          c.Profile,
+			TargetOutcome:    c.TargetOutcome,
+			Timeline:         c.Timeline,
+			FolderPath:       c.FolderPath,
+			Tags:             nonNilStrings(c.Tags),
+			Resources:        c.Resources,
+			Units:            c.Units,
+			SignoffChecklist: c.SignoffChecklist,
+			Progress:         c.Progress,
+		}
+
 		dataPath := "curriculums/" + curriculumSlugs[c.ID] + ".json"
-		raw, err := marshalCanonicalJSON(c)
+		raw, err := marshalCanonicalJSON(webCurr)
 		if err != nil {
 			return nil, fmt.Errorf("marshal curriculum %q: %w", c.ID, err)
 		}
@@ -618,35 +698,33 @@ func bundleCurriculumMaterial(absRoot string, rawPath string, files map[string]C
 	if trimmed == "" {
 		return "", false, ""
 	}
-	cleanSlash := strings.TrimPrefix(filepath.ToSlash(filepath.Clean(trimmed)), "./")
-	if cleanSlash == "" || cleanSlash == "." || strings.HasPrefix(cleanSlash, "/") || strings.HasPrefix(cleanSlash, "..") || strings.Contains(cleanSlash, "/../") {
-		return "", false, fmt.Sprintf("curriculum material path escapes workspace root: %q", rawPath)
+
+	targetReal, err := curriculum.ValidateMaterialPathWithExts(absRoot, trimmed, allowedMaterialExtensions)
+	if err != nil {
+		return "", false, fmt.Sprintf("curriculum material %q skipped: %v", rawPath, err)
 	}
 
-	absTarget := filepath.Join(absRoot, filepath.FromSlash(cleanSlash))
-	rel, err := filepath.Rel(absRoot, absTarget)
-	if err != nil || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
-		return "", false, fmt.Sprintf("curriculum material path escapes workspace root: %q", rawPath)
-	}
-
-	ext := strings.ToLower(filepath.Ext(cleanSlash))
-	if !allowedMaterialExtensions[ext] {
-		return "", false, fmt.Sprintf("curriculum material %q skipped: extension %q is not allowed in web releases", rawPath, ext)
-	}
-
-	info, err := os.Stat(absTarget)
-	if err != nil || info.IsDir() {
-		return "", false, fmt.Sprintf("curriculum material %q not found on disk", rawPath)
-	}
-
-	data, err := os.ReadFile(absTarget)
+	data, err := os.ReadFile(targetReal)
 	if err != nil {
 		return "", false, fmt.Sprintf("curriculum material %q unreadable: %v", rawPath, err)
 	}
 
-	// Strip leading dot from directory segments like ".materials/" so R2/data paths stay clean
+	rootReal, err := filepath.EvalSymlinks(filepath.Clean(absRoot))
+	if err != nil {
+		return "", false, fmt.Sprintf("curriculum material %q failed to resolve workspace root: %v", rawPath, err)
+	}
+	rel, err := filepath.Rel(rootReal, targetReal)
+	if err != nil {
+		return "", false, fmt.Sprintf("curriculum material %q failed to compute relative path: %v", rawPath, err)
+	}
+
+	// Strip leading dot from directory segments like ".materials/" or ".references/" so R2/data paths stay clean.
 	relSlash := filepath.ToSlash(rel)
-	relSlash = strings.TrimPrefix(relSlash, ".materials/")
+	if strings.HasPrefix(relSlash, ".materials/") {
+		relSlash = strings.TrimPrefix(relSlash, ".materials/")
+	} else if strings.HasPrefix(relSlash, ".references/") {
+		relSlash = "references/" + strings.TrimPrefix(relSlash, ".references/")
+	}
 	dataPath := "materials/" + relSlash
 	if _, exists := files[dataPath]; !exists {
 		addCompiledFile(files, dataPath, data)

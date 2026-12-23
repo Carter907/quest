@@ -243,9 +243,9 @@ func TestValidateMaterialPathSecurity(t *testing.T) {
 		"../etc/passwd",
 		".materials/../../etc/passwd",
 		"/etc/passwd",
-		"manifest.yaml",                        // inside workspace, but outside .materials/.references
-		".materials/study-guides",              // directory, not file
-		".materials/study-guides/missing.pdf",  // does not exist
+		"manifest.yaml",                       // inside workspace, but outside .materials/.references
+		".materials/study-guides",             // directory, not file
+		".materials/study-guides/missing.pdf", // does not exist
 	}
 	for _, p := range badPaths {
 		if _, err := ValidateMaterialPath(dir, p); err == nil {

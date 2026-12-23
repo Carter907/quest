@@ -3,9 +3,7 @@ package curriculum
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 )
@@ -69,6 +67,12 @@ func resolveWorkspacePath(dirPath string, relPath string) (string, error) {
 // ValidateMaterialPath validates that relPath points to an existing regular file
 // strictly inside <dirPath>/.materials/ or <dirPath>/.references/ with an allowlisted extension.
 func ValidateMaterialPath(dirPath string, relPath string) (string, error) {
+	return ValidateMaterialPathWithExts(dirPath, relPath, allowedMaterialExts)
+}
+
+// ValidateMaterialPathWithExts validates that relPath points to an existing regular file
+// strictly inside <dirPath>/.materials/ or <dirPath>/.references/ whose extension is in allowedExts.
+func ValidateMaterialPathWithExts(dirPath string, relPath string, allowedExts map[string]bool) (string, error) {
 	targetReal, err := resolveWorkspacePath(dirPath, relPath)
 	if err != nil {
 		return "", err
@@ -83,7 +87,7 @@ func ValidateMaterialPath(dirPath string, relPath string) (string, error) {
 	}
 
 	ext := strings.ToLower(filepath.Ext(targetReal))
-	if !allowedMaterialExts[ext] {
+	if !allowedExts[ext] {
 		return "", fmt.Errorf("unsupported material file extension %q", ext)
 	}
 
@@ -109,27 +113,4 @@ func ValidateMaterialPath(dirPath string, relPath string) (string, error) {
 		return "", fmt.Errorf("material path must reside inside .materials/ or .references/: %q", relPath)
 	}
 	return targetReal, nil
-}
-
-// OpenMaterial validates relPath and launches it read-only in the OS default viewer.
-func OpenMaterial(dirPath string, relPath string) error {
-	targetReal, err := ValidateMaterialPath(dirPath, relPath)
-	if err != nil {
-		return err
-	}
-
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("cmd", "/c", "start", "", targetReal)
-	case "darwin":
-		cmd = exec.Command("open", targetReal)
-	default:
-		if _, err := exec.LookPath("wslview"); err == nil {
-			cmd = exec.Command("wslview", targetReal)
-		} else {
-			cmd = exec.Command("xdg-open", targetReal)
-		}
-	}
-	return cmd.Start()
 }

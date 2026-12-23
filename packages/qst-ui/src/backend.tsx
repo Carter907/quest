@@ -8,7 +8,6 @@ import type { QuizStore } from './stores/quizStore';
 import type { ThemeMode, WorkspaceMode } from './stores/types';
 
 export interface QstCapabilities {
-  readOnly: boolean;
   mathliveFontsDir: string;
 }
 
@@ -60,7 +59,7 @@ export interface QstAppState {
   readonly startLine: number | null;
   readonly endLine: number | null;
 
-  readonly layout: LayoutStore;
+  readonly layout: LayoutStore<string>;
   readonly practice: PracticeStore;
   readonly quiz: QuizStore;
   readonly curriculum: CurriculumStore;

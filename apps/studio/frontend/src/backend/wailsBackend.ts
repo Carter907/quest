@@ -23,7 +23,6 @@ import {
 
 export class WailsBackend implements QstBackend {
   readonly capabilities: QstCapabilities = {
-    readOnly: false,
     mathliveFontsDir: '/mathlive/fonts'
   };
 

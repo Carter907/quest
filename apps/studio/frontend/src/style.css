@@ -2,36 +2,13 @@
 @source "../../../../packages/qst-ui/src";
 @import "@qst/ui/styles/index.css";
 
-/* Studio-only CodeMirror editor surface overrides */
-.qst-cm-host .cm-editor {
-  height: 100%;
-  background: var(--color-primary);
-  color: var(--color-main);
-  font-family: var(--font-mono);
-  font-size: 13px;
+/* Studio-only CodeMirror editor highlight tokens */
+:root {
+  --editor-active-line: rgba(238, 241, 245, 0.028);
+  --editor-selection-match: rgba(40, 184, 213, 0.22);
 }
 
-.qst-cm-host .cm-scroller {
-  overflow: auto;
-  font-family: var(--font-mono);
-  line-height: 1.65;
-}
-
-.qst-cm-host .cm-gutters {
-  background: var(--color-surface);
-  color: var(--color-dim);
-  border-right: 1px solid var(--color-border);
-}
-
-.qst-cm-host .cm-activeLineGutter {
-  background: var(--color-tint);
-  color: var(--color-main);
-}
-
-.qst-cm-host .cm-activeLine {
-  background: var(--color-tint);
-}
-
-.qst-cm-host .cm-cursor {
-  border-left-color: var(--color-accent);
+:root[data-theme="light"] {
+  --editor-active-line: rgba(22, 24, 28, 0.03);
+  --editor-selection-match: rgba(2, 120, 168, 0.14);
 }

@@ -10,13 +10,14 @@ import (
 	"time"
 
 	"github.com/Carter907/quest/apps/studio/internal/audio"
+	"github.com/Carter907/quest/apps/studio/internal/desktop"
+	"github.com/Carter907/quest/apps/studio/internal/stt"
+	"github.com/Carter907/quest/apps/studio/internal/watcher"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
-	"github.com/Carter907/quest/apps/studio/internal/stt"
-	"github.com/Carter907/quest/apps/studio/internal/watcher"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -41,12 +42,13 @@ type (
 	ImpactPreviewDTO             = workspace.ImpactPreviewDTO
 	DeleteGuideOptions           = workspace.DeleteGuideOptions
 	QuizChoiceDTO                = quiz.QuizChoiceDTO
-	NumericSpecDTO           = quiz.NumericSpecDTO
-	MathSpecDTO              = quiz.MathSpecDTO
-	BlankDTO                 = quiz.BlankDTO
-	MatchingPairDTO   = quiz.MatchingPairDTO
-	QuizItemDTO              = quiz.QuizItemDTO
-	PracticeDeckOptions      = quiz.PracticeDeckOptions
+	NumericSpecDTO               = quiz.NumericSpecDTO
+	MathSpecDTO                  = quiz.MathSpecDTO
+	SpellingSpecDTO              = quiz.SpellingSpecDTO
+	BlankDTO                     = quiz.BlankDTO
+	MatchingPairDTO              = quiz.MatchingPairDTO
+	QuizItemDTO                  = quiz.QuizItemDTO
+	PracticeDeckOptions          = quiz.PracticeDeckOptions
 	PracticeRecordDTO            = practice.PracticeRecordDTO
 	QuizPracticeRecordDTO        = practice.QuizPracticeRecordDTO
 	CurriculumCheckDTO           = practice.CurriculumCheckDTO
@@ -158,12 +160,12 @@ func (a *App) shutdown(ctx context.Context) {
 
 // GetRecentGraphs returns previously opened graph directory paths that still exist on disk.
 func (a *App) GetRecentGraphs() ([]string, error) {
-	return workspace.GetRecentGraphs()
+	return desktop.GetRecentGraphs()
 }
 
 // SaveRecentGraph persists a directory at the top of the recent graphs list (max 10).
 func (a *App) SaveRecentGraph(dirPath string) error {
-	return workspace.SaveRecentGraph(dirPath)
+	return desktop.SaveRecentGraph(dirPath)
 }
 
 // SelectGraphDirectory opens the native OS directory picker dialog.
@@ -175,7 +177,7 @@ func (a *App) SelectGraphDirectory() (string, error) {
 		return "", err
 	}
 	if selectedDir != "" {
-		_ = workspace.SaveRecentGraph(selectedDir)
+		_ = desktop.SaveRecentGraph(selectedDir)
 	}
 	return selectedDir, nil
 }
@@ -200,7 +202,7 @@ func (a *App) CreateGraphWorkspace(parentDir string, folderName string, input Ma
 		return nil, err
 	}
 	if res != nil && res.Saved && res.DirPath != "" {
-		_ = workspace.SaveRecentGraph(res.DirPath)
+		_ = desktop.SaveRecentGraph(res.DirPath)
 	}
 	return res, nil
 }
@@ -278,7 +280,7 @@ func (a *App) LoadGraph(dirPath string) (*GraphDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	_ = workspace.SaveRecentGraph(dirPath)
+	_ = desktop.SaveRecentGraph(dirPath)
 	if a.watcher != nil {
 		_ = a.watcher.Watch(dirPath)
 	}
@@ -416,7 +418,7 @@ func (a *App) RecordQuizAttempt(dirPath string, quizID string, itemID string, co
 	return practice.RecordQuizAttempt(dirPath, quizID, itemID, correct)
 }
 
-// ListCurriculums returns summaries with live progress rollups for all curriculums in <dirPath>/curriculums/.
+// ListCurriculums returns static summaries for all curriculums in <dirPath>/curriculums/.
 func (a *App) ListCurriculums(dirPath string) ([]CurriculumSummaryDTO, error) {
 	return curriculum.List(dirPath)
 }
@@ -492,7 +494,7 @@ func (a *App) DeleteCurriculum(dirPath string, curriculumID string) (*DeleteCurr
 
 // OpenWorkspaceMaterial validates that relPath is inside .materials/ or .references/ and opens it read-only.
 func (a *App) OpenWorkspaceMaterial(dirPath string, relPath string) error {
-	return curriculum.OpenMaterial(dirPath, relPath)
+	return desktop.OpenMaterial(dirPath, relPath)
 }
 
 // OpenExternalURL opens a validated http/https URL in the system default browser.

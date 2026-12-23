@@ -1,4 +1,4 @@
-import { makeAutoObservable, runInAction } from 'mobx';
+import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { QstBackend } from '../backend';
 import type { curriculum, practice, quiz } from '../models';
 import { saveCurriculumChecks } from '../storage';
@@ -34,11 +34,30 @@ export class CurriculumStore {
 
   constructor(host: CurriculumStoreHost) {
     this.host = host;
-    makeAutoObservable<CurriculumStore, 'host'>(
-      this,
-      { host: false },
-      { autoBind: true }
-    );
+    makeObservable<CurriculumStore, 'rawSummaries' | 'rawDetailsById' | 'setRawDetail'>(this, {
+      rawSummaries: observable,
+      rawDetailsById: observable,
+      selectedCurriculumId: observable,
+      selectedUnitId: observable,
+      loadingCurriculum: observable,
+      showIncompleteOnly: observable,
+      curriculumChecks: observable,
+      curriculums: computed,
+      selectedCurriculum: computed,
+      selectedCurriculumUnit: computed,
+      loadHistory: action.bound,
+      replaceChecks: action.bound,
+      resetChecks: action.bound,
+      setSummaries: action.bound,
+      setRawDetail: action.bound,
+      selectCurriculum: action,
+      selectCurriculumUnit: action.bound,
+      toggleCurriculumCheck: action.bound,
+      toggleShowIncompleteOnly: action.bound,
+      jumpToNextIncompleteUnit: action.bound,
+      openCurriculumGuide: action.bound,
+      openCurriculumQuiz: action.bound
+    });
   }
 
   async loadHistory() {

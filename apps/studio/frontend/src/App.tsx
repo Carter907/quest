@@ -110,7 +110,7 @@ const App = observer(function App() {
           void studio.curriculum.saveDraft();
         } else if (studio.workspaceMode === 'graph' && studio.editor.isGuideEditing) {
           void studio.editor.saveGuideDraft();
-        } else if ((studio.layout.activeRightTab as string) === 'questions') {
+        } else if (studio.layout.activeRightTab === 'questions') {
           void studio.builder.saveItem();
         }
         return;

@@ -117,7 +117,7 @@ func runBuild(args []string) error {
 		workspaceDir = fs.Arg(0)
 	}
 	if workspaceDir == "" {
-		return errors.New("usage: qst-web build <workspace-dir> [--out ./dist] [--standalone] [--viewer-dir ./viewer/dist]")
+		return errors.New("usage: qst-web build <workspace-dir> [--out ./dist] [--standalone] [--viewer-dir ./apps/web-viewer/dist]")
 	}
 
 	resolvedViewerDir := *viewerDir
@@ -168,7 +168,7 @@ func runDev(args []string) error {
 		workspaceDir = fs.Arg(0)
 	}
 	if workspaceDir == "" {
-		return errors.New("usage: qst-web dev <workspace-dir> [--host 127.0.0.1] [--port 4173] [--viewer-dir ./viewer/dist]")
+		return errors.New("usage: qst-web dev <workspace-dir> [--host 127.0.0.1] [--port 4173] [--viewer-dir ./apps/web-viewer/dist]")
 	}
 
 	resolvedViewerDir := *viewerDir
@@ -718,8 +718,9 @@ func splitLeadingPositional(args []string) (string, []string) {
 
 func detectViewerDistDir() string {
 	candidates := []string{
-		filepath.Join("viewer", "dist"),
-		filepath.Join("..", "viewer", "dist"),
+		filepath.Join("apps", "web-viewer", "dist"),
+		filepath.Join("..", "web-viewer", "dist"),
+		filepath.Join("..", "..", "apps", "web-viewer", "dist"),
 	}
 	for _, c := range candidates {
 		if _, err := os.Stat(filepath.Join(c, "index.html")); err == nil {

@@ -16,7 +16,6 @@ import type {
   DeckStatusFilter,
   PracticeResultState,
   PracticeScope,
-  RightTab,
   SessionStage,
   WorkspaceMode
 } from './types';
@@ -28,7 +27,7 @@ export interface PracticeStoreHost {
   readonly selectedGuideId: string;
   readonly isCompactViewport: boolean;
   workspaceMode: WorkspaceMode;
-  activeRightTab: RightTab;
+  activeRightTab: string;
   rightPaneOpen: boolean;
   leftPaneOpen: boolean;
   startLine: number | null;

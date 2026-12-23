@@ -103,6 +103,7 @@ type SpellingSpecDTO struct {
 	Mask            string   `json:"mask,omitempty" yaml:"mask,omitempty"`
 	RevealRatio     *float64 `json:"reveal_ratio,omitempty" yaml:"reveal_ratio,omitempty"`
 	CaseSensitive   bool     `json:"case_sensitive,omitempty" yaml:"case_sensitive,omitempty"`
+	Hint            string   `json:"hint,omitempty" yaml:"hint,omitempty"`
 }
 
 type BlankDTO struct {
@@ -180,6 +181,10 @@ func GetItems(dirPath string, guideID string) ([]QuizItemDTO, error) {
 	var bank QuizBankFile
 	if err := yaml.Unmarshal(data, &bank); err != nil {
 		return nil, fmt.Errorf("failed to parse items.yaml: %w", err)
+	}
+
+	if bank.Items == nil {
+		bank.Items = []QuizItemDTO{}
 	}
 
 	NormalizeLoadedItems(bank.Items)

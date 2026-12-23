@@ -1,9 +1,13 @@
-package workspace
+package desktop
 
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+
+	"github.com/Carter907/quest/packages/qst-core/curriculum"
 )
 
 func configPath(filename string) string {
@@ -12,7 +16,7 @@ func configPath(filename string) string {
 		configDir = os.TempDir()
 	}
 	dir := filepath.Join(configDir, "qst-studio")
-	_ = os.MkdirAll(dir, 0755)
+	_ = os.MkdirAll(dir, 0o755)
 	return filepath.Join(dir, filename)
 }
 
@@ -55,5 +59,28 @@ func SaveRecentGraph(dirPath string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(configPath("recents.json"), data, 0644)
+	return os.WriteFile(configPath("recents.json"), data, 0o644)
+}
+
+// OpenMaterial validates relPath and launches it read-only in the OS default viewer.
+func OpenMaterial(dirPath string, relPath string) error {
+	targetReal, err := curriculum.ValidateMaterialPath(dirPath, relPath)
+	if err != nil {
+		return err
+	}
+
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("cmd", "/c", "start", "", targetReal)
+	case "darwin":
+		cmd = exec.Command("open", targetReal)
+	default:
+		if _, err := exec.LookPath("wslview"); err == nil {
+			cmd = exec.Command("wslview", targetReal)
+		} else {
+			cmd = exec.Command("xdg-open", targetReal)
+		}
+	}
+	return cmd.Start()
 }

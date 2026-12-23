@@ -12,14 +12,10 @@ import type { DataProvider } from '../data/provider';
 
 export class StaticWebBackend implements QstBackend {
   readonly capabilities: QstCapabilities = {
-    readOnly: true,
     mathliveFontsDir: '/assets/mathlive/fonts'
   };
 
   private readonly provider: DataProvider;
-  private practiceHistoryCache: Record<string, practice.PracticeRecordDTO> = {};
-  private quizHistoryCache: Record<string, practice.QuizPracticeRecordDTO> = {};
-  private curriculumChecksCache: Record<string, boolean> = {};
 
   constructor(provider: DataProvider) {
     this.provider = provider;
@@ -42,8 +38,7 @@ export class StaticWebBackend implements QstBackend {
   }
 
   async loadPracticeHistory(): Promise<Record<string, practice.PracticeRecordDTO>> {
-    this.practiceHistoryCache = loadPracticeHistory();
-    return this.practiceHistoryCache;
+    return loadPracticeHistory();
   }
 
   async recordPracticeAttempt(
@@ -51,18 +46,11 @@ export class StaticWebBackend implements QstBackend {
     guideId: string,
     correct: boolean
   ): Promise<Record<string, practice.PracticeRecordDTO>> {
-    this.practiceHistoryCache = recordPracticeAttemptLocal(
-      this.practiceHistoryCache,
-      itemId,
-      guideId,
-      correct
-    );
-    return this.practiceHistoryCache;
+    return recordPracticeAttemptLocal(loadPracticeHistory(), itemId, guideId, correct);
   }
 
   async loadQuizHistory(): Promise<Record<string, practice.QuizPracticeRecordDTO>> {
-    this.quizHistoryCache = loadQuizHistory();
-    return this.quizHistoryCache;
+    return loadQuizHistory();
   }
 
   async recordQuizAttempt(
@@ -70,30 +58,18 @@ export class StaticWebBackend implements QstBackend {
     itemId: string,
     correct: boolean
   ): Promise<Record<string, practice.QuizPracticeRecordDTO>> {
-    this.quizHistoryCache = recordQuizAttemptLocal(
-      this.quizHistoryCache,
-      quizId,
-      itemId,
-      correct
-    );
-    return this.quizHistoryCache;
+    return recordQuizAttemptLocal(loadQuizHistory(), quizId, itemId, correct);
   }
 
   async loadCurriculumChecks(): Promise<Record<string, boolean>> {
-    this.curriculumChecksCache = loadCurriculumChecks();
-    return this.curriculumChecksCache;
+    return loadCurriculumChecks();
   }
 
   async setCurriculumCheck(
     checkKey: string,
     completed: boolean
   ): Promise<Record<string, boolean>> {
-    this.curriculumChecksCache = setCurriculumCheckLocal(
-      this.curriculumChecksCache,
-      checkKey,
-      completed
-    );
-    return this.curriculumChecksCache;
+    return setCurriculumCheckLocal(loadCurriculumChecks(), checkKey, completed);
   }
 
   resolveMaterialUrl(dataPath?: string): string {

@@ -1,6 +1,6 @@
 import { action, makeObservable, observable } from 'mobx';
 import { LayoutStore, type LayoutStoreHost } from '@qst/ui/stores/layoutStore';
-import type { RightTab } from '@qst/ui/stores/types';
+import type { RightTab } from './types';
 
 export interface ToastItem {
   id: number;
@@ -9,9 +9,7 @@ export interface ToastItem {
   tone: 'info' | 'success' | 'warning' | 'error';
 }
 
-export type StudioRightTab = RightTab | 'questions';
-
-export class StudioLayoutStore extends LayoutStore {
+export class StudioLayoutStore extends LayoutStore<RightTab> {
   private nextToastId = 1;
   private toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 

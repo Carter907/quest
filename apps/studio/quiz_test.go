@@ -251,11 +251,11 @@ adherences: [strict]
 	//   desc_b (description) -> [def_shared]
 	//   Prerequisites on def_b: [def_shared] -> [def_prereq_mid] -> [def_b]
 	files := map[string]string{
-		"def_shared.md": "---\nscope: definition\nprerequisites: []\nsub_guides: []\n---\n# Shared\nLine 1\n",
-		"def_a.md":      "---\nscope: definition\nprerequisites: []\nsub_guides: []\n---\n# Def A\nLine 1\n",
-		"desc_a.md": "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    adherence: strict\n    segment: \"1-1\"\n  - guide: def_a\n    adherence: strict\n    segment: \"1-1\"\n---\n# Desc A\nLine 1\n",
-		"desc_b.md": "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    adherence: strict\n    segment: \"1-1\"\n---\n# Desc B\nLine 1\n",
-		"lesson_root.md": "---\nscope: explanation\nprerequisites: []\nsub_guides:\n  - guide: desc_a\n    adherence: strict\n    segment: \"1-1\"\n  - guide: desc_b\n    adherence: strict\n    segment: \"1-1\"\n---\n# Lesson Root\nLine 1\n",
+		"def_shared.md":     "---\nscope: definition\nprerequisites: []\nsub_guides: []\n---\n# Shared\nLine 1\n",
+		"def_a.md":          "---\nscope: definition\nprerequisites: []\nsub_guides: []\n---\n# Def A\nLine 1\n",
+		"desc_a.md":         "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    adherence: strict\n    segment: \"1-1\"\n  - guide: def_a\n    adherence: strict\n    segment: \"1-1\"\n---\n# Desc A\nLine 1\n",
+		"desc_b.md":         "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    adherence: strict\n    segment: \"1-1\"\n---\n# Desc B\nLine 1\n",
+		"lesson_root.md":    "---\nscope: explanation\nprerequisites: []\nsub_guides:\n  - guide: desc_a\n    adherence: strict\n    segment: \"1-1\"\n  - guide: desc_b\n    adherence: strict\n    segment: \"1-1\"\n---\n# Lesson Root\nLine 1\n",
 		"def_prereq_mid.md": "---\nscope: definition\nprerequisites: [def_shared]\nsub_guides: []\n---\n# Mid\nLine 1\n",
 		"def_b.md":          "---\nscope: definition\nprerequisites: [def_prereq_mid]\nsub_guides: []\n---\n# Target\nLine 1\n",
 	}
@@ -557,7 +557,7 @@ items:
 	}
 
 	// 4. Bundled examples/intro-graph standalone quiz parses and validates cleanly.
-	exList, err := app.ListStandaloneQuizzes(filepath.Join("examples", "intro-graph"))
+	exList, err := app.ListStandaloneQuizzes(filepath.Join("..", "..", "examples", "intro-graph"))
 	if err != nil {
 		t.Fatalf("ListStandaloneQuizzes(examples/intro-graph) failed: %v", err)
 	}
@@ -624,16 +624,22 @@ signoff_checklist:
 		t.Fatalf("unexpected guide resolution: %+v", detail.Units[0].Guides)
 	}
 
-	// Check off reading r1 via App RPC and verify progress updates from 0/3 -> 1/3.
-	if _, err := app.SetCurriculumCheck(tmpDir, detail.Units[0].Readings[0].CheckKey, true); err != nil {
+	// Check off reading r1 via App RPC and verify progress map persists the checkmark
+	// (live curriculum completion rollups are hydrated client-side in @qst/ui).
+	checkKey := detail.Units[0].Readings[0].CheckKey
+	updatedChecks, err := app.SetCurriculumCheck(tmpDir, checkKey, true)
+	if err != nil {
 		t.Fatalf("SetCurriculumCheck failed: %v", err)
 	}
-	updated, err := app.GetCurriculum(tmpDir, "sprint-1")
-	if err != nil {
-		t.Fatalf("GetCurriculum after check failed: %v", err)
+	if !updatedChecks[checkKey].Completed {
+		t.Fatalf("expected %q completed after SetCurriculumCheck, got %+v", checkKey, updatedChecks)
 	}
-	if updated.Progress.Completed != 1 || updated.Progress.Total != 3 || !updated.Units[0].Readings[0].Completed {
-		t.Fatalf("expected 1/3 completed after check, got %+v", updated.Progress)
+	persistedChecks, err := app.GetCurriculumProgress(tmpDir)
+	if err != nil {
+		t.Fatalf("GetCurriculumProgress failed: %v", err)
+	}
+	if !persistedChecks[checkKey].Completed {
+		t.Fatalf("expected persisted checkmark for %q, got %+v", checkKey, persistedChecks)
 	}
 
 	// OpenExternalURL rejects non-http/https schemes.

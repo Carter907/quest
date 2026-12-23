@@ -1,4 +1,4 @@
-import { makeAutoObservable } from 'mobx';
+import { action, computed, makeObservable, observable } from 'mobx';
 import {
   PANEL_WIDTH_CONFIGS,
   RESIZABLE_PANEL_IDS,
@@ -20,7 +20,7 @@ export interface LayoutStoreHost {
   onThemeChange?(theme: ThemeMode): void;
 }
 
-export class LayoutStore {
+export class LayoutStore<TRightTab extends string = RightTab> {
   private readonly host: LayoutStoreHost;
 
   viewportWidth: number = typeof window !== 'undefined' ? window.innerWidth : 1280;
@@ -43,7 +43,7 @@ export class LayoutStore {
   quizSidebarOpen: boolean = true;
   curriculumSidebarOpen: boolean = true;
   curriculumInspectorOpen: boolean = true;
-  activeRightTab: RightTab = 'inspector';
+  activeRightTab: TRightTab = 'inspector' as TRightTab;
   activeCurriculumTab: CurriculumInspectorTab = 'overview';
 
   guideSidebarViewMode: 'flat' | 'tree' = 'tree';
@@ -51,7 +51,65 @@ export class LayoutStore {
 
   constructor(host: LayoutStoreHost) {
     this.host = host;
-    makeAutoObservable<LayoutStore, 'host'>(this, { host: false }, { autoBind: true });
+    makeObservable(this, {
+      viewportWidth: observable,
+      isCompactViewport: observable,
+      panelWidths: observable,
+      theme: observable,
+      zoomLevel: observable,
+      graphCenterView: observable,
+      metroMapGraphKey: observable,
+      metroMapTransform: observable,
+      metroMapEnabledScopes: observable,
+      metroMapExpandedStationIds: observable,
+      metroMapExpandAll: observable,
+      metroMapLocalMode: observable,
+      metroMapLastSelectedGuideId: observable,
+      leftPaneOpen: observable,
+      rightPaneOpen: observable,
+      quizSidebarOpen: observable,
+      curriculumSidebarOpen: observable,
+      curriculumInspectorOpen: observable,
+      activeRightTab: observable,
+      activeCurriculumTab: observable,
+      guideSidebarViewMode: observable,
+      guideSidebarCollapsedByWorkspace: observable,
+      effectiveViewportWidth: computed,
+      graphPanelWidths: computed,
+      curriculumPanelWidths: computed,
+      quizSidebarWidth: computed,
+      guideSidebarCollapsedFolders: computed,
+      initViewportAndPrefs: action.bound,
+      initPanelWidths: action.bound,
+      setPanelWidth: action.bound,
+      resetPanelWidth: action.bound,
+      setViewportWidth: action.bound,
+      toggleLeftPane: action.bound,
+      toggleRightPane: action.bound,
+      toggleQuizSidebar: action.bound,
+      toggleCurriculumSidebar: action.bound,
+      toggleCurriculumInspector: action.bound,
+      closeMobileDrawers: action.bound,
+      setGuideSidebarViewMode: action.bound,
+      toggleGuideSidebarFolder: action.bound,
+      setGuideSidebarCollapsedFolders: action.bound,
+      initZoom: action.bound,
+      zoomIn: action.bound,
+      zoomOut: action.bound,
+      resetZoom: action.bound,
+      applyZoom: action.bound,
+      initTheme: action.bound,
+      applyTheme: action.bound,
+      setTheme: action.bound,
+      toggleTheme: action.bound,
+      setGraphCenterView: action.bound,
+      setActiveRightTab: action.bound,
+      resetMetroMapState: action.bound
+    });
+  }
+
+  setActiveRightTab(tab: TRightTab) {
+    this.activeRightTab = tab;
   }
 
   initViewportAndPrefs() {

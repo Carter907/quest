@@ -3,8 +3,8 @@
 import {curriculum} from '../models';
 import {graph} from '../models';
 import {workspace} from '../models';
-import {quiz} from '../models';
 import {practice} from '../models';
+import {quiz} from '../models';
 import {stt} from '../models';
 import {quizzes} from '../models';
 
@@ -28,9 +28,9 @@ export function DuplicateCurriculum(arg1:string,arg2:string,arg3:string,arg4:str
 
 export function GetCurriculum(arg1:string,arg2:string):Promise<curriculum.CurriculumDetailDTO>;
 
-export function GetCurriculumProgress(arg1:string):Promise<Record<string, practice.CurriculumCheckDTO>>;
-
 export function GetCurriculumCheckCount(arg1:string,arg2:string):Promise<number>;
+
+export function GetCurriculumProgress(arg1:string):Promise<Record<string, practice.CurriculumCheckDTO>>;
 
 export function GetGraphStats(arg1:string):Promise<graph.GraphStatsDTO>;
 

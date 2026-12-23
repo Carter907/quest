@@ -14,7 +14,7 @@ import (
 	"github.com/Carter907/quest/apps/web-cli/internal/bundle"
 )
 
-// API DTOs matching workers/shared/src/types.ts.
+// API DTOs matching apps/workers/shared/src/types.ts.
 
 type CreateGraphRequest struct {
 	EmbedOrigins  []string `json:"embed_origins,omitempty"`

@@ -13,6 +13,7 @@
   "include": [
     "shared/src/**/*.ts",
     "edge-router/src/**/*.ts",
-    "publish-api/src/**/*.ts"
+    "publish-api/src/**/*.ts",
+    "test/**/*.ts"
   ]
 }

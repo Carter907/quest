@@ -15,6 +15,10 @@
     "./markdown": "./src/markdown.ts",
     "./mermaidRenderer": "./src/mermaidRenderer.ts",
     "./themeTokens": "./src/themeTokens.ts",
+    "./vite/mathliveFontsPlugin": {
+      "types": "./vite/mathliveFontsPlugin.d.ts",
+      "import": "./vite/mathliveFontsPlugin.mjs"
+    },
     "./styles/*": "./src/styles/*",
     "./stores/*": "./src/stores/*.ts",
     "./components/*": "./src/components/*.tsx"

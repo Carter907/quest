@@ -321,9 +321,9 @@ func TestWriteToDirDataOnlyAndStandalone(t *testing.T) {
 }
 
 func TestCompileIntroGraphExample(t *testing.T) {
-	exampleDir := filepath.Clean(filepath.Join("..", "..", "..", "..", "qst-studio", "examples", "intro-graph"))
+	exampleDir := filepath.Clean(filepath.Join("..", "..", "..", "..", "examples", "intro-graph"))
 	if _, err := os.Stat(filepath.Join(exampleDir, "qst.yaml")); err != nil {
-		t.Skipf("sibling qst-studio intro-graph example not present at %s", exampleDir)
+		t.Fatalf("monorepo intro-graph example not present at %s: %v", exampleDir, err)
 	}
 
 	compiled, err := Compile(exampleDir, CompileOptions{})
@@ -341,5 +341,104 @@ func TestCompileIntroGraphExample(t *testing.T) {
 	}
 	if compiled.Manifest.ItemCountsByGuide["pointers"] != 1 {
 		t.Fatalf("expected 1 item for pointers guide, got %d", compiled.Manifest.ItemCountsByGuide["pointers"])
+	}
+}
+
+func TestCompileSanitizesPathsAndPreservesHints(t *testing.T) {
+	ws1 := createSampleWorkspace(t)
+	ws2 := createSampleWorkspace(t)
+	fixedNow := func() time.Time { return time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC) }
+
+	// Touch a guide file in ws2 with a different mtime to verify ReleaseHash ignores filesystem mtimes and paths.
+	future := time.Now().Add(2 * time.Hour)
+	if err := os.Chtimes(filepath.Join(ws2, "guides", "variables.md"), future, future); err != nil {
+		t.Fatalf("chtimes: %v", err)
+	}
+
+	b1, err := Compile(ws1, CompileOptions{Now: fixedNow})
+	if err != nil {
+		t.Fatalf("Compile ws1 failed: %v", err)
+	}
+	b2, err := Compile(ws2, CompileOptions{Now: fixedNow})
+	if err != nil {
+		t.Fatalf("Compile ws2 failed: %v", err)
+	}
+	if b1.ReleaseHash != b2.ReleaseHash {
+		t.Fatalf("expected identical ReleaseHash across different paths/mtimes, got %s vs %s", b1.ReleaseHash, b2.ReleaseHash)
+	}
+
+	// Ensure no absolute local paths, raw_content, or modified_at leaked into compiled JSON.
+	for _, f := range b1.SortedFiles() {
+		if !strings.HasSuffix(f.Path, ".json") {
+			continue
+		}
+		text := string(f.Data)
+		if strings.Contains(text, ws1) {
+			t.Fatalf("compiled file %s leaked local workspace path %q", f.Path, ws1)
+		}
+		for _, forbidden := range []string{`"file_path"`, `"raw_content"`, `"modified_at"`} {
+			if strings.Contains(text, forbidden) {
+				t.Fatalf("compiled file %s contains forbidden studio-only field %s", f.Path, forbidden)
+			}
+		}
+	}
+
+	// Verify spelling.hint survives YAML -> JSON compilation.
+	itemsJSON := string(b1.Files["items.json"].Data)
+	if !strings.Contains(itemsJSON, `"hint": "Holds a value"`) {
+		t.Fatalf("expected spelling hint in items.json, got: %s", itemsJSON)
+	}
+}
+
+func TestCompileStrictRejectsBrokenGuideAndUnsafeMaterials(t *testing.T) {
+	// 1. Empty items.yaml should marshal as [] rather than null.
+	emptyWS := t.TempDir()
+	writeFile(t, filepath.Join(emptyWS, "qst.yaml"), "title: Empty\nscopes: [definition]\n")
+	writeFile(t, filepath.Join(emptyWS, "guides", "intro.md"), "---\nscope: definition\n---\n# Intro\n")
+	writeFile(t, filepath.Join(emptyWS, "items.yaml"), "package_id: empty\ntitle: Empty Bank\n")
+
+	compiled, err := Compile(emptyWS, CompileOptions{})
+	if err != nil {
+		t.Fatalf("Compile empty items.yaml failed: %v", err)
+	}
+	if strings.TrimSpace(string(compiled.Files["items.json"].Data)) != "[]" {
+		t.Fatalf("expected empty items.json to be [], got %q", string(compiled.Files["items.json"].Data))
+	}
+
+	// 2. Symlink escaping workspace or file outside .materials/ must be rejected.
+	outside := t.TempDir()
+	secretFile := filepath.Join(outside, "secret.pdf")
+	writeFile(t, secretFile, "%PDF-SECRET")
+	writeFile(t, filepath.Join(emptyWS, "docs", "outside.pdf"), "%PDF-OUTSIDE-DIR")
+	if err := os.MkdirAll(filepath.Join(emptyWS, ".materials"), 0o755); err != nil {
+		t.Fatalf("mkdir .materials: %v", err)
+	}
+	if err := os.Symlink(secretFile, filepath.Join(emptyWS, ".materials", "escape.pdf")); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	writeFile(t, filepath.Join(emptyWS, "curriculums", "sec.yaml"), `title: Security Track
+units:
+  - id: u1
+    title: U1
+    materials:
+      - title: Escape Symlink
+        path: .materials/escape.pdf
+      - title: Outside Materials Dir
+        path: docs/outside.pdf
+`)
+	secCompiled, err := Compile(emptyWS, CompileOptions{})
+	if err != nil {
+		t.Fatalf("Compile security workspace failed: %v", err)
+	}
+	for path := range secCompiled.Files {
+		if strings.HasPrefix(path, "materials/") {
+			t.Fatalf("unexpected unsafe material bundled: %s", path)
+		}
+	}
+
+	// 3. Malformed guide frontmatter fails compilation strictly.
+	writeFile(t, filepath.Join(emptyWS, "guides", "broken.md"), "---\nscope: [unclosed\n---\nBody\n")
+	if _, err := Compile(emptyWS, CompileOptions{}); err == nil {
+		t.Fatal("expected Compile to fail on malformed guide frontmatter")
 	}
 }

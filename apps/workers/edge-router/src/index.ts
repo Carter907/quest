@@ -75,7 +75,7 @@ async function resolveViewerVersion(
   if (latest?.version) {
     return latest.version;
   }
-  return env.DEFAULT_VIEWER_VERSION || 'v0.1.0';
+  return env.DEFAULT_VIEWER_VERSION || 'v0.5.0';
 }
 
 function resolveRoute(

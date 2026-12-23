@@ -425,6 +425,7 @@ export namespace curriculum {
 	    title: string;
 	    path: string;
 	    exists: boolean;
+	    data_path?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new CurriculumMaterialDTO(source);
@@ -435,6 +436,7 @@ export namespace curriculum {
 	        this.title = source["title"];
 	        this.path = source["path"];
 	        this.exists = source["exists"];
+	        this.data_path = source["data_path"];
 	    }
 	}
 	export class CurriculumProjectDTO {
@@ -1442,6 +1444,7 @@ export namespace quiz {
 	    mask?: string;
 	    reveal_ratio?: number;
 	    case_sensitive?: boolean;
+	    hint?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new SpellingSpecDTO(source);
@@ -1454,6 +1457,7 @@ export namespace quiz {
 	        this.mask = source["mask"];
 	        this.reveal_ratio = source["reveal_ratio"];
 	        this.case_sensitive = source["case_sensitive"];
+	        this.hint = source["hint"];
 	    }
 	}
 	export class QuizItemDTO {

@@ -22,7 +22,7 @@ const NodeInspector = observer(function NodeInspector({
 }: NodeInspectorProps) {
   const studio = useQstStore();
   const guide = studio.selectedGuide;
-  const activeTab = studio.layout.activeRightTab as string;
+  const activeTab = studio.layout.activeRightTab;
   const activeExtraTab = extraTabs.find((t) => t.id === activeTab);
 
   return (
@@ -48,7 +48,7 @@ const NodeInspector = observer(function NodeInspector({
                 activeTab === tab.id ? 'is-active' : ''
               }`}
               onClick={() => {
-                (studio.layout as any).activeRightTab = tab.id;
+                studio.layout.setActiveRightTab(tab.id);
               }}
             >
               {tab.label}

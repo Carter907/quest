@@ -266,6 +266,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.1.0
         version: 4.3.5(vite@7.3.8)
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       '@types/react':
         specifier: ^19.1.0
         version: 19.3.4
@@ -290,11 +293,11 @@ importers:
 
   apps/workers:
     devDependencies:
-      '@cloudflare/workers-types':
-        specifier: ^4.20260101.0
-        version: 4.20260702.1
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
-        specifier: ^5.6.3
+        specifier: ^5.7.3
         version: 5.9.3
       wrangler:
         specifier: ^4.0.0
@@ -509,9 +512,6 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
-
-  '@cloudflare/workers-types@4.20260702.1':
-    resolution: {integrity: sha512-mOhf5TUEB1m2vPrxtqoIGfz0fUC9xyxRDx5gWHy5s+OCo6dcV+g7wI1R7gYCMFohhqF/2y2xeKVwMwCJjfn/WA==}
 
   '@cloudflare/workers-types@5.20261217.1':
     resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
@@ -2310,8 +2310,6 @@ snapshots:
 
   '@cloudflare/workerd-windows-64@1.20261217.1':
     optional: true
-
-  '@cloudflare/workers-types@4.20260702.1': {}
 
   '@cloudflare/workers-types@5.20261217.1': {}
 

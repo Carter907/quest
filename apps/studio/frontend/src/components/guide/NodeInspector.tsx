@@ -195,56 +195,6 @@ const NodeInspector = observer(function NodeInspector() {
               </div>
             )}
 
-            {/* Quick Switch to Practice or Author (Read mode only to keep Edit mode calm) */}
-            {!isEditing && (
-              <div className="flex flex-col gap-1.5">
-                {studio.quizItems.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-primary w-full mt-0"
-                    onClick={() =>
-                      void studio.practice.openPracticeTab('guide', guide.id, { forceOverview: true })
-                    }
-                  >
-                    Practice Questions ({studio.quizItems.length}) →
-                  </button>
-                )}
-                {guide.sub_guides && guide.sub_guides.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary w-full mt-0"
-                    onClick={() =>
-                      void studio.practice.openPracticeTab('subtree', guide.id, { forceOverview: true })
-                    }
-                  >
-                    Practice Subtree →
-                  </button>
-                )}
-                {guide.prerequisites && guide.prerequisites.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary w-full mt-0"
-                    onClick={() =>
-                      void studio.practice.openPracticeTab('learning_path', guide.id, {
-                        forceOverview: true
-                      })
-                    }
-                  >
-                    Practice Learning Path →
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-secondary w-full mt-0"
-                  onClick={() => {
-                    (studio.layout as any).activeRightTab = 'questions';
-                  }}
-                >
-                  + Author New Question
-                </button>
-              </div>
-            )}
-
             {/* Tags (shown in Read mode when non-empty, or always in Structured Edit mode) */}
             {(structuredEditing || currentTags.length > 0) && (
               <div className="flex flex-col gap-[5px]">
@@ -691,31 +641,6 @@ const NodeInspector = observer(function NodeInspector() {
               </div>
             )}
 
-            {/* Learning Path Sequence */}
-            {!isEditing && studio.learningPath && studio.learningPath.length > 0 && (
-              <div className="flex flex-col gap-[5px]">
-                <span className="field-label">Prerequisite Dependency Order</span>
-                <div className="flex flex-col gap-1 bg-card border border-border rounded px-2.5 py-2">
-                  {studio.learningPath.map((step, idx) => (
-                    <div
-                      key={step}
-                      className={`flex items-center gap-1.5 text-xs ${
-                        step === guide.id ? 'font-semibold text-accent' : 'text-body'
-                      }`}
-                    >
-                      <span className="text-dim text-[11px] w-4">{idx + 1}.</span>
-                      <button
-                        type="button"
-                        className="bg-transparent border-none text-inherit cursor-pointer text-xs p-0 text-left hover:underline"
-                        onClick={() => void studio.selectGuide(step)}
-                      >
-                        {step}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
     ) : undefined;
 
@@ -739,7 +664,7 @@ const NodeInspector = observer(function NodeInspector() {
           type="button"
           className="btn btn-secondary w-full mt-0"
           onClick={() => {
-            (studio.layout as any).activeRightTab = 'questions';
+            studio.layout.activeRightTab = 'questions';
           }}
         >
           + Author New Question

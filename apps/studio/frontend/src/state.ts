@@ -2,7 +2,6 @@ import { configure, makeAutoObservable, runInAction } from 'mobx';
 import { parseMarkdownBlocksWithLines, type RenderedGuideBlock } from '@qst/ui/markdown';
 import type { QstAppState, QstBackend } from '@qst/ui/backend';
 import type { graph as uiGraph, quiz as uiQuiz, quizzes as uiQuizzes } from '@qst/ui/models';
-import { computeLearningPath } from '@qst/ui/stores/graphAlgo';
 import type { ResizablePanelId } from '@qst/ui/stores/panelWidths';
 import { PracticeStore } from '@qst/ui/stores/practiceStore';
 import { QuizStore } from '@qst/ui/stores/quizStore';
@@ -202,7 +201,7 @@ class StudioState implements QstAppState {
           this.learningPath = learningPath;
         });
         if (this.practice.practiceSession.stage !== 'running') {
-          await this.practice.refreshPracticePool();
+          this.practice.refreshPracticePool();
         }
       }
     });
@@ -220,7 +219,7 @@ class StudioState implements QstAppState {
         this.statusMessage = msg;
       },
       openBuilderTab: () => {
-        (this.layout as any).activeRightTab = 'questions';
+        this.layout.activeRightTab = 'questions';
         this.layout.rightPaneOpen = true;
         if (this.layout.isCompactViewport) {
           this.layout.leftPaneOpen = false;
@@ -236,7 +235,7 @@ class StudioState implements QstAppState {
           this.allItems = all;
         });
         if (this.practice.practiceSession.stage !== 'running') {
-          await this.practice.refreshPracticePool();
+          this.practice.refreshPracticePool();
         }
       }
     });
@@ -345,10 +344,10 @@ class StudioState implements QstAppState {
         self.workspaceMode = mode;
       },
       get activeRightTab() {
-        return self.layout.activeRightTab as any;
+        return self.layout.activeRightTab;
       },
       set activeRightTab(tab) {
-        self.layout.activeRightTab = tab;
+        self.layout.setActiveRightTab(tab as RightTab);
       },
       get rightPaneOpen() {
         return self.layout.rightPaneOpen;
@@ -590,7 +589,7 @@ class StudioState implements QstAppState {
         this.statusMessage = `Saved ${res.graph!.manifest_file || 'manifest.yaml'}`;
       });
       if (this.practice.practiceSession.stage !== 'running') {
-        await this.practice.refreshPracticePool();
+        this.practice.refreshPracticePool();
       }
     }
     return res;
@@ -678,7 +677,7 @@ class StudioState implements QstAppState {
       });
 
       if (this.practice.practiceSession.stage !== 'running') {
-        await this.practice.refreshPracticePool();
+        this.practice.refreshPracticePool();
       }
     }
     return res;
@@ -895,13 +894,6 @@ class StudioState implements QstAppState {
       this.graph = await LoadGraph(dir);
       this.allItems = await this.backend.loadAllItems();
       this.practice.onGraphLoaded(this.graph as unknown as uiGraph.GraphDTO);
-      this.practice.practiceTourName = this.graph?.tours?.[0]?.name || '';
-      if (
-        this.practice.practiceScope === 'tour' &&
-        (!this.graph?.tours || this.graph.tours.length === 0)
-      ) {
-        this.practice.practiceScope = 'guide';
-      }
       await this.loadRecents();
       await this.refreshGraphHealth();
       await this.practice.loadHistory();
@@ -924,7 +916,7 @@ class StudioState implements QstAppState {
       if (this.graph && this.graph.guides.length > 0) {
         this.practice.practiceAnchorGuideId = this.graph.guides[0].id;
         await this.selectGuide(this.graph.guides[0].id);
-        await this.practice.refreshPracticePool();
+        this.practice.refreshPracticePool();
       } else {
         this.selectedGuideId = '';
         this.applySelectedGuideDetail(null);
@@ -1022,7 +1014,7 @@ class StudioState implements QstAppState {
         }
 
         if (this.practice.practiceSession.stage !== 'running') {
-          await this.practice.refreshPracticePool();
+          this.practice.refreshPracticePool();
         }
         await this.refreshGraphHealth();
         updatedParts.push('graph');
@@ -1032,7 +1024,7 @@ class StudioState implements QstAppState {
           this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
         }
         if (this.practice.practiceSession.stage !== 'running') {
-          await this.practice.refreshPracticePool();
+          this.practice.refreshPracticePool();
         }
         updatedParts.push('items');
       }
@@ -1194,7 +1186,7 @@ class StudioState implements QstAppState {
         if (this.practice.practiceSession.stage === 'summary') {
           this.practice.practiceSession.exitRun();
         }
-        await this.practice.refreshPracticePool();
+        this.practice.refreshPracticePool();
       }
     } catch (err: any) {
       this.statusMessage = `Failed to load guide: ${err}`;
