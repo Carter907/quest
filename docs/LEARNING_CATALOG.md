@@ -20,10 +20,12 @@ This catalog is an onboarding curriculum for **CS students and junior-to-mid dev
 
 | Layer | Directory | Core Tech | Primary Responsibility |
 | :--- | :--- | :--- | :--- |
-| **CLI & Compiler** | `cli/` | Go (stdlib) | Compiles `qst` workspaces into split JSON + media, runs local dev server, publishes atomically |
-| **Learner Viewer** | `viewer/` | React 19, TypeScript, MobX, Tailwind v4, MathLive | Renders study guides, DAG inspector, and client-side symbolic math / practice grading |
-| **Edge & Publish API** | `workers/` | Cloudflare Workers, KV, R2, TypeScript | Handles presigned R2 uploads, atomic KV pointer swaps, wildcard subdomain serving, and GC |
-| **Landing Site** | `site/` | Vite 7, TypeScript, Tailwind v4 | Public front-facing site (`qstweb.org`) deployed separately on Cloudflare Pages |
+| **Shared Go Core** | `packages/qst-core/` | Go (stdlib + `yaml.v3`) | Shared manifest, guide, quiz, curriculum, and practice domain parsers/validators |
+| **Shared UI Core** | `packages/qst-ui/` | React 19, TypeScript, MobX, Tailwind v4, MathLive | Shared learner UI, stores, Markdown/KaTeX renderer, symbolic math & practice grading |
+| **CLI & Compiler** | `apps/web-cli/` | Go (stdlib) | Compiles `qst` workspaces into split JSON + media, runs local dev server, publishes atomically |
+| **Learner Viewer** | `apps/web-viewer/` | React 19, TypeScript, MobX, Vite 7 | Web SPA shell composing `@qst/ui` with History API routing and `localStorage` progress |
+| **Edge & Publish API** | `apps/workers/` | Cloudflare Workers, KV, R2, TypeScript | Handles presigned R2 uploads, atomic KV pointer swaps, wildcard subdomain serving, and GC |
+| **Landing Site** | `apps/site/` | Vite 7, TypeScript, Tailwind v4 | Public front-facing site (`qstweb.org`) deployed separately on Cloudflare Pages |
 
 ### Recommended Onboarding Strategy
 
@@ -56,8 +58,8 @@ Before editing any single layer, every contributor needs a solid mental model of
   *Why it matters:* Fast, visual mental model of headers, caching, and status codes.
 
 ### Codebase Pointers
-- `workers/edge-router/src/index.ts` — `resolveRoute()`, `matchesIfNoneMatch()`, and `handleEdgeRequest()`.
-- `cli/internal/devserver/devserver.go` — local HTTP server serving `/data/*` and viewer assets.
+- `apps/workers/edge-router/src/index.ts` — `resolveRoute()`, `matchesIfNoneMatch()`, and `handleEdgeRequest()`.
+- `apps/web-cli/internal/devserver/devserver.go` — local HTTP server serving `/data/*` and viewer assets.
 
 ---
 
@@ -77,8 +79,8 @@ Before editing any single layer, every contributor needs a solid mental model of
   *Why it matters:* Demystifies records, CNAMEs, TTLs, and propagation.
 
 ### Codebase Pointers
-- `ARCHITECTURE.md` — Sections 2, 3, and 6 (Wildcard Subdomains, Capability URLs, CT Log Privacy).
-- `workers/shared/src/validation.ts` — `extractGraphIdFromHost()` and `RESERVED_SUBDOMAINS`.
+- `docs/ARCHITECTURE.md` — Sections 2, 3, and 6 (Wildcard Subdomains, Capability URLs, CT Log Privacy).
+- `apps/workers/shared/src/validation.ts` — `extractGraphIdFromHost()` and `RESERVED_SUBDOMAINS`.
 
 ---
 
@@ -92,15 +94,15 @@ Before editing any single layer, every contributor needs a solid mental model of
 
 ### Curated Resources
 - **MDN: Content Security Policy (CSP)** — <https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP>  
-  *Why it matters:* Explains every directive in `workers/shared/src/headers.ts` and `site/public/_headers`.
+  *Why it matters:* Explains every directive in `apps/workers/shared/src/headers.ts` and `apps/site/public/_headers`.
 - **PortSwigger Web Security Academy** *(Free Interactive Labs)* — <https://portswigger.net/web-security>  
   *Focus on:* **Path Traversal**, **Cross-Site Scripting (XSS)**, **Clickjacking**, and **CORS**.  
   *Why it matters:* Hands-on labs that build real security instincts for file servers, Markdown renderers, and LMS `--allow-embed` framing.
 
 ### Codebase Pointers
-- `workers/shared/src/headers.ts` — `buildCSP()`, `applySecurityHeaders()`, and `genericNotFoundResponse()`.
-- `workers/shared/src/crypto.ts` — `timingSafeEqual()`, `generateGraphId()`, `sha256Hex()`.
-- `workers/shared/src/validation.ts` — `normalizeSafeRelPath()`.
+- `apps/workers/shared/src/headers.ts` — `buildCSP()`, `applySecurityHeaders()`, and `genericNotFoundResponse()`.
+- `apps/workers/shared/src/crypto.ts` — `timingSafeEqual()`, `generateGraphId()`, `sha256Hex()`.
+- `apps/workers/shared/src/validation.ts` — `normalizeSafeRelPath()`.
 
 ---
 
@@ -113,20 +115,18 @@ Before editing any single layer, every contributor needs a solid mental model of
 
 ### Required Reading in This Repo
 1. `README.md` — Quickstart, commands, and test invocations.
-2. `ARCHITECTURE.md` — Hosting RFC, storage layout, pointer schema, and threat model.
-3. `DESIGN.md` — Full system design and tech-stack specification.
+2. `docs/ARCHITECTURE.md` — Hosting RFC, storage layout, pointer schema, and threat model.
+3. `docs/DESIGN.md` — Full system design and tech-stack specification.
 
 ### Foundation Checkpoint (Do This Before Picking a Track)
-- Run all four verification suites locally and confirm they pass:
-  - `cd cli && go vet ./... && go test -v -count=1 ./...`
-  - `cd viewer && npm run check && npm run test && npm run build`
-  - `cd site && npm run check && npm run build`
-  - `cd workers && npm run typecheck && npm test`
-- Trace a single file (e.g., `/data/manifest.json`) from compilation in `cli/internal/bundle/bundle.go` through upload in `cli/internal/publish/client.go`, storage in `workers/publish-api/src/index.ts`, edge delivery in `workers/edge-router/src/index.ts`, and consumption in `viewer/src/data/provider.ts`.
+- Run all verification suites locally from the repo root and confirm they pass:
+  - `go vet ./packages/... ./apps/web-cli/... && go test -v -count=1 ./packages/... ./apps/web-cli/...`
+  - `pnpm check && pnpm test && pnpm build`
+- Trace a single file (e.g., `/data/manifest.json`) from compilation in `apps/web-cli/internal/bundle/bundle.go` through upload in `apps/web-cli/internal/publish/client.go`, storage in `apps/workers/publish-api/src/index.ts`, edge delivery in `apps/workers/edge-router/src/index.ts`, and consumption in `apps/web-viewer/src/data/provider.ts`.
 
 ---
 
-# Part 2: Track A — Go CLI & Static Bundle Compiler (`cli/`)
+# Part 2: Track A — Go CLI & Static Bundle Compiler (`apps/web-cli/`, `packages/qst-core/`)
 
 Focus on this track if you will work on workspace compilation, graph/quiz parsing, local dev tooling, or the publishing client.
 
@@ -149,8 +149,8 @@ Focus on this track if you will work on workspace compilation, graph/quiz parsin
   *Why it matters:* Practical deep dive into Go `net/http`, handlers, middleware, and project structure.
 
 ### Codebase Pointers
-- `cli/cmd/qst-web/main.go` — subcommand dispatch (`build`, `dev`, `inspect`, `publish`, `list`, `rollback`, `status`, `settings`, `delete`).
-- `cli/internal/devserver/devserver.go` and `cli/internal/devserver/devserver_test.go`.
+- `apps/web-cli/cmd/qst-web/main.go` — subcommand dispatch (`build`, `dev`, `inspect`, `publish`, `list`, `rollback`, `status`, `settings`, `delete`).
+- `apps/web-cli/internal/devserver/devserver.go` and `apps/web-cli/internal/devserver/devserver_test.go`.
 
 ---
 
@@ -160,7 +160,7 @@ Focus on this track if you will work on workspace compilation, graph/quiz parsin
 - Deterministic builds: sorting file paths and keys before hashing so identical inputs always produce the same `release_hash`.
 - Split-JSON compilation: separating lightweight entrypoints (`manifest.json`) from lazy-loaded guide and quiz payloads.
 - Safe media discovery and relative path normalization (preventing broken links and path traversal outside the workspace).
-- Standalone static export: merging compiled `/data/*` with `viewer/dist/`.
+- Standalone static export: merging compiled `/data/*` with `apps/web-viewer/dist/`.
 
 ### Curated Resources
 - **Go `crypto/sha256` & `path/filepath` Stdlib Docs** — <https://pkg.go.dev/crypto/sha256> and <https://pkg.go.dev/path/filepath>  
@@ -169,9 +169,9 @@ Focus on this track if you will work on workspace compilation, graph/quiz parsin
   *Why it matters:* Builds deep intuition for why content-addressed releases make atomic deploys and rollbacks trivial.
 
 ### Codebase Pointers
-- `cli/internal/bundle/bundle.go` and `cli/internal/bundle/bundle_test.go`.
-- `cli/internal/bundle/media.go`.
-- `cli/internal/graph/graph.go`, `cli/internal/quiz/quiz.go`, `cli/internal/quizzes/quizzes.go`.
+- `apps/web-cli/internal/bundle/bundle.go` and `apps/web-cli/internal/bundle/bundle_test.go`.
+- `apps/web-cli/internal/bundle/media.go`.
+- `packages/qst-core/graph/graph.go`, `packages/qst-core/quiz/quiz.go`, `packages/qst-core/quizzes/quizzes.go`, `packages/qst-core/curriculum/curriculum.go`.
 
 ---
 
@@ -187,12 +187,12 @@ Focus on this track if you will work on workspace compilation, graph/quiz parsin
   *Why it matters:* Understanding `http.Client`, `context.Context`, body closing (`defer resp.Body.Close()`), and custom headers (`Authorization: Bearer ...`).
 
 ### Codebase Pointers
-- `cli/internal/publish/client.go` — API calls (`CreateGraph`, `InitRelease`, `UploadFile`, `CommitRelease`, `Rollback`, `Delete`).
-- `cli/internal/publish/store.go` — local `published.json` registry.
-- `cli/internal/publish/publish_test.go` — end-to-end mocked publish flow tests.
+- `apps/web-cli/internal/publish/client.go` — API calls (`CreateGraph`, `InitRelease`, `UploadFile`, `CommitRelease`, `Rollback`, `Delete`).
+- `apps/web-cli/internal/publish/store.go` — local `published.json` registry.
+- `apps/web-cli/internal/publish/publish_test.go` — end-to-end mocked publish flow tests.
 
 ### Track A Capstone & Readiness Checklist
-- **Capstone Exercise:** Add a `--json` flag to `qst-web inspect <workspace-dir>` (or add a new bundle validation warning for missing guide references) along with table-driven unit tests in `cli/internal/bundle/bundle_test.go`.
+- **Capstone Exercise:** Add a `--json` flag to `qst-web inspect <workspace-dir>` (or add a new bundle validation warning for missing guide references) along with table-driven unit tests in `apps/web-cli/internal/bundle/bundle_test.go`.
 - **Ready to Contribute When You Can:**
   - [ ] Explain how `release_hash` is computed and why file order matters.
   - [ ] Write a Go test using `httptest.NewServer` and `t.TempDir()`.
@@ -200,7 +200,7 @@ Focus on this track if you will work on workspace compilation, graph/quiz parsin
 
 ---
 
-# Part 3: Track B — React 19, MobX & Client-Side Grading (`viewer/`, `site/`)
+# Part 3: Track B — React 19, MobX & Client-Side Grading (`packages/qst-ui/`, `apps/web-viewer/`, `apps/site/`)
 
 Focus on this track if you will work on the learner UI, study guide renderer, graph navigation, math/quiz grading engines, or the `qstweb.org` landing site.
 
@@ -213,16 +213,16 @@ Focus on this track if you will work on the learner UI, study guide renderer, gr
 
 ### Curated Resources
 - **TypeScript Handbook** — <https://www.typescriptlang.org/docs/handbook/intro.html>  
-  *Why it matters:* Especially *Narrowing* and *Creating Types from Types* for `viewer/src/data/models.ts` and `viewer/src/stores/types.ts`.
+  *Why it matters:* Especially *Narrowing* and *Creating Types from Types* for `packages/qst-ui/src/models.ts` and `packages/qst-ui/src/stores/types.ts`.
 - **React Official Docs (`react.dev`)** — <https://react.dev/learn>  
   *Why it matters:* Clear mental model of rendering, effects, and refs.
 - **Vite Guide** — <https://vite.dev/guide/>  
-  *Why it matters:* Explains custom Vite plugins (such as `mathliveStaticFontsPlugin` in `viewer/vite.config.ts`), `import.meta.env`, and production asset hashing.
+  *Why it matters:* Explains custom Vite plugins (such as `mathliveFontsPlugin` in `packages/qst-ui/vite/mathliveFontsPlugin.mjs` used by `apps/web-viewer/vite.config.ts`), `import.meta.env`, and production asset hashing.
 
 ### Codebase Pointers
-- `viewer/src/App.tsx` — global keyboard shortcuts, responsive 3-pane grid, and lifecycle wiring.
-- `viewer/vite.config.ts` and `site/vite.config.ts`.
-- `viewer/src/router.ts` and `viewer/src/router.test.ts`.
+- `apps/web-viewer/src/App.tsx` — global keyboard shortcuts, responsive 3-pane grid, and lifecycle wiring.
+- `apps/web-viewer/vite.config.ts`, `packages/qst-ui/vite/mathliveFontsPlugin.mjs`, and `apps/site/vite.config.ts`.
+- `apps/web-viewer/src/router.ts` and `apps/web-viewer/src/router.test.ts`.
 
 ---
 
@@ -235,14 +235,14 @@ Focus on this track if you will work on the learner UI, study guide renderer, gr
 
 ### Curated Resources
 - **MobX: The Gist of MobX** — <https://mobx.js.org/the-gist-of-mobx.html>  
-  *Why it matters:* A 20-minute read that explains nearly everything used in `viewer/src/state.ts`.
+  *Why it matters:* A 20-minute read that explains nearly everything used in `apps/web-viewer/src/state.ts` and `packages/qst-ui/src/stores/`.
 - **MDN: Web Storage API (`localStorage`)** — <https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage>  
-  *Why it matters:* Shows how learner progress is stored per subdomain origin in `viewer/src/data/storage.ts`.
+  *Why it matters:* Shows how learner progress is stored per subdomain origin in `packages/qst-ui/src/storage.ts`.
 
 ### Codebase Pointers
-- `viewer/src/state.ts` — central `studio` MobX store.
-- `viewer/src/stores/sessionRunner.ts` and `viewer/src/stores/sessionRunner.test.ts`.
-- `viewer/src/data/storage.ts` and `viewer/src/data/provider.ts`.
+- `apps/web-viewer/src/state.ts` — central learner MobX store composing `@qst/ui` domain stores.
+- `packages/qst-ui/src/stores/sessionRunner.ts` and `packages/qst-ui/src/stores/sessionRunner.test.ts`.
+- `packages/qst-ui/src/storage.ts` and `apps/web-viewer/src/data/provider.ts`.
 
 ---
 
@@ -254,11 +254,11 @@ Focus on this track if you will work on the learner UI, study guide renderer, gr
 
 ### Curated Resources
 - **Tailwind CSS v4 Docs** — <https://tailwindcss.com/docs/theme>  
-  *Why it matters:* Explains the exact `@theme` Zinc dark palette shared by `viewer/src/style.css` and `site/src/style.css`.
+  *Why it matters:* Explains the `@theme` design tokens in `packages/qst-ui/src/styles/tokens.css` and `apps/site/src/style.css`.
 
 ### Codebase Pointers
-- `viewer/src/style.css` and `site/src/style.css`.
-- `viewer/src/components/layout/TopBar.tsx`, `CommandPalette.tsx`, `StatusBar.tsx`.
+- `packages/qst-ui/src/styles/tokens.css`, `apps/web-viewer/src/style.css`, and `apps/site/src/style.css`.
+- `packages/qst-ui/src/components/layout/TopBar.tsx`, `CommandPalette.tsx`, `StatusBar.tsx`.
 
 ---
 
@@ -275,25 +275,25 @@ Focus on this track if you will work on the learner UI, study guide renderer, gr
 - **MathLive & CortexJS Compute Engine Docs** — <https://cortexjs.io/mathlive/> and <https://cortexjs.io/compute-engine/>  
   *Why it matters:* Directly powers `MathFieldInput.tsx` and `mathGrading.ts`.
 - **KaTeX Docs** — <https://katex.org/docs/api.html>  
-  *Why it matters:* Used for fast static math rendering in `viewer/src/markdown.ts`.
+  *Why it matters:* Used for fast static math rendering in `packages/qst-ui/src/markdown.ts`.
 - **Vitest Guide** — <https://vitest.dev/guide/>  
   *Why it matters:* Fast unit testing for grading engines, router, and graph algorithms.
 
 ### Codebase Pointers
-- `viewer/src/stores/mathGrading.ts`, `numericGrading.ts`, `practiceGrading.ts`, and `grading.test.ts`.
-- `viewer/src/data/graphAlgo.ts` and `graphAlgo.test.ts`.
-- `viewer/src/components/practice/MathFieldInput.tsx` and `PracticeMathCard.tsx`.
+- `packages/qst-ui/src/stores/mathGrading.ts`, `numericGrading.ts`, `practiceGrading.ts`, and `grading.test.ts`.
+- `packages/qst-ui/src/stores/graphAlgo.ts` and `graphAlgo.test.ts`.
+- `packages/qst-ui/src/components/practice/MathFieldInput.tsx` and `PracticeMathCard.tsx`.
 
 ### Track B Capstone & Readiness Checklist
-- **Capstone Exercise:** Add a new edge-case test suite to `viewer/src/stores/grading.test.ts` (for example, symbolic trigonometric or fraction equivalence, or numeric tolerance boundary cases) and implement a small UI enhancement in `viewer/src/components/` or `site/`.
+- **Capstone Exercise:** Add a new edge-case test suite to `packages/qst-ui/src/stores/grading.test.ts` (for example, symbolic trigonometric or fraction equivalence, or numeric tolerance boundary cases) and implement a small UI enhancement in `packages/qst-ui/src/components/` or `apps/site/`.
 - **Ready to Contribute When You Can:**
   - [ ] Explain why `observer()` is required on MobX-connected React components.
   - [ ] Run and debug Vitest tests for `mathGrading.ts` and `graphAlgo.ts`.
-  - [ ] Explain how `viewer/vite.config.ts` bundles MathLive fonts so strict `'self'` CSP never breaks.
+  - [ ] Explain how `packages/qst-ui/vite/mathliveFontsPlugin.mjs` and `apps/web-viewer/public/assets/theme-init.js` keep strict `'self'` CSP working.
 
 ---
 
-# Part 4: Track C — Cloudflare Edge Router, Publish API & Storage (`workers/`)
+# Part 4: Track C — Cloudflare Edge Router, Publish API & Storage (`apps/workers/`)
 
 Focus on this track if you will work on edge request routing, R2 presigning, KV pointer management, garbage collection crons, or deployment automation.
 
@@ -313,11 +313,11 @@ Focus on this track if you will work on edge request routing, R2 presigning, KV 
 - **Cloudflare R2 Docs** — <https://developers.cloudflare.com/r2/>  
   *Focus on:* *Workers API* and *Presigned URLs*.
 - **Wrangler CLI Docs** — <https://developers.cloudflare.com/workers/wrangler/>  
-  *Why it matters:* Used in `workers/package.json` and `scripts/deploy-viewer.sh` for deploying Workers, secrets, and R2 objects.
+  *Why it matters:* Used in `apps/workers/package.json` and `scripts/deploy-viewer.sh` for deploying Workers, secrets, and R2 objects.
 
 ### Codebase Pointers
-- `workers/edge-router/src/index.ts` and `workers/edge-router/wrangler.example.toml`.
-- `workers/publish-api/src/index.ts` and `workers/publish-api/wrangler.example.toml`.
+- `apps/workers/edge-router/src/index.ts` and `apps/workers/edge-router/wrangler.example.toml`.
+- `apps/workers/publish-api/src/index.ts` and `apps/workers/publish-api/wrangler.example.toml`.
 - `scripts/deploy-viewer.sh`.
 
 ---
@@ -331,13 +331,13 @@ Focus on this track if you will work on edge request routing, R2 presigning, KV 
 
 ### Curated Resources
 - **AWS Docs: Authenticating Requests (SigV4 Query Parameters)** — <https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-query-string-auth.html>  
-  *Why it matters:* Exact specification implemented in `workers/shared/src/s3Sign.ts`.
+  *Why it matters:* Exact specification implemented in `apps/workers/shared/src/s3Sign.ts`.
 - **MDN: SubtleCrypto (Web Crypto API)** — <https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto>  
-  *Why it matters:* Used in `workers/shared/src/crypto.ts` and `s3Sign.ts`.
+  *Why it matters:* Used in `apps/workers/shared/src/crypto.ts` and `s3Sign.ts`.
 
 ### Codebase Pointers
-- `workers/shared/src/s3Sign.ts` — pure Web Crypto SigV4 presigner.
-- `workers/shared/src/validation.ts` — `validateInitReleaseRequest()`, `MAX_BUNDLE_BYTES`, `MAX_FILE_COUNT`, `ALLOWED_DATA_EXTENSIONS`.
+- `apps/workers/shared/src/s3Sign.ts` — pure Web Crypto SigV4 presigner.
+- `apps/workers/shared/src/validation.ts` — `validateInitReleaseRequest()`, `MAX_BUNDLE_BYTES`, `MAX_FILE_COUNT`, `ALLOWED_DATA_EXTENSIONS`.
 
 ---
 
@@ -349,14 +349,14 @@ Focus on this track if you will work on edge request routing, R2 presigning, KV 
 
 ### Curated Resources
 - **Node.js Test Runner Docs (`node:test`)** — <https://nodejs.org/api/test.html>  
-  *Why it matters:* `workers/` uses zero-dependency `node --test` rather than a heavy test framework.
+  *Why it matters:* `apps/workers/` uses zero-dependency `node --test` rather than a heavy test framework.
 
 ### Codebase Pointers
-- `workers/test/mocks.ts` — in-memory KV, R2, and Edge Cache implementations.
-- `workers/test/workers.test.ts` — full Publish API -> Edge Router -> Rollback -> GC integration tests.
+- `apps/workers/test/mocks.ts` — in-memory KV, R2, and Edge Cache implementations.
+- `apps/workers/test/workers.test.ts` — full Publish API -> Edge Router -> Rollback -> GC integration tests.
 
 ### Track C Capstone & Readiness Checklist
-- **Capstone Exercise:** Write a new integration test in `workers/test/workers.test.ts` verifying an edge case (e.g., `HEAD` request returning headers with empty body, `If-None-Match` returning `304`, or path-traversal attempts like `/data/../secret` returning a generic `404`).
+- **Capstone Exercise:** Write a new integration test in `apps/workers/test/workers.test.ts` verifying an edge case (e.g., `HEAD` request returning headers with empty body, `If-None-Match` returning `304`, or path-traversal attempts like `/data/../secret` returning a generic `404`).
 - **Ready to Contribute When You Can:**
   - [ ] Explain why `edge-router` uses a separate internal `cacheKey` containing `activeRelease` instead of caching directly by public URL.
   - [ ] Explain how `publish-api` authenticates `PUBLISHER_API_KEY` vs. per-graph `manage_token`.
@@ -369,6 +369,6 @@ Focus on this track if you will work on edge request routing, R2 presigning, KV 
 | Week | Focus | Concrete Deliverable |
 | :--- | :--- | :--- |
 | **Week 1** | **Part 1 (Shared Foundation)** | Run all 4 test suites; trace `/data/manifest.json` end-to-end; complete PortSwigger Path Traversal & XSS labs |
-| **Week 2** | **Primary Track Core Concepts** | Read core modules and tests in your chosen track (`cli/`, `viewer/`, or `workers/`) |
+| **Week 2** | **Primary Track Core Concepts** | Read core modules and tests in your chosen track (`apps/web-cli/`, `packages/qst-ui/` + `apps/web-viewer/`, or `apps/workers/`) |
 | **Week 3** | **Primary Track Capstone** | Complete your track's Capstone Exercise and open a small, well-tested PR |
-| **Week 4** | **Cross-Layer Feature** | Implement a feature touching two layers (e.g., new metadata in `cli/` rendered in `viewer/`, or a new setting in `cli/` + `workers/`) |
+| **Week 4** | **Cross-Layer Feature** | Implement a feature touching two layers (e.g., new metadata in `packages/qst-core/` + `apps/web-cli/` rendered in `packages/qst-ui/`, or a new setting in `apps/web-cli/` + `apps/workers/`) |

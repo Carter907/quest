@@ -2,7 +2,7 @@
 
 > **Status:** Approved Design Blueprint  
 > **Companion RFC:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)  
-> **Reference Desktop App:** `qst-studio` (Svelte 5 + TypeScript + Go)
+> **Reference Desktop App:** `apps/studio` (React 19 + MobX + TypeScript + Go / Wails v2)
 
 ---
 
@@ -11,11 +11,11 @@
 `qst-web` is an end-to-end static web platform for publishing and studying Quest (`qst`) knowledge graphs. It reproduces `qst-studio`'s learner experience on the web—graph-aware reading, line-anchored active recall, and standalone concept quizzes—backed by the atomic, private (unlisted), subdomain-isolated hosting architecture defined in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ### End-to-End Components
-1. **Go Bundle Builder & Publisher CLI (`cli/`)**: Compiles a `qst` workspace into split static JSON + media releases, provides a local preview server (`qst-web dev`), supports self-contained offline static exports (`qst-web build --standalone`), and publishes/rolls back releases via the Publish API.
-2. **React 19 Web Viewer (`viewer/`)**: Standalone learner-only web application adapted from `qst-studio`'s layout, styles, and client-side grading engines (using React 19, MobX, Tailwind CSS v4, Vite 7, and TypeScript)—enhanced with responsive mobile/tablet drawers, client-side URL deep linking, and origin-isolated `localStorage` progress with JSON backup/restore.
-3. **Cloudflare Serve & Publish Planes (`workers/`)**:
-   - **Edge Router (`workers/edge-router/`)**: Serves wildcard graph subdomains (`*.graphs.example.com`), composes a shared versioned viewer shell with per-graph data releases from R2, enforces anti-enumeration and security headers (including per-graph LMS iframe allowlists).
-   - **Publish API (`workers/publish-api/`)**: Authenticated control plane (`api.graphs.example.com`) issuing presigned R2 upload URLs, verifying uploaded releases, and performing atomic Workers KV pointer swaps.
+1. **Go Bundle Builder & Publisher CLI (`apps/web-cli/`)**: Compiles a `qst` workspace into split static JSON + media releases using shared `packages/qst-core`, provides a local preview server (`qst-web dev`), supports self-contained offline static exports (`qst-web build --standalone`), and publishes/rolls back releases via the Publish API.
+2. **React 19 Web Viewer (`apps/web-viewer/`)**: Learner-only web application built on shared `packages/qst-ui` (`@qst/ui`: React 19, MobX, Tailwind CSS v4, Vite 7, TypeScript)—enhanced with responsive mobile/tablet drawers, client-side URL deep linking, and origin-isolated `localStorage` progress with JSON backup/restore.
+3. **Cloudflare Serve & Publish Planes (`apps/workers/`)**:
+   - **Edge Router (`apps/workers/edge-router/`)**: Serves wildcard graph subdomains (`*.graphs.example.com`), composes a shared versioned viewer shell with per-graph data releases from R2, enforces anti-enumeration and security headers (including per-graph LMS iframe allowlists).
+   - **Publish API (`apps/workers/publish-api/`)**: Authenticated control plane (`api.graphs.example.com`) issuing presigned R2 upload URLs, verifying uploaded releases, and performing atomic Workers KV pointer swaps.
 
 ---
 
@@ -43,46 +43,37 @@
 ## 3. Monorepo Layout
 
 ```text
-qst-web/
-├── ARCHITECTURE.md               # Original hosting RFC
-├── DESIGN.md                     # This finalized design & tech-stack specification
-├── cli/                          # Go module: bundle compiler, local preview, publish CLI
-│   ├── go.mod
-│   ├── cmd/qst-web/main.go       # CLI entrypoint (build, dev, publish, rollback, delete)
-│   └── internal/
-│       ├── graph/                # Manifest & markdown guide parser (adapted from qst-studio)
-│       ├── quiz/                 # items.yaml parser & validator (adapted from qst-studio)
-│       ├── quizzes/              # quizzes/*.yaml parser & validator (adapted from qst-studio)
-│       ├── bundle/               # Split JSON + media compiler, release_hash, standalone exporter
-│       ├── devserver/            # Local HTTP preview server (serves viewer + compiled /data/*)
-│       └── publish/              # Publish API client, presigned R2 uploader, workspace state
-├── viewer/                       # React 19 + MobX + Vite 7 + TypeScript learner web app
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── src/
-│       ├── App.tsx
-│       ├── state.ts              # Learner-only reactive MobX state backed by DataProvider
-│       ├── router.ts             # History API router (/guide/:id, /quizzes/:id, ?lines=...)
-│       ├── markdown.ts           # Marked + KaTeX + line-numbered block renderer
-│       ├── data/
-│       │   ├── provider.ts       # DataProvider interface & FetchDataProvider (/data/*)
-│       │   ├── graphAlgo.ts      # Client-side learning path, subtree, & practice deck builder
-│       │   └── storage.ts        # localStorage practice/quiz history + JSON export/import
-│       ├── stores/               # Grading engines (numeric, math, practice), SessionRunner, types
-│       └── components/
-│           ├── layout/           # TopBar (web-adapted), StatusBar, CommandPalette, MobileDrawer
-│           ├── guide/            # GuideSidebar, GuideViewer, NodeInspector (Details + Practice)
-│           ├── practice/         # PracticeRunner + all 9 question card components
-│           └── quizzes/          # QuizWorkspace, QuizSidebar, QuizRunner
-└── workers/
-    ├── package.json              # npm/pnpm workspace for shared + workers
-    ├── shared/                   # Shared TS types: KVPointerRecord, Publish API schemas, CSP builder
-    ├── edge-router/              # Cloudflare Worker (*.graphs.example.com/*)
-    │   ├── wrangler.toml
-    │   └── src/index.ts
-    └── publish-api/              # Cloudflare Worker + Hono (api.graphs.example.com)
-        ├── wrangler.toml
-        └── src/index.ts
+quest/
+├── go.mod / pnpm-workspace.yaml  # Unified Go module + pnpm TypeScript workspace
+├── docs/
+│   ├── ARCHITECTURE.md           # Original hosting RFC
+│   └── DESIGN.md                 # This finalized design & tech-stack specification
+├── packages/
+│   ├── qst-core/                 # Shared Go parsers & domain logic (graph, quiz, quizzes, curriculum, practice)
+│   └── qst-ui/                   # Shared React 19 + MobX stores, grading engines, components, styles, Vite plugin
+├── apps/
+│   ├── studio/                   # Quest Studio desktop app (Wails v2 + React authoring UI)
+│   ├── web-cli/                  # Go CLI: bundle compiler, local preview, publish CLI
+│   │   ├── cmd/qst-web/main.go   # CLI entrypoint (build, dev, publish, rollback, delete)
+│   │   └── internal/
+│   │       ├── bundle/           # Split JSON + media compiler, release_hash, standalone exporter
+│   │       ├── devserver/        # Local HTTP preview server (serves viewer + compiled /data/*)
+│   │       └── publish/          # Publish API client, presigned R2 uploader, workspace state
+│   ├── web-viewer/               # React 19 + MobX + Vite 7 + TypeScript learner web app
+│   │   ├── package.json
+│   │   ├── vite.config.ts
+│   │   └── src/
+│   │       ├── App.tsx
+│   │       ├── state.ts          # Learner-only reactive MobX state backed by StaticWebBackend
+│   │       ├── router.ts         # History API router (/guide/:id, /quizzes/:id, /curriculums/:id, ?lines=...)
+│   │       ├── backend/          # StaticWebBackend adapter over FetchDataProvider + localStorage
+│   │       └── data/             # FetchDataProvider (/data/*)
+│   ├── workers/                  # Cloudflare Workers (pnpm workspace member @qst/workers)
+│   │   ├── shared/               # Shared TS types: KVPointerRecord, Publish API schemas, CSP builder
+│   │   ├── edge-router/          # Cloudflare Worker (*.graphs.example.com/*)
+│   │   └── publish-api/          # Cloudflare Worker (api.graphs.example.com)
+│   └── site/                     # Public landing site (qstweb.org)
+└── examples/intro-graph/         # Sample Quest knowledge graph workspace
 ```
 
 ---
@@ -289,20 +280,19 @@ Hosted on `api.graphs.example.com` using Hono on Cloudflare Workers.
 
 ---
 
-## 7. Web Viewer Design (`viewer/`)
+## 7. Web Viewer Design (`apps/web-viewer/` & `packages/qst-ui/`)
 
-### 7.1 Adaptation Map from `qst-studio`
+### 7.1 Shared UI vs. Web Viewer Specialization
 
-| `qst-studio` Module | `qst-web` Disposition | Key Changes |
+| Module | Location / Disposition | Key Responsibilities |
 | :--- | :--- | :--- |
-| `frontend/src/App.svelte` | **Adapt** | Remove welcome "Open Directory" dashboard & Wails `EventsOn`; show loading/error state while fetching `/data/manifest.json`; add responsive mobile drawer state and URL route synchronization. |
-| `frontend/src/state.svelte.ts` | **Refactor** | Replace all Wails RPC imports with an injected `DataProvider` (`FetchDataProvider`); strip Question Builder state (`itemChoices`, `saveItem`, `deleteItem`, etc.); persist practice/quiz history in `localStorage`. |
-| `frontend/src/components/layout/TopBar.svelte` | **Adapt** | Replace Workspace Switcher dropdown with static graph title badge + Progress Backup menu (Export/Import/Reset Progress); keep Command Palette (`Ctrl+P`), `Graph`/`Quizzes` mode switch, center indicator, zoom controls, and pane toggles. |
-| `frontend/src/components/guide/NodeInspector.svelte` | **Adapt** | Keep `Details` and `Practice` tabs; remove `Author` tab and `+ Author New Question` button. |
-| `frontend/src/components/guide/GuideSidebar.svelte` & `GuideViewer.svelte` | **Keep & Polish** | Keep scope filters, mastery indicators, Markdown + KaTeX rendering, clickable/highlightable line anchors (`?lines=start-end`); remove authoring line-selection prompts. |
-| `frontend/src/components/builder/*` | **Remove** | Desktop authoring only. |
-| `frontend/src/components/practice/*` & `components/quizzes/*` | **Keep** | Full parity for all 9 question types (MC, MA, T/F, Fill-in-the-Blank, Matching, Ordering, Essay, Numerical, Symbolic Math via MathLive + Compute Engine). |
-| `frontend/src/stores/*` | **Keep + Extend** | Keep `practiceGrading.ts`, `numericGrading.ts`, `mathGrading.ts`, `quizTree.ts`, `sessionRunner.svelte.ts`; add `graphAlgo.ts` porting `GetLearningPath`, `GetSubtreePath`, `GetTourGuides`, and `GetPracticeDeck` from Go to TypeScript. |
+| `App.tsx` | **App shell (`apps/web-viewer/src/App.tsx`)** | Shows loading/error state while fetching `/data/manifest.json`; mounts shared `@qst/ui` components inside `<QstProvider>` with responsive mobile drawers and URL route synchronization. |
+| `state.ts` & `StaticWebBackend` | **App state (`apps/web-viewer/src/`)** | Composes shared `@qst/ui` stores (`LayoutStore`, `PracticeStore`, `QuizStore`, `CurriculumStore`) backed by `FetchDataProvider` and origin-isolated `localStorage` persistence. |
+| `TopBar.tsx` & `ProgressMenu.tsx` | **Shared + slot (`packages/qst-ui`, `apps/web-viewer`)** | Uses shared `@qst/ui` `TopBar` with a static graph title badge and web-only `ProgressMenu` (Export/Import/Reset Progress) instead of Studio's workspace switcher. |
+| `NodeInspector.tsx`, `GuideSidebar.tsx`, `GuideViewer.tsx`, `MetroMapView.tsx` | **Shared (`packages/qst-ui/src/components/guide/`)** | Full learner parity (scope filters, mastery indicators, Markdown + KaTeX + Mermaid, clickable line anchors `?lines=start-end`, interactive Metro Map) without Studio's authoring tabs/editors. |
+| `components/builder/*` & `GuideEditor.tsx` | **Studio-only (`apps/studio/frontend/`)** | Desktop authoring only. |
+| `components/practice/*`, `components/quizzes/*`, `components/curriculums/*` | **Shared (`packages/qst-ui/src/components/`)** | Full parity for all 9 question types (MC, MA, T/F, Fill-in-the-Blank, Matching, Ordering, Essay, Numerical, Symbolic Math via MathLive + Compute Engine), standalone quizzes, and read-only curriculums. |
+| `stores/*` | **Shared (`packages/qst-ui/src/stores/`)** | Shared grading engines (`practiceGrading`, `numericGrading`, `mathGrading`, `spellingGrading`), `sessionRunner`, `graphAlgo`, `curriculumProgress`, `metroMapLayout`, `panelWidths`, and tree builders. |
 
 ### 7.2 URL Routing & Deep Linking
 
@@ -327,16 +317,16 @@ Client-side History API routing (`router.ts`), with Edge Router falling back to 
 
 ---
 
-## 8. Go CLI Specification (`cli/`)
+## 8. Go CLI Specification (`apps/web-cli/`)
 
 ### 8.1 Commands
 
 ```bash
 # Compile a qst workspace into split static data files (default) or a standalone static site
-qst-web build <dir> --out ./dist [--standalone --viewer-dir ./viewer/dist]
+qst-web build <dir> --out ./dist [--standalone --viewer-dir ./apps/web-viewer/dist]
 
 # Compile & preview a workspace locally with live rebuilds on refresh
-qst-web dev <dir> [--port 4173] [--viewer-dir ./viewer/dist]
+qst-web dev <dir> [--port 4173] [--viewer-dir ./apps/web-viewer/dist]
 
 # Publish workspace (updates remembered graph_id in place by default; --new mints a fresh graph_id)
 qst-web publish <dir> [--new] [--allow-embed https://canvas.example.edu ...] [--api https://api.graphs.example.com]
@@ -358,7 +348,7 @@ qst-web delete [<dir> | --graph-id <id>]
 ### Phase 1: Go CLI Bundle Builder & Local Preview (`cli/`)
 - Initialize `cli/` Go module and port read-only `graph`, `quiz`, and `quizzes` parsers from `qst-studio`.
 - Implement `internal/bundle`: deterministic `release_hash` computation, split JSON emission (`manifest.json`, `guides/*.json`, `items.json`, `quizzes/*.json`), markdown media discovery & path rewriting, and `--standalone` bundling.
-- Implement `qst-web build` and `qst-web dev` (serving `/data/*` + viewer shell locally) with unit tests against `qst-studio/examples/intro-graph`.
+- Implement `qst-web build` and `qst-web dev` (serving `/data/*` + viewer shell locally) with unit tests against `examples/intro-graph`.
 
 ### Phase 2: React 19 Web Viewer (`viewer/`)
 - Initialize `viewer/` (React 19 + MobX + Tailwind CSS v4 + Vite 7 + TypeScript) and port styles, Markdown/KaTeX renderer, grading stores, and learner components from `qst-studio`.

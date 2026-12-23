@@ -28,12 +28,13 @@ Allowed types:
   feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
 
 Suggested scopes:
-  cli, viewer, site, workers, docs, deps
+  studio, core, ui, web-cli, web-viewer, workers, site, ci, docs, deps
 
 Examples:
   feat(site): add Cloudflare Pages landing page
   fix(workers): handle missing ETag on 304 responses
-  docs: add onboarding and learning resource catalog
+  fix(studio): refresh curriculum checks after reset
+  docs: update monorepo onboarding catalog
 EOF
   exit 1
 fi
