@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import type { EditableMathSpec } from '../../stores/types';
-import MathFieldInput from '../practice/MathFieldInput';
+import MathFieldInput from '@qst/ui/components/practice/MathFieldInput';
 
 interface MathSpecEditorProps {
   spec: EditableMathSpec;

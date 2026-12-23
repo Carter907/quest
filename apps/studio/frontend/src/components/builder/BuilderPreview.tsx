@@ -1,14 +1,14 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import { renderMarkdownWithLatex } from '../../markdown';
-import MarkdownView from '../shared/MarkdownView';
+import { renderMarkdownWithLatex } from '@qst/ui/markdown';
+import MarkdownView from '@qst/ui/components/shared/MarkdownView';
 import {
   formatExpectedNumericSpec,
   parseNumericExpression,
   type NumericSpecLike
-} from '../../stores/numericGrading';
-import { stripMathDelimiters } from '../../stores/mathGrading';
-import { buildSpellingMask } from '../../stores/spellingGrading';
+} from '@qst/ui/stores/numericGrading';
+import { stripMathDelimiters } from '@qst/ui/stores/mathGrading';
+import { buildSpellingMask } from '@qst/ui/stores/spellingGrading';
 import type { EditableNumericSpec } from '../../stores/types';
 
 function previewNumericSpec(editable: EditableNumericSpec): NumericSpecLike {

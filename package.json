@@ -1,0 +1,12 @@
+{
+  "name": "qst-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.6.0",
+  "scripts": {
+    "check": "pnpm -r --if-present run check",
+    "test": "pnpm -r --if-present run test",
+    "build": "pnpm -r --if-present run build",
+    "dev:viewer": "pnpm --filter @qst/web-viewer dev",
+    "dev:site": "pnpm --filter @qst/site dev"
+  }
+}

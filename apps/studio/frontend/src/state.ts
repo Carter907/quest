@@ -1,5 +1,11 @@
 import { configure, makeAutoObservable, runInAction } from 'mobx';
-import { parseMarkdownBlocksWithLines, type RenderedGuideBlock } from './markdown';
+import { parseMarkdownBlocksWithLines, type RenderedGuideBlock } from '@qst/ui/markdown';
+import type { QstAppState, QstBackend } from '@qst/ui/backend';
+import type { graph as uiGraph, quiz as uiQuiz, quizzes as uiQuizzes } from '@qst/ui/models';
+import { computeLearningPath } from '@qst/ui/stores/graphAlgo';
+import type { ResizablePanelId } from '@qst/ui/stores/panelWidths';
+import { PracticeStore } from '@qst/ui/stores/practiceStore';
+import { QuizStore } from '@qst/ui/stores/quizStore';
 import {
   CreateGraphWorkspace,
   CreateGuide,
@@ -10,6 +16,7 @@ import {
   GetQuizItems,
   GetRecentGraphs,
   ListGuideFolders,
+  ListStandaloneQuizzes,
   LoadGraph,
   MoveGuide,
   PreviewDeleteGuide,
@@ -22,8 +29,9 @@ import {
   ValidateGraph
 } from '../wailsjs/go/main/App.js';
 import { graph, quiz, workspace } from '../wailsjs/go/models';
+import { WailsBackend } from './backend/wailsBackend';
 import { BuilderStore } from './stores/builderStore';
-import { CurriculumStore } from './stores/curriculumStore';
+import { StudioCurriculumStore } from './stores/curriculumStore';
 import {
   EditorStore,
   type GuideDraftState,
@@ -31,10 +39,7 @@ import {
 } from './stores/editorStore';
 import { formatRenameImpactDetail, type ManifestDraft } from './stores/graphHelpers';
 import { formatGuideSaveIssuesToast, type EditableSubGuide } from './stores/guideEditorHelpers';
-import { LayoutStore, type ToastItem } from './stores/layoutStore';
-import type { ResizablePanelId } from './stores/panelWidths';
-import { PracticeStore } from './stores/practiceStore';
-import { QuizStore } from './stores/quizStore';
+import { StudioLayoutStore, type ToastItem } from './stores/layoutStore';
 import type {
   AnchorTiming,
   BuilderNotice,
@@ -101,17 +106,19 @@ export interface GuideLifecycleModalState {
   guideId: string;
 }
 
-class StudioState {
+class StudioState implements QstAppState {
   private refreshInFlight = false;
   private pendingRefresh: WorkspaceChangeFlags | null = null;
   private initPromise: Promise<void> | null = null;
+  private allItems: uiQuiz.QuizItemDTO[] = [];
+
+  readonly backend: QstBackend = new WailsBackend(() => this.graphDir);
 
   // Workspace & Top-Level Navigation State
   graphDir: string = '';
   graph: graph.GraphDTO | null = null;
   recentGraphs: string[] = [];
   workspaceMode: WorkspaceMode = 'graph';
-  graphCenterView: GraphCenterView = 'reader';
   statusMessage: string = 'Ready';
 
   // Global Modals & Drawers
@@ -142,21 +149,26 @@ class StudioState {
   endLine: number | null = null;
 
   // Composed Domain Sub-Stores
-  readonly layout: LayoutStore;
+  readonly layout: StudioLayoutStore;
   readonly editor: EditorStore;
   readonly builder: BuilderStore;
-  readonly curriculum: CurriculumStore;
+  readonly curriculum: StudioCurriculumStore;
   readonly quiz: QuizStore;
   readonly practice: PracticeStore;
 
   constructor() {
     const self = this;
 
-    this.layout = new LayoutStore({
-      get graphDir() {
-        return self.graphDir;
+    this.layout = new StudioLayoutStore({
+      get storageNamespace() {
+        return self.storageNamespace;
       },
-      isQuizRunning: () => this.quiz.quizSession.stage === 'running'
+      get selectedGuideId() {
+        return self.selectedGuideId;
+      },
+      isQuizRunning: () => this.quiz.quizSession.stage === 'running',
+      onGraphCenterViewChange: () => {},
+      onThemeChange: (theme) => this.backend.setNativeTheme?.(theme)
     });
 
     this.editor = new EditorStore({
@@ -208,21 +220,40 @@ class StudioState {
         this.statusMessage = msg;
       },
       openBuilderTab: () => {
-        this.layout.activeRightTab = 'questions';
+        (this.layout as any).activeRightTab = 'questions';
         this.layout.rightPaneOpen = true;
         if (this.layout.isCompactViewport) {
           this.layout.leftPaneOpen = false;
         }
       },
       onQuizItemsMutated: async (guideId) => {
-        this.quizItems = await GetQuizItems(this.graphDir, guideId);
+        const [guideItems, all] = await Promise.all([
+          GetQuizItems(this.graphDir, guideId),
+          this.backend.loadAllItems()
+        ]);
+        runInAction(() => {
+          this.quizItems = guideItems;
+          this.allItems = all;
+        });
         if (this.practice.practiceSession.stage !== 'running') {
           await this.practice.refreshPracticePool();
         }
       }
     });
 
-    this.curriculum = new CurriculumStore({
+    this.curriculum = new StudioCurriculumStore({
+      get backend() {
+        return self.backend;
+      },
+      get allItems() {
+        return self.allItems;
+      },
+      get practiceHistory() {
+        return self.practice.practiceHistory;
+      },
+      get quizHistory() {
+        return self.quiz.quizHistory;
+      },
       get graphDir() {
         return self.graphDir;
       },
@@ -231,6 +262,9 @@ class StudioState {
       },
       get workspaceMode() {
         return self.workspaceMode;
+      },
+      set workspaceMode(mode) {
+        self.workspaceMode = mode;
       },
       get activeCurriculumTab() {
         return self.layout.activeCurriculumTab;
@@ -250,10 +284,10 @@ class StudioState {
       set curriculumInspectorOpen(open) {
         self.layout.curriculumInspectorOpen = open;
       },
-      setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
       setStatusMessage: (msg) => {
         this.statusMessage = msg;
       },
+      syncUrl: () => {},
       showToast: (msg, opts) => this.layout.showToast(msg, opts),
       selectGuide: (id) => this.selectGuide(id),
       selectStandaloneQuiz: (quizID) => this.quiz.selectStandaloneQuiz(quizID),
@@ -262,8 +296,8 @@ class StudioState {
     });
 
     this.quiz = new QuizStore({
-      get graphDir() {
-        return self.graphDir;
+      get backend() {
+        return self.backend;
       },
       get isCompactViewport() {
         return self.layout.isCompactViewport;
@@ -271,36 +305,35 @@ class StudioState {
       get workspaceMode() {
         return self.workspaceMode;
       },
+      set workspaceMode(mode) {
+        self.setWorkspaceMode(mode);
+      },
       get quizSidebarOpen() {
         return self.layout.quizSidebarOpen;
       },
       set quizSidebarOpen(open) {
         self.layout.quizSidebarOpen = open;
       },
-      setWorkspaceMode: (mode) => this.setWorkspaceMode(mode),
       setStatusMessage: (msg) => {
         this.statusMessage = msg;
       },
-      selectGuide: (id) => this.selectGuide(id),
-      onQuizAttemptRecorded: () => {
-        if (this.curriculum.curriculums.length > 0) {
-          void this.curriculum.refreshInPlace();
-        }
-      }
+      syncUrl: () => {},
+      reloadBundle: () => this.refreshStandaloneQuizzes(false),
+      selectGuide: (id) => this.selectGuide(id)
     });
 
     this.practice = new PracticeStore({
-      get graphDir() {
-        return self.graphDir;
+      get backend() {
+        return self.backend;
       },
       get graph() {
-        return self.graph;
+        return self.graph as unknown as uiGraph.GraphDTO | null;
+      },
+      get allItems() {
+        return self.allItems;
       },
       get selectedGuideId() {
         return self.selectedGuideId;
-      },
-      get quizItems() {
-        return self.quizItems;
       },
       get isCompactViewport() {
         return self.layout.isCompactViewport;
@@ -312,7 +345,7 @@ class StudioState {
         self.workspaceMode = mode;
       },
       get activeRightTab() {
-        return self.layout.activeRightTab;
+        return self.layout.activeRightTab as any;
       },
       set activeRightTab(tab) {
         self.layout.activeRightTab = tab;
@@ -341,10 +374,8 @@ class StudioState {
       set endLine(line) {
         self.endLine = line;
       },
-      setStatusMessage: (msg) => {
-        this.statusMessage = msg;
-      },
       applySegmentRange: (seg) => this.applySegmentRange(seg),
+      syncUrl: () => {},
       selectGuide: (id, options) => this.selectGuide(id, options)
     });
 
@@ -353,6 +384,8 @@ class StudioState {
       | 'refreshInFlight'
       | 'pendingRefresh'
       | 'initPromise'
+      | 'allItems'
+      | 'backend'
       | 'layout'
       | 'editor'
       | 'builder'
@@ -365,6 +398,8 @@ class StudioState {
         refreshInFlight: false,
         pendingRefresh: false,
         initPromise: false,
+        allItems: false,
+        backend: false,
         layout: false,
         editor: false,
         builder: false,
@@ -374,6 +409,40 @@ class StudioState {
       },
       { autoBind: true }
     );
+  }
+
+  get storageNamespace(): string {
+    return this.graphDir || 'qst-studio';
+  }
+
+  get graphCenterView(): GraphCenterView {
+    return this.layout.graphCenterView;
+  }
+
+  set graphCenterView(view: GraphCenterView) {
+    this.layout.graphCenterView = view;
+  }
+
+  private async refreshStandaloneQuizzes(autoSelectFirst = false) {
+    if (!this.graphDir) {
+      this.quiz.setStandaloneQuizzes([]);
+      return;
+    }
+    try {
+      const list = (await ListStandaloneQuizzes(
+        this.graphDir
+      )) as unknown as uiQuizzes.StandaloneQuizSummaryDTO[];
+      this.quiz.setStandaloneQuizzes(list || []);
+      if (
+        list &&
+        list.length > 0 &&
+        (autoSelectFirst || !list.some((q) => q.id === this.quiz.selectedQuizId))
+      ) {
+        await this.quiz.selectStandaloneQuiz(list[0].id, { skipUrlSync: true });
+      }
+    } catch (err: any) {
+      this.quiz.standaloneQuizzesError = String(err?.message || err);
+    }
   }
 
   private applySelectedGuideDetail(detail: graph.GuideDetailDTO | null) {
@@ -747,7 +816,7 @@ class StudioState {
           tone: 'success'
         });
       });
-      await this.practice.loadPracticeHistory();
+      await this.practice.loadHistory();
       await this.curriculum.refreshInPlace();
       if (wasSelected) {
         await this.selectGuide(newId, { force: true });
@@ -785,7 +854,7 @@ class StudioState {
         this.lifecycleModal = null;
         this.statusMessage = `Deleted guide "${guideId}"`;
       });
-      await this.practice.loadPracticeHistory();
+      await this.practice.loadHistory();
       await this.curriculum.refreshInPlace();
       if (wasSelected) {
         if (res.graph.guides.length > 0) {
@@ -824,7 +893,8 @@ class StudioState {
       this.editor.clearDraft();
       this.graphDir = dir;
       this.graph = await LoadGraph(dir);
-      this.practice.resetForWorkspace();
+      this.allItems = await this.backend.loadAllItems();
+      this.practice.onGraphLoaded(this.graph as unknown as uiGraph.GraphDTO);
       this.practice.practiceTourName = this.graph?.tours?.[0]?.name || '';
       if (
         this.practice.practiceScope === 'tour' &&
@@ -834,16 +904,15 @@ class StudioState {
       }
       await this.loadRecents();
       await this.refreshGraphHealth();
-      await this.practice.loadPracticeHistory();
-      await this.quiz.loadQuizHistory();
+      await this.practice.loadHistory();
+      await this.quiz.loadHistory();
       this.quiz.selectedQuizId = '';
       this.quiz.selectedQuiz = null;
       this.layout.quizSidebarOpen = !this.layout.isCompactViewport;
       this.quiz.quizSession.resetToOverview();
       this.curriculum.selectedCurriculumId = '';
-      this.curriculum.selectedCurriculum = null;
-      this.curriculum.selectedCurriculumUnitId = '';
-      await this.quiz.loadStandaloneQuizzes(true);
+      this.curriculum.selectedUnitId = '';
+      await this.refreshStandaloneQuizzes(true);
       await this.curriculum.loadCurriculums(true);
       if (
         this.workspaceMode === 'curriculums' &&
@@ -895,6 +964,7 @@ class StudioState {
       if (changes.graph) {
         const updatedGraph = await LoadGraph(this.graphDir);
         this.graph = updatedGraph;
+        this.allItems = await this.backend.loadAllItems();
 
         const validScopes = new Set(updatedGraph.scopes || []);
         this.practice.pruneFilterScopes(validScopes);
@@ -957,6 +1027,7 @@ class StudioState {
         await this.refreshGraphHealth();
         updatedParts.push('graph');
       } else if (changes.items) {
+        this.allItems = await this.backend.loadAllItems();
         if (this.selectedGuideId) {
           this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
         }
@@ -967,7 +1038,7 @@ class StudioState {
       }
 
       if (changes.quizzes) {
-        await this.quiz.refreshInPlace();
+        await this.refreshStandaloneQuizzes(false);
         updatedParts.push('quizzes');
       }
 
@@ -1064,6 +1135,11 @@ class StudioState {
       this.startLine = null;
       this.endLine = null;
     }
+  }
+
+  clearLineAnchor() {
+    this.startLine = null;
+    this.endLine = null;
   }
 
   async selectGuide(
@@ -1193,16 +1269,45 @@ class StudioState {
       return false;
     }
 
-    if (this.workspaceMode === 'quizzes') {
-      return this.quiz.handleStudyKeydown(e);
+    if (this.workspaceMode === 'quizzes' && this.quiz.quizSession.stage === 'running') {
+      return this.quiz.quizSession.handleStudyKeydown(e, {
+        onSubmit: () => {
+          void this.quiz.submitQuizAnswer();
+        },
+        onAdvance: () => {
+          if (this.quiz.quizIndex < this.quiz.quizDeck.length - 1) {
+            this.quiz.nextQuizCard();
+          } else {
+            this.quiz.finishQuizRun();
+          }
+        },
+        onPrev: () => {
+          this.quiz.prevQuizCard();
+        }
+      });
     }
 
     if (
       this.workspaceMode === 'graph' &&
       this.layout.rightPaneOpen &&
-      this.layout.activeRightTab === 'practice'
+      this.layout.activeRightTab === 'practice' &&
+      this.practice.practiceSession.stage === 'running'
     ) {
-      return this.practice.handleStudyKeydown(e);
+      return this.practice.practiceSession.handleStudyKeydown(e, {
+        onSubmit: () => {
+          void this.practice.submitPracticeAnswer();
+        },
+        onAdvance: () => {
+          if (this.practice.practiceIndex < this.practice.practiceDeck.length - 1) {
+            void this.practice.nextPracticeCard();
+          } else {
+            this.practice.finishPracticeRun();
+          }
+        },
+        onPrev: () => {
+          this.practice.prevPracticeCard();
+        }
+      });
     }
 
     return false;

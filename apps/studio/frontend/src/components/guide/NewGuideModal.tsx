@@ -6,7 +6,7 @@ import {
   getEligibleSubGuides,
   type EditableSubGuide
 } from '../../stores/guideEditorHelpers';
-import { formatGuideTitleFromId } from '../../stores/guideTree';
+import { formatGuideTitleFromId } from '@qst/ui/stores/guideTree';
 import type { graph } from '../../../wailsjs/go/models';
 
 const NEW_FOLDER_SENTINEL = '__NEW_FOLDER__';

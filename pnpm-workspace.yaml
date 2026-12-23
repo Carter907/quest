@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/studio/frontend"
+  - "apps/web-viewer"
+  - "apps/workers"
+  - "apps/site"
+allowBuilds:
+  esbuild: true
+  workerd: true

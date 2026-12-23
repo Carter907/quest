@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"qst-studio/internal/graph"
-	"qst-studio/internal/watcher"
+	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/apps/studio/internal/watcher"
 )
 
 func TestGraphCRUDAppRPCs(t *testing.T) {

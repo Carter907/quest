@@ -28,6 +28,8 @@ export function DuplicateCurriculum(arg1:string,arg2:string,arg3:string,arg4:str
 
 export function GetCurriculum(arg1:string,arg2:string):Promise<curriculum.CurriculumDetailDTO>;
 
+export function GetCurriculumProgress(arg1:string):Promise<Record<string, practice.CurriculumCheckDTO>>;
+
 export function GetCurriculumCheckCount(arg1:string,arg2:string):Promise<number>;
 
 export function GetGraphStats(arg1:string):Promise<graph.GraphStatsDTO>;

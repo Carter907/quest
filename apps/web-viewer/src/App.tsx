@@ -1,17 +1,36 @@
 import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
+import { QstProvider } from '@qst/ui/backend';
+import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
+import TopBar from '@qst/ui/components/layout/TopBar';
+import StatusBar from '@qst/ui/components/layout/StatusBar';
+import CommandPalette, { type PaletteItem } from '@qst/ui/components/layout/CommandPalette';
+import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
+import GuideSidebar from '@qst/ui/components/guide/GuideSidebar';
+import GuideViewer from '@qst/ui/components/guide/GuideViewer';
+import MetroMapView from '@qst/ui/components/guide/MetroMapView';
+import NodeInspector from '@qst/ui/components/guide/NodeInspector';
+import QuizWorkspace from '@qst/ui/components/quizzes/QuizWorkspace';
+import CurriculumWorkspace from '@qst/ui/components/curriculums/CurriculumWorkspace';
+import ProgressMenu from './components/ProgressMenu';
 import { studio } from './state';
-import { PANEL_WIDTH_CONFIGS } from './stores/panelWidths';
-import TopBar from './components/layout/TopBar';
-import StatusBar from './components/layout/StatusBar';
-import CommandPalette from './components/layout/CommandPalette';
-import PanelResizeHandle from './components/layout/PanelResizeHandle';
-import GuideSidebar from './components/guide/GuideSidebar';
-import GuideViewer from './components/guide/GuideViewer';
-import MetroMapView from './components/guide/MetroMapView';
-import NodeInspector from './components/guide/NodeInspector';
-import QuizWorkspace from './components/quizzes/QuizWorkspace';
-import CurriculumWorkspace from './components/curriculums/CurriculumWorkspace';
+
+const EXTRA_PALETTE_ACTIONS: PaletteItem[] = [
+  {
+    id: 'act-copy-link',
+    label: 'Copy Shareable Link to Current View',
+    category: 'action',
+    action: () => {
+      void studio.copyCurrentLink();
+    }
+  },
+  {
+    id: 'act-export-progress',
+    label: 'Export Study Progress (JSON)',
+    category: 'action',
+    action: () => studio.exportProgressFile()
+  }
+];
 
 const App = observer(function App() {
   useEffect(() => {
@@ -118,116 +137,118 @@ const App = observer(function App() {
   }
 
   return (
-    <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
-      <TopBar />
-      <CommandPalette />
+    <QstProvider backend={studio.backend} store={studio}>
+      <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
+        <TopBar leftMenuSlot={<ProgressMenu />} />
+        <CommandPalette extraActions={EXTRA_PALETTE_ACTIONS} />
 
-      {studio.loading ? (
-        <div className="flex-1 flex justify-center items-center bg-primary p-5">
-          <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[var(--shadow-popover)]">
-            <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px] uppercase">
-              Quest
-            </span>
-            <h2 className="mt-1 mb-0 text-[17px] font-semibold text-main">
-              Loading Knowledge Graph...
-            </h2>
-            <p className="m-0 text-xs text-dim leading-[1.5]">
-              Fetching graph manifest and study guides.
-            </p>
+        {studio.loading ? (
+          <div className="flex-1 flex justify-center items-center bg-primary p-5">
+            <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[var(--shadow-popover)]">
+              <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px] uppercase">
+                Quest
+              </span>
+              <h2 className="mt-1 mb-0 text-[17px] font-semibold text-main">
+                Loading Knowledge Graph...
+              </h2>
+              <p className="m-0 text-xs text-dim leading-[1.5]">
+                Fetching graph manifest and study guides.
+              </p>
+            </div>
           </div>
-        </div>
-      ) : studio.loadError || !studio.graph ? (
-        <div className="flex-1 flex justify-center items-center bg-primary p-5">
-          <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[var(--shadow-popover)]">
-            <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px] uppercase">
-              Quest
-            </span>
-            <h2 className="mt-1 mb-0 text-[17px] font-semibold text-main">
-              Unable to Load Knowledge Graph
-            </h2>
-            <p className="m-0 text-xs text-status-error leading-[1.5] break-words">
-              {studio.loadError || 'Manifest data could not be loaded.'}
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => void studio.loadBundle(true)}
-            >
-              Retry
-            </button>
-          </div>
-        </div>
-      ) : studio.workspaceMode === 'curriculums' ? (
-        <CurriculumWorkspace />
-      ) : studio.workspaceMode === 'quizzes' ? (
-        <QuizWorkspace />
-      ) : (
-        <div
-          className="flex-1 grid overflow-hidden relative"
-          style={{ gridTemplateColumns: stageGridTemplateColumns }}
-        >
-          {studio.layout.isCompactViewport &&
-            (studio.layout.leftPaneOpen || studio.layout.rightPaneOpen) && (
+        ) : studio.loadError || !studio.graph ? (
+          <div className="flex-1 flex justify-center items-center bg-primary p-5">
+            <div className="w-[440px] max-w-full bg-surface border border-border rounded-[6px] p-7 flex flex-col items-center text-center gap-3 shadow-[var(--shadow-popover)]">
+              <span className="bg-accent text-dark font-extrabold text-[10px] px-[7px] py-0.5 rounded-[3px] tracking-[0.8px] uppercase">
+                Quest
+              </span>
+              <h2 className="mt-1 mb-0 text-[17px] font-semibold text-main">
+                Unable to Load Knowledge Graph
+              </h2>
+              <p className="m-0 text-xs text-status-error leading-[1.5] break-words">
+                {studio.loadError || 'Manifest data could not be loaded.'}
+              </p>
               <button
                 type="button"
-                className="absolute inset-0 bg-scrim border-none p-0 m-0 z-30 cursor-pointer"
-                aria-label="Close panel"
-                onClick={() => studio.layout.closeMobileDrawers()}
-              />
+                className="btn btn-primary"
+                onClick={() => void studio.loadBundle(true)}
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        ) : studio.workspaceMode === 'curriculums' ? (
+          <CurriculumWorkspace />
+        ) : studio.workspaceMode === 'quizzes' ? (
+          <QuizWorkspace />
+        ) : (
+          <div
+            className="flex-1 grid overflow-hidden relative"
+            style={{ gridTemplateColumns: stageGridTemplateColumns }}
+          >
+            {studio.layout.isCompactViewport &&
+              (studio.layout.leftPaneOpen || studio.layout.rightPaneOpen) && (
+                <button
+                  type="button"
+                  className="absolute inset-0 bg-scrim border-none p-0 m-0 z-30 cursor-pointer"
+                  aria-label="Close panel"
+                  onClick={() => studio.layout.closeMobileDrawers()}
+                />
+              )}
+
+            {studio.layout.leftPaneOpen && (
+              <div
+                className={`flex flex-col min-h-0 min-w-0 ${
+                  studio.layout.isCompactViewport
+                    ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
+                    : 'relative'
+                }`}
+              >
+                <GuideSidebar />
+                {!studio.layout.isCompactViewport && (
+                  <PanelResizeHandle
+                    side="left"
+                    width={graphLeftWidth}
+                    minWidth={PANEL_WIDTH_CONFIGS.graphLeft.minWidth}
+                    maxWidth={PANEL_WIDTH_CONFIGS.graphLeft.maxWidth}
+                    label="Resize guides sidebar"
+                    onResize={(nextWidth) => studio.layout.setPanelWidth('graphLeft', nextWidth)}
+                    onReset={() => studio.layout.resetPanelWidth('graphLeft')}
+                  />
+                )}
+              </div>
             )}
 
-          {studio.layout.leftPaneOpen && (
-            <div
-              className={`flex flex-col min-h-0 min-w-0 ${
-                studio.layout.isCompactViewport
-                  ? 'overflow-hidden absolute top-0 bottom-0 left-0 w-[min(280px,85vw)] z-40 shadow-[var(--shadow-drawer)]'
-                  : 'relative'
-              }`}
-            >
-              <GuideSidebar />
-              {!studio.layout.isCompactViewport && (
-                <PanelResizeHandle
-                  side="left"
-                  width={graphLeftWidth}
-                  minWidth={PANEL_WIDTH_CONFIGS.graphLeft.minWidth}
-                  maxWidth={PANEL_WIDTH_CONFIGS.graphLeft.maxWidth}
-                  label="Resize guides sidebar"
-                  onResize={(nextWidth) => studio.layout.setPanelWidth('graphLeft', nextWidth)}
-                  onReset={() => studio.layout.resetPanelWidth('graphLeft')}
-                />
-              )}
-            </div>
-          )}
+            {studio.layout.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer />}
 
-          {studio.layout.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer />}
+            {studio.layout.rightPaneOpen && (
+              <div
+                className={`flex flex-col min-h-0 min-w-0 ${
+                  studio.layout.isCompactViewport
+                    ? 'overflow-hidden absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
+                    : 'relative'
+                }`}
+              >
+                {!studio.layout.isCompactViewport && (
+                  <PanelResizeHandle
+                    side="right"
+                    width={graphRightWidth}
+                    minWidth={PANEL_WIDTH_CONFIGS.graphRight.minWidth}
+                    maxWidth={PANEL_WIDTH_CONFIGS.graphRight.maxWidth}
+                    label="Resize inspector panel"
+                    onResize={(nextWidth) => studio.layout.setPanelWidth('graphRight', nextWidth)}
+                    onReset={() => studio.layout.resetPanelWidth('graphRight')}
+                  />
+                )}
+                <NodeInspector />
+              </div>
+            )}
+          </div>
+        )}
 
-          {studio.layout.rightPaneOpen && (
-            <div
-              className={`flex flex-col min-h-0 min-w-0 ${
-                studio.layout.isCompactViewport
-                  ? 'overflow-hidden absolute top-0 bottom-0 right-0 w-[min(380px,92vw)] z-40 shadow-[var(--shadow-drawer)]'
-                  : 'relative'
-              }`}
-            >
-              {!studio.layout.isCompactViewport && (
-                <PanelResizeHandle
-                  side="right"
-                  width={graphRightWidth}
-                  minWidth={PANEL_WIDTH_CONFIGS.graphRight.minWidth}
-                  maxWidth={PANEL_WIDTH_CONFIGS.graphRight.maxWidth}
-                  label="Resize inspector panel"
-                  onResize={(nextWidth) => studio.layout.setPanelWidth('graphRight', nextWidth)}
-                  onReset={() => studio.layout.resetPanelWidth('graphRight')}
-                />
-              )}
-              <NodeInspector />
-            </div>
-          )}
-        </div>
-      )}
-
-      <StatusBar />
-    </div>
+        <StatusBar />
+      </div>
+    </QstProvider>
   );
 });
 

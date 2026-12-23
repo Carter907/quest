@@ -2,8 +2,8 @@ import { makeAutoObservable } from 'mobx';
 import { DeleteQuizItem, SaveQuizItem } from '../../wailsjs/go/main/App.js';
 import type { graph, quiz } from '../../wailsjs/go/models';
 import { buildQuizItemPayload } from './builderHelpers';
-import { getExpectedMathAnswers, type MathSpecLike } from './mathGrading';
-import type { NumericSpecLike } from './numericGrading';
+import { getExpectedMathAnswers, type MathSpecLike } from '@qst/ui/stores/mathGrading';
+import type { NumericSpecLike } from '@qst/ui/stores/numericGrading';
 import {
   type BuilderNotice,
   type EditableBlank,

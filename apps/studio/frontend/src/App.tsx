@@ -1,18 +1,20 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
+import { QstProvider } from '@qst/ui/backend';
+import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
+import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
 import { studio, type WorkspaceChangeFlags } from './state';
 import { getDirectoryName } from './stores/types';
-import { PANEL_WIDTH_CONFIGS } from './stores/panelWidths';
 import { EventsOn } from '../wailsjs/runtime/runtime.js';
 import TopBar from './components/layout/TopBar';
 import StatusBar from './components/layout/StatusBar';
 import ToastViewport from './components/layout/ToastViewport';
 import CommandPalette from './components/layout/CommandPalette';
-import PanelResizeHandle from './components/layout/PanelResizeHandle';
 import GuideSidebar from './components/guide/GuideSidebar';
 import GuideViewer from './components/guide/GuideViewer';
 import NodeInspector from './components/guide/NodeInspector';
+import EssayDictationSlot from './components/practice/EssayDictationSlot';
 import NewGraphModal from './components/graph/NewGraphModal';
 import WorkspaceSettingsModal from './components/graph/WorkspaceSettingsModal';
 import GraphHealthDrawer from './components/graph/GraphHealthDrawer';
@@ -23,7 +25,7 @@ import NewCurriculumModal from './components/curriculums/NewCurriculumModal';
 import CurriculumLifecycleModals from './components/curriculums/CurriculumLifecycleModals';
 
 const MetroMapView = lazy(() => import('./components/guide/MetroMapView'));
-const QuizWorkspace = lazy(() => import('./components/quizzes/QuizWorkspace'));
+const QuizWorkspace = lazy(() => import('@qst/ui/components/quizzes/QuizWorkspace'));
 const CurriculumWorkspace = lazy(() => import('./components/curriculums/CurriculumWorkspace'));
 
 const App = observer(function App() {
@@ -108,7 +110,7 @@ const App = observer(function App() {
           void studio.curriculum.saveDraft();
         } else if (studio.workspaceMode === 'graph' && studio.editor.isGuideEditing) {
           void studio.editor.saveGuideDraft();
-        } else if (studio.layout.activeRightTab === 'questions') {
+        } else if ((studio.layout.activeRightTab as string) === 'questions') {
           void studio.builder.saveItem();
         }
         return;
@@ -218,7 +220,12 @@ const App = observer(function App() {
   }
 
   return (
-    <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
+    <QstProvider
+      backend={studio.backend}
+      store={studio}
+      renderEssayDictationSlot={(props) => <EssayDictationSlot {...props} />}
+    >
+      <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
       <TopBar />
       <CommandPalette />
       <NewGraphModal />
@@ -367,9 +374,7 @@ const App = observer(function App() {
                   maxWidth={PANEL_WIDTH_CONFIGS.graphLeft.maxWidth}
                   label="Resize guide sidebar"
                   onResize={(nextWidth) =>
-                    studio.layout.setPanelWidth('graphLeft', nextWidth, {
-                      oppositeOpenWidth: graphRightWidth
-                    })
+                    studio.layout.setPanelWidth('graphLeft', nextWidth)
                   }
                   onReset={() => studio.layout.resetPanelWidth('graphLeft')}
                 />
@@ -407,9 +412,7 @@ const App = observer(function App() {
                   maxWidth={PANEL_WIDTH_CONFIGS.graphRight.maxWidth}
                   label="Resize node inspector"
                   onResize={(nextWidth) =>
-                    studio.layout.setPanelWidth('graphRight', nextWidth, {
-                      oppositeOpenWidth: graphLeftWidth
-                    })
+                    studio.layout.setPanelWidth('graphRight', nextWidth)
                   }
                   onReset={() => studio.layout.resetPanelWidth('graphRight')}
                 />
@@ -422,7 +425,8 @@ const App = observer(function App() {
 
       <StatusBar />
       <ToastViewport />
-    </div>
+      </div>
+    </QstProvider>
   );
 });
 

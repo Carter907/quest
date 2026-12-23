@@ -1,9 +1,10 @@
 {
-  "name": "qst-web-workers",
+  "name": "@qst/workers",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "deploy:edge": "wrangler deploy -c edge-router/wrangler.toml",
     "deploy:publish": "wrangler deploy -c publish-api/wrangler.toml"

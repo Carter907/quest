@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { formatNumericValue, parseNumericExpression } from '../../stores/numericGrading';
+import { formatNumericValue, parseNumericExpression } from '@qst/ui/stores/numericGrading';
 import type { EditableNumericSpec } from '../../stores/types';
 
 interface NumericSpecEditorProps {

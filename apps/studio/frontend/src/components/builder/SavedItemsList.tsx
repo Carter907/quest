@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import { renderMarkdownWithLatex } from '../../markdown';
+import { renderMarkdownWithLatex } from '@qst/ui/markdown';
 
 const SavedItemsList = observer(function SavedItemsList() {
   return (

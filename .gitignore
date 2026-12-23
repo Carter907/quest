@@ -1,0 +1,34 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+.dev.vars*
+.wrangler/
+apps/workers/*/wrangler.toml
+
+# Go & Wails build outputs
+apps/studio/build/bin/
+apps/studio/build/windows/installer/tmp/
+apps/studio/frontend/dist/
+apps/studio/frontend/package.json.md5
+apps/web-cli/bin/
+/qst-web
+*.exe
+*.out
+*.test
+
+# Node / JS / Vite
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Local QST runtime data
+.qst/

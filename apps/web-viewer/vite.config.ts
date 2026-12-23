@@ -1,18 +1,22 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const mathliveFontsSrc = path.resolve(__dirname, 'node_modules/mathlive/fonts');
+const mathliveEntryDir = path.dirname(require.resolve('mathlive'));
+const mathliveFontsSrc = fs.existsSync(path.join(mathliveEntryDir, 'fonts'))
+  ? path.join(mathliveEntryDir, 'fonts')
+  : path.resolve(mathliveEntryDir, '../fonts');
 const devDataTarget = process.env.QST_DEV_DATA_URL || 'http://127.0.0.1:4173';
 
 /**
- * Serves MathLive fonts from node_modules during dev and copies them into
- * dist/assets/mathlive/fonts during production build so the Edge Router can
- * serve them under /assets/* with immutable caching and strict self CSP.
+ * Serves MathLive fonts during dev and copies them into dist/assets/mathlive/fonts
+ * during production build so the Edge Router can serve them under /assets/*.
  */
 function mathliveStaticFontsPlugin(): Plugin {
   let outDir = path.resolve(__dirname, 'dist');
@@ -56,6 +60,9 @@ export default defineConfig({
   base: '/',
   plugins: [react(), tailwindcss(), mathliveStaticFontsPlugin()],
   server: {
+    fs: {
+      allow: ['../..']
+    },
     proxy: {
       '/data': {
         target: devDataTarget,

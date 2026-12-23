@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { observer } from 'mobx-react-lite';
+import BaseNodeInspector from '@qst/ui/components/guide/NodeInspector';
 import { studio } from '../../state';
 import {
   countDraftBodyLines,
@@ -8,7 +9,6 @@ import {
   getGuideFrontmatterStatus
 } from '../../stores/guideEditorHelpers';
 import QuestionBuilder from '../builder/QuestionBuilder';
-import PracticeRunner from '../practice/PracticeRunner';
 
 const NodeInspector = observer(function NodeInspector() {
   const guide = studio.selectedGuide;
@@ -103,59 +103,9 @@ const NodeInspector = observer(function NodeInspector() {
     setSubGuideQuery('');
   }
 
-  return (
-    <section className="bg-surface border-l border-border flex flex-col overflow-hidden h-full">
-      <div className="h-10 px-2.5 border-b border-border bg-card flex justify-between items-center shrink-0">
-        <div className="editorial-tab-group border-b-0 h-full items-end">
-          <button
-            type="button"
-            className={`editorial-tab h-full ${studio.layout.activeRightTab === 'inspector' ? 'is-active' : ''}`}
-            onClick={() => {
-              studio.layout.activeRightTab = 'inspector';
-            }}
-          >
-            Details
-          </button>
-          <button
-            type="button"
-            className={`editorial-tab h-full ${studio.layout.activeRightTab === 'questions' ? 'is-active' : ''}`}
-            onClick={() => {
-              studio.layout.activeRightTab = 'questions';
-            }}
-          >
-            Author
-            <span className="font-mono text-[10px] text-dim">{studio.quizItems.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`editorial-tab h-full ${studio.layout.activeRightTab === 'practice' ? 'is-active' : ''}`}
-            onClick={() => void studio.practice.openPracticeTab()}
-          >
-            Practice
-            {studio.practice.practiceStage === 'running' && studio.layout.activeRightTab !== 'practice' && (
-              <span
-                className="inline-block w-[6px] h-[6px] rounded-full bg-status-success ml-[2px] align-middle"
-                title="Active practice session in progress"
-              />
-            )}
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className="bg-transparent border-0 border-b border-transparent text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-none hover:text-main hover:border-b-border-focus"
-          onClick={() => {
-            studio.layout.rightPaneOpen = false;
-          }}
-          title="Close Right Panel"
-        >
-          Hide
-        </button>
-      </div>
-
-      {studio.layout.activeRightTab === 'inspector' ? (
-        guide ? (
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+  const editingDetails =
+    isEditing && guide ? (
+      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
             {/* Summary Card */}
             <div className="bg-card border border-border rounded-[2px] px-3 py-2.5 flex flex-col gap-1 min-w-0">
               <div className="flex justify-between items-center gap-2 min-w-0">
@@ -287,7 +237,7 @@ const NodeInspector = observer(function NodeInspector() {
                   type="button"
                   className="btn btn-secondary w-full mt-0"
                   onClick={() => {
-                    studio.layout.activeRightTab = 'questions';
+                    (studio.layout as any).activeRightTab = 'questions';
                   }}
                 >
                   + Author New Question
@@ -767,17 +717,35 @@ const NodeInspector = observer(function NodeInspector() {
               </div>
             )}
           </div>
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-dim text-xs p-4 text-center">
-            Select a guide from the sidebar to inspect details.
-          </div>
-        )
-      ) : studio.layout.activeRightTab === 'questions' ? (
-        <QuestionBuilder />
-      ) : (
-        <PracticeRunner />
-      )}
-    </section>
+    ) : undefined;
+
+  return (
+    <BaseNodeInspector
+      extraTabs={[
+        {
+          id: 'questions',
+          label: (
+            <>
+              Author
+              <span className="font-mono text-[10px] text-dim">{studio.quizItems.length}</span>
+            </>
+          ),
+          content: <QuestionBuilder />
+        }
+      ]}
+      detailsOverride={editingDetails}
+      quickActionsExtra={
+        <button
+          type="button"
+          className="btn btn-secondary w-full mt-0"
+          onClick={() => {
+            (studio.layout as any).activeRightTab = 'questions';
+          }}
+        >
+          + Author New Question
+        </button>
+      }
+    />
   );
 });
 

@@ -7,8 +7,8 @@ import type {
   EditablePair,
   EditableSpellingSpec
 } from './types';
-import { parseNumericExpression } from './numericGrading';
-import { stripMathDelimiters } from './mathGrading';
+import { parseNumericExpression } from '@qst/ui/stores/numericGrading';
+import { stripMathDelimiters } from '@qst/ui/stores/mathGrading';
 
 export interface BuilderFormSnapshot {
   editingItemId: string | null;

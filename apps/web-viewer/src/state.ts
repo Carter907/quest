@@ -2,16 +2,15 @@ import { configure, makeAutoObservable, runInAction } from 'mobx';
 import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
-} from './markdown';
-import type { BundleManifest, graph, quiz } from './data/models';
-import { FetchDataProvider, type DataProvider } from './data/provider';
-import { computeLearningPath } from './data/graphAlgo';
+} from '@qst/ui/markdown';
+import type { BundleManifest, graph, quiz } from '@qst/ui/models';
+import type { QstAppState, QstBackend } from '@qst/ui/backend';
+import { computeLearningPath } from '@qst/ui/stores/graphAlgo';
 import {
   clearAllProgress,
   parseProgressBackup,
   serializeProgressBackup
-} from './data/storage';
-import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
+} from '@qst/ui/storage';
 import {
   type RightTab,
   type PracticeScope,
@@ -26,12 +25,15 @@ import {
   type QuizCardSnapshot,
   type AnchorTiming,
   type PracticeResultState
-} from './stores/types';
-import { type ResizablePanelId } from './stores/panelWidths';
-import { LayoutStore } from './stores/layoutStore';
-import { PracticeStore } from './stores/practiceStore';
-import { QuizStore } from './stores/quizStore';
-import { CurriculumStore } from './stores/curriculumStore';
+} from '@qst/ui/stores/types';
+import { type ResizablePanelId } from '@qst/ui/stores/panelWidths';
+import { LayoutStore } from '@qst/ui/stores/layoutStore';
+import { PracticeStore } from '@qst/ui/stores/practiceStore';
+import { QuizStore } from '@qst/ui/stores/quizStore';
+import { CurriculumStore } from '@qst/ui/stores/curriculumStore';
+import { FetchDataProvider, type DataProvider } from './data/provider';
+import { StaticWebBackend } from './backend/staticWebBackend';
+import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
 
 configure({ enforceActions: 'never' });
 
@@ -52,8 +54,9 @@ export type {
   ResizablePanelId
 };
 
-class StudioState {
+class StudioState implements QstAppState {
   private provider: DataProvider = new FetchDataProvider('/data');
+  readonly backend: QstBackend = new StaticWebBackend(this.provider);
   private allItems: quiz.QuizItemDTO[] = [];
   private applyingRoute = false;
   private initPromise: Promise<void> | null = null;
@@ -102,6 +105,9 @@ class StudioState {
     });
 
     this.practice = new PracticeStore({
+      get backend() {
+        return self.backend;
+      },
       get graph() {
         return self.graph;
       },
@@ -156,8 +162,8 @@ class StudioState {
     });
 
     this.quiz = new QuizStore({
-      get provider() {
-        return self.provider;
+      get backend() {
+        return self.backend;
       },
       get isCompactViewport() {
         return self.layout.isCompactViewport;
@@ -183,8 +189,8 @@ class StudioState {
     });
 
     this.curriculum = new CurriculumStore({
-      get provider() {
-        return self.provider;
+      get backend() {
+        return self.backend;
       },
       get allItems() {
         return self.allItems;
@@ -227,6 +233,7 @@ class StudioState {
     makeAutoObservable<
       StudioState,
       | 'provider'
+      | 'backend'
       | 'allItems'
       | 'applyingRoute'
       | 'initPromise'
@@ -238,6 +245,7 @@ class StudioState {
       this,
       {
         provider: false,
+        backend: false,
         allItems: false,
         applyingRoute: false,
         initPromise: false,
@@ -266,11 +274,13 @@ class StudioState {
         this.layout.initViewportAndPrefs();
         this.practice.loadPrefs();
         this.quiz.loadPrefs();
-        this.practice.loadHistory();
-        this.quiz.loadHistory();
-        this.curriculum.loadHistory();
       });
-      await this.loadBundle();
+      await Promise.all([
+        this.practice.loadHistory(),
+        this.quiz.loadHistory(),
+        this.curriculum.loadHistory(),
+        this.loadBundle()
+      ]);
     })();
     return this.initPromise;
   }

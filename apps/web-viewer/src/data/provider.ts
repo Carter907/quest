@@ -1,4 +1,4 @@
-import type { BundleManifest, curriculum, graph, quiz, quizzes } from './models';
+import type { BundleManifest, curriculum, graph, quiz, quizzes } from '@qst/ui/models';
 
 export interface DataProvider {
   loadManifest(): Promise<BundleManifest>;

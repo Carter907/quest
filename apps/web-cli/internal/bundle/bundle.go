@@ -14,10 +14,10 @@ import (
 	"time"
 	"unicode"
 
-	"qst-web/cli/internal/curriculum"
-	"qst-web/cli/internal/graph"
-	"qst-web/cli/internal/quiz"
-	"qst-web/cli/internal/quizzes"
+	"github.com/Carter907/quest/packages/qst-core/curriculum"
+	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/quizzes"
 )
 
 const SchemaVersion = 3

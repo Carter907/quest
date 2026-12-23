@@ -1,33 +1,22 @@
-export type RightTab = 'inspector' | 'questions' | 'practice';
-export type CurriculumInspectorTab = 'overview' | 'resources' | 'signoff';
-export type PracticeScope = 'guide' | 'subtree' | 'learning_path' | 'tour' | 'graph';
-export type WorkspaceMode = 'graph' | 'quizzes' | 'curriculums';
-export type GraphCenterView = 'reader' | 'map';
-export type ThemeMode = 'dark' | 'light';
-export type DeckStatusFilter = 'all' | 'unseen' | 'needs_review';
-export type QuizDeckFilter = DeckStatusFilter;
-export type SessionStage = 'overview' | 'running' | 'summary';
-export type QuizStage = SessionStage;
-export type AnchorTiming = 'after_check' | 'always';
+export {
+  getQuizRecordKey,
+  type AnchorTiming,
+  type CardSnapshot,
+  type CurriculumInspectorTab,
+  type DeckStatusFilter,
+  type GraphCenterView,
+  type PracticeResultState,
+  type PracticeScope,
+  type QuizCardSnapshot,
+  type QuizDeckFilter,
+  type QuizStage,
+  type SessionStage,
+  type ThemeMode,
+  type WorkspaceMode
+} from '@qst/ui/stores/types';
 
-export interface PracticeResultState {
-  isCorrect: boolean;
-  feedback?: string;
-  blankResults?: Record<string, boolean>;
-}
-
-export interface CardSnapshot {
-  answer: Record<string, any>;
-  checked: boolean;
-  result: PracticeResultState | null;
-}
-
-export type QuizCardSnapshot = CardSnapshot;
-
-/** Builds the canonical quiz history lookup key matching internal/practice.QuizRecordKey. */
-export function getQuizRecordKey(quizId: string, itemId: string): string {
-  return `${quizId}::${itemId}`;
-}
+import type { RightTab as BaseRightTab } from '@qst/ui/stores/types';
+export type RightTab = BaseRightTab | 'questions';
 
 export interface EditableChoice {
   id: string;

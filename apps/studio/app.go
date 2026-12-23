@@ -9,15 +9,15 @@ import (
 	"sync"
 	"time"
 
-	"qst-studio/internal/audio"
-	"qst-studio/internal/curriculum"
-	"qst-studio/internal/graph"
-	"qst-studio/internal/practice"
-	"qst-studio/internal/quiz"
-	"qst-studio/internal/quizzes"
-	"qst-studio/internal/stt"
-	"qst-studio/internal/watcher"
-	"qst-studio/internal/workspace"
+	"github.com/Carter907/quest/apps/studio/internal/audio"
+	"github.com/Carter907/quest/packages/qst-core/curriculum"
+	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/practice"
+	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/quizzes"
+	"github.com/Carter907/quest/apps/studio/internal/stt"
+	"github.com/Carter907/quest/apps/studio/internal/watcher"
+	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -424,6 +424,11 @@ func (a *App) ListCurriculums(dirPath string) ([]CurriculumSummaryDTO, error) {
 // GetCurriculum loads and resolves a curriculum by ID from <dirPath>/curriculums/.
 func (a *App) GetCurriculum(dirPath string, curriculumID string) (*CurriculumDetailDTO, error) {
 	return curriculum.Get(dirPath, curriculumID)
+}
+
+// GetCurriculumProgress returns all manual curriculum checkoff entries for dirPath.
+func (a *App) GetCurriculumProgress(dirPath string) (map[string]CurriculumCheckDTO, error) {
+	return practice.GetCurriculumProgress(dirPath)
 }
 
 // SetCurriculumCheck updates a manual curriculum checkoff item in .practice_history.json.
