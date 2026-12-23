@@ -70,7 +70,11 @@ git config core.hooksPath .githooks
 
 ## Pull Request Guidelines
 
-1. Keep shared domain logic in `packages/qst-core/` (Go) or `packages/qst-ui/src/stores/` (TypeScript) so both Studio and Web stay consistent and unit-testable.
-2. Keep desktop-only Go helpers (OS dialogs, recents, `xdg-open`, audio/STT, file watcher) in `apps/studio/internal/`.
-3. Add or update unit tests when changing parsing, validation, bundling, persistence, or grading behavior.
-4. Ensure `make check`, `make test`, and `make build` pass cleanly before submitting.
+See [ATLAS.md §5 (Monorepo Guardrails & Evolution Triggers)](./ATLAS.md#5-monorepo-guardrails--evolution-triggers) for the architectural rationale behind these rules:
+
+1. **Keep domain logic shared and testable**: Put shared domain logic in `packages/qst-core/` (Go) or `packages/qst-ui/src/stores/` (TypeScript) with matching unit tests.
+2. **Respect desktop vs. web boundaries**: Keep desktop-only Go helpers (OS dialogs, recents, `xdg-open`, audio/STT, file watcher) in `apps/studio/internal/`, keep `@qst/ui` learner-first with narrow extension slots, and ensure `apps/web-cli/internal/bundle/` projects web-safe DTOs (never leaking `file_path`, `raw_content`, or `modified_at`).
+3. **Preserve wire-contract compatibility**: Treat `BundleManifest` (`schema_version`), compiled JSON bundle payloads, and `apps/workers` Publish API / KV schemas as versioned contracts across decoupled deploys — prefer additive changes with safe defaults, and bump `schema_version` on breaking changes.
+4. **Guard `apps/web-viewer` bundle size**: Do not add authoring-only dependencies (such as CodeMirror) to `packages/qst-ui/package.json`; keep heavy views/engines isolated or lazy-loaded.
+5. **Keep subclassable MobX stores safe**: Base stores in `@qst/ui` (`LayoutStore`, `CurriculumStore`) must use explicit `makeObservable`, not `makeAutoObservable`.
+6. **Verify before submitting**: Add or update tests when changing parsing, validation, bundling, persistence, or grading behavior, and ensure `make check`, `make test`, and `make build` pass cleanly.

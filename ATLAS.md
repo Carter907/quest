@@ -117,7 +117,36 @@ Workspace files on disk (for any Quest knowledge graph):
 
 ---
 
-## 5. Dev, Test & Build Commands
+## 5. Monorepo Guardrails & Evolution Triggers
+
+Because `quest` houses both desktop (`apps/studio`) and web (`apps/web-cli`, `apps/web-viewer`, `apps/workers`, `apps/site`) surfaces over shared packages, passing monorepo CI alone is not enough to prevent subtle cross-boundary regressions. Follow these invariants and revisit the evolution triggers when their conditions are met.
+
+### Active Invariants
+
+1. **Treat Wire Schemas as Versioned Contracts (Decoupled Deploy Cadences)**
+   - `apps/studio` (desktop binaries), `apps/web-cli` (bundle compiler), `apps/web-viewer` (versioned R2 assets), and `apps/workers` (live Cloudflare Workers) deploy on independent schedules.
+   - Changing a JSON field in `packages/qst-core` and `packages/qst-ui` in the same PR will pass CI even if it breaks already-published R2 bundles or older pinned viewer versions.
+   - Treat `BundleManifest` (`schema_version`), compiled bundle JSON (`guides/*.json`, `items.json`, `curriculums/*.json`), and `apps/workers` Publish API / KV pointer schemas as versioned contracts: prefer additive fields with safe defaults, and bump `schema_version` for breaking changes.
+
+2. **Enforce Strict Desktop vs. Web Package Boundaries**
+   - Keep `packages/qst-ui` learner-first and extensible via narrow slots (`extraTabs`, `detailsOverride`, `renderEssayDictationSlot`) rather than leaking Studio authoring flags/editors into shared components.
+   - Keep desktop/OS-specific Go helpers (dialogs, recents, `xdg-open`, file watcher, audio/STT) in `apps/studio/internal/`, never in `packages/qst-core`.
+   - Keep `apps/web-cli/internal/bundle/` projecting explicit web-safe DTOs so studio-only fields (`path`, `file_path`, `raw_content`, `modified_at`, `parse_error`) never leak into web releases or break deterministic `release_hash`.
+   - Keep `packages/qst-core/graph.LoadFullStrict` for `web-cli` compilation (fail fast on malformed YAML/frontmatter) while `apps/studio` uses tolerant `LoadFull`.
+   - Keep subclassable MobX base stores in `@qst/ui` (`LayoutStore`, `CurriculumStore`) on explicit `makeObservable` rather than `makeAutoObservable`.
+
+3. **Guard `apps/web-viewer` Bundle Size**
+   - Never add authoring-only dependencies (e.g., CodeMirror) to `packages/qst-ui/package.json`; keep them in `apps/studio/frontend/package.json`.
+   - Keep heavy learner views and engines (`MetroMapView`, `QuizWorkspace`, `CurriculumWorkspace`, MathLive / Compute Engine, Mermaid) isolated or lazy-loaded so the public web viewer stays fast over the network.
+
+### Evolution Triggers (When to Split)
+
+- **Go Modules (`go.work`)**: Keep the single root `go.mod` while `packages/qst-core` and `apps/web-cli` are internal (using `Makefile` and `ci.yml` to run pure-Go targets separately from CGo/Wails `apps/studio`). Split into a root `go.work` with separate `go.mod` files (`packages/qst-core`, `apps/web-cli`, `apps/studio`) if `qst-core` or `qst-web` is ever distributed for external `go get` / `go install`.
+- **CI Path Filtering**: Add path-based job gating or `pnpm --filter ...[origin/main]` to `.github/workflows/ci.yml` once full-workspace Vite builds or Studio WebKitGTK Go tests become a noticeable feedback bottleneck.
+
+---
+
+## 6. Dev, Test & Build Commands
 
 ```bash
 # Run desktop app in hot-reload dev mode (Linux uses -tags webkit2_41 via wails.json)
