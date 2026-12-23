@@ -5,10 +5,10 @@ import MarkdownView from '../shared/MarkdownView';
 import CurriculumInspectorEditor from './CurriculumInspectorEditor';
 
 const TRIAGE_BADGE_STYLES: Record<string, string> = {
-  skip: 'bg-tint text-dim border-border',
-  skim: 'bg-status-warn/15 text-status-warn border-status-warn/35',
-  selective: 'bg-status-info/15 text-status-info border-status-info/35',
-  use: 'bg-status-success/15 text-status-success border-status-success/35'
+  skip: 'text-dim',
+  skim: 'text-status-warn',
+  selective: 'text-status-info',
+  use: 'text-status-success'
 };
 
 const CurriculumInspector = observer(function CurriculumInspector() {
@@ -119,8 +119,8 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                 {detail.title}
               </h3>
               {trackComplete && (
-                <span className="text-[9.5px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded-[2px] bg-accent-secondary/15 text-accent-secondary border border-accent-secondary/35 shrink-0">
-                  ★ Complete
+                <span className="text-[9.5px] font-mono font-semibold uppercase tracking-[0.06em] text-status-success shrink-0">
+                  ✓ Complete
                 </span>
               )}
             </div>
@@ -265,7 +265,7 @@ const CurriculumInspector = observer(function CurriculumInspector() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-main">{row.section}</span>
                         <span
-                          className={`inline-block text-[8.5px] font-bold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded border shrink-0 ${badgeStyle}`}
+                          className={`inline-block font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] shrink-0 ${badgeStyle}`}
                         >
                           {row.priority}
                         </span>
@@ -290,10 +290,8 @@ const CurriculumInspector = observer(function CurriculumInspector() {
               </span>
             </div>
             <span
-              className={`text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${
-                signoffComplete
-                  ? 'bg-status-success/15 text-status-success border-status-success/35'
-                  : 'bg-card text-main border-border'
+              className={`text-[10.5px] font-mono font-semibold shrink-0 ${
+                signoffComplete ? 'text-status-success' : 'text-muted'
               }`}
             >
               {detail.progress.signoff_completed}/{detail.progress.signoff_total}

@@ -159,7 +159,7 @@ const GuideViewer = observer(function GuideViewer() {
                 </h2>
                 {fmStatus === 'parse_error' ? (
                   <span
-                    className="scope-pill border-status-error/45 bg-status-error/10 text-status-error"
+                    className="scope-pill text-status-error"
                     title={selectedGuide?.parse_error}
                   >
                     invalid yaml
@@ -167,23 +167,16 @@ const GuideViewer = observer(function GuideViewer() {
                 ) : displayScope ? (
                   <span className="scope-pill active-scope-pill">{displayScope}</span>
                 ) : (
-                  <span className="scope-pill border-status-warn/45 bg-status-warn/10 text-status-warn">
+                  <span className="scope-pill text-status-warn">
                     {fmStatus === 'missing_frontmatter' ? 'no frontmatter' : 'no scope'}
                   </span>
                 )}
                 {isEditing && draft?.rawMode ? (
-                  <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded-[2px] bg-accent-secondary/15 border border-accent-secondary/35 text-accent-secondary">
-                    Raw File
+                  <span className="font-mono text-[10px] uppercase tracking-[0.07em] text-muted">
+                    raw file
                   </span>
                 ) : (
-                  <>
-                    {isEditing && (
-                      <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded-[2px] bg-accent-secondary/15 border border-accent-secondary/35 text-accent-secondary">
-                        Editing
-                      </span>
-                    )}
-                    <span className="font-mono text-[11px] text-dim">{displayLineCount} lines</span>
-                  </>
+                  <span className="font-mono text-[11px] text-dim">{displayLineCount} lines</span>
                 )}
 
                 {hasActiveSegment && !(isEditing && draft?.rawMode) && (

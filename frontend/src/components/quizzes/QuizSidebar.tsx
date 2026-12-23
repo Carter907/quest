@@ -158,13 +158,11 @@ const QuizSidebar = observer(function QuizSidebar() {
                     {folder.name}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {folder.attemptedCount > 0 && (
                     <span
-                      className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
-                        folderMastered
-                          ? 'text-status-success border-status-success/35'
-                          : 'text-dim border-border'
+                      className={`text-[10px] font-mono leading-[1.35] ${
+                        folderMastered ? 'text-status-success font-medium' : 'text-dim'
                       }`}
                       title={`${folder.masteredCount}/${folder.itemCount} mastered`}
                     >
@@ -172,7 +170,7 @@ const QuizSidebar = observer(function QuizSidebar() {
                     </span>
                   )}
                   <span
-                    className="text-[10px] text-dim font-mono px-1 rounded-[2px] bg-card border border-border leading-[1.35]"
+                    className="text-[10px] text-dim font-mono leading-[1.35]"
                     title={`${folder.quizCount} quiz${folder.quizCount === 1 ? '' : 'zes'} • ${folder.itemCount} questions`}
                   >
                     {folder.quizCount}
@@ -209,13 +207,11 @@ const QuizSidebar = observer(function QuizSidebar() {
               >
                 {qSummary.title}
               </span>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {stats.attempted > 0 && (
                   <span
-                    className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
-                      isMastered
-                        ? 'text-status-success border-status-success/35'
-                        : 'text-dim border-border'
+                    className={`text-[10px] font-mono leading-[1.35] ${
+                      isMastered ? 'text-status-success font-medium' : 'text-dim'
                     }`}
                     title={`${stats.correct}/${qSummary.item_count} mastered`}
                   >

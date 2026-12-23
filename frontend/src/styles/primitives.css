@@ -199,27 +199,27 @@
     background: var(--color-selection);
   }
 
-  /* Monospace Editorial Metadata Pills */
+  /* Monospace Editorial Metadata Labels (quiet, borderless, zero box fill) */
   .scope-pill {
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 500;
     text-transform: uppercase;
-    padding: 1px 6px;
-    border-radius: 2px;
-    letter-spacing: 0.06em;
+    padding: 0;
+    border-radius: 0;
+    letter-spacing: 0.07em;
     background: transparent;
-    border: 1px solid var(--color-border);
+    border: none;
     color: var(--color-muted);
     flex-shrink: 0;
-    max-width: 128px;
+    max-width: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .active-scope-pill {
-    background: var(--color-selection);
-    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+    background: transparent;
+    border: none;
     color: var(--color-accent);
   }
 

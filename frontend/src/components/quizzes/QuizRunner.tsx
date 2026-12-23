@@ -279,14 +279,15 @@ const QuizRunner = observer(function QuizRunner() {
                     <span className="text-[11.5px] font-semibold text-muted">
                       Question {studio.quiz.quizIndex + 1} of {total}
                     </span>
-                    <span className="text-[9px] font-bold uppercase bg-surface border border-border px-1.5 py-0.5 rounded-[3px] text-dim tracking-[0.4px]">
+                    <span className="text-dim text-[11px]">·</span>
+                    <span className="font-mono text-[10px] font-medium uppercase text-dim tracking-[0.07em]">
                       {qType.replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     {studio.quiz.quizSessionScore.total > 0 && (
-                      <span className="bg-surface border border-border px-[7px] py-0.5 rounded-[3px] text-[10.5px] font-semibold text-main">
-                        Score: {studio.quiz.quizSessionScore.correct}/{studio.quiz.quizSessionScore.total}
+                      <span className="font-mono text-[11px] font-medium text-muted">
+                        Score {studio.quiz.quizSessionScore.correct}/{studio.quiz.quizSessionScore.total}
                       </span>
                     )}
                     <button

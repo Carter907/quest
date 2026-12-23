@@ -134,19 +134,17 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                     {folder.name}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {folder.totalItems > 0 && (
                     <span
-                      className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
-                        pct === 100
-                          ? 'text-status-success border-status-success/35'
-                          : 'text-dim border-border'
+                      className={`text-[10px] font-mono leading-[1.35] ${
+                        pct === 100 ? 'text-status-success font-medium' : 'text-dim'
                       }`}
                     >
                       {pct}%
                     </span>
                   )}
-                  <span className="text-[10px] text-dim font-mono px-1 rounded-[2px] bg-card border border-border leading-[1.35]">
+                  <span className="text-[10px] text-dim font-mono leading-[1.35]">
                     {folder.trackCount}
                   </span>
                 </div>
@@ -200,12 +198,10 @@ const CurriculumSidebar = observer(function CurriculumSidebar() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <span
-                      className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
-                        isComplete
-                          ? 'text-status-success border-status-success/35'
-                          : 'text-dim border-border'
+                      className={`text-[10px] font-mono leading-[1.35] ${
+                        isComplete ? 'text-status-success font-medium' : 'text-dim'
                       }`}
                       title={`${track.progress?.completed || 0}/${track.progress?.total || 0} completed`}
                     >

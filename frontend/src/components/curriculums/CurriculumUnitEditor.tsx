@@ -333,10 +333,8 @@ const CurriculumUnitEditor = observer(function CurriculumUnitEditor() {
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-mono text-xs text-main truncate">{g.id}</span>
                       <span
-                        className={`text-[9.5px] uppercase font-semibold px-1.5 py-0.5 rounded border ${
-                          exists
-                            ? 'bg-status-success/10 text-status-success border-status-success/30'
-                            : 'bg-status-warn/10 text-status-warn border-status-warn/30'
+                        className={`font-mono text-[9.5px] uppercase font-medium tracking-[0.06em] ${
+                          exists ? 'text-status-success' : 'text-status-warn'
                         }`}
                       >
                         {exists ? availableGuideMap.get(g.id) || 'linked' : 'planned'}
@@ -579,10 +577,8 @@ const CurriculumUnitEditor = observer(function CurriculumUnitEditor() {
                         {exists ? availableQuizMap.get(q.id) : q.id}
                       </span>
                       <span
-                        className={`text-[9.5px] uppercase font-semibold px-1.5 py-0.5 rounded border ${
-                          exists
-                            ? 'bg-status-success/10 text-status-success border-status-success/30'
-                            : 'bg-status-warn/10 text-status-warn border-status-warn/30'
+                        className={`font-mono text-[9.5px] uppercase font-medium tracking-[0.06em] ${
+                          exists ? 'text-status-success' : 'text-status-warn'
                         }`}
                       >
                         {exists ? 'linked' : 'planned'}

@@ -319,9 +319,6 @@ const CurriculumView = observer(function CurriculumView() {
         <div className="bg-surface border-b border-border shrink-0">
           <div className="px-5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.4px] px-1.5 py-0.5 rounded bg-accent-secondary/15 text-accent-secondary border border-accent-secondary/35 shrink-0">
-                Editing
-              </span>
               <h1 className="m-0 font-serif text-[17px] font-semibold tracking-[-0.015em] text-main truncate">
                 {activeUnit ? activeUnit.title || '(Untitled Unit)' : draft.title || detail.title}
               </h1>
@@ -444,15 +441,13 @@ const CurriculumView = observer(function CurriculumView() {
               {unit.title}
             </h1>
             {unit.time_budget && (
-              <span className="text-[10.5px] font-mono px-2 py-0.5 rounded bg-card border border-border text-dim shrink-0">
+              <span className="text-[10.5px] font-mono text-dim shrink-0">
                 {unit.time_budget}
               </span>
             )}
             <span
-              className={`text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${
-                unitComplete
-                  ? 'bg-status-success/15 text-status-success border-status-success/35'
-                  : 'bg-card text-muted border-border'
+              className={`text-[10.5px] font-mono font-medium shrink-0 ${
+                unitComplete ? 'text-status-success' : 'text-muted'
               }`}
               title={`${up.completed} of ${up.total} required items complete`}
             >
@@ -527,12 +522,12 @@ const CurriculumView = observer(function CurriculumView() {
                       <span>{stage.label}</span>
                       {stage.total > 0 && (
                         <span
-                          className={`text-[10.5px] font-mono px-1.5 py-0.5 rounded-[3px] border leading-none ${
+                          className={`text-[10.5px] font-mono leading-none ${
                             stage.isComplete
-                              ? 'bg-status-success/15 text-status-success border-status-success/35'
+                              ? 'text-status-success font-semibold'
                               : isActive
-                                ? 'bg-card text-main border-border'
-                                : 'bg-card/60 text-dim border-border-subtle'
+                                ? 'text-muted'
+                                : 'text-dim'
                           }`}
                         >
                           {stage.isComplete ? '✓' : `${stage.completed}/${stage.total}`}
@@ -642,10 +637,8 @@ const CurriculumView = observer(function CurriculumView() {
                                     )}
                                     {hasItems && (
                                       <span
-                                        className={`text-[10.5px] font-mono px-1.5 py-0.5 rounded border ${
-                                          guideMastered
-                                            ? 'bg-status-success/15 text-status-success border-status-success/35'
-                                            : 'bg-card text-muted border-border'
+                                        className={`text-[10.5px] font-mono ${
+                                          guideMastered ? 'text-status-success font-medium' : 'text-dim'
                                         }`}
                                         title={`Mastered ${g.mastered_count} of ${g.item_count} questions`}
                                       >
@@ -905,17 +898,15 @@ const CurriculumView = observer(function CurriculumView() {
                                       {q.title}
                                     </span>
                                     {q.optional && (
-                                      <span className="text-[9.5px] uppercase font-semibold px-1.5 py-0.5 rounded bg-card border border-border text-dim shrink-0">
-                                        Optional
+                                      <span className="text-[9.5px] font-mono uppercase tracking-[0.06em] text-dim shrink-0">
+                                        optional
                                       </span>
                                     )}
                                   </span>
                                   <span className="flex items-center gap-2 shrink-0">
                                     <span
-                                      className={`text-[10.5px] font-mono px-1.5 py-0.5 rounded border ${
-                                        q.auto_completed
-                                          ? 'bg-status-success/15 text-status-success border-status-success/35'
-                                          : 'bg-card text-muted border-border'
+                                      className={`text-[10.5px] font-mono ${
+                                        q.auto_completed ? 'text-status-success font-medium' : 'text-dim'
                                       }`}
                                       title={`Mastered ${q.mastered_count}/${q.item_count} (auto-completes at ${thresholdPct}%)`}
                                     >

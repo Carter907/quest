@@ -322,10 +322,10 @@ const GuideSidebar = observer(function GuideSidebar() {
           <div className="flex items-center gap-1.5 shrink-0">
             {stats.attempted > 0 && (
               <span
-                className={`text-[10px] font-mono px-1 rounded-[2px] bg-card border leading-[1.35] ${
+                className={`text-[10px] font-mono leading-[1.35] ${
                   stats.correct === stats.attempted
-                    ? "text-status-success border-status-success/30"
-                    : "text-dim border-border"
+                    ? "text-status-success font-medium"
+                    : "text-dim"
                 }`}
                 title={`${stats.correct}/${stats.attempted} questions mastered`}
               >

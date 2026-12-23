@@ -170,10 +170,10 @@ const NodeInspector = observer(function NodeInspector() {
                     value={currentScope}
                     onChange={(e) => studio.editor.updateGuideDraftScope(e.target.value)}
                     aria-label="Guide scope"
-                    className={`scope-pill cursor-pointer bg-surface focus:outline-none focus:border-accent ${
+                    className={`scope-pill cursor-pointer border-b pb-0.5 focus:outline-none focus:border-b-accent ${
                       currentScope
-                        ? 'active-scope-pill'
-                        : 'border-status-warn/60 text-status-warn'
+                        ? 'active-scope-pill border-b-border-focus'
+                        : 'border-b-status-warn text-status-warn'
                     }`}
                   >
                     {!currentScope && (
@@ -192,7 +192,7 @@ const NodeInspector = observer(function NodeInspector() {
                   </select>
                 ) : guide.parse_error ? (
                   <span
-                    className="scope-pill border-status-error/45 bg-status-error/10 text-status-error"
+                    className="scope-pill text-status-error"
                     title={guide.parse_error}
                   >
                     invalid yaml
@@ -203,7 +203,7 @@ const NodeInspector = observer(function NodeInspector() {
                   </span>
                 ) : (
                   <span
-                    className="scope-pill border-status-warn/45 bg-status-warn/10 text-status-warn"
+                    className="scope-pill text-status-warn"
                     title="Guide is missing a frontmatter scope"
                   >
                     {getGuideFrontmatterStatus(guide) === 'missing_frontmatter'

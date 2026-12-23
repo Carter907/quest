@@ -11,10 +11,10 @@ interface PaletteItem {
 }
 
 const TAG_STYLES: Record<PaletteItem['category'], string> = {
-  guide: 'bg-status-info/15 text-status-info',
-  quiz: 'bg-status-success/15 text-status-success',
-  curriculum: 'bg-status-warn/15 text-status-warn',
-  action: 'bg-status-action/15 text-status-action'
+  guide: 'text-status-info',
+  quiz: 'text-status-success',
+  curriculum: 'text-status-warn',
+  action: 'text-status-action'
 };
 
 const CommandPalette = observer(function CommandPalette() {
@@ -497,7 +497,7 @@ const CommandPalette = observer(function CommandPalette() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`font-mono text-[9.5px] font-semibold uppercase px-1.5 py-px rounded-[2px] tracking-[0.06em] shrink-0 ${TAG_STYLES[it.category]}`}
+                    className={`font-mono text-[9.5px] font-medium uppercase tracking-[0.07em] w-[72px] shrink-0 ${TAG_STYLES[it.category]}`}
                   >
                     {it.category}
                   </span>
