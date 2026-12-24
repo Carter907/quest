@@ -56,25 +56,12 @@
 }
 
 :root {
-  /* Metro Map scope tiers (index 0 = highest abstraction, 3 = leaf) */
-  --metro-tier-0: #d2d7df;
-  --metro-tier-0-soft: rgba(210, 215, 223, 0.10);
-  --metro-tier-0-text: var(--color-main);
-  --metro-tier-1: #9aa2ae;
-  --metro-tier-1-soft: rgba(154, 162, 174, 0.09);
-  --metro-tier-1-text: var(--color-body);
-  --metro-tier-2: #727a86;
-  --metro-tier-2-soft: rgba(114, 122, 134, 0.10);
-  --metro-tier-2-text: var(--color-muted);
-  --metro-tier-3: #4f5661;
-  --metro-tier-3-soft: rgba(79, 86, 97, 0.14);
-  --metro-tier-3-text: var(--color-muted);
-
-  --metro-pill-selected-fill: #152830;
-  --metro-pill-stroke: var(--color-border);
-  --metro-transfer-inactive: var(--color-border-focus);
-  --metro-badge-stroke-collapsed: var(--color-muted);
-  --metro-badge-stroke-expanded: #383d46;
+  /* Nested Blueprint Map surface depth steps & edge stroke */
+  --blueprint-depth-0: #1a1d22;
+  --blueprint-depth-1: #20242b;
+  --blueprint-depth-2: #262b33;
+  --blueprint-depth-3: #2d333d;
+  --blueprint-edge-inactive: #697280;
   --metro-cluster-border: #343942;
 
   /* Syntax highlighting (Neutral Graphite & Compass) */
@@ -157,25 +144,12 @@
   --shadow-float: 0 6px 18px rgba(22, 24, 28, 0.10);
   --shadow-pill: 0 4px 12px rgba(22, 24, 28, 0.08);
 
-  /* Metro Map scope tiers (clean graphite on paper) */
-  --metro-tier-0: #59616e;
-  --metro-tier-0-soft: rgba(89, 97, 110, 0.08);
-  --metro-tier-0-text: var(--color-body);
-  --metro-tier-1: #808996;
-  --metro-tier-1-soft: rgba(128, 137, 150, 0.08);
-  --metro-tier-1-text: var(--color-silver);
-  --metro-tier-2: #a5adb8;
-  --metro-tier-2-soft: rgba(165, 173, 184, 0.09);
-  --metro-tier-2-text: var(--color-silver);
-  --metro-tier-3: #c8ced6;
-  --metro-tier-3-soft: rgba(200, 206, 214, 0.12);
-  --metro-tier-3-text: var(--color-muted);
-
-  --metro-pill-selected-fill: #e6f4fa;
-  --metro-pill-stroke: #cfd5de;
-  --metro-transfer-inactive: #cfd5de;
-  --metro-badge-stroke-collapsed: #8d96a3;
-  --metro-badge-stroke-expanded: #cfd5de;
+  /* Nested Blueprint Map surface depth steps (clean paper layers) */
+  --blueprint-depth-0: #ffffff;
+  --blueprint-depth-1: #f5f7fa;
+  --blueprint-depth-2: #edf0f5;
+  --blueprint-depth-3: #e5e9f0;
+  --blueprint-edge-inactive: #8a93a1;
   --metro-cluster-border: var(--color-border-focus);
 
   /* Syntax highlighting (Clean Studio Paper) */

@@ -62,7 +62,7 @@ const CommandPalette = observer(function CommandPalette({
         label:
           studio.layout.graphCenterView === 'map'
             ? 'Graph View: Switch to Reader'
-            : 'Graph View: Switch to Metro Map',
+            : 'Graph View: Switch to Map',
         category: 'action',
         action: () => {
           studio.setWorkspaceMode('graph');

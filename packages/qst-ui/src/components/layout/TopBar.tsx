@@ -291,7 +291,7 @@ const TopBar = observer(function TopBar({
                           studio.layout.graphCenterView === 'map' ? 'is-active' : ''
                         }`}
                         onClick={() => studio.layout.setGraphCenterView('map')}
-                        title="Interactive 2D Metro Map"
+                        title="Interactive Nested Blueprint Map"
                       >
                         Map
                       </button>

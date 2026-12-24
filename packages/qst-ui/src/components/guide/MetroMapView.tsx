@@ -1,33 +1,42 @@
-import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { observer } from 'mobx-react-lite';
-import { useQstStore } from '../../backend';
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { observer } from "mobx-react-lite";
+import { useQstStore } from "../../backend";
 import {
-  buildMetroMapLayout,
-  findNextMetroStation,
-  type MetroGuideInput,
-  type MetroScopeBand,
-  type MetroStation,
-  type MetroWalkDirection
-} from '../../stores/metroMapLayout';
+  buildBlueprintLayout,
+  collectAncestorIds,
+  findNextBlueprintGuide,
+  LARGE_GRAPH_THRESHOLD,
+  type BlueprintEdge,
+  type BlueprintGuideInput,
+  type BlueprintNode,
+  type BlueprintWalkDirection,
+} from "../../stores/blueprintLayout";
+import {
+  clamp,
+  computeWheelZoomFactor,
+  MAP_MAX_ZOOM,
+  MAP_MIN_ZOOM,
+  stepSmoothZoom,
+  zoomTransformAroundPoint,
+  type ViewportTransform,
+} from "../../stores/mapZoom";
 
-interface ViewportTransform {
-  x: number;
-  y: number;
-  scale: number;
-}
-
-const MIN_ZOOM = 0.08;
-const MAX_ZOOM = 2.4;
-
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
-}
+const MIN_ZOOM = MAP_MIN_ZOOM;
+const MAX_ZOOM = MAP_MAX_ZOOM;
+const FRAME_HEADER_HEIGHT = 38;
+const TOGGLE_ZONE_WIDTH = 44;
+const MONO_FONT =
+  "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)";
+const TOGGLE_TRANSITION = "fill 120ms ease, stroke 120ms ease";
 
 export interface MetroMapViewProps {
   toolbarActions?: ReactNode;
   hintText?: string;
-  onStationContextMenu?: (stationId: string, e: ReactMouseEvent<SVGGElement>) => void;
+  onStationContextMenu?: (
+    stationId: string,
+    e: ReactMouseEvent<SVGGElement>,
+  ) => void;
   overlaySlot?: ReactNode;
   emptySlot?: ReactNode;
   keyboardBlocked?: boolean;
@@ -35,11 +44,11 @@ export interface MetroMapViewProps {
 
 const MetroMapView = observer(function MetroMapView({
   toolbarActions,
-  hintText = 'Arrows walk • Enter / dbl-click to read',
+  hintText = "Click to select • Double-click / Enter to read",
   onStationContextMenu,
   overlaySlot,
   emptySlot,
-  keyboardBlocked = false
+  keyboardBlocked = false,
 }: MetroMapViewProps) {
   const studio = useQstStore();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -52,93 +61,108 @@ const MetroMapView = observer(function MetroMapView({
   }>({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
 
   const graph = studio.graph;
-  const guides: MetroGuideInput[] = useMemo(
+  const guides: BlueprintGuideInput[] = useMemo(
     () =>
       (graph?.guides || []).map((g) => ({
         id: g.id,
-        scope: g.scope || '',
+        scope: g.scope || "",
         line_count: g.line_count || 0,
         prerequisites: g.prerequisites || [],
-        sub_guides: g.sub_guides || []
+        sub_guides: g.sub_guides || [],
       })),
-    [graph]
+    [graph],
   );
 
   const scopes = useMemo(() => graph?.scopes || [], [graph]);
   const selectedGuideId = studio.selectedGuideId || null;
   const graphKey = `${studio.storageNamespace}::${guides.length}`;
   const hasPersistedState = studio.layout.metroMapGraphKey === graphKey;
+  const defaultExpandAll = guides.length <= LARGE_GRAPH_THRESHOLD;
 
   const [transform, setTransformState] = useState<ViewportTransform>(
-    () => (hasPersistedState && studio.layout.metroMapTransform) || { x: 24, y: 24, scale: 1 }
+    () =>
+      (hasPersistedState && studio.layout.metroMapTransform) || {
+        x: 24,
+        y: 24,
+        scale: 1,
+      },
   );
   const [isPanning, setIsPanning] = useState(false);
-  const [enabledScopes, setEnabledScopesState] = useState<Set<string> | null>(() =>
-    hasPersistedState && studio.layout.metroMapEnabledScopes
-      ? new Set(studio.layout.metroMapEnabledScopes)
-      : null
-  );
-  const [expandedStationIds, setExpandedStationIdsState] = useState<Set<string>>(() =>
-    hasPersistedState ? new Set(studio.layout.metroMapExpandedStationIds) : new Set()
-  );
+  const [expandedIds, setExpandedIdsState] = useState<Set<string>>(() => {
+    if (hasPersistedState) {
+      return new Set(studio.layout.metroMapExpandedStationIds);
+    }
+    return defaultExpandAll
+      ? new Set()
+      : collectAncestorIds(guides, selectedGuideId);
+  });
   const [expandAll, setExpandAllState] = useState<boolean>(() =>
-    hasPersistedState ? studio.layout.metroMapExpandAll : false
+    hasPersistedState ? studio.layout.metroMapExpandAll : defaultExpandAll,
   );
-  const [localMode, setLocalModeState] = useState<boolean>(() =>
-    hasPersistedState ? studio.layout.metroMapLocalMode : true
-  );
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredGuideId, setHoveredGuideId] = useState<string | null>(null);
+  const [hoveredToggleKey, setHoveredToggleKey] = useState<string | null>(null);
 
   const setTransform = useCallback(
-    (next: ViewportTransform | ((prev: ViewportTransform) => ViewportTransform)) => {
+    (
+      next:
+        ViewportTransform | ((prev: ViewportTransform) => ViewportTransform),
+    ) => {
       setTransformState((prev) => {
-        const resolved = typeof next === 'function' ? next(prev) : next;
+        const resolved = typeof next === "function" ? next(prev) : next;
+        transformRef.current = resolved;
         studio.layout.metroMapTransform = resolved;
         return resolved;
       });
     },
-    []
+    [],
   );
 
-  const setEnabledScopes = useCallback((next: Set<string> | null) => {
-    setEnabledScopesState(next);
-    studio.layout.metroMapEnabledScopes = next ? Array.from(next) : null;
-  }, []);
-
-  const setExpandedStationIds = useCallback(
+  const setExpandedIds = useCallback(
     (next: Set<string> | ((prev: Set<string>) => Set<string>)) => {
-      setExpandedStationIdsState((prev) => {
-        const resolved = typeof next === 'function' ? next(prev) : next;
+      setExpandedIdsState((prev) => {
+        const resolved = typeof next === "function" ? next(prev) : next;
         studio.layout.metroMapExpandedStationIds = Array.from(resolved);
         return resolved;
       });
     },
-    []
+    [],
   );
 
-  const setExpandAll = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
-    setExpandAllState((prev) => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      studio.layout.metroMapExpandAll = resolved;
-      return resolved;
-    });
-  }, []);
+  const setExpandAll = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setExpandAllState((prev) => {
+        const resolved = typeof next === "function" ? next(prev) : next;
+        studio.layout.metroMapExpandAll = resolved;
+        return resolved;
+      });
+    },
+    [],
+  );
 
-  const setLocalMode = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
-    setLocalModeState((prev) => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      studio.layout.metroMapLocalMode = resolved;
-      return resolved;
-    });
-  }, []);
-
-  const pendingFitRef = useRef<boolean>(!hasPersistedState || !studio.layout.metroMapTransform);
+  const pendingFitRef = useRef<boolean>(
+    !hasPersistedState || !studio.layout.metroMapTransform,
+  );
   const transformRef = useRef<ViewportTransform>(transform);
   transformRef.current = transform;
   const animFrameRef = useRef<number | null>(null);
+  const wheelZoomRef = useRef<{
+    active: boolean;
+    targetScale: number;
+    cursorX: number;
+    cursorY: number;
+    lastFrameTime: number;
+  }>({
+    active: false,
+    targetScale: 1,
+    cursorX: 0,
+    cursorY: 0,
+    lastFrameTime: 0,
+  });
   const skipNextAutoPanIdRef = useRef<string | null>(null);
   const prevSelectedIdRef = useRef<string | null>(
-    hasPersistedState ? studio.layout.metroMapLastSelectedGuideId : selectedGuideId
+    hasPersistedState
+      ? studio.layout.metroMapLastSelectedGuideId
+      : selectedGuideId,
   );
 
   const cancelAnimation = useCallback(() => {
@@ -146,6 +170,7 @@ const MetroMapView = observer(function MetroMapView({
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
     }
+    wheelZoomRef.current.active = false;
   }, []);
 
   useEffect(() => () => cancelAnimation(), [cancelAnimation]);
@@ -167,11 +192,11 @@ const MetroMapView = observer(function MetroMapView({
       const t0 = performance.now();
       const step = (now: number) => {
         const raw = Math.min(1, (now - t0) / durationMs);
-        const eased = 1 - Math.pow(1 - raw, 3); // cubic ease-out
+        const eased = 1 - Math.pow(1 - raw, 3);
         setTransform({
           x: start.x + (target.x - start.x) * eased,
           y: start.y + (target.y - start.y) * eased,
-          scale: start.scale + (target.scale - start.scale) * eased
+          scale: start.scale + (target.scale - start.scale) * eased,
         });
         if (raw < 1) {
           animFrameRef.current = requestAnimationFrame(step);
@@ -181,184 +206,205 @@ const MetroMapView = observer(function MetroMapView({
       };
       animFrameRef.current = requestAnimationFrame(step);
     },
-    [cancelAnimation]
+    [cancelAnimation, setTransform],
   );
 
   // Reset map state only when switching to a different workspace/graph
   useEffect(() => {
     if (studio.layout.metroMapGraphKey === graphKey) return;
     studio.layout.resetMetroMapState(graphKey);
-    setEnabledScopesState(null);
-    setExpandedStationIdsState(new Set());
-    setExpandAllState(false);
-    setLocalModeState(true);
-    setHoveredId(null);
+    const shouldExpandAll = guides.length <= LARGE_GRAPH_THRESHOLD;
+    const initialExpanded = shouldExpandAll
+      ? new Set<string>()
+      : collectAncestorIds(guides, selectedGuideId);
+    setExpandAll(shouldExpandAll);
+    setExpandedIds(initialExpanded);
+    setHoveredGuideId(null);
+    setHoveredToggleKey(null);
     pendingFitRef.current = true;
-  }, [graphKey]);
+  }, [graphKey, guides, selectedGuideId, setExpandAll, setExpandedIds]);
 
   const theme = studio.layout.theme;
-  const isLight = theme === 'light';
+  const isLight = theme === "light";
   const palette = {
-    dotGrid: 'var(--color-border)',
-    canvasBg: 'var(--color-primary)',
-    activeStroke: 'var(--color-accent)',
-    activeTransferStroke: isLight ? 'var(--color-accent)' : 'var(--color-accent-hover)',
-    activeHalo: 'var(--color-accent)',
-    activeHaloOpacity: isLight ? 0.14 : 0.18,
-    activeRailHaloPad: isLight ? 4 : 6,
-    activeRailWidthBump: isLight ? 0.8 : 1.2,
-    activeTransferHaloWidth: isLight ? 5 : 6,
-    activeTransferWidth: isLight ? 2.2 : 2.6,
-    inactiveTransferStroke: 'var(--metro-transfer-inactive)',
-    inactiveTransferOpacity: isLight ? 0.72 : 0.45,
-    inactiveTransferDimOpacity: isLight ? 0.28 : 0.18,
-    pillFill: 'var(--color-surface)',
-    pillSelectedFill: 'var(--metro-pill-selected-fill)',
-    pillStroke: 'var(--metro-pill-stroke)',
-    pillHoverStroke: 'var(--color-dim)',
-    pillSelectedStroke: 'var(--color-accent)',
-    pillText: isLight ? 'var(--color-body)' : 'var(--color-silver)',
-    pillActiveText: isLight ? 'var(--color-accent-ink)' : 'var(--color-main)',
-    badgeFillCollapsed: 'var(--color-card-hover)',
-    badgeFillExpanded: 'var(--color-surface)',
-    badgeStrokeCollapsed: 'var(--metro-badge-stroke-collapsed)',
-    badgeStrokeExpanded: 'var(--metro-badge-stroke-expanded)',
-    badgeTextCollapsed: isLight ? 'var(--color-body)' : 'var(--color-main)',
-    badgeTextExpanded: 'var(--color-muted)'
+    dotGrid: "var(--color-border)",
+    activeStroke: "var(--color-accent)",
+    activeHover: "var(--color-accent-hover)",
+    activeSurface: "var(--color-accent-surface)",
+    activeInk: "var(--color-accent-ink)",
+    frameBorder: "var(--color-border)",
+    frameBorderHover: "var(--color-border-focus)",
+    headerDivider: "var(--color-border-subtle)",
+    edgeInactive: "var(--blueprint-edge-inactive)",
+    scopeText: "var(--color-dim)",
+    labelText: isLight ? "var(--color-body)" : "var(--color-silver)",
+    labelHover: "var(--color-main)",
+    labelSelected: isLight ? "var(--color-accent-ink)" : "var(--color-main)",
+    toggleText: "var(--color-muted)",
+    toggleCountText: isLight ? "var(--color-body)" : "var(--color-silver)",
+    toggleDivider: "var(--color-border-subtle)",
+    toggleDividerHover: "var(--color-border-focus)",
+    reuseText: "var(--color-accent-secondary)",
   };
 
   const layout = useMemo(
     () =>
-      buildMetroMapLayout({
+      buildBlueprintLayout({
         guides,
         scopes,
-        enabledScopes,
-        expandedStationIds,
+        expandedIds,
         expandAll,
-        localMode,
         selectedGuideId,
-        theme
       }),
-    [guides, scopes, enabledScopes, expandedStationIds, expandAll, localMode, selectedGuideId, theme]
+    [guides, scopes, expandedIds, expandAll, selectedGuideId],
   );
 
   const fitToView = useCallback(
     (animate = false) => {
       const el = containerRef.current;
-      if (!el || layout.stations.length === 0) return;
+      if (!el || layout.nodes.length === 0) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      const pad = 40;
+      const pad = 32;
       const availW = Math.max(120, rect.width - pad * 2);
       const availH = Math.max(120, rect.height - pad * 2);
       const scale = clamp(
-        Math.min(availW / layout.bounds.width, availH / layout.bounds.height, 1.15),
+        Math.min(
+          availW / layout.bounds.width,
+          availH / layout.bounds.height,
+          1.1,
+        ),
         MIN_ZOOM,
-        MAX_ZOOM
+        MAX_ZOOM,
       );
       const x = (rect.width - layout.bounds.width * scale) / 2;
       const y = (rect.height - layout.bounds.height * scale) / 2;
       animateToTransform({ x, y, scale }, animate ? 220 : 0);
     },
-    [layout.bounds.width, layout.bounds.height, layout.stations.length, animateToTransform]
+    [
+      layout.bounds.width,
+      layout.bounds.height,
+      layout.nodes.length,
+      animateToTransform,
+    ],
   );
 
-  const centerOnStation = useCallback(
-    (stationId: string, animate = true) => {
+  const centerOnGuide = useCallback(
+    (guideId: string, animate = true) => {
       const el = containerRef.current;
-      const st = layout.stations.find((s) => s.id === stationId);
-      if (!el || !st) return;
+      const node = layout.nodes.find((n) => n.guideId === guideId);
+      if (!el || !node) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
       const scale = transformRef.current.scale;
-      // Offset slightly right of center to leave room for the sticky left scope pills
-      const targetX = rect.width * 0.52 - st.x * scale;
-      const targetY = rect.height * 0.52 - st.y * scale;
+      const cx = node.x + node.width / 2;
+      const cy = node.y + Math.min(node.height / 2, 120);
+      const targetX = rect.width * 0.5 - cx * scale;
+      const targetY = rect.height * 0.5 - cy * scale;
       animateToTransform({ x: targetX, y: targetY, scale }, animate ? 200 : 0);
     },
-    [layout.stations, animateToTransform]
+    [layout.nodes, animateToTransform],
   );
 
-  const fitBandToView = useCallback(
-    (band: MetroScopeBand) => {
-      const el = containerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const bandStations = layout.stations.filter((s) => s.scope === band.scope);
-      if (bandStations.length === 0) return;
-
-      const minX = Math.min(...bandStations.map((s) => s.x)) - 140;
-      const maxX = Math.max(...bandStations.map((s) => s.x)) + 140;
-      const bandWidth = Math.max(360, maxX - minX);
-      const bandHeight = Math.max(150, band.yBottom - band.yTop + 140);
-      const leftPad = 160;
-      const availW = Math.max(160, rect.width - leftPad - 40);
-      const availH = Math.max(140, rect.height - 80);
-
-      const scale = clamp(Math.min(availW / bandWidth, availH / bandHeight, 1.15), MIN_ZOOM, MAX_ZOOM);
-      const centerX = (minX + maxX) / 2;
-      const centerY = (band.yTop + band.yBottom) / 2;
-      const targetX = leftPad + availW / 2 - centerX * scale;
-      const targetY = rect.height / 2 - centerY * scale;
-      animateToTransform({ x: targetX, y: targetY, scale }, 220);
-    },
-    [layout.stations, animateToTransform]
-  );
-
-  // Refit smoothly when walking to a new station in Local mode (including from the left sidebar)
+  // Refit cleanly after layout updates when requested (initial load, Expand/Collapse All)
   useEffect(() => {
-    if (localMode && selectedGuideId && selectedGuideId !== prevSelectedIdRef.current) {
-      pendingFitRef.current = true;
-    }
-  }, [localMode, selectedGuideId]);
-
-  // Refit cleanly after layout updates when requested (initial load, Expand All, or scope toggles)
-  useEffect(() => {
-    if (pendingFitRef.current && layout.stations.length > 0) {
+    if (pendingFitRef.current && layout.nodes.length > 0) {
       pendingFitRef.current = false;
       const frame = requestAnimationFrame(() => fitToView(false));
       return () => cancelAnimationFrame(frame);
     }
-  }, [layout.bounds.width, layout.bounds.height, layout.stations.length, selectedGuideId, fitToView]);
+  }, [
+    layout.bounds.width,
+    layout.bounds.height,
+    layout.nodes.length,
+    fitToView,
+  ]);
 
-  // Smooth auto-pan when selection changes externally (sidebar / Ctrl+P) or via keyboard walking
+  // Auto-expand ancestry and pan when selection changes externally (sidebar / Ctrl+P / keyboard)
   useEffect(() => {
     const prev = prevSelectedIdRef.current;
     prevSelectedIdRef.current = selectedGuideId;
     studio.layout.metroMapLastSelectedGuideId = selectedGuideId;
     if (!selectedGuideId || selectedGuideId === prev) return;
 
+    if (!expandAll) {
+      const ancestors = collectAncestorIds(guides, selectedGuideId);
+      if (ancestors.size > 0) {
+        setExpandedIds((curr) => {
+          let changed = false;
+          const next = new Set(curr);
+          for (const a of ancestors) {
+            if (!next.has(a)) {
+              next.add(a);
+              changed = true;
+            }
+          }
+          return changed ? next : curr;
+        });
+      }
+    }
+
     if (skipNextAutoPanIdRef.current === selectedGuideId) {
       skipNextAutoPanIdRef.current = null;
       return;
     }
 
-    if (!localMode && !pendingFitRef.current) {
-      const frame = requestAnimationFrame(() => centerOnStation(selectedGuideId, true));
+    if (!pendingFitRef.current) {
+      const frame = requestAnimationFrame(() =>
+        centerOnGuide(selectedGuideId, true),
+      );
       return () => cancelAnimationFrame(frame);
     }
-  }, [selectedGuideId, localMode, centerOnStation]);
+  }, [selectedGuideId, expandAll, guides, setExpandedIds, centerOnGuide]);
 
-  // Keyboard walking (arrows), Enter to read, L for Local mode, F to Fit
+  const toggleExpandGuide = useCallback(
+    (guideId: string) => {
+      setHoveredToggleKey(null);
+      setHoveredGuideId(null);
+      if (expandAll) {
+        // Switching from Expand All: materialize all expandable IDs except the toggled one
+        const allExpandable = new Set(
+          guides
+            .filter((g) => (g.sub_guides || []).length > 0)
+            .map((g) => g.id),
+        );
+        allExpandable.delete(guideId);
+        setExpandAll(false);
+        setExpandedIds(allExpandable);
+        return;
+      }
+
+      setExpandedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(guideId)) {
+          next.delete(guideId);
+        } else {
+          next.add(guideId);
+        }
+        return next;
+      });
+    },
+    [expandAll, guides, setExpandAll, setExpandedIds],
+  );
+
+  // Keyboard walking (arrows), Enter to read, E/Space to expand/collapse, F to Fit
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (
         studio.showCommandPalette ||
         keyboardBlocked ||
-        studio.workspaceMode !== 'graph' ||
-        studio.layout.graphCenterView !== 'map'
+        studio.workspaceMode !== "graph" ||
+        studio.layout.graphCenterView !== "map"
       ) {
         return;
       }
       if (
         studio.layout.rightPaneOpen &&
-        studio.layout.activeRightTab === 'practice' &&
-        studio.practice.practiceSession.stage === 'running'
+        studio.layout.activeRightTab === "practice" &&
+        studio.practice.practiceSession.stage === "running"
       ) {
         return;
       }
@@ -367,24 +413,24 @@ const MetroMapView = observer(function MetroMapView({
       if (active) {
         const tag = active.tagName.toLowerCase();
         if (
-          tag === 'input' ||
-          tag === 'textarea' ||
-          tag === 'select' ||
-          tag === 'math-field' ||
+          tag === "input" ||
+          tag === "textarea" ||
+          tag === "select" ||
+          tag === "math-field" ||
           (active as HTMLElement).isContentEditable
         ) {
           return;
         }
       }
 
-      let dir: MetroWalkDirection | null = null;
-      if (e.key === 'ArrowLeft') dir = 'left';
-      else if (e.key === 'ArrowRight') dir = 'right';
-      else if (e.key === 'ArrowUp') dir = 'up';
-      else if (e.key === 'ArrowDown') dir = 'down';
+      let dir: BlueprintWalkDirection | null = null;
+      if (e.key === "ArrowLeft") dir = "left";
+      else if (e.key === "ArrowRight") dir = "right";
+      else if (e.key === "ArrowUp") dir = "up";
+      else if (e.key === "ArrowDown") dir = "down";
 
       if (dir) {
-        const nextId = findNextMetroStation(layout, selectedGuideId, dir);
+        const nextId = findNextBlueprintGuide(layout, selectedGuideId, dir);
         if (nextId && nextId !== selectedGuideId) {
           e.preventDefault();
           void studio.selectGuide(nextId);
@@ -392,102 +438,118 @@ const MetroMapView = observer(function MetroMapView({
         return;
       }
 
-      if (e.key === 'Enter' && selectedGuideId) {
+      if (e.key === "Enter" && selectedGuideId) {
         e.preventDefault();
-        studio.layout.setGraphCenterView('reader');
+        studio.layout.setGraphCenterView("reader");
         return;
       }
 
-      if (e.key === 'l' || e.key === 'L') {
-        e.preventDefault();
-        setLocalMode((prev) => !prev);
-        pendingFitRef.current = true;
+      if (
+        (e.key === "e" || e.key === "E" || e.key === " ") &&
+        selectedGuideId
+      ) {
+        const node = layout.nodes.find((n) => n.guideId === selectedGuideId);
+        if (node && node.childCount > 0) {
+          e.preventDefault();
+          toggleExpandGuide(selectedGuideId);
+        }
         return;
       }
 
-      if (e.key === 'f' || e.key === 'F') {
+      if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         fitToView(true);
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [layout, selectedGuideId, fitToView, keyboardBlocked]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [layout, selectedGuideId, fitToView, keyboardBlocked, toggleExpandGuide]);
 
-  // Fast highlight calculation on hover or selection (no layout recompute)
-  const activeAnchorId = hoveredId || selectedGuideId;
+  // Hover-only 1-hop prerequisite + shared-copy highlighting
+  const { highlightedGuideIds, highlightedEdgeIds, activeAncestorKeys } =
+    useMemo(() => {
+      const hGuides = new Set<string>();
+      const hEdges = new Set<string>();
+      const ancKeys = new Set<string>();
 
-  const { highlightedStations, highlightedRails, highlightedTransfers } = useMemo(() => {
-    const hStations = new Set<string>();
-    const hRails = new Set<string>();
-    const hTransfers = new Set<string>();
-
-    if (!activeAnchorId) {
-      return {
-        highlightedStations: hStations,
-        highlightedRails: hRails,
-        highlightedTransfers: hTransfers
-      };
-    }
-
-    hStations.add(activeAnchorId);
-
-    // Same-scope upstream prerequisites (transitive) + direct downstream
-    const byTargetRail = new Map<string, typeof layout.rails>();
-    for (const r of layout.rails) {
-      if (!byTargetRail.has(r.target)) byTargetRail.set(r.target, []);
-      byTargetRail.get(r.target)!.push(r);
-      if (r.source === activeAnchorId) {
-        hRails.add(r.id);
-        hStations.add(r.target);
+      if (!hoveredGuideId) {
+        return {
+          highlightedGuideIds: hGuides,
+          highlightedEdgeIds: hEdges,
+          activeAncestorKeys: ancKeys,
+        };
       }
-    }
 
-    const upQueue = [activeAnchorId];
-    const seenUp = new Set<string>([activeAnchorId]);
-    while (upQueue.length > 0) {
-      const curr = upQueue.shift()!;
-      for (const r of byTargetRail.get(curr) || []) {
-        hRails.add(r.id);
-        hStations.add(r.source);
-        if (!seenUp.has(r.source)) {
-          seenUp.add(r.source);
-          upQueue.push(r.source);
+      hGuides.add(hoveredGuideId);
+
+      for (const edge of layout.edges) {
+        if (
+          edge.sourceGuideId === hoveredGuideId ||
+          edge.targetGuideId === hoveredGuideId
+        ) {
+          hEdges.add(edge.id);
+          hGuides.add(edge.sourceGuideId);
+          hGuides.add(edge.targetGuideId);
         }
       }
-    }
 
-    // Direct vertical sub-guide transfers (both parent -> anchor and anchor -> children)
-    for (const t of layout.transfers) {
-      if (t.source === activeAnchorId || t.target === activeAnchorId) {
-        hTransfers.add(t.id);
-        hStations.add(t.source);
-        hStations.add(t.target);
+      // Keep ancestor frames of highlighted nodes un-dimmed so nested highlights stay crisp
+      const byKey = new Map(layout.nodes.map((n) => [n.instanceKey, n]));
+      for (const node of layout.nodes) {
+        if (!hGuides.has(node.guideId)) continue;
+        let pKey = node.parentInstanceKey;
+        while (pKey) {
+          if (ancKeys.has(pKey)) break;
+          ancKeys.add(pKey);
+          pKey = byKey.get(pKey)?.parentInstanceKey ?? null;
+        }
       }
+
+      return {
+        highlightedGuideIds: hGuides,
+        highlightedEdgeIds: hEdges,
+        activeAncestorKeys: ancKeys,
+      };
+    }, [hoveredGuideId, layout.nodes, layout.edges]);
+
+  const hasActiveHighlight =
+    Boolean(hoveredGuideId) && highlightedGuideIds.size > 0;
+
+  // Group nodes and edges by depth for clean back-to-front SVG layering
+  const layersByDepth = useMemo(() => {
+    const layers: Array<{
+      depth: number;
+      nodes: BlueprintNode[];
+      edges: BlueprintEdge[];
+    }> = [];
+    for (let d = 0; d <= layout.maxDepth; d++) {
+      layers.push({ depth: d, nodes: [], edges: [] });
     }
-
-    return {
-      highlightedStations: hStations,
-      highlightedRails: hRails,
-      highlightedTransfers: hTransfers
-    };
-  }, [activeAnchorId, layout.rails, layout.transfers]);
-
-  const hasActiveHighlight = Boolean(activeAnchorId) && highlightedStations.size > 0;
+    for (const n of layout.nodes) {
+      layers[n.depth]?.nodes.push(n);
+    }
+    for (const e of layout.edges) {
+      layers[e.depth]?.edges.push(e);
+    }
+    return layers;
+  }, [layout.nodes, layout.edges, layout.maxDepth]);
 
   // Pointer pan handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    if ((e.target as Element).closest('[data-metro-interactive="true"]')) return;
+    if ((e.target as Element).closest('[data-blueprint-interactive="true"]'))
+      return;
     cancelAnimation();
+    setHoveredToggleKey(null);
+    setHoveredGuideId(null);
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = {
       active: true,
       startX: e.clientX,
       startY: e.clientY,
       origX: transformRef.current.x,
-      origY: transformRef.current.y
+      origY: transformRef.current.y,
     };
     setIsPanning(true);
   };
@@ -499,7 +561,7 @@ const MetroMapView = observer(function MetroMapView({
     setTransform((prev) => ({
       ...prev,
       x: dragRef.current.origX + dx,
-      y: dragRef.current.origY + dy
+      y: dragRef.current.origY + dy,
     }));
   };
 
@@ -512,219 +574,216 @@ const MetroMapView = observer(function MetroMapView({
     }
   };
 
-  // Cursor-centered wheel zoom
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    cancelAnimation();
+  // Smooth cursor-centered wheel zoom (non-passive listener so preventDefault reliably blocks page scroll/pinch)
+  useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const cursorX = e.clientX - rect.left;
-    const cursorY = e.clientY - rect.top;
 
-    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-    setTransform((prev) => {
-      const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
-      const ratio = nextScale / prev.scale;
-      return {
-        scale: nextScale,
-        x: cursorX - (cursorX - prev.x) * ratio,
-        y: cursorY - (cursorY - prev.y) * ratio
-      };
-    });
-  };
+    const tickWheelZoom = (now: number) => {
+      const wz = wheelZoomRef.current;
+      if (!wz.active) {
+        animFrameRef.current = null;
+        return;
+      }
+
+      const dt = now - wz.lastFrameTime;
+      wz.lastFrameTime = now;
+
+      const { transform: nextTransform, done } = stepSmoothZoom(
+        transformRef.current,
+        wz.targetScale,
+        wz.cursorX,
+        wz.cursorY,
+        dt,
+      );
+      transformRef.current = nextTransform;
+      setTransform(nextTransform);
+
+      if (done) {
+        wz.active = false;
+        animFrameRef.current = null;
+      } else {
+        animFrameRef.current = requestAnimationFrame(tickWheelZoom);
+      }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const cursorX = e.clientX - rect.left;
+      const cursorY = e.clientY - rect.top;
+
+      const factor = computeWheelZoomFactor(
+        e.deltaY,
+        e.deltaMode,
+        e.ctrlKey,
+        rect.height,
+      );
+      if (factor === 1) return;
+
+      const wz = wheelZoomRef.current;
+      const baseScale = wz.active ? wz.targetScale : transformRef.current.scale;
+      const nextTargetScale = clamp(baseScale * factor, MIN_ZOOM, MAX_ZOOM);
+
+      // Cancel any non-wheel transform animation (e.g. Fit / centerOnGuide)
+      if (!wz.active && animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+      if (prefersReducedMotion) {
+        wz.active = false;
+        const snapped = zoomTransformAroundPoint(
+          transformRef.current,
+          nextTargetScale,
+          cursorX,
+          cursorY,
+        );
+        transformRef.current = snapped;
+        setTransform(snapped);
+        return;
+      }
+
+      wz.targetScale = nextTargetScale;
+      wz.cursorX = cursorX;
+      wz.cursorY = cursorY;
+
+      if (!wz.active) {
+        wz.active = true;
+        wz.lastFrameTime = performance.now();
+        animFrameRef.current = requestAnimationFrame(tickWheelZoom);
+      }
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", handleWheel);
+    };
+  }, [setTransform]);
 
   const zoomBy = (factor: number) => {
+    cancelAnimation();
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
-    setTransform((prev) => {
-      const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
-      const ratio = nextScale / prev.scale;
-      return {
-        scale: nextScale,
-        x: cx - (cx - prev.x) * ratio,
-        y: cy - (cy - prev.y) * ratio
-      };
-    });
-  };
-
-  const handleStationClick = (station: MetroStation) => {
-    // Keep camera steady when directly clicking visible stations in full mode
-    if (!localMode) {
-      skipNextAutoPanIdRef.current = station.id;
-    }
-    void studio.selectGuide(station.id);
-    if (localMode) {
-      pendingFitRef.current = true;
-      return;
-    }
-    if (layout.isLargeGraph && !expandAll && station.totalChildCount > 0) {
-      setExpandedStationIds((prev) => {
-        if (prev.has(station.id)) return prev;
-        const next = new Set(prev);
-        next.add(station.id);
-        return next;
-      });
-    }
-  };
-
-  const handleStationDoubleClick = (station: MetroStation) => {
-    void studio.selectGuide(station.id);
-    studio.layout.setGraphCenterView('reader');
-  };
-
-  const handleToggleStationExpand = (e: React.MouseEvent, stationId: string) => {
-    e.stopPropagation();
-    if (expandAll) {
-      setExpandAll(false);
-    }
-    setExpandedStationIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(stationId)) {
-        next.delete(stationId);
-      } else {
-        next.add(stationId);
-      }
-      return next;
-    });
-  };
-
-  const handleToggleScopeTrack = (scopeName: string) => {
-    if (localMode) {
-      setLocalMode(false);
-      setExpandAll(false);
-      setEnabledScopes(new Set([scopeName]));
-      pendingFitRef.current = true;
-      return;
-    }
-    const currentEnabled = new Set(
-      layout.scopeSummaries.filter((s) => s.isEnabled).map((s) => s.scope)
+    setTransform((prev) =>
+      zoomTransformAroundPoint(prev, prev.scale * factor, cx, cy),
     );
-    if (currentEnabled.has(scopeName)) {
-      // Keep at least one scope track active
-      if (currentEnabled.size > 1) {
-        currentEnabled.delete(scopeName);
-      }
-    } else {
-      currentEnabled.add(scopeName);
-    }
-    const allEnabled = layout.scopeSummaries.every((s) => currentEnabled.has(s.scope));
-    setExpandAll(allEnabled);
-    setEnabledScopes(currentEnabled);
+  };
+
+  const handleNodeClick = (
+    e: ReactMouseEvent<SVGGElement>,
+    node: BlueprintNode,
+  ) => {
+    e.stopPropagation();
+    skipNextAutoPanIdRef.current = node.guideId;
+    void studio.selectGuide(node.guideId);
+  };
+
+  const handleNodeDoubleClick = (
+    e: ReactMouseEvent<SVGGElement>,
+    node: BlueprintNode,
+  ) => {
+    e.stopPropagation();
+    void studio.selectGuide(node.guideId);
+    studio.layout.setGraphCenterView("reader");
+  };
+
+  const handleToggleButtonClick = (
+    e: ReactMouseEvent<SVGGElement>,
+    guideId: string,
+  ) => {
+    e.stopPropagation();
+    toggleExpandGuide(guideId);
+  };
+
+  const handleExpandAll = () => {
+    setHoveredToggleKey(null);
+    setHoveredGuideId(null);
+    setExpandAll(true);
+    setExpandedIds(new Set());
     pendingFitRef.current = true;
   };
 
-  const allScopesEnabled =
-    !localMode &&
-    layout.scopeSummaries.length > 0 &&
-    layout.scopeSummaries.every((s) => s.isEnabled);
+  const handleCollapseAll = () => {
+    setHoveredToggleKey(null);
+    setHoveredGuideId(null);
+    setExpandAll(false);
+    setExpandedIds(new Set());
+    pendingFitRef.current = true;
+  };
+
+  const isFullyCollapsed = !expandAll && expandedIds.size === 0;
+  const effectiveHintText =
+    layout.expandableGuideCount > 0 && !/\bexpand\b/i.test(hintText)
+      ? `${hintText} • Click ›N / E to expand`
+      : hintText;
 
   return (
     <main className="bg-primary flex flex-col overflow-hidden min-w-0 h-full">
-      {/* Minimal Map Toolbar with Local View + Explicit Scope Track Toggles */}
+      {/* Blueprint Map Toolbar */}
       <div className="px-3 py-1.5 border-b border-border bg-surface flex items-center justify-between gap-2 flex-wrap shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            aria-pressed={localMode}
-            className={`editorial-toggle h-[26px] px-2 text-[11px] ${
-              localMode ? 'is-active' : ''
-            }`}
-            onClick={() => {
-              setLocalMode((prev) => !prev);
-              pendingFitRef.current = true;
-            }}
-            title="Show only the selected guide's local neighborhood (prerequisites, parents, and sub-guides)"
-          >
-            Local
-          </button>
-
-          {layout.scopeSummaries.length > 1 && (
-            <div
-              className={`inline-flex items-center gap-1 flex-wrap border-l border-border pl-2 transition-opacity ${
-                localMode ? 'opacity-55 hover:opacity-100' : ''
-              }`}
-              role="group"
-              aria-label="Scope Track Visibility"
-            >
-              {layout.scopeSummaries.map((s) => {
-                const isActive = !localMode && s.isEnabled;
-                return (
-                  <button
-                    key={s.scope}
-                    type="button"
-                    aria-pressed={isActive}
-                    className={`inline-flex items-center gap-1.5 h-[24px] px-1.5 rounded-none text-[10.5px] border-0 border-b-2 transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-tint text-main border-b-accent font-medium'
-                        : 'bg-transparent text-dim border-b-transparent hover:text-muted hover:border-b-border-focus'
-                    }`}
-                    onClick={() => handleToggleScopeTrack(s.scope)}
-                    title={
-                      localMode
-                        ? `Exit Local view and show ${s.scope} track (${s.totalCount} guides)`
-                        : `${s.isEnabled ? 'Hide' : 'Show'} ${s.scope} track (${s.totalCount} guides)`
-                    }
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
-                      style={{
-                        backgroundColor: isActive ? s.color : 'transparent',
-                        border: `1px solid ${s.color}`,
-                        opacity: isActive ? 1 : 0.45
-                      }}
-                    />
-                    <span>{s.scope}</span>
-                    <span className="font-mono text-[9.5px] opacity-70">{s.totalCount}</span>
-                  </button>
-                );
-              })}
+          {layout.expandableGuideCount > 0 && (
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={expandAll}
+                aria-label="Expand all nested sub-guide frames"
+                className={`editorial-toggle h-[26px] w-[26px] p-0 inline-flex items-center justify-center ${
+                  expandAll ? "is-active" : ""
+                }`}
+                onClick={handleExpandAll}
+                title="Expand all nested sub-guide frames"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m7 15 5 5 5-5" />
+                  <path d="m7 9 5-5 5 5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-pressed={isFullyCollapsed}
+                aria-label="Collapse back to top-level frames"
+                className={`editorial-toggle h-[26px] w-[26px] p-0 inline-flex items-center justify-center ${
+                  isFullyCollapsed ? "is-active" : ""
+                }`}
+                onClick={handleCollapseAll}
+                title="Collapse back to top-level frames"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m7 20 5-5 5 5" />
+                  <path d="m7 4 5 5 5-5" />
+                </svg>
+              </button>
             </div>
           )}
-
-          {!localMode && layout.scopeSummaries.length > 2 && (
-            <button
-              type="button"
-              className={`editorial-toggle h-[26px] px-2 text-[11px] ${
-                allScopesEnabled ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                if (allScopesEnabled) {
-                  const topTwo = new Set(
-                    layout.scopeSummaries.slice(0, 2).map((s) => s.scope)
-                  );
-                  setExpandAll(false);
-                  setEnabledScopes(topTwo);
-                  setExpandedStationIds(new Set());
-                } else {
-                  setExpandAll(true);
-                  setEnabledScopes(
-                    new Set(layout.scopeSummaries.map((s) => s.scope))
-                  );
-                }
-                pendingFitRef.current = true;
-              }}
-              title={
-                allScopesEnabled
-                  ? 'Collapse back to top 2 scope tracks'
-                  : 'Show all scope tracks'
-              }
-            >
-              {allScopesEnabled ? 'Top 2' : 'All'}
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm h-[26px]"
-            onClick={() => fitToView(true)}
-            title="Fit metro map to viewport (F)"
-          >
-            Fit
-          </button>
 
           {toolbarActions}
         </div>
@@ -734,365 +793,559 @@ const MetroMapView = observer(function MetroMapView({
             {layout.visibleGuideCount}/{layout.totalGuideCount} guides
           </span>
           <span className="hidden md:inline text-border">•</span>
-          <span className="hidden md:inline">{hintText}</span>
+          <span className="hidden md:inline">{effectiveHintText}</span>
         </div>
       </div>
 
-      {/* Interactive SVG Metro Canvas */}
+      {/* Interactive SVG Nested Blueprint Canvas */}
       <div
         ref={containerRef}
         className={`flex-1 relative overflow-hidden min-h-0 qst-metro-map select-none touch-none ${
-          isPanning ? 'cursor-grabbing' : 'cursor-grab'
+          isPanning ? "cursor-grabbing" : "cursor-grab"
         }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
       >
         {guides.length === 0 ? (
-          emptySlot ?? (
+          (emptySlot ?? (
             <div className="h-full flex items-center justify-center text-xs text-dim">
               No guides in this knowledge graph.
             </div>
-          )
+          ))
         ) : (
-          <svg className="w-full h-full block" role="img" aria-label="Knowledge Graph Metro Map">
+          <svg
+            className="w-full h-full block"
+            role="img"
+            aria-label="Knowledge Graph Nested Blueprint"
+            onMouseLeave={() => {
+              setHoveredGuideId(null);
+              setHoveredToggleKey(null);
+            }}
+          >
             <defs>
-              {/* Subtle dot grid pattern */}
               <pattern
-                id="metro-dot-grid"
+                id="blueprint-dot-grid"
                 width="24"
                 height="24"
                 patternUnits="userSpaceOnUse"
                 patternTransform={`translate(${transform.x % 24}, ${transform.y % 24})`}
               >
-                <circle cx="1" cy="1" r="1" fill={palette.dotGrid} />
+                <circle
+                  cx="1"
+                  cy="1"
+                  r="1"
+                  fill={palette.dotGrid}
+                  fillOpacity={isLight ? 0.65 : 0.5}
+                />
               </pattern>
 
-              {/* Soft glow filter for selected station & active transfers */}
-              <filter id="metro-glow" x="-40%" y="-40%" width="180%" height="180%">
-                <feGaussianBlur stdDeviation="3.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
+              <marker
+                id="bp-arrow"
+                viewBox="0 0 6 6"
+                refX="5"
+                refY="3"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto"
+              >
+                <path
+                  d="M 0 0.75 L 5.5 3 L 0 5.25 z"
+                  fill={palette.edgeInactive}
+                />
+              </marker>
+
+              <marker
+                id="bp-arrow-active"
+                viewBox="0 0 6 6"
+                refX="5"
+                refY="3"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto"
+              >
+                <path
+                  d="M 0 0.75 L 5.5 3 L 0 5.25 z"
+                  fill={palette.activeStroke}
+                />
+              </marker>
             </defs>
 
-            <rect width="100%" height="100%" fill="url(#metro-dot-grid)" />
+            <rect width="100%" height="100%" fill="url(#blueprint-dot-grid)" />
 
-            <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
-              {/* Layer 1: Scope track backbones */}
-              {layout.bands.map((band) => (
-                <line
-                  key={`band::${band.scope}`}
-                  x1={band.railStartX}
-                  y1={band.yCenter}
-                  x2={band.railEndX}
-                  y2={band.yCenter}
-                  stroke={band.color}
-                  strokeWidth={3}
-                  strokeOpacity={0.16}
-                  strokeLinecap="round"
-                />
-              ))}
+            <g
+              transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}
+            >
+              {layersByDepth.map((layer) => (
+                <g key={`depth-${layer.depth}`}>
+                  {/* Frames at this nesting depth */}
+                  {layer.nodes.map((node) => {
+                    const isSelected = node.guideId === selectedGuideId;
+                    const isHovered = node.guideId === hoveredGuideId;
+                    const isLit = highlightedGuideIds.has(node.guideId);
+                    const isAncestor = activeAncestorKeys.has(node.instanceKey);
+                    const isDimmed =
+                      hasActiveHighlight &&
+                      !isLit &&
+                      !isAncestor &&
+                      !isSelected;
+                    const depthFill = `var(--blueprint-depth-${Math.min(node.depth, 3)})`;
+                    const isShared = node.parentCount > 1;
+                    const hasChildren = node.childCount > 0;
+                    const isToggleHovered =
+                      hoveredToggleKey === node.instanceKey;
+                    const toggleWidth = TOGGLE_ZONE_WIDTH;
+                    const toggleX = node.x + node.width - toggleWidth;
+                    const toggleZoneHeight = node.isExpanded
+                      ? FRAME_HEADER_HEIGHT
+                      : node.height;
+                    const toggleMidY = toggleZoneHeight / 2;
+                    const countChars = String(node.childCount).length;
+                    const chevronX = countChars > 1 ? 7 : 10;
+                    const countX = countChars > 1 ? 20 : 23;
+                    const toggleDividerStroke = isToggleHovered
+                      ? palette.activeStroke
+                      : isHovered
+                        ? palette.toggleDividerHover
+                        : palette.toggleDivider;
+                    const toggleChevronStroke = isToggleHovered
+                      ? palette.activeHover
+                      : node.isExpanded
+                        ? isHovered
+                          ? palette.activeStroke
+                          : palette.toggleText
+                        : isHovered
+                          ? palette.activeHover
+                          : palette.activeStroke;
+                    const toggleCountFill = isToggleHovered
+                      ? palette.activeInk
+                      : isHovered
+                        ? palette.labelHover
+                        : node.isExpanded
+                          ? palette.toggleText
+                          : palette.toggleCountText;
+                    const toggleTooltip = node.isExpanded
+                      ? `Collapse ${node.childCount} sub-guide${node.childCount === 1 ? "" : "s"}`
+                      : `Expand ${node.childCount} sub-guide${node.childCount === 1 ? "" : "s"}`;
 
-              {/* Layer 2: Vertical N -> N-1 sub-guide transfer corridors */}
-              {layout.transfers.map((t) => {
-                const isLit = highlightedTransfers.has(t.id);
-                return (
-                  <g key={t.id}>
-                    {/* Outer canvas casing for crisp overlaps */}
-                    <path
-                      d={t.path}
-                      fill="none"
-                      stroke={palette.canvasBg}
-                      strokeWidth={isLit ? 7 : 5}
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      opacity={isLit ? 0.9 : 0.4}
-                    />
-                    {/* Subtle soft halo behind lit transfer (no SVG filter clipping) */}
-                    {isLit && (
-                      <path
-                        d={t.path}
-                        fill="none"
-                        stroke={palette.activeHalo}
-                        strokeWidth={palette.activeTransferHaloWidth}
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                        opacity={palette.activeHaloOpacity}
-                      />
-                    )}
-                    {/* Transfer corridor stroke */}
-                    <path
-                      d={t.path}
-                      fill="none"
-                      stroke={isLit ? palette.activeTransferStroke : palette.inactiveTransferStroke}
-                      strokeWidth={isLit ? palette.activeTransferWidth : 1.6}
-                      strokeDasharray={isLit ? undefined : '5 4'}
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      opacity={
-                        isLit
-                          ? 0.95
-                          : hasActiveHighlight
-                            ? palette.inactiveTransferDimOpacity
-                            : palette.inactiveTransferOpacity
-                      }
-                    />
-                  </g>
-                );
-              })}
-
-              {/* Layer 3: Horizontal same-scope prerequisite rails */}
-              {layout.rails.map((rail) => {
-                const isLit = highlightedRails.has(rail.id);
-                const opacity = isLit ? 1 : hasActiveHighlight ? 0.2 : 0.78;
-                return (
-                  <g key={rail.id} opacity={opacity}>
-                    {/* Soft translucent outer halo for lit rails (avoids 0-height SVG filter clipping) */}
-                    {isLit && (
-                      <path
-                        d={rail.path}
-                        fill="none"
-                        stroke={palette.activeHalo}
-                        strokeWidth={rail.railWidth + palette.activeRailHaloPad}
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                        opacity={palette.activeHaloOpacity}
-                      />
-                    )}
-                    <path
-                      d={rail.path}
-                      fill="none"
-                      stroke={isLit ? palette.activeStroke : rail.color}
-                      strokeWidth={
-                        isLit ? rail.railWidth + palette.activeRailWidthBump : rail.railWidth
-                      }
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                    />
-                    {/* Subtle directional chevron at midpoint */}
-                    <path
-                      d={`M ${rail.chevronX - 3} ${rail.chevronY - 2.8} L ${rail.chevronX + 2} ${rail.chevronY} L ${rail.chevronX - 3} ${rail.chevronY + 2.8}`}
-                      fill="none"
-                      stroke={palette.canvasBg}
-                      strokeWidth={1.6}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </g>
-                );
-              })}
-
-              {/* Layer 4: Circular transit stations with 2-line wrapped pill labels */}
-              {layout.stations.map((st) => {
-                const isSelected = st.id === selectedGuideId;
-                const isHovered = st.id === hoveredId;
-                const isLit = highlightedStations.has(st.id);
-                const isDimmed = hasActiveHighlight && !isLit && !isSelected;
-                const showBadge = !localMode && st.totalChildCount > 0 && layout.isLargeGraph;
-
-                const lines = st.labelLines;
-                const longestLineLen = Math.max(...lines.map((l) => l.length));
-                const pillWidth = Math.max(54, Math.min(184, longestLineLen * 6.8 + 18));
-                const lineHeight = 13.5;
-                const pillHeight = lines.length * lineHeight + 10;
-                const pillX = st.x - pillWidth / 2;
-                const pillY = st.y - 16 - pillHeight;
-
-                return (
-                  <g
-                    key={st.id}
-                    data-metro-interactive="true"
-                    className="cursor-pointer"
-                    opacity={isDimmed ? 0.3 : 1}
-                    onClick={() => handleStationClick(st)}
-                    onDoubleClick={() => handleStationDoubleClick(st)}
-                    onContextMenu={
-                      onStationContextMenu
-                        ? (e) => onStationContextMenu(st.id, e)
-                        : undefined
-                    }
-                    onMouseEnter={() => setHoveredId(st.id)}
-                    onMouseLeave={() => setHoveredId((prev) => (prev === st.id ? null : prev))}
-                  >
-                    {/* Unified transparent hit-target spanning pill + gap + circle (+ badge) to prevent hover flicker */}
-                    <rect
-                      x={Math.min(pillX, st.x - 16)}
-                      y={pillY - 2}
-                      width={
-                        Math.max(pillX + pillWidth, showBadge ? st.x + 52 : st.x + 16) -
-                        Math.min(pillX, st.x - 16)
-                      }
-                      height={st.y + 14 - (pillY - 2)}
-                      fill="transparent"
-                    />
-
-                    {/* Selection glow halo */}
-                    {isSelected && (
-                      <circle
-                        cx={st.x}
-                        cy={st.y}
-                        r={14.5}
-                        fill="none"
-                        stroke={palette.activeStroke}
-                        strokeWidth={1.8}
-                        strokeOpacity={theme === 'light' ? 0.35 : 0.8}
-                        filter={theme === 'light' ? undefined : 'url(#metro-glow)'}
-                      />
-                    )}
-
-                    {/* Station outer ring */}
-                    <circle
-                      cx={st.x}
-                      cy={st.y}
-                      r={isSelected || isHovered ? 9.5 : 8}
-                      fill={palette.canvasBg}
-                      stroke={isSelected || isHovered ? palette.activeStroke : st.color}
-                      strokeWidth={isSelected ? 3.2 : 2.8}
-                    />
-
-                    {/* Interchange inner dot for stations with sub-guides */}
-                    {st.totalChildCount > 0 && (
-                      <circle
-                        cx={st.x}
-                        cy={st.y}
-                        r={2.8}
-                        fill={isSelected || isHovered ? palette.activeStroke : st.color}
-                      />
-                    )}
-
-                    {/* Compact 2-line wrapped label pill */}
-                    <g>
-                      <rect
-                        x={pillX}
-                        y={pillY}
-                        width={pillWidth}
-                        height={pillHeight}
-                        rx={5}
-                        fill={isSelected ? palette.pillSelectedFill : palette.pillFill}
-                        fillOpacity={0.96}
-                        stroke={
-                          isSelected
-                            ? palette.pillSelectedStroke
-                            : isHovered
-                              ? palette.pillHoverStroke
-                              : palette.pillStroke
-                        }
-                        strokeWidth={isSelected ? 1.2 : 1}
-                      />
-                      {lines.map((line, idx) => (
-                        <text
-                          key={idx}
-                          x={st.x}
-                          y={pillY + 14.5 + idx * lineHeight}
-                          textAnchor="middle"
-                          fill={isSelected || isHovered ? palette.pillActiveText : palette.pillText}
-                          fontSize={11}
-                          fontWeight={isSelected ? 600 : 500}
-                        >
-                          {line}
-                        </text>
-                      ))}
-                    </g>
-
-                    {/* Expand/collapse +N pill for large graphs */}
-                    {showBadge && (
+                    return (
                       <g
-                        transform={`translate(${st.x + 15}, ${st.y - 9})`}
-                        onClick={(e) => handleToggleStationExpand(e, st.id)}
+                        key={node.instanceKey}
+                        data-blueprint-interactive="true"
+                        className="cursor-pointer"
+                        opacity={isDimmed ? 0.45 : 1}
+                        onClick={(e) => handleNodeClick(e, node)}
+                        onDoubleClick={(e) => handleNodeDoubleClick(e, node)}
+                        onContextMenu={
+                          onStationContextMenu
+                            ? (e) => onStationContextMenu(node.guideId, e)
+                            : undefined
+                        }
+                        onMouseEnter={() => setHoveredGuideId(node.guideId)}
+                        onMouseLeave={() => {
+                          setHoveredGuideId((prev) =>
+                            prev === node.guideId ? null : prev,
+                          );
+                          setHoveredToggleKey((prev) =>
+                            prev === node.instanceKey ? null : prev,
+                          );
+                        }}
                       >
+                        {/* Outer architectural frame */}
                         <rect
-                          x={0}
-                          y={0}
-                          width={34}
-                          height={18}
-                          rx={9}
-                          fill={
-                            st.hiddenChildCount > 0
-                              ? palette.badgeFillCollapsed
-                              : palette.badgeFillExpanded
-                          }
+                          x={node.x}
+                          y={node.y}
+                          width={node.width}
+                          height={node.height}
+                          rx={2}
+                          fill={depthFill}
                           stroke={
-                            st.hiddenChildCount > 0
-                              ? palette.badgeStrokeCollapsed
-                              : palette.badgeStrokeExpanded
+                            isSelected || isHovered || isLit
+                              ? palette.activeStroke
+                              : palette.frameBorder
                           }
-                          strokeWidth={1}
+                          strokeWidth={
+                            isSelected ? 1.6 : isHovered || isLit ? 1.35 : 1
+                          }
                         />
-                        <text
-                          x={17}
-                          y={12.5}
-                          textAnchor="middle"
-                          fill={
-                            st.hiddenChildCount > 0
-                              ? palette.badgeTextCollapsed
-                              : palette.badgeTextExpanded
-                          }
-                          fontSize={9.5}
-                          fontWeight={600}
-                          style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}
-                        >
-                          {st.hiddenChildCount > 0
-                            ? `+${st.hiddenChildCount}`
-                            : `▾${st.totalChildCount}`}
-                        </text>
-                      </g>
-                    )}
 
-                    <title>
-                      {`${st.id} (${st.scope}) • ${st.lineCount} lines` +
-                        (st.prereqCount > 0 ? ` • ${st.prereqCount} prereq(s)` : '') +
-                        (st.totalChildCount > 0 ? ` • ${st.totalChildCount} sub-guide(s)` : '')}
-                    </title>
-                  </g>
-                );
-              })}
+                        {/* Left accent bar on selected frame for unmistakable "you are here" pin */}
+                        {isSelected && (
+                          <rect
+                            x={node.x}
+                            y={node.y}
+                            width={3}
+                            height={
+                              node.isExpanded
+                                ? FRAME_HEADER_HEIGHT
+                                : node.height
+                            }
+                            fill={palette.activeStroke}
+                          />
+                        )}
+
+                        {node.isExpanded ? (
+                          <>
+                            {/* Expanded frame header divider */}
+                            <line
+                              x1={node.x}
+                              y1={node.y + FRAME_HEADER_HEIGHT}
+                              x2={node.x + node.width}
+                              y2={node.y + FRAME_HEADER_HEIGHT}
+                              stroke={palette.headerDivider}
+                              strokeWidth={1}
+                            />
+
+                            {/* Scope tag */}
+                            <text
+                              x={node.x + 12}
+                              y={node.y + 13}
+                              fill={palette.scopeText}
+                              fontSize={8.5}
+                              fontWeight={600}
+                              letterSpacing="0.08em"
+                              style={{
+                                fontFamily:
+                                  "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+                              }}
+                            >
+                              {node.scopeLabel}
+                            </text>
+
+                            {/* Guide title in header */}
+                            <text
+                              x={node.x + 12}
+                              y={node.y + 29}
+                              fill={
+                                isSelected
+                                  ? palette.labelSelected
+                                  : isHovered
+                                    ? palette.labelHover
+                                    : palette.labelText
+                              }
+                              fontSize={node.depth === 0 ? 12.5 : 11.5}
+                              fontWeight={isSelected ? 600 : 500}
+                              style={{ fontFamily: MONO_FONT }}
+                            >
+                              {node.guideId}
+                            </text>
+
+                            {/* Shared reuse indicator (×N) */}
+                            {isShared && (
+                              <text
+                                x={toggleX - 8}
+                                y={node.y + 23}
+                                textAnchor="end"
+                                fill={
+                                  isHovered || isLit
+                                    ? palette.activeStroke
+                                    : palette.reuseText
+                                }
+                                fontSize={9.5}
+                                fontWeight={600}
+                                style={{
+                                  fontFamily:
+                                    "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+                                }}
+                              >
+                                {`×${node.parentCount}`}
+                              </text>
+                            )}
+
+                            {/* Collapse action zone */}
+                            <g
+                              transform={`translate(${toggleX}, ${node.y})`}
+                              onClick={(e) =>
+                                handleToggleButtonClick(e, node.guideId)
+                              }
+                              onDoubleClick={(e) => e.stopPropagation()}
+                              onMouseEnter={() =>
+                                setHoveredToggleKey(node.instanceKey)
+                              }
+                              onMouseLeave={() =>
+                                setHoveredToggleKey((prev) =>
+                                  prev === node.instanceKey ? null : prev,
+                                )
+                              }
+                            >
+                              <title>{toggleTooltip}</title>
+                              <rect
+                                x={0.5}
+                                y={0.75}
+                                width={toggleWidth - 1.5}
+                                height={toggleZoneHeight - 1.25}
+                                rx={1}
+                                fill={
+                                  isToggleHovered
+                                    ? palette.activeSurface
+                                    : "transparent"
+                                }
+                                style={{ transition: TOGGLE_TRANSITION }}
+                              />
+                              <line
+                                x1={0}
+                                y1={1}
+                                x2={0}
+                                y2={toggleZoneHeight}
+                                stroke={toggleDividerStroke}
+                                strokeWidth={1}
+                                style={{ transition: TOGGLE_TRANSITION }}
+                              />
+                              <svg
+                                x={chevronX}
+                                y={toggleMidY - 5}
+                                width={10}
+                                height={10}
+                                viewBox="0 0 10 10"
+                                fill="none"
+                                stroke={toggleChevronStroke}
+                                strokeWidth={1.75}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                style={{ transition: TOGGLE_TRANSITION }}
+                                aria-hidden="true"
+                              >
+                                <path d="M 1.75 3.25 L 5 6.75 L 8.25 3.25" />
+                              </svg>
+                              <text
+                                x={countX}
+                                y={toggleMidY + 3.5}
+                                textAnchor="start"
+                                fill={toggleCountFill}
+                                fontSize={10.5}
+                                fontWeight={600}
+                                style={{
+                                  fontFamily: MONO_FONT,
+                                  transition: TOGGLE_TRANSITION,
+                                }}
+                              >
+                                {node.childCount}
+                              </text>
+                            </g>
+                          </>
+                        ) : (
+                          <>
+                            {/* Collapsed parent or Leaf tile */}
+                            <text
+                              x={node.x + 10}
+                              y={node.y + 13}
+                              fill={palette.scopeText}
+                              fontSize={8}
+                              fontWeight={600}
+                              letterSpacing="0.08em"
+                              style={{
+                                fontFamily:
+                                  "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+                              }}
+                            >
+                              {node.scopeLabel}
+                            </text>
+
+                            {/* Shared reuse indicator (×N) */}
+                            {isShared && (
+                              <text
+                                x={
+                                  hasChildren
+                                    ? toggleX - 7
+                                    : node.x + node.width - 9
+                                }
+                                y={node.y + 13}
+                                textAnchor="end"
+                                fill={
+                                  isHovered || isLit
+                                    ? palette.activeStroke
+                                    : palette.reuseText
+                                }
+                                fontSize={9}
+                                fontWeight={600}
+                                style={{
+                                  fontFamily:
+                                    "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+                                }}
+                              >
+                                {`×${node.parentCount}`}
+                              </text>
+                            )}
+
+                            {/* Guide ID (1–2 wrapped lines) */}
+                            {node.labelLines.map((line, idx) => (
+                              <text
+                                key={idx}
+                                x={node.x + 10}
+                                y={
+                                  node.labelLines.length === 1
+                                    ? node.y + (hasChildren ? 34 : 31)
+                                    : node.y + 27 + idx * 13
+                                }
+                                fill={
+                                  isSelected
+                                    ? palette.labelSelected
+                                    : isHovered
+                                      ? palette.labelHover
+                                      : palette.labelText
+                                }
+                                fontSize={11}
+                                fontWeight={isSelected ? 600 : 500}
+                                style={{ fontFamily: MONO_FONT }}
+                              >
+                                {line}
+                              </text>
+                            ))}
+
+                            {/* Expand action zone (›N) for collapsed parents */}
+                            {hasChildren && (
+                              <g
+                                transform={`translate(${toggleX}, ${node.y})`}
+                                onClick={(e) =>
+                                  handleToggleButtonClick(e, node.guideId)
+                                }
+                                onDoubleClick={(e) => e.stopPropagation()}
+                                onMouseEnter={() =>
+                                  setHoveredToggleKey(node.instanceKey)
+                                }
+                                onMouseLeave={() =>
+                                  setHoveredToggleKey((prev) =>
+                                    prev === node.instanceKey ? null : prev,
+                                  )
+                                }
+                              >
+                                <title>{toggleTooltip}</title>
+                                <rect
+                                  x={0.5}
+                                  y={0.75}
+                                  width={toggleWidth - 1.5}
+                                  height={toggleZoneHeight - 1.5}
+                                  rx={1}
+                                  fill={
+                                    isToggleHovered
+                                      ? palette.activeSurface
+                                      : "transparent"
+                                  }
+                                  style={{ transition: TOGGLE_TRANSITION }}
+                                />
+                                <line
+                                  x1={0}
+                                  y1={1}
+                                  x2={0}
+                                  y2={toggleZoneHeight - 1}
+                                  stroke={toggleDividerStroke}
+                                  strokeWidth={1}
+                                  style={{ transition: TOGGLE_TRANSITION }}
+                                />
+                                <svg
+                                  x={chevronX}
+                                  y={toggleMidY - 5}
+                                  width={10}
+                                  height={10}
+                                  viewBox="0 0 10 10"
+                                  fill="none"
+                                  stroke={toggleChevronStroke}
+                                  strokeWidth={1.75}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  style={{ transition: TOGGLE_TRANSITION }}
+                                  aria-hidden="true"
+                                >
+                                  <path d="M 3.25 1.75 L 6.75 5 L 3.25 8.25" />
+                                </svg>
+                                <text
+                                  x={countX}
+                                  y={toggleMidY + 3.5}
+                                  textAnchor="start"
+                                  fill={toggleCountFill}
+                                  fontSize={10.5}
+                                  fontWeight={600}
+                                  style={{
+                                    fontFamily: MONO_FONT,
+                                    transition: TOGGLE_TRANSITION,
+                                  }}
+                                >
+                                  {node.childCount}
+                                </text>
+                              </g>
+                            )}
+                          </>
+                        )}
+
+                        <title>
+                          {`${node.guideId} (${node.scope}) • ${node.lineCount} lines` +
+                            (node.prereqCount > 0
+                              ? ` • ${node.prereqCount} prereq(s)`
+                              : "") +
+                            (node.childCount > 0
+                              ? ` • ${node.childCount} sub-guide(s)`
+                              : "") +
+                            (isShared
+                              ? ` • shared in ${node.parentCount} parents`
+                              : "")}
+                        </title>
+                      </g>
+                    );
+                  })}
+
+                  {/* Prerequisite arrows connecting siblings at this nesting depth (inactive first, highlighted elevated with halo) */}
+                  {layer.edges
+                    .filter((edge) => !highlightedEdgeIds.has(edge.id))
+                    .map((edge) => (
+                      <path
+                        key={edge.id}
+                        d={edge.path}
+                        fill="none"
+                        stroke={palette.edgeInactive}
+                        strokeWidth={1.5}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        markerEnd="url(#bp-arrow)"
+                        opacity={hasActiveHighlight ? 0.32 : 0.78}
+                        pointerEvents="none"
+                      />
+                    ))}
+                  {layer.edges
+                    .filter((edge) => highlightedEdgeIds.has(edge.id))
+                    .map((edge) => {
+                      const haloStroke =
+                        layer.depth === 0
+                          ? "var(--color-primary)"
+                          : `var(--blueprint-depth-${Math.min(layer.depth - 1, 3)})`;
+                      return (
+                        <g key={edge.id} pointerEvents="none">
+                          <path
+                            d={edge.path}
+                            fill="none"
+                            stroke={haloStroke}
+                            strokeWidth={5}
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
+                            opacity={0.92}
+                          />
+                          <path
+                            d={edge.path}
+                            fill="none"
+                            stroke={palette.activeStroke}
+                            strokeWidth={2}
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
+                            markerEnd="url(#bp-arrow-active)"
+                            opacity={1}
+                          />
+                        </g>
+                      );
+                    })}
+                </g>
+              ))}
             </g>
           </svg>
         )}
 
-        {/* Sticky Left Scope Line Pills (stay pinned horizontally, aligned to each band's Y) */}
-        {layout.bands.length > 0 && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-[160px] overflow-hidden">
-            {layout.bands.map((band) => {
-              const screenY = band.yCenter * transform.scale + transform.y;
-              return (
-                <button
-                  key={`sticky::${band.scope}`}
-                  type="button"
-                  data-metro-interactive="true"
-                  className="pointer-events-auto absolute left-3 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-surface/90 backdrop-blur-sm border text-[10px] font-bold tracking-[0.05em] font-mono cursor-pointer transition-colors hover:bg-card-hover shadow-[var(--shadow-pill)] max-w-[144px]"
-                  style={{
-                    top: `${screenY - 12}px`,
-                    borderColor: band.color,
-                    color: band.textColor
-                  }}
-                  onClick={() => fitBandToView(band)}
-                  title={`Fit ${band.scope} track in view`}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: band.color }}
-                  />
-                  <span className="truncate">{band.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         {/* Bottom-left Zoom HUD */}
         <div
-          data-metro-interactive="true"
-          className="absolute bottom-3 left-3 inline-flex items-center bg-surface/95 border border-border rounded-[5px] p-0.5 gap-0.5 shadow-[var(--shadow-float)]"
+          data-blueprint-interactive="true"
+          className="absolute bottom-3 left-3 inline-flex items-center bg-surface/95 border border-border rounded-[2px] p-0.5 gap-0.5 shadow-[var(--shadow-float)]"
         >
           <button
             type="button"
-            className="h-6 w-6 flex items-center justify-center rounded bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-xs font-semibold"
+            className="h-6 w-6 flex items-center justify-center rounded-[2px] bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-xs font-semibold cursor-pointer"
             onClick={() => zoomBy(1.2)}
             title="Zoom in"
           >
@@ -1100,7 +1353,7 @@ const MetroMapView = observer(function MetroMapView({
           </button>
           <button
             type="button"
-            className="h-6 w-6 flex items-center justify-center rounded bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-xs font-semibold"
+            className="h-6 w-6 flex items-center justify-center rounded-[2px] bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-xs font-semibold cursor-pointer"
             onClick={() => zoomBy(1 / 1.2)}
             title="Zoom out"
           >
@@ -1108,8 +1361,11 @@ const MetroMapView = observer(function MetroMapView({
           </button>
           <button
             type="button"
-            className="h-6 px-1.5 rounded bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-[10px] font-mono"
-            onClick={() => setTransform((prev) => ({ ...prev, scale: 1 }))}
+            className="h-6 px-1.5 rounded-[2px] bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-[10px] font-mono cursor-pointer"
+            onClick={() => {
+              cancelAnimation();
+              setTransform((prev) => ({ ...prev, scale: 1 }));
+            }}
             title="Reset zoom to 100%"
           >
             {Math.round(transform.scale * 100)}%
@@ -1117,7 +1373,7 @@ const MetroMapView = observer(function MetroMapView({
           <div className="w-px h-3.5 bg-border mx-0.5" />
           <button
             type="button"
-            className="h-6 px-1.5 rounded bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-[10px] font-medium"
+            className="h-6 px-1.5 rounded-[2px] bg-transparent border-none text-muted hover:text-main hover:bg-card-hover text-[10px] font-medium cursor-pointer"
             onClick={() => fitToView(true)}
             title="Fit map to screen (F)"
           >
@@ -1127,16 +1383,41 @@ const MetroMapView = observer(function MetroMapView({
 
         {/* Bottom-right Compact Legend */}
         <div
-          data-metro-interactive="true"
-          className="hidden sm:flex flex-col gap-1 absolute bottom-3 right-3 bg-surface/92 border border-border rounded-[5px] px-2.5 py-2 text-[10px] text-muted shadow-[var(--shadow-float)] pointer-events-none"
+          data-blueprint-interactive="true"
+          className="hidden sm:flex items-center gap-3 absolute bottom-3 right-3 bg-surface/92 border border-border rounded-[2px] px-2.5 py-1.5 text-[10px] text-muted shadow-[var(--shadow-float)] pointer-events-none"
         >
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-4 h-[3px] rounded-full bg-silver" />
-            <span>Prerequisites (same scope)</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-silver">→</span>
+            <span>Prerequisite</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-4 border-t border-dashed border-dim" />
-            <span>Sub-guides (N → N-1)</span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-0.5 font-mono text-[9.5px] font-semibold text-body">
+              <svg
+                width="9"
+                height="9"
+                viewBox="0 0 10 10"
+                fill="none"
+                stroke="var(--color-accent)"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M 3.25 1.75 L 6.75 5 L 3.25 8.25" />
+              </svg>
+              N
+            </span>
+            <span>Expand / collapse</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block w-2.5 h-2.5 border border-dim rounded-[1px]" />
+            <span>Nested sub-guides</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-[9.5px] text-accent-secondary font-semibold">
+              ×N
+            </span>
+            <span>Shared</span>
           </div>
         </div>
 
