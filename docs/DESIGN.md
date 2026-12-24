@@ -172,10 +172,14 @@ All DTO field names mirror `qst-studio`'s existing JSON serialization so fronten
   "tags": ["foundations"]
 }
 ```
+A `segment` is stored exactly as written in the source file and uses the syntax of the `qst` CLI: comma-separated lines (`4`), ranges (`4-8`), headings (`## Limits`) and markers (`@limits`, wrapped by `<!-- @limits -->` and `<!-- /@limits -->` lines). The viewer resolves it against the guide `body`, whose line 1 is the first line after the frontmatter and whose final newline is stripped.
+
 *(Local markdown image links such as `![diagram](./images/vec.png)` are rewritten by the Go compiler to `/data/media/images/vec.png` and copied into `media/`.)*
 
 #### `items.json`
 Array of `QuizItemDTO` objects matching `qst-studio`'s `internal/quiz` schema (`id`, `guide`, `segment`, `title`, `prompt`, `type`, `choices`, `numeric`, `math`, `blanks`, `pairs`, `distractors`, `items`, `top_label`, `bottom_label`, `solution`).
+
+An item's `segment` uses the same syntax. An empty value, `ALL`, or `1-1` on a guide with more than one line means the whole guide. Reader links carry resolved line numbers, for example `/guide/Vectors?lines=4-8,12`.
 
 #### `quizzes/<slug>.json`
 Matches `StandaloneQuizDetailDTO` (`id`, `title`, `description`, `folder_path`, `tags`, `related_guides`, `items`).
