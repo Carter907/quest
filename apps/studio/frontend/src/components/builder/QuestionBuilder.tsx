@@ -10,6 +10,8 @@ import SpellingSpecEditor from './SpellingSpecEditor';
 import MatchingEditor from './MatchingEditor';
 import OrderingEditor from './OrderingEditor';
 import SavedItemsList from './SavedItemsList';
+import { toFileBody } from '@qst/ui/stores/segments';
+import SegmentHint, { SEGMENT_PLACEHOLDER } from '../guide/SegmentHint';
 
 const NOTICE_STYLES = {
   info: 'bg-status-info/10 text-status-info border border-status-info/30',
@@ -56,10 +58,22 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           <div className="inline-flex items-center gap-1.5 bg-card border border-border rounded-[4px] px-2 py-1 text-[11px] text-muted flex-wrap select-text">
             <span>{studio.selectedGuideId}</span>
             <span className="text-border">/</span>
-            <span>Lines {studio.getActiveSegment()}</span>
-            <span className="text-border">/</span>
             <span>{studio.selectedGuide?.scope}</span>
           </div>
+          <input
+            type="text"
+            aria-label="Target segment"
+            className="input-field py-1 text-xs font-mono"
+            value={studio.builder.targetSegment}
+            onChange={(e) => studio.builder.setItemSegment(e.target.value)}
+            placeholder={SEGMENT_PLACEHOLDER}
+            title="Type lines, ## headings or @markers, or select lines in the guide"
+          />
+          <SegmentHint
+            fileBody={toFileBody(studio.selectedGuide?.body)}
+            segment={studio.builder.targetSegment}
+            allowWholeGuide
+          />
         </div>
 
         <div className="flex flex-col gap-1">

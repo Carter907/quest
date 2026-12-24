@@ -6,6 +6,8 @@ import {
   getEligibleSubGuides
 } from '../../stores/guideEditorHelpers';
 import type { graph } from '../../../wailsjs/go/models';
+import { segmentLabel } from '@qst/ui/stores/segments';
+import { SEGMENT_PLACEHOLDER } from './SegmentHint';
 
 export interface MetroEdgePopoverProps {
   guideId: string;
@@ -215,7 +217,9 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                   >
                     <span className="text-main truncate">{sg.guide}</span>
                     <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-dim">
-                      <span className="font-mono">L{sg.segment}</span>
+                      <span className="font-mono truncate max-w-[120px]" title={sg.segment}>
+                        {segmentLabel(sg.segment, 'L')}
+                      </span>
                       <span>{sg.adherence}</span>
                       <button
                         type="button"
@@ -276,9 +280,9 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                     value={subSegment}
                     disabled={busy}
                     onChange={(e) => setSubSegment(e.target.value)}
-                    placeholder="1-5"
+                    placeholder={SEGMENT_PLACEHOLDER}
                     className="input-field py-1 text-xs font-mono"
-                    title={`Segment within 1-${Math.max(1, guide.line_count)}`}
+                    title={`Lines (1-${Math.max(1, guide.line_count)}), ## headings or @markers, separated by commas`}
                   />
                   <button
                     type="button"

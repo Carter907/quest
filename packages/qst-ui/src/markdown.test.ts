@@ -76,4 +76,29 @@ describe('parseMarkdownBlocksWithLines', () => {
     expect(blocks[2].endLine).toBe(10);
     expect(blocks[2].html).toContain('class="hljs language-go"');
   });
+
+  it('omits segment marker comments without shifting line numbers', () => {
+    const body = [
+      '<!-- @tip -->',
+      'First',
+      '<!-- /@tip -->',
+      'Second',
+      '',
+      '- item',
+      '  <!-- @nested -->',
+      '  continued',
+      '',
+      '```html',
+      '<!-- @kept -->',
+      '```'
+    ].join('\n');
+    const blocks = parseMarkdownBlocksWithLines(body);
+    expect(blocks.map((b) => [b.startLine, b.endLine])).toEqual([
+      [2, 2],
+      [4, 4],
+      [6, 8],
+      [10, 12]
+    ]);
+    expect(blocks[3].html).toContain('@kept');
+  });
 });

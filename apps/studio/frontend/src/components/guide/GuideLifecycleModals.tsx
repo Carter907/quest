@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
 import type { graph, workspace } from '../../../wailsjs/go/models';
+import { segmentLabel } from '@qst/ui/stores/segments';
 
 const NEW_FOLDER_SENTINEL = '__NEW_FOLDER__';
 
@@ -78,7 +79,7 @@ function ImpactPreviewList({
                 title={
                   mode === 'delete' && p.would_violate_require_subguides
                     ? 'Removing this sub-guide would leave parent with 0 sub-guides'
-                    : `Segment L${p.segment}`
+                    : `Segment ${segmentLabel(p.segment, 'L')}`
                 }
               >
                 {p.parent_guide_id}

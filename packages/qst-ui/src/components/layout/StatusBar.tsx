@@ -81,7 +81,7 @@ const StatusBar = observer(function StatusBar({
                   <strong className="text-main font-semibold">{studio.quizItems.length}</strong>{' '}
                   Questions ({studio.selectedGuideId || 'none'})
                 </span>
-                {studio.startLine !== null && (
+                {studio.selectedRanges.length > 0 && (
                   <>
                     <span className="text-border">•</span>
                     <span className="text-muted">

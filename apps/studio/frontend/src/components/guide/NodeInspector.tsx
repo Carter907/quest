@@ -6,9 +6,12 @@ import {
   countDraftBodyLines,
   getEligiblePrerequisites,
   getEligibleSubGuides,
-  getGuideFrontmatterStatus
+  getGuideFrontmatterStatus,
+  normalizeLineEndings
 } from '../../stores/guideEditorHelpers';
 import QuestionBuilder from '../builder/QuestionBuilder';
+import { segmentLabel, toFileBody } from '@qst/ui/stores/segments';
+import SegmentHint, { SEGMENT_PLACEHOLDER } from './SegmentHint';
 
 const NodeInspector = observer(function NodeInspector() {
   const guide = studio.selectedGuide;
@@ -71,11 +74,11 @@ const NodeInspector = observer(function NodeInspector() {
     return all.filter((g) => g.id.toLowerCase().includes(q) || g.scope.toLowerCase().includes(q));
   }, [structuredEditing, activeGraph, draft?.guideId, draft?.scope, subGuideQuery]);
 
+  // Saving ends the body with exactly one newline, so resolve segments against that text
+  const draftFileBody = toFileBody(normalizeLineEndings(draft?.body || '').replace(/\n$/, ''));
+
   function getSelectedOrDefaultSegment(): string {
-    if (studio.startLine !== null) {
-      const end = studio.endLine !== null ? studio.endLine : studio.startLine;
-      return `${studio.startLine}-${end}`;
-    }
+    if (studio.selectedRanges.length > 0) return studio.getActiveSegment();
     const maxLine = Math.max(1, currentLineCount);
     return `1-${maxLine}`;
   }
@@ -415,7 +418,7 @@ const NodeInspector = observer(function NodeInspector() {
                   <div className="flex flex-col gap-1">
                     {currentSubGuides.map((sg, idx) =>
                       structuredEditing ? (
-                        <div key={`${sg.guide}-${sg.segment}-${idx}`} className="flex flex-col gap-1">
+                        <div key={`${sg.guide}-${idx}`} className="flex flex-col gap-1">
                           <div className="group flex items-center justify-between gap-1.5 bg-card border border-border rounded-[4px] px-2 py-1 text-xs">
                             <button
                               type="button"
@@ -427,7 +430,9 @@ const NodeInspector = observer(function NodeInspector() {
                             >
                               <span className="truncate font-medium">{sg.guide}</span>
                               <span className="flex items-center gap-1.5 shrink-0 text-[10px] text-dim font-mono">
-                                <span>L{sg.segment}</span>
+                                <span className="truncate max-w-[140px]" title={sg.segment}>
+                                  {segmentLabel(sg.segment, 'L')}
+                                </span>
                                 <span className="font-sans">{sg.adherence}</span>
                               </span>
                             </button>
@@ -484,11 +489,12 @@ const NodeInspector = observer(function NodeInspector() {
                                         segment: e.target.value
                                       })
                                     }
-                                    placeholder="1-5"
+                                    placeholder={SEGMENT_PLACEHOLDER}
                                     className="input-field py-1 text-xs font-mono"
                                   />
                                 </div>
                               </div>
+                              <SegmentHint fileBody={draftFileBody} segment={sg.segment} />
                               <div className="flex justify-between items-center">
                                 <button
                                   type="button"
@@ -501,7 +507,7 @@ const NodeInspector = observer(function NodeInspector() {
                                   }
                                   title="Set segment from currently selected editor lines"
                                 >
-                                  {studio.startLine !== null
+                                  {studio.selectedRanges.length > 0
                                     ? `Use Lines ${studio.getActiveSegment()}`
                                     : `Use Full (1-${Math.max(1, currentLineCount)})`}
                                 </button>
@@ -611,11 +617,12 @@ const NodeInspector = observer(function NodeInspector() {
                           type="text"
                           value={newSubGuideSegment}
                           onChange={(e) => setNewSubGuideSegment(e.target.value)}
-                          placeholder="1-5"
+                          placeholder={SEGMENT_PLACEHOLDER}
                           className="input-field py-1 text-xs font-mono"
                         />
                       </div>
                     </div>
+                    <SegmentHint fileBody={draftFileBody} segment={newSubGuideSegment} />
 
                     <div className="flex justify-between items-center gap-1.5">
                       <button
@@ -623,7 +630,7 @@ const NodeInspector = observer(function NodeInspector() {
                         className="btn btn-secondary btn-sm h-6 text-[10.5px]"
                         onClick={() => setNewSubGuideSegment(getSelectedOrDefaultSegment())}
                       >
-                        {studio.startLine !== null
+                        {studio.selectedRanges.length > 0
                           ? `Use Lines ${studio.getActiveSegment()}`
                           : `Full (1-${Math.max(1, currentLineCount)})`}
                       </button>

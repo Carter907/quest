@@ -30,8 +30,7 @@ export interface PracticeStoreHost {
   activeRightTab: string;
   rightPaneOpen: boolean;
   leftPaneOpen: boolean;
-  startLine: number | null;
-  endLine: number | null;
+  clearSelectedLines(): void;
   applySegmentRange(segmentStr: string, syncUrlFlag?: boolean): void;
   syncUrl(replace?: boolean): void;
   selectGuide(
@@ -310,8 +309,7 @@ export class PracticeStore {
   async syncPracticeCardAnchor(force = false) {
     const current = this.practiceSession.currentCard;
     if (!current) {
-      this.host.startLine = null;
-      this.host.endLine = null;
+      this.host.clearSelectedLines();
       return;
     }
 
@@ -322,8 +320,7 @@ export class PracticeStore {
       this.practiceSourcePeeked;
 
     if (!shouldReveal) {
-      this.host.startLine = null;
-      this.host.endLine = null;
+      this.host.clearSelectedLines();
       return;
     }
 
@@ -338,8 +335,7 @@ export class PracticeStore {
     if (current.segment) {
       this.host.applySegmentRange(current.segment, false);
     } else {
-      this.host.startLine = null;
-      this.host.endLine = null;
+      this.host.clearSelectedLines();
     }
   }
 
@@ -364,8 +360,7 @@ export class PracticeStore {
     if (item.segment) {
       this.host.applySegmentRange(item.segment, true);
     } else {
-      this.host.startLine = null;
-      this.host.endLine = null;
+      this.host.clearSelectedLines();
       this.host.syncUrl(true);
     }
     if (this.host.isCompactViewport) {

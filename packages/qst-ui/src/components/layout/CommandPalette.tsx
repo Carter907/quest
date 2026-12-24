@@ -177,7 +177,7 @@ const CommandPalette = observer(function CommandPalette({
       });
     }
 
-    if (studio.startLine !== null) {
+    if (studio.selectedRanges.length > 0) {
       items.push({
         id: 'act-clear-anchor',
         label: `Clear Line Highlight (Lines ${studio.getActiveSegment()})`,

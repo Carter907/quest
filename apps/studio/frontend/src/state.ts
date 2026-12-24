@@ -3,6 +3,15 @@ import { parseMarkdownBlocksWithLines, type RenderedGuideBlock } from '@qst/ui/m
 import type { QstAppState, QstBackend } from '@qst/ui/backend';
 import type { graph as uiGraph, quiz as uiQuiz, quizzes as uiQuizzes } from '@qst/ui/models';
 import type { ResizablePanelId } from '@qst/ui/stores/panelWidths';
+import {
+  extendRanges,
+  formatRanges,
+  normalizeRanges,
+  rangesOverlap,
+  segmentToRanges,
+  toFileBody,
+  type LineRange
+} from '@qst/ui/stores/segments';
 import { PracticeStore } from '@qst/ui/stores/practiceStore';
 import { QuizStore } from '@qst/ui/stores/quizStore';
 import {
@@ -144,8 +153,7 @@ class StudioState implements QstAppState {
   guideRenderedBlocks: RenderedGuideBlock[] = [];
   learningPath: string[] = [];
   quizItems: quiz.QuizItemDTO[] = [];
-  startLine: number | null = null;
-  endLine: number | null = null;
+  selectedRanges: LineRange[] = [];
 
   // Composed Domain Sub-Stores
   readonly layout: StudioLayoutStore;
@@ -237,6 +245,7 @@ class StudioState implements QstAppState {
         if (this.practice.practiceSession.stage !== 'running') {
           this.practice.refreshPracticePool();
         }
+        await this.refreshGraphHealth();
       }
     });
 
@@ -361,17 +370,8 @@ class StudioState implements QstAppState {
       set leftPaneOpen(open) {
         self.layout.leftPaneOpen = open;
       },
-      get startLine() {
-        return self.startLine;
-      },
-      set startLine(line) {
-        self.startLine = line;
-      },
-      get endLine() {
-        return self.endLine;
-      },
-      set endLine(line) {
-        self.endLine = line;
+      clearSelectedLines: () => {
+        self.selectedRanges = [];
       },
       applySegmentRange: (seg) => this.applySegmentRange(seg),
       syncUrl: () => {},
@@ -606,8 +606,7 @@ class StudioState implements QstAppState {
         this.editor.startEditingGuide({ rawMode: true });
       } else if (issue.line && issue.line > 0) {
         const clamped = Math.min(issue.line, Math.max(1, this.guideBodyLines.length));
-        this.startLine = clamped;
-        this.endLine = clamped;
+        this.selectedRanges = [{ start: clamped, end: clamped }];
       }
       if (this.layout.isCompactViewport) {
         this.showHealthDrawer = false;
@@ -621,9 +620,10 @@ class StudioState implements QstAppState {
     }
   }
 
-  setActiveLineRange(start: number | null, end: number | null) {
-    this.startLine = start;
-    this.endLine = end;
+  /** Selects lines the user picked, which also become the target of the open question. */
+  selectLines(ranges: LineRange[]) {
+    this.selectedRanges = ranges;
+    this.builder.clearItemSegment();
   }
 
   /**
@@ -864,8 +864,7 @@ class StudioState implements QstAppState {
             this.applySelectedGuideDetail(null);
             this.learningPath = [];
             this.quizItems = [];
-            this.startLine = null;
-            this.endLine = null;
+            this.selectedRanges = [];
             this.practice.practiceAnchorGuideId = '';
             this.practice.practicePool = [];
           });
@@ -985,17 +984,7 @@ class StudioState implements QstAppState {
 
           if (!this.editor.isGuideDraftDirty) {
             const maxLine = this.guideBodyLines.length;
-            if (maxLine === 0) {
-              this.startLine = null;
-              this.endLine = null;
-            } else {
-              if (this.startLine !== null && this.startLine > maxLine) {
-                this.startLine = maxLine;
-              }
-              if (this.endLine !== null && this.endLine > maxLine) {
-                this.endLine = maxLine;
-              }
-            }
+            this.selectedRanges = maxLine === 0 ? [] : normalizeRanges(this.selectedRanges, maxLine);
           }
         } else if (updatedGraph.guides.length > 0) {
           this.editor.clearDraft();
@@ -1009,8 +998,7 @@ class StudioState implements QstAppState {
           this.applySelectedGuideDetail(null);
           this.learningPath = [];
           this.quizItems = [];
-          this.startLine = null;
-          this.endLine = null;
+          this.selectedRanges = [];
         }
 
         if (this.practice.practiceSession.stage !== 'running') {
@@ -1098,40 +1086,12 @@ class StudioState implements QstAppState {
     }
   }
 
-  private parseSegmentBounds(segmentStr: string): [number, number] | null {
-    const trimmed = (segmentStr || '').trim();
-    if (!trimmed || trimmed === 'ALL') {
-      return null;
-    }
-    const maxLine = Math.max(1, this.guideBodyLines.length);
-    if (trimmed === '1-1' && maxLine > 1) {
-      return null;
-    }
-    const parts = trimmed.split('-');
-    const s = parseInt(parts[0], 10);
-    const e = parts.length > 1 ? parseInt(parts[1], 10) : s;
-    if (!isNaN(s) && s >= 1) {
-      const start = Math.min(s, maxLine);
-      const end = !isNaN(e) && e >= start ? Math.min(e, maxLine) : start;
-      return [start, end];
-    }
-    return null;
-  }
-
   applySegmentRange(segmentStr: string) {
-    const bounds = this.parseSegmentBounds(segmentStr);
-    if (bounds) {
-      this.startLine = bounds[0];
-      this.endLine = bounds[1];
-    } else {
-      this.startLine = null;
-      this.endLine = null;
-    }
+    this.selectedRanges = segmentToRanges(toFileBody(this.selectedGuide?.body), segmentStr);
   }
 
   clearLineAnchor() {
-    this.startLine = null;
-    this.endLine = null;
+    this.selectLines([]);
   }
 
   async selectGuide(
@@ -1155,8 +1115,7 @@ class StudioState implements QstAppState {
 
     this.selectedGuideId = id;
     if (!preserveAnchor) {
-      this.startLine = null;
-      this.endLine = null;
+      this.selectedRanges = [];
     }
     if (this.layout.isCompactViewport && !preservePractice) {
       this.layout.leftPaneOpen = false;
@@ -1194,49 +1153,17 @@ class StudioState implements QstAppState {
   }
 
   doesBlockOverlapSelection(blk: RenderedGuideBlock): boolean {
-    if (this.startLine === null) return false;
-    const selStart = this.startLine;
-    const selEnd = this.endLine !== null ? this.endLine : this.startLine;
-    return blk.startLine <= selEnd && blk.endLine >= selStart;
-  }
-
-  isLineInSelectedRange(lineNum: number): boolean {
-    if (this.startLine === null) return false;
-    const selEnd = this.endLine !== null ? this.endLine : this.startLine;
-    return lineNum >= this.startLine && lineNum <= selEnd;
+    return rangesOverlap(this.selectedRanges, blk.startLine, blk.endLine);
   }
 
   handleBlockAnchorClick(blk: RenderedGuideBlock, e: { shiftKey?: boolean }) {
-    if (e.shiftKey && this.startLine !== null) {
-      const curEnd = this.endLine ?? this.startLine;
-      this.startLine = Math.min(this.startLine, blk.startLine);
-      this.endLine = Math.max(curEnd, blk.endLine);
-    } else {
-      this.startLine = blk.startLine;
-      this.endLine = blk.endLine;
-    }
-  }
-
-  handleLineClick(lineNum: number) {
-    if (this.startLine === null || (this.startLine !== null && this.endLine !== null)) {
-      this.startLine = lineNum;
-      this.endLine = null;
-    } else {
-      if (lineNum >= this.startLine) {
-        this.endLine = lineNum;
-      } else {
-        this.endLine = this.startLine;
-        this.startLine = lineNum;
-      }
-    }
+    const clicked = { start: blk.startLine, end: blk.endLine };
+    this.selectLines(e.shiftKey ? extendRanges(this.selectedRanges, clicked) : [clicked]);
   }
 
   getActiveSegment(): string {
-    if (this.startLine !== null && this.endLine !== null) {
-      return `${this.startLine}-${this.endLine}`;
-    }
-    if (this.startLine !== null) {
-      return `${this.startLine}-${this.startLine}`;
+    if (this.selectedRanges.length > 0) {
+      return formatRanges(this.selectedRanges);
     }
     const maxLine = Math.max(1, this.guideBodyLines.length);
     return `1-${maxLine}`;
