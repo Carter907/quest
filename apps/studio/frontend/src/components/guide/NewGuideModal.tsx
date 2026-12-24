@@ -8,6 +8,7 @@ import {
 } from '../../stores/guideEditorHelpers';
 import { formatGuideTitleFromId } from '@qst/ui/stores/guideTree';
 import type { graph } from '../../../wailsjs/go/models';
+import { segmentLabel } from '@qst/ui/stores/segments';
 
 const NEW_FOLDER_SENTINEL = '__NEW_FOLDER__';
 
@@ -327,7 +328,7 @@ const NewGuideModal = observer(function NewGuideModal() {
                     >
                       <span className="text-main truncate">{sg.guide}</span>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] font-mono text-dim">L{sg.segment}</span>
+                        <span className="text-[10px] font-mono text-dim">{segmentLabel(sg.segment, 'L')}</span>
                         <span className="text-[10px] text-dim">{sg.adherence}</span>
                         <button
                           type="button"

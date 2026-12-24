@@ -44,6 +44,8 @@ Workspace files on disk (for any Quest knowledge graph):
 |---|---|
 | `packages/qst-core/graph/graph.go` | Loads manifest + scans `.md` guides tolerantly (`LoadFull`) or strictly (`LoadFullStrict` for `web-cli`), builds topological learning paths. |
 | `packages/qst-core/graph/validate.go` | All `qst` graph validation rules (scopes, adherences, segments, coverage, cycles, orphans, tours) + `filterBlockingErrors`. |
+| `packages/qst-core/graph/segments.go` | Port of the `qst` CLI segment resolver (lines, ranges, `## headings`, `@markers`). Its twin is `packages/qst-ui/src/stores/segments.ts`; both run `testdata/segments.json`. |
+| `packages/qst-core/graph/questions.go` | Warns about `items.yaml` questions whose segment does not resolve. |
 | `packages/qst-core/graph/mutate.go` | Guide mutations: `CreateGuide`, `SaveGuide`, `MoveGuide`, `PlanRename`/`ExecuteRename`, `PlanDelete`/`ExecuteDelete`. |
 | `packages/qst-core/graph/manifest.go` | `CreateWorkspace`, `UpdateManifest` (strict), and `writeFileAtomic`. |
 | `packages/qst-core/graph/stats.go` | Computes scope distribution, edge counts, and max graph depths. |
@@ -65,7 +67,7 @@ Workspace files on disk (for any Quest knowledge graph):
 | `packages/qst-ui/src/markdown.ts` & `mermaidRenderer.ts` | Markdown + KaTeX line-indexed block renderer and Mermaid diagram renderer. |
 | `packages/qst-ui/src/styles/` | Design tokens (`tokens.css` — `@theme` dark/light palettes, `--hljs-*`, `--metro-*`, MathLive keyboard), `base.css`, `primitives.css`, `prose.css`, `highlight.css`, `integrations.css`. |
 | `packages/qst-ui/src/themeTokens.ts` | Runtime `readCssToken()` helper for JS-only renderers (e.g. Mermaid). |
-| `packages/qst-ui/src/stores/` | Subclassable MobX stores (`LayoutStore`, `PracticeStore`, `QuizStore`, `CurriculumStore`) plus pure helpers & Vitest suites (`curriculumProgress`, `curriculumHelpers`, `curriculumTree`, `guideTree`, `quizTree`, `graphAlgo`, `metroMapLayout`, `sessionRunner`, `practiceGrading`, `numericGrading`, `mathGrading`, `spellingGrading`, `panelWidths`). |
+| `packages/qst-ui/src/stores/` | Subclassable MobX stores (`LayoutStore`, `PracticeStore`, `QuizStore`, `CurriculumStore`) plus pure helpers & Vitest suites (`curriculumProgress`, `curriculumHelpers`, `curriculumTree`, `guideTree`, `quizTree`, `graphAlgo`, `metroMapLayout`, `sessionRunner`, `practiceGrading`, `numericGrading`, `mathGrading`, `spellingGrading`, `panelWidths`, `segments`). |
 | `packages/qst-ui/src/components/` | Shared learner components (`layout/`, `guide/`, `practice/`, `quizzes/`, `curriculums/`, `shared/MarkdownView.tsx`). |
 | `packages/qst-ui/vite/mathliveFontsPlugin.mjs` | Shared parameterized Vite plugin resolving `mathlive` fonts from `@qst/ui` for offline/static builds. |
 

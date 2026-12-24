@@ -38,7 +38,7 @@ const GuideViewer = observer(function GuideViewer() {
     return parseMarkdownBlocksWithLines(draft.body || '');
   }, [isEditing, draft?.splitPreview, draft?.rawMode, draft?.body]);
 
-  const hasActiveSegment = studio.startLine !== null;
+  const hasActiveSegment = studio.selectedRanges.length > 0;
   const fmStatus = getGuideFrontmatterStatus(selectedGuide);
   const displayScope = isEditing && draft ? draft.scope : selectedGuide?.scope || '';
   const displayLineCount =
@@ -47,8 +47,7 @@ const GuideViewer = observer(function GuideViewer() {
       : selectedGuide?.line_count || 0;
 
   const setActiveLineRange = (s: number, e: number) => {
-    studio.startLine = s;
-    studio.endLine = e;
+    studio.selectLines([{ start: s, end: e }]);
   };
 
   const editorBody =
@@ -177,8 +176,8 @@ const GuideViewer = observer(function GuideViewer() {
                   onChange={(next) => studio.editor.updateGuideDraftBody(next)}
                   theme={studio.layout.theme}
                   enableLineAnchor={true}
-                  activeStartLine={studio.startLine}
-                  activeEndLine={studio.endLine}
+                  activeStartLine={studio.selectedRanges[0]?.start ?? null}
+                  activeEndLine={studio.selectedRanges.at(-1)?.end ?? null}
                   onLineRangeSelect={setActiveLineRange}
                   onSaveShortcut={() => void studio.editor.saveGuideDraft()}
                   scrollToLine={editorScrollLine}
@@ -210,8 +209,8 @@ const GuideViewer = observer(function GuideViewer() {
                 }}
                 theme={studio.layout.theme}
                 enableLineAnchor={!draft.rawMode}
-                activeStartLine={studio.startLine}
-                activeEndLine={studio.endLine}
+                activeStartLine={studio.selectedRanges[0]?.start ?? null}
+                activeEndLine={studio.selectedRanges.at(-1)?.end ?? null}
                 onLineRangeSelect={setActiveLineRange}
                 onSaveShortcut={() => void studio.editor.saveGuideDraft()}
                 scrollToLine={editorScrollLine}

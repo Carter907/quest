@@ -257,7 +257,7 @@ func CreateGuide(dirPath string, req CreateGuideRequest) (*GraphMutationResultDT
 	if parseIssue != nil {
 		extra = append(extra, *parseIssue)
 	}
-	afterVal := ValidateSnapshot(manifest, cloned, extra)
+	afterVal := AddQuestionIssues(dirPath, cloned, ValidateSnapshot(manifest, cloned, extra))
 	manifest.Guides = buildGuideSummaries(cloned)
 	stats := ComputeStats(manifest, cloned)
 
@@ -317,7 +317,7 @@ func SaveGuide(dirPath string, req SaveGuideRequest) (*GraphMutationResultDTO, e
 	if parseIssue != nil {
 		afterExtra = append(afterExtra, *parseIssue)
 	}
-	afterVal := ValidateSnapshot(manifest, cloned, afterExtra)
+	afterVal := AddQuestionIssues(dirPath, cloned, ValidateSnapshot(manifest, cloned, afterExtra))
 	manifest.Guides = buildGuideSummaries(cloned)
 	stats := ComputeStats(manifest, cloned)
 
@@ -372,7 +372,7 @@ func MoveGuide(dirPath string, guideID string, targetFolder string) (*GraphMutat
 
 	destPath := filepath.Join(dirPath, filepath.FromSlash(cleanFolder), guideID+".md")
 	if filepath.Clean(destPath) == filepath.Clean(existing.Path) {
-		val := ValidateSnapshot(manifest, scan.Guides, scanExtraIssues(scan))
+		val := AddQuestionIssues(dirPath, scan.Guides, ValidateSnapshot(manifest, scan.Guides, scanExtraIssues(scan)))
 		manifest.Guides = buildGuideSummaries(scan.Guides)
 		stats := ComputeStats(manifest, scan.Guides)
 		return &GraphMutationResultDTO{
@@ -412,7 +412,7 @@ func MoveGuide(dirPath string, guideID string, targetFolder string) (*GraphMutat
 	if movedParseIssue != nil {
 		extra = append(extra, *movedParseIssue)
 	}
-	val := ValidateSnapshot(manifest, scan.Guides, extra)
+	val := AddQuestionIssues(dirPath, scan.Guides, ValidateSnapshot(manifest, scan.Guides, extra))
 	manifest.Guides = buildGuideSummaries(scan.Guides)
 	stats := ComputeStats(manifest, scan.Guides)
 

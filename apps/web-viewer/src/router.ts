@@ -1,9 +1,10 @@
+import { formatRanges, parseLinesParam, type LineRange } from '@qst/ui/stores/segments';
+
 export type AppRoute =
   | {
       mode: 'graph';
       guideId?: string;
-      startLine?: number;
-      endLine?: number;
+      lines?: readonly LineRange[];
       view?: 'reader' | 'map';
     }
   | {
@@ -64,8 +65,7 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     }
   }
 
-  let startLine: number | undefined;
-  let endLine: number | undefined;
+  let lines: LineRange[] = [];
   let view: 'reader' | 'map' | undefined;
   if (search) {
     const params = new URLSearchParams(search);
@@ -73,19 +73,10 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     if (rawView === 'map') {
       view = 'map';
     }
-    const rawLines = (params.get('lines') || '').trim();
-    if (rawLines) {
-      const parts = rawLines.split('-');
-      const s = parseInt(parts[0], 10);
-      const e = parts.length > 1 ? parseInt(parts[1], 10) : s;
-      if (!isNaN(s) && s >= 1) {
-        startLine = s;
-        endLine = !isNaN(e) && e >= s ? e : s;
-      }
-    }
+    lines = parseLinesParam(params.get('lines') || '');
   }
 
-  return { mode: 'graph', guideId, startLine, endLine, ...(view ? { view } : {}) };
+  return { mode: 'graph', guideId, ...(lines.length > 0 ? { lines } : {}), ...(view ? { view } : {}) };
 }
 
 export function buildRouteUrl(route: AppRoute): string {
@@ -112,16 +103,15 @@ export function buildRouteUrl(route: AppRoute): string {
   const base = route.guideId ? `/guide/${encodeURIComponent(route.guideId)}` : '/';
   const params = new URLSearchParams();
 
-  if (route.guideId && route.startLine !== undefined && route.startLine >= 1) {
-    const end = route.endLine !== undefined && route.endLine >= route.startLine ? route.endLine : route.startLine;
-    const range = end > route.startLine ? `${route.startLine}-${end}` : `${route.startLine}`;
-    params.set('lines', range);
+  if (route.guideId && route.lines && route.lines.length > 0) {
+    params.set('lines', formatRanges(route.lines, ','));
   }
   if (route.view === 'map') {
     params.set('view', 'map');
   }
 
-  const qs = params.toString();
+  // Commas are legal in a query string; keep `lines=4-8,12` readable
+  const qs = params.toString().replace(/%2C/g, ',');
   return qs ? `${base}?${qs}` : base;
 }
 

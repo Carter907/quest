@@ -2,6 +2,7 @@ import { marked, type Tokens } from 'marked';
 import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { isSegmentMarkerLine } from './stores/segments';
 
 export interface RenderedGuideBlock {
   startLine: number;
@@ -139,6 +140,12 @@ export function parseMarkdownBlocksWithLines(body: string): RenderedGuideBlock[]
       continue;
     }
 
+    // Skip segment marker comments, which render nothing
+    if (isSegmentMarkerLine(lines[i])) {
+      i++;
+      continue;
+    }
+
     const startLine = i + 1;
     const trimmed = lines[i].trim();
 
@@ -209,6 +216,10 @@ export function parseMarkdownBlocksWithLines(body: string): RenderedGuideBlock[]
     while (i < lines.length && lines[i].trim() !== '') {
       const t = lines[i].trim();
       if (buf.length > 0 && (t.startsWith('```') || t.startsWith('~~~') || /^#{1,6}\s+/.test(t))) {
+        break;
+      }
+      // An indented marker may sit inside a list item, so only an unindented one ends the block
+      if (buf.length > 0 && lines[i].startsWith('<!--') && isSegmentMarkerLine(lines[i])) {
         break;
       }
       buf.push(lines[i]);

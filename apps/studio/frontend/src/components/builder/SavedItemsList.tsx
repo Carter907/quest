@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
 import { renderMarkdownWithLatex } from '@qst/ui/markdown';
+import { segmentLabel } from '@qst/ui/stores/segments';
 
 const SavedItemsList = observer(function SavedItemsList() {
   return (
@@ -37,8 +38,11 @@ const SavedItemsList = observer(function SavedItemsList() {
                   <span className="text-[8px] font-bold uppercase bg-surface border border-border px-1 rounded-[2px] text-dim shrink-0">
                     {(qItem.type || 'multiple_choice').replace(/_/g, ' ')}
                   </span>
-                  <span className="text-[9px] text-dim ml-auto shrink-0">
-                    Lines {qItem.segment}
+                  <span
+                    className="text-[9px] text-dim ml-auto shrink-0 truncate max-w-[45%]"
+                    title={qItem.segment}
+                  >
+                    {segmentLabel(qItem.segment, 'Lines ')}
                   </span>
                 </div>
                 <div

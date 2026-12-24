@@ -97,30 +97,6 @@ func ValidateFolderPath(folder string) (string, error) {
 	return strings.Join(cleanParts, "/"), nil
 }
 
-// ParseStrictSegment parses a 1-based inclusive "start-end" segment string.
-func ParseStrictSegment(segment string) (int, int, error) {
-	s := strings.TrimSpace(segment)
-	if s == "" {
-		return 0, 0, fmt.Errorf("segment is required (expected \"start-end\")")
-	}
-	parts := strings.Split(s, "-")
-	if len(parts) != 2 {
-		return 0, 0, fmt.Errorf("invalid segment %q (expected \"start-end\", e.g. \"1-5\")", segment)
-	}
-	start, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
-	end, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
-	if err1 != nil || err2 != nil {
-		return 0, 0, fmt.Errorf("invalid segment %q (start and end must be integers)", segment)
-	}
-	if start < 1 || end < 1 {
-		return 0, 0, fmt.Errorf("invalid segment %q (line numbers must be >= 1)", segment)
-	}
-	if start > end {
-		return 0, 0, fmt.Errorf("invalid segment %q (start %d exceeds end %d)", segment, start, end)
-	}
-	return start, end, nil
-}
-
 // Validate parses a workspace directory from disk and runs all qst validation rules.
 func Validate(dirPath string) (*ValidationResultDTO, error) {
 	manifest, err := parseManifest(dirPath)
@@ -152,7 +128,7 @@ func Validate(dirPath string) (*ValidationResultDTO, error) {
 		})
 	}
 
-	res := ValidateSnapshot(manifest, scan.Guides, extra)
+	res := AddQuestionIssues(dirPath, scan.Guides, ValidateSnapshot(manifest, scan.Guides, extra))
 	return &res, nil
 }
 
@@ -490,6 +466,7 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 			guide string
 		}
 		var validSegments []segInterval
+		referencedMarkers := make(map[string]bool)
 
 		for _, sg := range g.SubGuides {
 			if strings.TrimSpace(sg.Guide) == "" {
@@ -555,7 +532,10 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 			}
 
 			// Segment check
-			start, end, segErr := ParseStrictSegment(sg.Segment)
+			for _, markerID := range segmentMarkerIDs(sg.Segment) {
+				referencedMarkers[markerID] = true
+			}
+			resolved, segErr := g.ResolveSegment(sg.Segment)
 			if segErr != nil {
 				issues = append(issues, ValidationIssueDTO{
 					Severity: "error",
@@ -564,17 +544,46 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 					Field:    "sub_guides",
 					Message:  fmt.Sprintf("Guide %q sub_guide %q: %s", id, sg.Guide, segErr.Error()),
 				})
-			} else if end > g.LineCount {
-				issues = append(issues, ValidationIssueDTO{
-					Severity: "error",
-					Code:     "subguide_segment_out_of_bounds",
-					GuideID:  id,
-					Field:    "sub_guides",
-					Line:     start,
-					Message:  fmt.Sprintf("Guide %q sub_guide %q segment %q exceeds body line count (%d)", id, sg.Guide, sg.Segment, g.LineCount),
-				})
-			} else {
-				validSegments = append(validSegments, segInterval{start: start, end: end, guide: sg.Guide})
+			}
+			for _, seg := range resolved {
+				if seg.EndLine > g.LineCount {
+					issues = append(issues, ValidationIssueDTO{
+						Severity: "error",
+						Code:     "subguide_segment_out_of_bounds",
+						GuideID:  id,
+						Field:    "sub_guides",
+						Line:     seg.StartLine,
+						Message:  fmt.Sprintf("Guide %q sub_guide %q segment %q exceeds body line count (%d)", id, sg.Guide, seg.Selector, g.LineCount),
+					})
+					continue
+				}
+				validSegments = append(validSegments, segInterval{start: seg.StartLine, end: seg.EndLine, guide: sg.Guide})
+			}
+		}
+
+		// Segment markers must be well formed and referenced by a sub_guide
+		structure := scanBodyStructure(g.segmentBody())
+		if structure.markerErr != nil {
+			issues = append(issues, ValidationIssueDTO{
+				Severity: "error",
+				Code:     "guide_invalid_marker",
+				GuideID:  id,
+				Field:    "body",
+				Line:     structure.markerErrLn,
+				Message:  fmt.Sprintf("Guide %q: %s", id, structure.markerErr.Error()),
+			})
+		} else {
+			for _, markerID := range structure.markerOrder {
+				if !referencedMarkers[markerID] {
+					issues = append(issues, ValidationIssueDTO{
+						Severity: "error",
+						Code:     "guide_unreferenced_marker",
+						GuideID:  id,
+						Field:    "body",
+						Line:     structure.markerLines[markerID],
+						Message:  fmt.Sprintf("Guide %q: segment marker '@%s' is not referenced by any sub_guide", id, markerID),
+					})
+				}
 			}
 		}
 

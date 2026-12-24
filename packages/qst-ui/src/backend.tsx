@@ -5,6 +5,7 @@ import type { CurriculumStore } from './stores/curriculumStore';
 import type { LayoutStore } from './stores/layoutStore';
 import type { PracticeStore } from './stores/practiceStore';
 import type { QuizStore } from './stores/quizStore';
+import type { LineRange } from './stores/segments';
 import type { ThemeMode, WorkspaceMode } from './stores/types';
 
 export interface QstCapabilities {
@@ -56,8 +57,8 @@ export interface QstAppState {
   readonly guideRenderedBlocks: RenderedGuideBlock[];
   readonly learningPath: string[];
   readonly quizItems: quiz.QuizItemDTO[];
-  readonly startLine: number | null;
-  readonly endLine: number | null;
+  /** Highlighted lines of the selected guide, sorted and non-overlapping. Empty when none. */
+  readonly selectedRanges: readonly LineRange[];
 
   readonly layout: LayoutStore<string>;
   readonly practice: PracticeStore;

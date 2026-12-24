@@ -5,9 +5,7 @@ describe('router', () => {
   it('parses root path as default graph mode', () => {
     expect(parseRoute('/', '')).toEqual({
       mode: 'graph',
-      guideId: undefined,
-      startLine: undefined,
-      endLine: undefined
+      guideId: undefined
     });
   });
 
@@ -15,15 +13,13 @@ describe('router', () => {
     expect(parseRoute('/guide/Big_O_Analysis', '?lines=12')).toEqual({
       mode: 'graph',
       guideId: 'Big_O_Analysis',
-      startLine: 12,
-      endLine: 12
+      lines: [{ start: 12, end: 12 }]
     });
 
     expect(parseRoute('/guide/Merge%20Sort/', '?lines=5-18')).toEqual({
       mode: 'graph',
       guideId: 'Merge Sort',
-      startLine: 5,
-      endLine: 18
+      lines: [{ start: 5, end: 18 }]
     });
   });
 
@@ -31,15 +27,31 @@ describe('router', () => {
     expect(parseRoute('/guide/Intro', '?lines=10-4')).toEqual({
       mode: 'graph',
       guideId: 'Intro',
-      startLine: 10,
-      endLine: 10
+      lines: [{ start: 10, end: 10 }]
     });
 
     expect(parseRoute('/guide/Intro', '?lines=0-5')).toEqual({
       mode: 'graph',
+      guideId: 'Intro'
+    });
+  });
+
+  it('round-trips links to several ranges', () => {
+    const lines = [
+      { start: 4, end: 8 },
+      { start: 12, end: 12 }
+    ];
+    const url = buildRouteUrl({ mode: 'graph', guideId: 'Intro', lines });
+    expect(url).toBe('/guide/Intro?lines=4-8,12');
+    expect(parseRoute('/guide/Intro', '?lines=4-8,12')).toEqual({
+      mode: 'graph',
       guideId: 'Intro',
-      startLine: undefined,
-      endLine: undefined
+      lines
+    });
+    expect(parseRoute('/guide/Intro', '?lines=4-8%2C12')).toEqual({
+      mode: 'graph',
+      guideId: 'Intro',
+      lines
     });
   });
 
@@ -77,10 +89,10 @@ describe('router', () => {
       '/guide/Big_O_Analysis'
     );
     expect(
-      buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', startLine: 4, endLine: 4 })
+      buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', lines: [{ start: 4, end: 4 }] })
     ).toBe('/guide/Big_O_Analysis?lines=4');
     expect(
-      buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', startLine: 4, endLine: 9 })
+      buildRouteUrl({ mode: 'graph', guideId: 'Big_O_Analysis', lines: [{ start: 4, end: 9 }] })
     ).toBe('/guide/Big_O_Analysis?lines=4-9');
     expect(buildRouteUrl({ mode: 'quizzes' })).toBe('/quizzes');
     expect(buildRouteUrl({ mode: 'quizzes', quizId: 'week-1/drill' })).toBe(
@@ -92,24 +104,19 @@ describe('router', () => {
     expect(parseRoute('/', '?view=map')).toEqual({
       mode: 'graph',
       guideId: undefined,
-      startLine: undefined,
-      endLine: undefined,
       view: 'map'
     });
 
     expect(parseRoute('/guide/Big_O_Analysis', '?lines=5-10&view=map')).toEqual({
       mode: 'graph',
       guideId: 'Big_O_Analysis',
-      startLine: 5,
-      endLine: 10,
+      lines: [{ start: 5, end: 10 }],
       view: 'map'
     });
 
     expect(parseRoute('/guide/Big_O_Analysis', '?view=reader')).toEqual({
       mode: 'graph',
-      guideId: 'Big_O_Analysis',
-      startLine: undefined,
-      endLine: undefined
+      guideId: 'Big_O_Analysis'
     });
 
     expect(buildRouteUrl({ mode: 'graph', view: 'map' })).toBe('/?view=map');
@@ -120,8 +127,7 @@ describe('router', () => {
       buildRouteUrl({
         mode: 'graph',
         guideId: 'Big_O_Analysis',
-        startLine: 4,
-        endLine: 9,
+        lines: [{ start: 4, end: 9 }],
         view: 'map'
       })
     ).toBe('/guide/Big_O_Analysis?lines=4-9&view=map');

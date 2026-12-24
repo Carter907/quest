@@ -263,7 +263,7 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 	return &GraphMutationResultDTO{
 		Saved:      true,
 		DirPath:    dirPath,
-		Validation: afterVal,
+		Validation: AddQuestionIssues(dirPath, scan.Guides, afterVal),
 		Graph:      &proposed,
 		Stats:      &stats,
 	}, nil

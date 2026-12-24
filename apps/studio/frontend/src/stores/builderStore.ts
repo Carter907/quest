@@ -72,6 +72,8 @@ export class BuilderStore {
   editingItemId: string | null = null;
   itemTitle: string = '';
   itemPrompt: string = '';
+  /** Segment loaded from a question or typed by the author. Null follows the line selection. */
+  itemSegment: string | null = null;
   itemType: string = 'multiple_choice';
   builderNotice: BuilderNotice | null = null;
 
@@ -104,6 +106,20 @@ export class BuilderStore {
         this.itemChoices = defaultChoices();
       }
     }
+  }
+
+  get targetSegment(): string {
+    return this.itemSegment ?? this.host.getActiveSegment();
+  }
+
+  setItemSegment(segment: string) {
+    this.itemSegment = segment;
+    this.host.applySegmentRange(segment);
+  }
+
+  /** Drops the stored segment so the question targets the current line selection. */
+  clearItemSegment() {
+    this.itemSegment = null;
   }
 
   loadBankItemIntoBuilder(item: quiz.QuizItemDTO) {
@@ -180,7 +196,7 @@ export class BuilderStore {
     this.itemSolution = item.solution || '';
 
     this.builderNotice = null;
-    this.host.applySegmentRange(item.segment);
+    this.setItemSegment(item.segment);
     this.host.openBuilderTab();
     this.host.setStatusMessage(`Editing ${this.itemType} question ${item.id}`);
   }
@@ -189,6 +205,7 @@ export class BuilderStore {
     this.editingItemId = null;
     this.itemTitle = '';
     this.itemPrompt = '';
+    this.itemSegment = null;
     this.itemChoices = this.itemType === 'true_false' ? defaultTrueFalseChoices() : defaultChoices();
     this.itemBlanks = [defaultBlank('b1')];
     this.itemNumeric = defaultNumericSpec();
@@ -351,7 +368,7 @@ export class BuilderStore {
     const selectedGuide = this.host.selectedGuide;
     if (!selectedGuide) return;
 
-    const built = buildQuizItemPayload(selectedGuide, this.host.getActiveSegment(), {
+    const built = buildQuizItemPayload(selectedGuide, this.targetSegment.trim(), {
       editingItemId: this.editingItemId,
       itemTitle: this.itemTitle,
       itemPrompt: this.itemPrompt,

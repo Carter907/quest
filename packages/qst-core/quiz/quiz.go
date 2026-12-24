@@ -5,7 +5,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -33,44 +32,6 @@ func NormalizeChoiceKey(text string) string {
 		}
 	}
 	return b.String()
-}
-
-// ParseLineRange parses a "start-end" segment string into 1-based inclusive [start, end] bounds.
-func ParseLineRange(segment string, lineCount int) (int, int, bool) {
-	if lineCount < 1 {
-		lineCount = 1
-	}
-	segment = strings.TrimSpace(segment)
-	if segment == "" || strings.EqualFold(segment, "ALL") {
-		return 1, lineCount, false
-	}
-	if segment == "1-1" && lineCount > 1 {
-		return 1, lineCount, false
-	}
-
-	parts := strings.Split(segment, "-")
-	start, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
-	end := start
-	var err2 error
-	if len(parts) > 1 {
-		end, err2 = strconv.Atoi(strings.TrimSpace(parts[1]))
-	}
-	if err1 != nil || err2 != nil || start < 1 || start > lineCount {
-		return 1, lineCount, false
-	}
-	if end < start {
-		start, end = end, start
-	}
-	if end > lineCount {
-		end = lineCount
-	}
-	return start, end, true
-}
-
-// NormalizeGuideSegment normalizes empty, "ALL", or default "1-1" (on multi-line guides) to "1-<lineCount>".
-func NormalizeGuideSegment(segment string, lineCount int) string {
-	start, end, _ := ParseLineRange(segment, lineCount)
-	return fmt.Sprintf("%d-%d", start, end)
 }
 
 type QuizChoiceDTO struct {

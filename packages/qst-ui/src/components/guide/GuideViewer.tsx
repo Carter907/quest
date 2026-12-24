@@ -112,7 +112,7 @@ const GuideViewer = observer(function GuideViewer({
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const startLine = studio.startLine;
+  const startLine = studio.selectedRanges[0]?.start ?? null;
 
   useEffect(() => {
     return () => {
@@ -149,7 +149,7 @@ const GuideViewer = observer(function GuideViewer({
     }
   }
 
-  const hasActiveSegment = studio.startLine !== null;
+  const hasActiveSegment = studio.selectedRanges.length > 0;
 
   return (
     <main className="bg-primary flex flex-col overflow-hidden min-w-0" ref={viewerRef}>
