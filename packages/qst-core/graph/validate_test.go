@@ -108,21 +108,113 @@ func TestValidateFolderPath(t *testing.T) {
 	}
 }
 
-func TestParseStrictSegment(t *testing.T) {
-	s, e, err := ParseStrictSegment("2-5")
-	if err != nil || s != 2 || e != 5 {
-		t.Fatalf("ParseStrictSegment(2-5) = (%d,%d,%v), want (2,5,nil)", s, e, err)
-	}
-	s, e, err = ParseStrictSegment("1-1")
-	if err != nil || s != 1 || e != 1 {
-		t.Fatalf("ParseStrictSegment(1-1) = (%d,%d,%v), want (1,1,nil)", s, e, err)
-	}
-
-	for _, bad := range []string{"", "5", "0-2", "5-2", "1-2-3", "a-b", "-1-3"} {
-		if _, _, err := ParseStrictSegment(bad); err == nil {
-			t.Errorf("ParseStrictSegment(%q): expected error", bad)
+func issuesWithCode(res ValidationResultDTO, code string) []ValidationIssueDTO {
+	var out []ValidationIssueDTO
+	for _, iss := range res.Issues {
+		if iss.Code == code {
+			out = append(out, iss)
 		}
 	}
+	return out
+}
+
+func TestValidateSnapshotSegmentSyntax(t *testing.T) {
+	m := makeTestManifest()
+	m.StrictCoverage = true
+	const body = "# Parent\nIntro.\n## Alpha\nA.\n<!-- @beta -->\nB.\n<!-- /@beta -->"
+	validate := func(body string, segments ...string) ValidationResultDTO {
+		guides := map[string]GuideDetailDTO{}
+		subs := make([]SubGuideDTO, 0, len(segments))
+		for i, seg := range segments {
+			id := string(rune('a' + i))
+			guides[id] = makeGuide(id, "definition", "Text", nil, nil)
+			subs = append(subs, SubGuideDTO{Guide: id, Adherence: "strict", Segment: seg})
+		}
+		guides["parent"] = makeGuide("parent", "description", body, nil, subs)
+		return ValidateSnapshot(m, guides, nil)
+	}
+
+	if res := validate(body, "1-2, 3, 4", "@beta"); !res.Valid {
+		t.Errorf("expected mixed selectors to cover the guide, got %+v", res.Issues)
+	}
+	// A guide saved with a blank last line has one more line than its text.
+	if res := validate("# P\ntext\n", "# P"); !res.Valid {
+		t.Errorf("expected heading to cover the blank last line, got %+v", res.Issues)
+	}
+	if res := validate("one\ntwo\n", "1-2"); !hasIssueCode(res, "strict_coverage_uncovered") {
+		t.Errorf("expected blank last line to need coverage, got %+v", res.Issues)
+	}
+
+	tests := []struct {
+		name     string
+		body     string
+		segments []string
+		code     string
+		count    int
+		line     int
+	}{
+		{"every out-of-range selector is reported", body, []string{"1-7, 8, 20-30", "@beta"}, "subguide_segment_out_of_bounds", 2, 8},
+		{"heading overlapping marker", body, []string{"## Alpha", "@beta"}, "subguide_segment_overlap", 1, 5},
+		{"blank segment", body, []string{",", "@beta"}, "subguide_invalid_segment", 1, 0},
+		{"missing heading", body, []string{"## Nope", "@beta"}, "subguide_invalid_segment", 1, 0},
+		{"unreferenced marker", body, []string{"1-7"}, "guide_unreferenced_marker", 1, 5},
+		{"marker named in a broken segment counts as referenced", body, []string{"@beta, ## Nope"}, "guide_unreferenced_marker", 0, 0},
+		{"malformed marker", "text\n<!-- @x -->\nmore", []string{"1-3"}, "guide_invalid_marker", 1, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := issuesWithCode(validate(tt.body, tt.segments...), tt.code)
+			if len(got) != tt.count {
+				t.Fatalf("got %d %s issues, want %d: %+v", len(got), tt.code, tt.count, got)
+			}
+			if tt.count > 0 && got[0].Line != tt.line {
+				t.Errorf("line = %d, want %d", got[0].Line, tt.line)
+			}
+		})
+	}
+}
+
+func TestQuestionSegmentWarnings(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("manifest.yaml", "title: T\nscopes: [definition]\nadherences: [strict]\n")
+	write("g.md", "---\nscope: definition\n---\n# G\ntext\n## Part\nmore\n")
+	write("items.yaml", `items:
+  - {id: whole, guide_id: g, segment: ALL, prompt: p}
+  - {id: legacy, guide_id: g, segment: 1-1, prompt: p}
+  - {id: none, guide_id: g, segment: "", prompt: p}
+  - {id: heading, guide_id: g, segment: "1, ## Part", prompt: p}
+  - {id: orphan, guide_id: gone, segment: "## X", prompt: p}
+  - {id: missing, guide_id: g, segment: "## Nope", prompt: p}
+  - {id: toolong, guide_id: g, segment: 2-9, prompt: p}
+`)
+
+	check := func(source string, res ValidationResultDTO) {
+		t.Helper()
+		got := issuesWithCode(res, "question_invalid_segment")
+		if len(got) != 2 || res.WarningCount != 2 || !res.Valid {
+			t.Fatalf("%s: expected two warnings and a valid graph, got %+v", source, res)
+		}
+		if !strings.Contains(got[0].Message, `"missing"`) || !strings.Contains(got[1].Message, `"toolong"`) {
+			t.Errorf("%s: unexpected warnings: %+v", source, got)
+		}
+	}
+	res, err := Validate(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("Validate", *res)
+
+	saved, err := SaveGuide(dir, SaveGuideRequest{ID: "g", Scope: "definition", Body: "# G\ntext\n## Part\nmore"})
+	if err != nil || !saved.Saved {
+		t.Fatalf("SaveGuide = %+v, %v", saved, err)
+	}
+	check("SaveGuide", saved.Validation)
 }
 
 func TestValidateSnapshotValidMultiTierGraph(t *testing.T) {

@@ -30,18 +30,6 @@ func TestNormalizeChoiceKey(t *testing.T) {
 	}
 }
 
-func TestParseLineRange(t *testing.T) {
-	start, end, explicit := ParseLineRange("5-10", 20)
-	if !explicit || start != 5 || end != 10 {
-		t.Fatalf("expected explicit range 5-10, got %d-%d (explicit: %v)", start, end, explicit)
-	}
-
-	start, end, explicit = ParseLineRange("ALL", 20)
-	if explicit || start != 1 || end != 20 {
-		t.Fatalf("expected fallback range 1-20, got %d-%d (explicit: %v)", start, end, explicit)
-	}
-}
-
 func TestNumericalItemValidationAndPersistence(t *testing.T) {
 	tmpDir := t.TempDir()
 

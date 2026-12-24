@@ -1,0 +1,513 @@
+[
+  {
+    "name": "single line",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "6",
+    "ranges": [
+      [
+        6,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "range",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "4-8",
+    "ranges": [
+      [
+        4,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "range with spaces",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": " 4 - 8 ",
+    "ranges": [
+      [
+        4,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "list keeps written order",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "9-10, 2",
+    "ranges": [
+      [
+        9,
+        10
+      ],
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "stray commas ignored",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": ",1-2,,3,",
+    "ranges": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "numeric ranges are not bounds checked here",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "90-99",
+    "ranges": [
+      [
+        90,
+        99
+      ]
+    ]
+  },
+  {
+    "name": "heading to next same level",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "## Alpha",
+    "ranges": [
+      [
+        4,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "nested heading ends at higher level",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "### Deep",
+    "ranges": [
+      [
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "title heading spans to end",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "# Title",
+    "ranges": [
+      [
+        1,
+        10
+      ]
+    ]
+  },
+  {
+    "name": "closing hashes ignored in body",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "## Beta",
+    "ranges": [
+      [
+        9,
+        10
+      ]
+    ]
+  },
+  {
+    "name": "closing hashes ignored in selector",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "## alpha ##",
+    "ranges": [
+      [
+        4,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "heading case-insensitive",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "## ALPHA",
+    "ranges": [
+      [
+        4,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "heading at end without newline",
+    "body": "# T\n## End\ntext",
+    "segment": "## End",
+    "ranges": [
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "heading as last line",
+    "body": "# T\n## End\n",
+    "segment": "## End",
+    "ranges": [
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "blank last line belongs to heading",
+    "body": "# T\n## End\ntext\n\n",
+    "segment": "## End",
+    "ranges": [
+      [
+        2,
+        4
+      ]
+    ]
+  },
+  {
+    "name": "CRLF body",
+    "body": "# T\r\n## A\r\nx\r\n## B\r\n",
+    "segment": "## A",
+    "ranges": [
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "unicode case folding",
+    "body": "# Élan Σ\ntext\n",
+    "segment": "# éLAN ς",
+    "ranges": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "indented heading",
+    "body": "   ## In\ntext\n",
+    "segment": "## In",
+    "ranges": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "four-space heading is code",
+    "body": "    ## In\n## In\ntext\n",
+    "segment": "## In",
+    "ranges": [
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "heading in fence ignored",
+    "body": "```\n## A\n```\n## A\ntext\n",
+    "segment": "## A",
+    "ranges": [
+      [
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "name": "longer fence closes only with same length",
+    "body": "````\n```\n## A\n````\n## A\nx\n",
+    "segment": "## A",
+    "ranges": [
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "tilde fence not closed by backticks",
+    "body": "~~~\n```\n## A\n~~~\n## A\nx\n",
+    "segment": "## A",
+    "ranges": [
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "fence with info does not close",
+    "body": "```go\n```go\n## A\n```\n## A\nx\n",
+    "segment": "## A",
+    "ranges": [
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "heading title with regex characters",
+    "body": "## What? (a|b) [c]*\nx\n## Z\n",
+    "segment": "## what? (A|B) [C]*",
+    "ranges": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "name": "marker discontiguous",
+    "body": "Lead.\n<!-- @a -->\nOne.\n<!-- /@a -->\nMid.\n<!-- @a -->\nTwo.\n<!-- /@a -->\n",
+    "segment": "@a",
+    "ranges": [
+      [
+        2,
+        4
+      ],
+      [
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "mixed",
+    "body": "Lead.\n<!-- @a -->\nOne.\n<!-- /@a -->\nMid.\n<!-- @a -->\nTwo.\n<!-- /@a -->\n",
+    "segment": "1, @a, 5",
+    "ranges": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        6,
+        8
+      ],
+      [
+        5,
+        5
+      ]
+    ]
+  },
+  {
+    "name": "marker in fence ignored",
+    "body": "```\n<!-- @a -->\n```\n<!-- @a -->\nx\n<!-- /@a -->\n",
+    "segment": "@a",
+    "ranges": [
+      [
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "compact marker comment",
+    "body": "<!--@a-->\nx\n<!--/@a-->\n",
+    "segment": "@a",
+    "ranges": [
+      [
+        1,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "overlapping different markers",
+    "body": "<!-- @a -->\n<!-- @b -->\nx\n<!-- /@a -->\ny\n<!-- /@b -->\n",
+    "segment": "@b",
+    "ranges": [
+      [
+        2,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "empty",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "",
+    "error": "contains no selectors"
+  },
+  {
+    "name": "spaces",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": " ",
+    "error": "contains no selectors"
+  },
+  {
+    "name": "comma only",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": ",",
+    "error": "contains no selectors"
+  },
+  {
+    "name": "zero",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "0",
+    "error": "must be positive"
+  },
+  {
+    "name": "reversed",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "8-4",
+    "error": "greater than end"
+  },
+  {
+    "name": "words",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "abc",
+    "error": "invalid selector 'abc'"
+  },
+  {
+    "name": "trailing text",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "4x",
+    "error": "invalid selector '4x'"
+  },
+  {
+    "name": "three parts",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "1-2-3",
+    "error": "expected start-end"
+  },
+  {
+    "name": "range words",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "1-b",
+    "error": "must be line numbers"
+  },
+  {
+    "name": "open range",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "4-",
+    "error": "must be line numbers"
+  },
+  {
+    "name": "decimal",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "1.5",
+    "error": "invalid selector '1.5'"
+  },
+  {
+    "name": "too large",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "99999999999999999999",
+    "error": "invalid selector"
+  },
+  {
+    "name": "missing heading",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "## Nope",
+    "error": "not found"
+  },
+  {
+    "name": "wrong level",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "# Alpha",
+    "error": "not found"
+  },
+  {
+    "name": "no space",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "##Alpha",
+    "error": "expected space"
+  },
+  {
+    "name": "seven hashes",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "####### A",
+    "error": "1 to 6"
+  },
+  {
+    "name": "empty heading",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "## ##",
+    "error": "cannot be empty"
+  },
+  {
+    "name": "ambiguous",
+    "body": "## A\nx\n## a\ny\n",
+    "segment": "## A",
+    "error": "ambiguous (matches 2"
+  },
+  {
+    "name": "missing marker",
+    "body": "Lead.\n<!-- @a -->\nOne.\n<!-- /@a -->\nMid.\n<!-- @a -->\nTwo.\n<!-- /@a -->\n",
+    "segment": "@b",
+    "error": "not found"
+  },
+  {
+    "name": "bad marker id",
+    "body": "Lead.\n<!-- @a -->\nOne.\n<!-- /@a -->\nMid.\n<!-- @a -->\nTwo.\n<!-- /@a -->\n",
+    "segment": "@a b",
+    "error": "invalid marker selector"
+  },
+  {
+    "name": "bare at",
+    "body": "Lead.\n<!-- @a -->\nOne.\n<!-- /@a -->\nMid.\n<!-- @a -->\nTwo.\n<!-- /@a -->\n",
+    "segment": "@",
+    "error": "invalid marker selector"
+  },
+  {
+    "name": "unclosed marker",
+    "body": "<!-- @a -->\nx\n",
+    "segment": "@a",
+    "error": "unclosed segment marker '@a' opened on line 1"
+  },
+  {
+    "name": "unmatched close",
+    "body": "x\n<!-- /@a -->\n",
+    "segment": "@a",
+    "error": "unmatched closing segment marker '/@a' on line 2"
+  },
+  {
+    "name": "empty marker",
+    "body": "<!-- @a -->\n\n<!-- /@a -->\n",
+    "segment": "@a",
+    "error": "empty segment marker '@a' on lines 1-3"
+  },
+  {
+    "name": "nested marker",
+    "body": "<!-- @a -->\nx\n<!-- @a -->\n<!-- /@a -->\n",
+    "segment": "@a",
+    "error": "nested segment marker '@a' on line 3"
+  },
+  {
+    "name": "invalid marker in body",
+    "body": "<!-- @a! -->\nx\n",
+    "segment": "@a",
+    "error": "invalid opening segment marker on line 1"
+  },
+  {
+    "name": "one bad selector fails all",
+    "body": "# Title\nIntro.\n\n## Alpha\nA1.\n### Deep\nA2.\n\n## Beta ##\nB1.\n",
+    "segment": "1-2, ## Nope",
+    "error": "not found"
+  },
+  {
+    "name": "heading in empty body",
+    "body": "",
+    "segment": "# A",
+    "error": "not found"
+  }
+]

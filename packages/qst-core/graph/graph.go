@@ -345,16 +345,13 @@ func normalizeGuideSlices(guide *GuideDetailDTO) {
 	}
 }
 
+// countBodyLines counts the lines of a body whose final newline has already been stripped,
+// so any newline left at the end is a real blank line.
 func countBodyLines(body string) int {
 	if body == "" {
 		return 0
 	}
-	normalized := strings.ReplaceAll(body, "\r\n", "\n")
-	normalized = strings.TrimSuffix(normalized, "\n")
-	if normalized == "" {
-		return 0
-	}
-	return strings.Count(normalized, "\n") + 1
+	return strings.Count(body, "\n") + 1
 }
 
 func parseGuideFileTolerant(dirPath string, filePath string) (*GuideDetailDTO, *ValidationIssueDTO, error) {

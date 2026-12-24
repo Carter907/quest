@@ -123,6 +123,7 @@ func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutati
 		return nil, fmt.Errorf("renamed guide in graph, but failed updating practice history: %w", err)
 	}
 
+	res.Validation = graph.AddQuestionIssues(dirPath, plan.UpdatedGuides, res.Validation)
 	return res, nil
 }
 
@@ -194,5 +195,6 @@ func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*grap
 		}
 	}
 
+	res.Validation = graph.AddQuestionIssues(dirPath, plan.UpdatedGuides, res.Validation)
 	return res, nil
 }
