@@ -60,6 +60,29 @@ pnpm dev:site
 ./scripts/deploy-viewer.sh v0.5.0
 ```
 
+### Iterative Web & UI Development (`@qst/ui` + `@qst/web-viewer`)
+
+To iterate on shared UI in `packages/qst-ui` (such as the map, guide viewer, stores, or styles) with instant hot-module replacement in the browser, run two terminals:
+
+1. **Terminal 1 — Serve compiled graph data (`/data/*`)** (defaults to `http://127.0.0.1:4173`):
+
+   ```bash
+   go run ./apps/web-cli/cmd/qst-web dev ./examples/intro-graph
+   ```
+
+   You can pass any local Quest workspace directory instead of `./examples/intro-graph`. Restart this command if you edit the graph's Markdown or YAML files.
+
+2. **Terminal 2 — Start the Web Viewer Vite dev server** (defaults to `http://localhost:5173`):
+
+   ```bash
+   pnpm dev:viewer
+   # or: make viewer-dev
+   ```
+
+   Vite proxies `/data` requests to `http://127.0.0.1:4173` (override with `QST_DEV_DATA_URL` if you changed `qst-web dev --port`). Because `@qst/ui` exports its TypeScript/CSS sources directly via workspace linking, edits in `packages/qst-ui/` hot-reload automatically with no separate build step.
+
+To preview the production web bundle without Vite, run `pnpm --filter @qst/web-viewer build`; `qst-web dev` will auto-detect `apps/web-viewer/dist` and serve both the viewer and `/data/*` at `http://127.0.0.1:4173`. Shared `packages/qst-ui` changes can also be verified in the desktop app via `make studio-dev`.
+
 ## Documentation
 
 - [ATLAS.md](./ATLAS.md) — Codebase map and data flow across packages and apps
