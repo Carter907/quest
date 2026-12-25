@@ -331,6 +331,11 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		return nil, err
 	}
 
+	// Every source is loaded now, so refuse links out of the workspace before returning any content.
+	if err := rejectOutsideSources(absRoot, sourcePaths(absRoot, ws, standaloneList, curriculumList)); err != nil {
+		return nil, err
+	}
+
 	curriculumIDs := make([]string, 0, len(curriculumList))
 	for _, c := range curriculumList {
 		curriculumIDs = append(curriculumIDs, c.ID)
