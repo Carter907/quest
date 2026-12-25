@@ -422,6 +422,28 @@ func shouldSkipGraphSubdir(name string) bool {
 	return strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" || name == "quizzes" || name == "curriculums"
 }
 
+// walkWorkspace is filepath.Walk for a workspace directory that may itself be a symlink.
+// filepath.Walk does not descend into a symlinked root, so the root is resolved first.
+// Paths passed to fn stay under root as given. Symlinks below the root behave as in filepath.Walk.
+func walkWorkspace(root string, fn filepath.WalkFunc) error {
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		// Let filepath.Walk report the unreadable root to fn.
+		return filepath.Walk(root, fn)
+	}
+
+	return filepath.Walk(realRoot, func(path string, info os.FileInfo, walkErr error) error {
+		rel, err := filepath.Rel(realRoot, path)
+		if err != nil {
+			return err
+		}
+		if rel == "." {
+			return fn(root, info, walkErr)
+		}
+		return fn(filepath.Join(root, rel), info, walkErr)
+	})
+}
+
 func scanGraphDir(dirPath string) (*graphScanResult, error) {
 	res := &graphScanResult{
 		Guides:      make(map[string]GuideDetailDTO),
@@ -434,7 +456,7 @@ func scanGraphDir(dirPath string) (*graphScanResult, error) {
 	folderSet := make(map[string]bool)
 
 	cleanRoot := filepath.Clean(dirPath)
-	err := filepath.Walk(cleanRoot, func(path string, info os.FileInfo, err error) error {
+	err := walkWorkspace(cleanRoot, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
