@@ -146,3 +146,36 @@ func TestWorkspaceWatcherSuppressesSelfWritesAndWatchesNewSubdirs(t *testing.T) 
 		t.Fatal("timed out waiting for external edit in newly created subdir")
 	}
 }
+
+func TestWorkspaceWatcherWatchesSymlinkedRoot(t *testing.T) {
+	dir := t.TempDir()
+	guidesDir := filepath.Join(dir, "guides")
+	if err := os.MkdirAll(guidesDir, 0755); err != nil {
+		t.Fatalf("mkdir guides: %v", err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+
+	events := make(chan ChangeEvent, 8)
+	w := New(40*time.Millisecond, func(ev ChangeEvent) {
+		events <- ev
+	})
+	defer w.Stop()
+
+	if err := w.Watch(link); err != nil {
+		t.Fatalf("Watch failed: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(guidesDir, "intro.md"), []byte("---\nscope: definition\n---\nHello\n"), 0644); err != nil {
+		t.Fatalf("write intro.md: %v", err)
+	}
+	select {
+	case ev := <-events:
+		if !ev.Graph {
+			t.Fatalf("expected Graph=true for new guide, got %+v", ev)
+		}
+	case <-time.After(1 * time.Second):
+		t.Fatal("timed out waiting for guide change event")
+	}
+}
