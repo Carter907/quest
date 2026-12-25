@@ -90,7 +90,7 @@ Workspace files on disk (for any Quest knowledge graph):
 
 ### Quest Web CLI (`apps/web-cli/`)
 - `apps/web-cli/cmd/qst-web/main.go` — CLI entrypoint (`build`, `dev`, `inspect`, `publish`, `list`, `rollback`, `status`, `settings`, `delete`).
-- `apps/web-cli/internal/bundle/` — Strict split-JSON + media compiler, web-safe DTO projection (strips local paths/`raw_content`/`modified_at`), deterministic `release_hash`, symlink-safe material bundling, and `--standalone` exporter.
+- `apps/web-cli/internal/bundle/` — Strict split-JSON + media compiler, web-safe DTO projection (strips local paths/`raw_content`/`modified_at`), deterministic `release_hash`, symlink-safe material bundling, refusal of guides, YAML files and manifests that link outside the workspace, and `--standalone` exporter.
 - `apps/web-cli/internal/devserver/` — Local HTTP preview server serving `/data/*` and built `apps/web-viewer/dist`.
 - `apps/web-cli/internal/publish/` — Publish API client, presigned R2 uploader, and local `published.json` registry.
 

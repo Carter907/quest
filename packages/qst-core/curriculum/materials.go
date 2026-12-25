@@ -20,7 +20,9 @@ var allowedMaterialExts = map[string]bool{
 	".jpeg": true,
 }
 
-func isWithinDir(baseDir, targetPath string) bool {
+// IsWithinDir reports whether targetPath is baseDir or lies below it. It compares paths only:
+// resolve symlinks in both first if they matter.
+func IsWithinDir(baseDir, targetPath string) bool {
 	rel, err := filepath.Rel(baseDir, targetPath)
 	if err != nil {
 		return false
@@ -58,7 +60,7 @@ func resolveWorkspacePath(dirPath string, relPath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !isWithinDir(rootReal, targetReal) {
+	if !IsWithinDir(rootReal, targetReal) {
 		return "", fmt.Errorf("path escapes workspace boundary: %q", relPath)
 	}
 	return targetReal, nil
@@ -103,7 +105,7 @@ func ValidateMaterialPathWithExts(dirPath string, relPath string, allowedExts ma
 	permitted := false
 	for _, ar := range allowedRoots {
 		if arReal, err := filepath.EvalSymlinks(ar); err == nil {
-			if isWithinDir(arReal, targetReal) {
+			if IsWithinDir(arReal, targetReal) {
 				permitted = true
 				break
 			}

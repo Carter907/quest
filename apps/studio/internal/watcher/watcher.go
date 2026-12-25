@@ -95,7 +95,13 @@ func (w *WorkspaceWatcher) Watch(dirPath string) error {
 		return err
 	}
 
-	if err := addRecursive(fsw, cleanDir); err != nil {
+	// WalkDir does not descend into a symlinked root, so watch the directory it points to.
+	watchRoot := cleanDir
+	if realDir, err := filepath.EvalSymlinks(cleanDir); err == nil {
+		watchRoot = realDir
+	}
+
+	if err := addRecursive(fsw, watchRoot); err != nil {
 		_ = fsw.Close()
 		return err
 	}
@@ -110,7 +116,7 @@ func (w *WorkspaceWatcher) Watch(dirPath string) error {
 	w.doneCh = doneCh
 	w.mu.Unlock()
 
-	go w.loop(cleanDir, fsw, stopCh, doneCh)
+	go w.loop(watchRoot, fsw, stopCh, doneCh)
 	return nil
 }
 
