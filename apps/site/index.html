@@ -88,9 +88,9 @@
         </a>
 
         <nav aria-label="Primary" class="hidden items-center gap-1 md:flex">
-          <a href="#gallery" class="btn btn-ghost">
+          <a href="#preview" class="btn btn-ghost">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-interface" /></svg>
-            <span>Interface</span>
+            <span>Preview</span>
           </a>
           <a href="#overview" class="btn btn-ghost">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-layers" /></svg>
@@ -137,76 +137,86 @@
     </header>
 
     <main>
-      <!-- Single-Column Editorial Hero with Ambient Metro Map Artwork -->
+      <!-- Single-Column Editorial Hero with Ambient Blueprint Map Artwork -->
       <section class="relative overflow-hidden border-b border-border">
-        <!-- Abstract Metro Map Backdrop (right-weighted, masked near copy) -->
-        <div class="hero-metro-backdrop pointer-events-none select-none" aria-hidden="true">
+        <!-- Abstract Nested-Frame Blueprint Backdrop (right-weighted, masked near copy) -->
+        <div class="hero-blueprint-backdrop pointer-events-none select-none" aria-hidden="true">
           <svg
             viewBox="0 0 1200 440"
             preserveAspectRatio="xMaxYMid slice"
             class="h-full w-full"
             fill="none"
           >
-            <!-- Subtle drafting guide hairlines -->
-            <g class="metro-art-guides">
-              <line x1="620" y1="36" x2="620" y2="404" />
-              <line x1="888" y1="36" x2="888" y2="404" />
-              <line x1="1036" y1="36" x2="1036" y2="404" />
+            <defs>
+              <pattern id="hero-bp-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" class="bp-art-dot" />
+              </pattern>
+            </defs>
+
+            <!-- Blueprint dot grid -->
+            <rect x="420" y="0" width="780" height="440" fill="url(#hero-bp-dots)" />
+
+            <!-- Outer Architectural Parent Frame (depth 0) -->
+            <g class="bp-art-frame-outer">
+              <rect x="640" y="54" width="492" height="272" rx="2" />
+              <line x1="640" y1="90" x2="1132" y2="90" class="bp-art-divider" />
+              <rect x="640" y="54" width="3" height="36" class="bp-art-pin" />
+              <!-- Quiet header schematic bars -->
+              <rect x="656" y="66" width="54" height="4" rx="1" class="bp-art-meta" />
+              <rect x="656" y="76" width="112" height="5" rx="1" class="bp-art-title" />
             </g>
 
-            <!-- Quiet Graphite Transit Rails -->
-            <g class="metro-art-rail">
-              <path d="M 420 96 L 680 96 L 732 148 L 936 148 L 988 96 L 1190 96" />
-              <path d="M 460 344 L 660 344 L 716 288 L 888 288 L 944 344 L 1190 344" />
-              <path d="M 732 148 L 796 212 L 996 212 L 1052 156 L 1190 156" />
-              <path d="M 620 220 L 668 268 L 668 344" />
+            <!-- Nested Child Frame A (depth 1) -->
+            <g class="bp-art-frame-inner">
+              <rect x="668" y="116" width="184" height="178" rx="2" />
+              <line x1="668" y1="148" x2="852" y2="148" class="bp-art-divider" />
+              <rect x="680" y="126" width="44" height="3.5" rx="1" class="bp-art-meta" />
+              <rect x="680" y="135" width="84" height="4.5" rx="1" class="bp-art-title" />
+
+              <!-- Leaf tiles inside Frame A -->
+              <rect x="686" y="168" width="148" height="44" rx="2" class="bp-art-tile" />
+              <rect x="686" y="232" width="148" height="44" rx="2" class="bp-art-tile" />
             </g>
 
-            <!-- Vertical Transfer Link -->
-            <line
-              x1="888"
-              y1="216"
-              x2="888"
-              y2="288"
-              class="metro-art-transfer"
-            />
+            <!-- Nested Child Frame B (depth 1, highlighted) -->
+            <g class="bp-art-frame-inner bp-art-frame-accent">
+              <rect x="908" y="116" width="196" height="178" rx="2" />
+              <line x1="908" y1="148" x2="1104" y2="148" class="bp-art-divider" />
+              <rect x="908" y="116" width="3" height="32" class="bp-art-pin" />
+              <rect x="920" y="126" width="48" height="3.5" rx="1" class="bp-art-meta" />
+              <rect x="920" y="135" width="96" height="4.5" rx="1" class="bp-art-title" />
 
-            <!-- Primary Highlighted Compass Cyan Route -->
+              <!-- Leaf tiles inside Frame B -->
+              <rect x="926" y="168" width="160" height="44" rx="2" class="bp-art-tile bp-art-tile-accent" />
+              <rect x="926" y="232" width="160" height="44" rx="2" class="bp-art-tile" />
+            </g>
+
+            <!-- Secondary Sibling Collapsed Tile (lower right) -->
+            <g class="bp-art-frame-inner">
+              <rect x="860" y="352" width="212" height="52" rx="2" />
+              <line x1="1032" y1="352" x2="1032" y2="404" class="bp-art-divider" />
+              <rect x="874" y="366" width="46" height="3.5" rx="1" class="bp-art-meta" />
+              <rect x="874" y="378" width="108" height="4.5" rx="1" class="bp-art-title" />
+            </g>
+
+            <!-- Quiet Orthogonal Prerequisite Connectors -->
+            <g class="bp-art-edge">
+              <path d="M 760 212 L 760 232" />
+              <path d="M 834 254 L 880 254 L 880 190 L 926 190" />
+              <path d="M 1006 212 L 1006 232" />
+              <path d="M 966 326 L 966 352" />
+            </g>
+
+            <!-- Primary Highlighted Orthogonal Route + Living Signal Pulse -->
             <path
-              d="M 280 220 L 620 220 L 688 152 L 824 152 L 888 216 L 1036 216 L 1088 268 L 1240 268"
-              class="metro-art-rail-accent"
+              d="M 520 190 L 686 190 M 834 190 L 926 190 M 1086 190 L 1168 190 L 1168 378 L 1072 378"
+              class="bp-art-edge-accent"
             />
-            <!-- Living Signal Pulse along Primary Route -->
             <path
-              d="M 280 220 L 620 220 L 688 152 L 824 152 L 888 216 L 1036 216 L 1088 268 L 1240 268"
+              d="M 520 190 L 926 190 L 1168 190 L 1168 378 L 1072 378"
               pathLength="100"
-              class="metro-art-signal"
+              class="bp-art-signal"
             />
-
-            <!-- Unified Station Nodes -->
-            <g class="metro-art-node">
-              <circle cx="680" cy="96" r="4.5" />
-              <circle cx="732" cy="148" r="4.5" />
-              <circle cx="936" cy="148" r="4.5" />
-              <circle cx="988" cy="96" r="4.5" />
-              <circle cx="1052" cy="156" r="4.5" />
-              <circle cx="668" cy="344" r="4.5" />
-              <circle cx="716" cy="288" r="4.5" />
-              <circle cx="888" cy="288" r="4.5" />
-              <circle cx="944" cy="344" r="4.5" />
-            </g>
-
-            <g class="metro-art-node metro-art-node-accent">
-              <circle cx="620" cy="220" r="4.5" />
-              <circle cx="688" cy="152" r="4.5" />
-              <circle cx="824" cy="152" r="4.5" />
-              <circle cx="1036" cy="216" r="4.5" />
-              <circle cx="1088" cy="268" r="4.5" />
-            </g>
-
-            <g class="metro-art-node metro-art-node-hub">
-              <circle cx="888" cy="216" r="4.5" />
-            </g>
           </svg>
         </div>
 
@@ -296,11 +306,11 @@
                 <span>Download Quest Studio</span>
               </a>
               <a
-                href="#gallery"
+                href="#preview"
                 class="btn btn-secondary btn-lg"
               >
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-interface" /></svg>
-                <span>View Interface</span>
+                <span>Interactive Preview</span>
               </a>
             </div>
 
@@ -311,17 +321,18 @@
         </div>
       </section>
 
-      <!-- Screenshot Gallery Section -->
-      <section id="gallery" class="border-b border-border py-16 sm:py-20">
+      <!-- Interactive Source → Output Preview Section -->
+      <section id="preview" class="border-b border-border py-16 sm:py-20">
         <div class="mx-auto max-w-5xl px-4 sm:px-6">
           <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div class="max-w-xl">
               <h2 class="font-editorial flex items-center gap-2.5 text-2xl font-bold tracking-tight text-main sm:text-3xl">
                 <svg class="icon icon-md text-dim" aria-hidden="true"><use href="#icon-interface" /></svg>
-                <span>Interface</span>
+                <span>Plain files, interactive study</span>
               </h2>
               <p class="mt-2 text-sm leading-relaxed text-muted">
-                A look inside Quest Studio and the learner web viewer.
+                Every view in Quest is driven directly by Markdown and YAML in your workspace. Switch tabs or interact
+                with the previews below.
               </p>
             </div>
 
@@ -337,16 +348,18 @@
             </a>
           </div>
 
-          <!-- Gallery Shell -->
-          <div id="gallery-root" class="mt-7">
+          <!-- Source → Output Shell -->
+          <div id="preview-root" class="mt-7">
             <!-- Editorial Underline Tab Bar + Prev/Next Controls -->
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-              <div role="tablist" aria-label="Interface screenshots" class="editorial-tab-group border-b-0">
+              <div role="tablist" aria-label="Quest format previews" class="editorial-tab-group border-b-0">
                 <button
                   type="button"
                   role="tab"
+                  id="tab-guide"
+                  aria-controls="panel-guide"
                   aria-selected="true"
-                  data-gallery-index="0"
+                  data-preview-index="0"
                   class="editorial-tab is-active"
                 >
                   Study Guide
@@ -354,8 +367,10 @@
                 <button
                   type="button"
                   role="tab"
+                  id="tab-practice"
+                  aria-controls="panel-practice"
                   aria-selected="false"
-                  data-gallery-index="1"
+                  data-preview-index="1"
                   class="editorial-tab"
                 >
                   Practice
@@ -363,17 +378,21 @@
                 <button
                   type="button"
                   role="tab"
+                  id="tab-blueprint"
+                  aria-controls="panel-blueprint"
                   aria-selected="false"
-                  data-gallery-index="2"
+                  data-preview-index="2"
                   class="editorial-tab"
                 >
-                  Metro Map
+                  Blueprint Map
                 </button>
                 <button
                   type="button"
                   role="tab"
+                  id="tab-curriculum"
+                  aria-controls="panel-curriculum"
                   aria-selected="false"
-                  data-gallery-index="3"
+                  data-preview-index="3"
                   class="editorial-tab"
                 >
                   Curriculum
@@ -383,16 +402,16 @@
               <div class="flex items-center gap-1 pb-1">
                 <button
                   type="button"
-                  id="gallery-prev"
-                  aria-label="Previous screenshot"
+                  id="preview-prev"
+                  aria-label="Previous preview"
                   class="btn btn-ghost btn-icon"
                 >
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-left" /></svg>
                 </button>
                 <button
                   type="button"
-                  id="gallery-next"
-                  aria-label="Next screenshot"
+                  id="preview-next"
+                  aria-label="Next preview"
                   class="btn btn-ghost btn-icon"
                 >
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-right" /></svg>
@@ -400,48 +419,444 @@
               </div>
             </div>
 
-            <!-- Screenshot Frame (16:10) -->
-            <figure class="mt-4">
-              <div class="relative aspect-[16/10] w-full overflow-hidden rounded-[2px] border border-border bg-surface">
-                <!-- Actual Screenshot Image (shown automatically when file exists) -->
-                <button
-                  type="button"
-                  id="gallery-zoom-trigger"
-                  aria-label="Open screenshot full size"
-                  class="hidden h-full w-full cursor-zoom-in p-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <img
-                    id="gallery-image"
-                    src="/screenshots/guide.png"
-                    alt="Study Guide view in Quest"
-                    class="h-full w-full object-cover object-top"
-                  />
-                </button>
+            <!-- Panel 0: Study Guide -->
+            <div
+              id="panel-guide"
+              role="tabpanel"
+              aria-labelledby="tab-guide"
+              data-preview-panel="0"
+              class="mt-4 overflow-hidden rounded-[2px] border border-border bg-surface"
+            >
+              <div class="grid divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                <!-- Source -->
+                <div class="flex flex-col lg:col-span-5">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-body">guides/chain-rule.md</span>
+                    <span class="field-label">Source</span>
+                  </div>
+                  <pre class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code><span class="tok-com">---</span>
+<span class="tok-key">scope</span>: <span class="tok-str">concept</span>
+<span class="tok-key">prerequisites</span>: [<span class="tok-var" data-source-ref="derivatives">derivatives</span>]
+<span class="tok-key">tags</span>: [<span class="tok-str">calculus</span>, <span class="tok-str">differentiation</span>]
+<span class="tok-com">---</span>
 
-                <!-- Graceful Placeholder Shell (shown until PNG is dropped into public/screenshots/) -->
-                <div
-                  id="gallery-placeholder"
-                  class="flex h-full w-full flex-col items-center justify-center p-6 text-center"
-                >
-                  <p id="gallery-placeholder-title" class="font-editorial text-lg font-semibold text-main">
-                    Study Guide Screenshot
-                  </p>
-                  <p class="mt-2 font-mono text-xs text-muted">
-                    Add <code id="gallery-placeholder-path" class="rounded-[2px] bg-card px-1.5 py-0.5 text-body">apps/site/public/screenshots/guide.png</code>
-                  </p>
-                  <p class="mt-2 text-xs text-dim">
-                    Recommended aspect ratio: 16:10 (e.g. 1600×1000 PNG)
-                  </p>
+<span class="tok-kw"># The Chain Rule</span>
+
+If <span class="tok-ent">$f$</span> and <span class="tok-ent">$g$</span> are differentiable, the
+derivative of <span class="tok-ent">$f(g(x))$</span> is:
+
+<span class="tok-ent">$$\frac{d}{dx}\,f(g(x)) = f'(g(x)) \cdot g'(x)$$</span>
+
+<span class="tok-com">&gt; [!TIP]</span>
+<span class="tok-com">&gt; Differentiate the outer function first,</span>
+<span class="tok-com">&gt; then multiply by $g'(x)$.</span></code></pre>
+                </div>
+
+                <!-- Output -->
+                <div class="flex flex-col lg:col-span-7">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-accent">Rendered Study Guide</span>
+                    <span class="field-label">Output</span>
+                  </div>
+                  <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <span class="scope-pill active-scope-pill">concept</span>
+                        <span class="text-border">·</span>
+                        <button
+                          type="button"
+                          data-guide-prereq="derivatives"
+                          class="meta-chip clickable-chip font-mono"
+                        >
+                          <span>← derivatives</span>
+                        </button>
+                      </div>
+
+                      <h3 class="font-editorial mt-4 text-2xl font-bold tracking-tight text-main">
+                        The Chain Rule
+                      </h3>
+
+                      <p class="mt-3 text-sm leading-relaxed text-body">
+                        If <em class="font-editorial">f</em> and <em class="font-editorial">g</em> are differentiable,
+                        the derivative of <em class="font-editorial">f(g(x))</em> is:
+                      </p>
+
+                      <div class="math-display mt-4 rounded-[2px] border border-border-subtle bg-card/70 px-4 py-3 text-center text-main">
+                        <span class="math-frac">
+                          <span class="math-num">d</span>
+                          <span class="math-den">dx</span>
+                        </span>
+                        <span class="ml-1.5">f(g(x)) = f&prime;(g(x)) &middot; g&prime;(x)</span>
+                      </div>
+
+                      <div class="mt-4 border-l-2 border-accent bg-accent-surface/50 px-3.5 py-2.5 text-xs leading-relaxed text-body">
+                        <span class="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">Tip</span>
+                        <p class="mt-1">
+                          Differentiate the outer function first, then multiply by
+                          <em class="font-editorial">g&prime;(x)</em>.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+                      <div class="flex items-center gap-2 font-mono text-[11px] text-dim">
+                        <span>#calculus</span>
+                        <span>#differentiation</span>
+                      </div>
+                      <span id="guide-prereq-status" class="font-mono text-[11px] text-muted">
+                        Click a prerequisite chip to trace its frontmatter link
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </div>
 
-              <figcaption class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span id="gallery-caption">
-                  Markdown study guides with KaTeX math, syntax highlighting, and prerequisite links.
-                </span>
-                <span id="gallery-counter" class="font-mono text-dim">1 / 4</span>
-              </figcaption>
-            </figure>
+            <!-- Panel 1: Practice -->
+            <div
+              id="panel-practice"
+              role="tabpanel"
+              aria-labelledby="tab-practice"
+              data-preview-panel="1"
+              hidden
+              class="mt-4 overflow-hidden rounded-[2px] border border-border bg-surface"
+            >
+              <div class="grid divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                <!-- Source -->
+                <div class="flex flex-col lg:col-span-5">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-body">items.yaml</span>
+                    <span class="field-label">Source</span>
+                  </div>
+                  <pre class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code><span class="tok-key">items</span>:
+  - <span class="tok-key">id</span>: <span class="tok-var">Q_CHAIN_01</span>
+    <span class="tok-key">guide_id</span>: <span class="tok-str">chain-rule</span>
+    <span class="tok-key">scope</span>: <span class="tok-str">concept</span>
+    <span class="tok-key">type</span>: <span class="tok-str">multiple_choice</span>
+    <span class="tok-key">prompt</span>: <span class="tok-str">"Find d/dx of sin(3x²)"</span>
+    <span class="tok-key">choices</span>:
+      - <span class="tok-key">id</span>: <span class="tok-str">c1</span>
+        <span class="tok-key">text</span>: <span class="tok-str">"6x · cos(3x²)"</span>
+        <span class="tok-key">correct</span>: <span class="tok-num">true</span>
+        <span class="tok-key">feedback</span>: <span class="tok-str">"Outer sin'(u)=cos(u), inner (3x²)'=6x."</span>
+      - <span class="tok-key">id</span>: <span class="tok-str">c2</span>
+        <span class="tok-key">text</span>: <span class="tok-str">"cos(3x²)"</span>
+        <span class="tok-key">correct</span>: <span class="tok-num">false</span>
+      - <span class="tok-key">id</span>: <span class="tok-str">c3</span>
+        <span class="tok-key">text</span>: <span class="tok-str">"6x · sin(3x²)"</span>
+        <span class="tok-key">correct</span>: <span class="tok-num">false</span></code></pre>
+                </div>
+
+                <!-- Output -->
+                <div class="flex flex-col lg:col-span-7">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-accent">Interactive Practice Drill</span>
+                    <span class="field-label">Try It</span>
+                  </div>
+                  <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                          <span class="font-mono text-[11px] text-dim">Q_CHAIN_01</span>
+                          <span class="scope-pill active-scope-pill">concept</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                          <span id="practice-mastery-label" class="font-mono text-[11px] text-dim">Mastery 60%</span>
+                          <div class="mastery-track w-20">
+                            <div id="practice-mastery-fill" class="mastery-fill" style="width: 60%"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p class="font-editorial mt-4 text-lg font-semibold text-main">
+                        Find <span class="italic">d/dx</span> of sin(3<span class="italic">x</span>&sup2;)
+                      </p>
+
+                      <div class="mt-4 space-y-2" role="radiogroup" aria-label="Sample practice choices">
+                        <button
+                          type="button"
+                          data-practice-choice="c1"
+                          class="practice-choice"
+                        >
+                          <span class="practice-choice-key">A</span>
+                          <span class="font-mono text-xs text-main">6x &middot; cos(3x&sup2;)</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-practice-choice="c2"
+                          class="practice-choice"
+                        >
+                          <span class="practice-choice-key">B</span>
+                          <span class="font-mono text-xs text-main">cos(3x&sup2;)</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-practice-choice="c3"
+                          class="practice-choice"
+                        >
+                          <span class="practice-choice-key">C</span>
+                          <span class="font-mono text-xs text-main">6x &middot; sin(3x&sup2;)</span>
+                        </button>
+                      </div>
+
+                      <div
+                        id="practice-feedback"
+                        aria-live="polite"
+                        class="mt-4 hidden rounded-[2px] border px-3.5 py-2.5 text-xs leading-relaxed"
+                      ></div>
+                    </div>
+
+                    <div class="mt-5 flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
+                      <span class="text-dim">Graded 100% client-side — no server or account needed</span>
+                      <button type="button" id="practice-reset" class="btn btn-ghost btn-sm hidden">
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Blueprint Map -->
+            <div
+              id="panel-blueprint"
+              role="tabpanel"
+              aria-labelledby="tab-blueprint"
+              data-preview-panel="2"
+              hidden
+              class="mt-4 overflow-hidden rounded-[2px] border border-border bg-surface"
+            >
+              <div class="grid divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                <!-- Source -->
+                <div class="flex flex-col lg:col-span-5">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-body">guides/*.md (frontmatter)</span>
+                    <span class="field-label">Source</span>
+                  </div>
+                  <pre class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code><span class="tok-com"># guides/precalculus.md (topic)</span>
+<span class="tok-key">scope</span>: <span class="tok-str">topic</span>
+<span class="tok-key">prerequisites</span>: []
+<span class="tok-key">sub_guides</span>:
+  - <span class="tok-key">guide</span>: <span class="tok-var">limits</span>          <span class="tok-com"># concept</span>
+  - <span class="tok-key">guide</span>: <span class="tok-var">continuity</span>      <span class="tok-com"># concept</span>
+
+<span class="tok-com"># guides/differentiation.md (topic → topic)</span>
+<span class="tok-key">scope</span>: <span class="tok-str">topic</span>
+<span class="tok-key">prerequisites</span>: [<span class="tok-var">precalculus</span>]
+<span class="tok-key">sub_guides</span>:
+  - <span class="tok-key">guide</span>: <span class="tok-var">derivatives</span>     <span class="tok-com"># concept</span>
+  - <span class="tok-key">guide</span>: <span class="tok-var">chain-rule</span>      <span class="tok-com"># concept</span>
+
+<span class="tok-com"># guides/chain-rule.md (concept → concept)</span>
+<span class="tok-key">scope</span>: <span class="tok-str">concept</span>
+<span class="tok-key">prerequisites</span>: [<span class="tok-var">derivatives</span>]
+
+<span class="tok-com"># guides/integration.md (topic → topic)</span>
+<span class="tok-key">scope</span>: <span class="tok-str">topic</span>
+<span class="tok-key">prerequisites</span>: [<span class="tok-var">differentiation</span>]
+<span class="tok-key">sub_guides</span>:
+  - <span class="tok-key">guide</span>: <span class="tok-var">antiderivatives</span>
+  - <span class="tok-key">guide</span>: <span class="tok-var">u-substitution</span></code></pre>
+                </div>
+
+                <!-- Output -->
+                <div class="flex flex-col lg:col-span-7">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-accent">Nested Blueprint Map</span>
+                    <button
+                      type="button"
+                      id="blueprint-toggle-all"
+                      class="btn btn-ghost btn-sm h-5 px-1.5 font-mono text-[10px]"
+                    >
+                      Expand All
+                    </button>
+                  </div>
+                  <div class="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                    <div
+                      id="blueprint-viewport"
+                      class="bp-viewport relative h-[340px] w-full overflow-hidden rounded-[2px] border border-border-subtle bg-primary/60"
+                    >
+                      <svg
+                        id="blueprint-svg"
+                        class="block h-full w-full select-none"
+                        role="img"
+                        aria-label="Interactive nested Blueprint Map"
+                      ></svg>
+
+                      <!-- Bottom-left Zoom HUD (mirrors MetroMapView.tsx) -->
+                      <div
+                        data-bp-hud="true"
+                        class="absolute bottom-2.5 left-2.5 inline-flex items-center gap-0.5 rounded-[2px] border border-border bg-surface/95 p-0.5 shadow-[var(--shadow-float)]"
+                      >
+                        <button
+                          type="button"
+                          id="blueprint-zoom-in"
+                          title="Zoom in"
+                          aria-label="Zoom in"
+                          class="flex h-6 w-6 items-center justify-center rounded-[2px] text-xs font-semibold text-muted transition hover:bg-card-hover hover:text-main"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          id="blueprint-zoom-out"
+                          title="Zoom out"
+                          aria-label="Zoom out"
+                          class="flex h-6 w-6 items-center justify-center rounded-[2px] text-xs font-semibold text-muted transition hover:bg-card-hover hover:text-main"
+                        >
+                          &minus;
+                        </button>
+                        <button
+                          type="button"
+                          id="blueprint-zoom-reset"
+                          title="Reset view to 88%"
+                          class="h-6 rounded-[2px] px-1.5 font-mono text-[10px] text-muted transition hover:bg-card-hover hover:text-main"
+                        >
+                          88%
+                        </button>
+                        <div class="mx-0.5 h-3.5 w-px bg-border"></div>
+                        <button
+                          type="button"
+                          id="blueprint-zoom-fit"
+                          title="Fit entire map"
+                          class="h-6 rounded-[2px] px-1.5 text-[10px] font-medium text-muted transition hover:bg-card-hover hover:text-main"
+                        >
+                          Fit
+                        </button>
+                      </div>
+
+                      <!-- Subtle drag hint -->
+                      <span class="pointer-events-none absolute right-2.5 bottom-2.5 hidden rounded-[2px] border border-border-subtle bg-surface/85 px-2 py-0.5 font-mono text-[10px] text-dim sm:inline-block">
+                        Drag to pan · Ctrl+scroll to zoom
+                      </span>
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+                      <span id="blueprint-status" class="font-mono text-[11px] text-body"></span>
+                      <div class="flex items-center gap-3 font-mono text-[10px] text-dim">
+                        <span class="inline-flex items-center gap-1">
+                          <span class="text-body">→</span>
+                          Prerequisite
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                          <span class="text-accent font-semibold">›N</span>
+                          Expand / collapse
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                          <span class="inline-block h-2.5 w-2.5 rounded-[1px] border border-dim"></span>
+                          Sub-guides
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Curriculum -->
+            <div
+              id="panel-curriculum"
+              role="tabpanel"
+              aria-labelledby="tab-curriculum"
+              data-preview-panel="3"
+              hidden
+              class="mt-4 overflow-hidden rounded-[2px] border border-border bg-surface"
+            >
+              <div class="grid divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                <!-- Source -->
+                <div class="flex flex-col lg:col-span-5">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-body">curriculums/calc-1.yaml</span>
+                    <span class="field-label">Source</span>
+                  </div>
+                  <pre class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code><span class="tok-key">id</span>: <span class="tok-str">calc-1</span>
+<span class="tok-key">title</span>: <span class="tok-str">Calculus I Foundations</span>
+<span class="tok-key">units</span>:
+  - <span class="tok-key">id</span>: <span class="tok-str">unit-2</span>
+    <span class="tok-key">title</span>: <span class="tok-str">Differentiation Rules</span>
+    <span class="tok-key">time_budget</span>: <span class="tok-str">1 week</span>
+    <span class="tok-key">guides</span>:
+      - <span class="tok-key">id</span>: <span class="tok-var">derivatives</span>
+      - <span class="tok-key">id</span>: <span class="tok-var">chain-rule</span>
+    <span class="tok-key">quizzes</span>:
+      - <span class="tok-key">id</span>: <span class="tok-var">chain-rule-drills</span>
+        <span class="tok-key">mastery_threshold</span>: <span class="tok-num">0.80</span>
+    <span class="tok-key">materials</span>:
+      - <span class="tok-key">title</span>: <span class="tok-str">Derivative Rules Sheet</span>
+        <span class="tok-key">path</span>: <span class="tok-str">.materials/derivatives.pdf</span></code></pre>
+                </div>
+
+                <!-- Output -->
+                <div class="flex flex-col lg:col-span-7">
+                  <div class="flex items-center justify-between border-b border-border bg-card/60 px-4 py-2">
+                    <span class="font-mono text-[11px] text-accent">Curriculum Track</span>
+                    <span class="field-label">Toggle Items</span>
+                  </div>
+                  <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <span class="field-label">Unit 02 · 1 week</span>
+                          <h3 class="font-editorial mt-1 text-xl font-bold text-main">
+                            Differentiation Rules
+                          </h3>
+                        </div>
+                        <div class="flex items-center gap-2.5 pt-1">
+                          <span id="curriculum-progress-label" class="font-mono text-[11px] text-body">2 / 4 (50%)</span>
+                          <div class="mastery-track w-24">
+                            <div id="curriculum-progress-fill" class="mastery-fill" style="width: 50%"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="mt-4 divide-y divide-border-subtle border-y border-border-subtle">
+                        <button type="button" data-curriculum-item="derivatives" aria-pressed="true" class="curriculum-row is-done">
+                          <span class="curriculum-check" aria-hidden="true">✓</span>
+                          <span class="flex-1 text-left text-xs text-main">Derivatives</span>
+                          <span class="scope-pill">guide</span>
+                        </button>
+                        <button type="button" data-curriculum-item="chain-rule" aria-pressed="true" class="curriculum-row is-done">
+                          <span class="curriculum-check" aria-hidden="true">✓</span>
+                          <span class="flex-1 text-left text-xs text-main">The Chain Rule</span>
+                          <span class="scope-pill">guide</span>
+                        </button>
+                        <button type="button" data-curriculum-item="chain-rule-drills" aria-pressed="false" class="curriculum-row">
+                          <span class="curriculum-check" aria-hidden="true"></span>
+                          <span class="flex-1 text-left text-xs text-main">
+                            Chain Rule Drills
+                            <span class="ml-1.5 font-mono text-[10px] text-dim">≥ 80% mastery</span>
+                          </span>
+                          <span class="scope-pill active-scope-pill">quiz</span>
+                        </button>
+                        <button type="button" data-curriculum-item="derivatives-sheet" aria-pressed="false" class="curriculum-row">
+                          <span class="curriculum-check" aria-hidden="true"></span>
+                          <span class="flex-1 text-left text-xs text-main">
+                            Derivative Rules Sheet
+                            <span class="ml-1.5 font-mono text-[10px] text-dim">.materials/derivatives.pdf</span>
+                          </span>
+                          <span class="scope-pill">handout</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="mt-5 flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
+                      <span class="text-dim">Progress persists locally per published graph in localStorage</span>
+                      <span id="curriculum-done-badge" class="font-mono text-[11px] text-accent opacity-0 transition-opacity">
+                        Unit complete
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Caption Bar -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+              <span id="preview-caption">
+                Markdown study guides with KaTeX math, syntax highlighting, and prerequisite links.
+              </span>
+              <span id="preview-counter" class="font-mono text-dim">1 / 4</span>
+            </div>
           </div>
         </div>
       </section>
@@ -494,10 +909,11 @@
             </div>
 
             <div>
-              <h3 class="text-sm font-semibold text-main">Metro Map Prerequisites</h3>
+              <h3 class="text-sm font-semibold text-main">Nested Blueprint Map</h3>
               <p class="mt-2 text-sm leading-relaxed text-muted">
-                Declare prerequisites in guide frontmatter to generate a topological concept map. Trace what a topic
-                depends on, spot gaps in understanding, and jump directly to the relevant guide.
+                Declare <code class="text-body">sub_guides</code> and <code class="text-body">prerequisites</code> in
+                guide frontmatter to generate collapsible architectural frames with orthogonal dependency arrows. Trace
+                what a topic builds on and jump straight to the guide.
               </p>
             </div>
 
@@ -608,33 +1024,6 @@ qst-web publish ./my-graph</code></pre>
         </div>
       </div>
     </footer>
-
-    <!-- Minimal Full-Size Lightbox Modal -->
-    <div
-      id="gallery-lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Full-size interface screenshot"
-      class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--color-scrim-strong)] p-4 backdrop-blur-xs sm:p-8"
-    >
-      <div class="relative flex max-h-[90vh] max-w-6xl flex-col items-center">
-        <button
-          type="button"
-          id="lightbox-close"
-          aria-label="Close full-size view"
-          class="btn btn-secondary mb-3 self-end bg-surface/90"
-        >
-          Close (Esc)
-        </button>
-        <img
-          id="lightbox-image"
-          src=""
-          alt=""
-          class="max-h-[82vh] w-auto rounded-[2px] border border-border bg-surface object-contain"
-        />
-        <p id="lightbox-caption" class="mt-3 text-center text-xs text-body"></p>
-      </div>
-    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
