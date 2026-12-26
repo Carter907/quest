@@ -79,20 +79,35 @@ func (mc *mediaCollector) rewriteMarkdownMedia(text string, sourceDir string) st
 		candidate = filepath.Clean(candidate)
 
 		// Ensure candidate does not escape workspaceRoot.
-		relToRoot, err := filepath.Rel(mc.workspaceRoot, candidate)
-		if err != nil || relToRoot == ".." || strings.HasPrefix(relToRoot, ".."+string(filepath.Separator)) {
+		relToRoot, ok := relWithin(mc.workspaceRoot, candidate)
+		if !ok {
 			mc.warnings = append(mc.warnings, fmt.Sprintf("skipped media path escaping workspace: %q", rawTarget))
 			return rawTarget, false
 		}
 
-		info, err := os.Stat(candidate)
+		// The lexical check above does not see symlinks, so repeat it on the resolved paths.
+		targetReal, err := filepath.EvalSymlinks(candidate)
+		if err != nil {
+			return rawTarget, false
+		}
+		rootReal, err := filepath.EvalSymlinks(mc.workspaceRoot)
+		if err != nil {
+			mc.warnings = append(mc.warnings, fmt.Sprintf("skipped media %q: failed to resolve workspace root: %v", rawTarget, err))
+			return rawTarget, false
+		}
+		if _, ok := relWithin(rootReal, targetReal); !ok {
+			mc.warnings = append(mc.warnings, fmt.Sprintf("skipped media path escaping workspace: %q", rawTarget))
+			return rawTarget, false
+		}
+
+		info, err := os.Stat(targetReal)
 		if err != nil || info.IsDir() {
 			return rawTarget, false
 		}
 
 		bundleRel := "media/" + filepath.ToSlash(relToRoot)
 		if _, exists := mc.files[bundleRel]; !exists {
-			data, readErr := os.ReadFile(candidate)
+			data, readErr := os.ReadFile(targetReal)
 			if readErr != nil {
 				mc.warnings = append(mc.warnings, fmt.Sprintf("failed to read media %q: %v", relToRoot, readErr))
 				return rawTarget, false
@@ -128,6 +143,15 @@ func (mc *mediaCollector) rewriteMarkdownMedia(text string, sourceDir string) st
 	})
 
 	return out
+}
+
+// relWithin returns target relative to root, or false if target lies outside root.
+func relWithin(root, target string) (string, bool) {
+	rel, err := filepath.Rel(root, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return rel, true
 }
 
 func encodePathSegments(slashPath string) string {
