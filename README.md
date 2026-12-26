@@ -1,99 +1,87 @@
-# Quest (`quest`)
+# Quest
 
-Unified monorepo for **Quest Studio** (desktop authoring & study app) and **Quest Web** (static bundle compiler, learner SPA, Cloudflare edge/publish workers, and landing site).
+Quest turns a folder of Markdown and YAML files into an interactive study space, with linked guides, practice questions, quizzes and study plans. Your files stay on your computer in formats you can open anywhere.
 
-## Repository Layout
+- **Quest Studio** is a desktop app for writing and studying graphs offline.
+- **`qst-web`** publishes a graph as an unlisted website that anyone with the link can study, with no account.
+
+See it at [qstweb.org](https://qstweb.org).
+
+## Use Quest Studio
+
+1. Download Studio for macOS, Windows or Linux from the [latest release](https://github.com/Carter907/quest/releases/latest).
+2. Open a folder that holds a graph, or create a new one.
+
+A graph folder looks like this:
 
 ```text
-quest/
-├── packages/
-│   ├── qst-core/         # Shared Go domain packages (graph, quiz, quizzes, curriculum, practice, workspace)
-│   └── qst-ui/           # Shared React 19 + MobX + Tailwind v4 UI, stores, grading engines, styles, Vite plugin
-├── apps/
-│   ├── studio/           # Quest Studio Wails v2 desktop app (Go backend + React frontend)
-│   ├── web-cli/          # qst-web Go CLI (static bundle compiler, local dev server, R2/KV publisher)
-│   ├── web-viewer/       # Learner-only web SPA served on *.qstweb.org or standalone exports
-│   ├── workers/          # Cloudflare Workers (edge-router, publish-api, shared security/signing helpers)
-│   └── site/             # Landing page (qstweb.org)
-├── examples/
-│   └── intro-graph/      # Sample Quest knowledge graph workspace
-├── scripts/
-│   └── deploy-viewer.sh  # Builds apps/web-viewer and uploads versioned assets to R2
-└── docs/                 # Web platform decisions and onboarding catalog
+my-graph/
+├── manifest.yaml        # title, scopes and rules (qst.yaml and quest.yaml also work)
+├── guides/*.md          # study guides
+├── items.yaml           # practice questions
+├── quizzes/*.yaml       # standalone quizzes
+├── curriculums/*.yaml   # study plans
+└── .materials/          # PDFs and handouts
 ```
 
-## Prerequisites
+**Dictation is optional.** To answer essay questions by voice, put [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli` and a model file in `qst-studio/stt` inside your system's config folder, or set `WHISPER_BIN` and `WHISPER_MODEL`. It runs offline.
+
+## Develop
+
+You need:
 
 - **Go** 1.27+
 - **Node.js** 22+ and **pnpm** 12+
-- **Wails CLI v2** (for `apps/studio`): `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1`
-- **Linux system libraries** (for `apps/studio`): `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`
+- **Wails v2**, for Studio: `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1`
+- **On Linux**, for Studio: `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`
 
-## Quickstart
+Set up once:
 
 ```bash
-# Install all TypeScript workspace dependencies
 pnpm install
-
-# Run all type checks, unit tests, and Go tests
-make check
-make test
-
-# Build all frontend bundles and the qst-web CLI
-make build
+git config core.hooksPath .githooks   # checks commit messages
 ```
 
-### Common Development Workflows
+| Command | What it does |
+|---|---|
+| `make studio-dev` | Run Studio with live reload |
+| `make viewer-dev` | Run the web viewer with live reload |
+| `make site-dev` | Run the landing site with live reload |
+| `make check` | Type checks and `go vet` |
+| `make test` | All TypeScript and Go tests |
+| `make build` | Build every frontend and `qst-web` |
+
+### Work on the web viewer
+
+The viewer needs a graph to show, so run two terminals:
 
 ```bash
-# Launch Quest Studio desktop app in hot-reload mode
-make studio-dev
-
-# Build and preview the sample graph with qst-web
-go run ./apps/web-cli/cmd/qst-web dev ./examples/intro-graph
-
-# Run the web viewer or landing site Vite dev servers
-pnpm dev:viewer
-pnpm dev:site
-
-# Preview or deploy the landing site via Cloudflare Workers Static Assets
-make site-preview
-make site-deploy
-
-# Deploy a versioned viewer build to Cloudflare R2
-./scripts/deploy-viewer.sh v0.5.0
+go run ./apps/web-cli/cmd/qst-web dev ./examples/intro-graph   # serves the graph
+make viewer-dev                                                # then open http://localhost:5173
 ```
 
-### Iterative Web & UI Development (`@qst/ui` + `@qst/web-viewer`)
+Edits in `apps/web-viewer` and `packages/qst-ui` appear immediately. Reload the page to see edits to the graph. If you change the `qst-web` port, set `QST_DEV_DATA_URL` to match.
 
-To iterate on shared UI in `packages/qst-ui` (such as the map, guide viewer, stores, or styles) with instant hot-module replacement in the browser, run two terminals:
+## Publish a graph
 
-1. **Terminal 1 — Serve compiled graph data (`/data/*`)** (defaults to `http://127.0.0.1:4173`):
+```bash
+make build                                                        # builds the viewer and qst-web
+./apps/web-cli/bin/qst-web dev ./my-graph                         # preview at http://127.0.0.1:4173
+./apps/web-cli/bin/qst-web build ./my-graph --standalone --out ./site   # export for any static host
+./apps/web-cli/bin/qst-web publish ./my-graph                     # publish to a Quest web host
+```
 
-   ```bash
-   go run ./apps/web-cli/cmd/qst-web dev ./examples/intro-graph
-   ```
+Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `QST_WEB_API_KEY`. Run `qst-web help` for the other commands.
 
-   You can pass any local Quest workspace directory instead of `./examples/intro-graph`. Restart this command if you edit the graph's Markdown or YAML files.
+## Deploy
 
-2. **Terminal 2 — Start the Web Viewer Vite dev server** (defaults to `http://localhost:5173`):
+- **Landing site:** `make site-preview` to test it, then `make site-deploy`.
+- **Viewer and Workers:** see [Deploying](./docs/WEB_PLATFORM.md#deploying).
+- **Studio:** push a `studio-vX.Y.Z` tag, and GitHub Actions builds the downloads and the release.
 
-   ```bash
-   pnpm dev:viewer
-   # or: make viewer-dev
-   ```
+## More
 
-   Vite proxies `/data` requests to `http://127.0.0.1:4173` (override with `QST_DEV_DATA_URL` if you changed `qst-web dev --port`). Because `@qst/ui` exports its TypeScript/CSS sources directly via workspace linking, edits in `packages/qst-ui/` hot-reload automatically with no separate build step.
-
-To preview the production web bundle without Vite, run `pnpm --filter @qst/web-viewer build`; `qst-web dev` will auto-detect `apps/web-viewer/dist` and serve both the viewer and `/data/*` at `http://127.0.0.1:4173`. Shared `packages/qst-ui` changes can also be verified in the desktop app via `make studio-dev`.
-
-## Documentation
-
-- [ATLAS.md](./ATLAS.md) — Codebase map and data flow across packages and apps
-- [CONTRIBUTING.md](./CONTRIBUTING.md) — Setup, conventions, and verification checklist
-- [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) — Web publishing decisions, security rules and data contracts
-- [docs/LEARNING_CATALOG.md](./docs/LEARNING_CATALOG.md) — Contributor onboarding & learning catalog
-
-## License
+- [AGENTS.md](./AGENTS.md): codebase map and rules for changing the code
+- [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md): how web publishing works and why
 
 Licensed under the [GNU General Public License v3.0](./LICENSE).

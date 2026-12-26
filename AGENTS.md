@@ -1,0 +1,61 @@
+# Agent guide
+
+Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), a command-line publisher, a web viewer, Cloudflare Workers and a landing site. Setup and everyday commands are in [README.md](./README.md).
+
+## Map
+
+| Folder | What it is |
+|---|---|
+| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums and practice history |
+| `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer |
+| `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
+| `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |
+| `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
+| `apps/web-viewer/` | The learner app served for every published graph |
+| `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
+| `apps/site/` | Landing page at qstweb.org |
+| `examples/intro-graph/` | Small graph for manual testing |
+
+Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `web-viewer` or `workers`. It has the privacy rules and data contracts.
+
+## Rules
+
+### Graphs and Go
+
+- **The `qst` CLI defines graph syntax and validation.** Match its behavior here. If the CLI looks wrong, raise it and fix it there first, then align `quest`.
+- **Change the segment resolvers together.** `packages/qst-core/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `packages/qst-core/graph/testdata/segments.json`. Add a case there for every behavior change.
+- **Keep segments as the author wrote them.** Resolve `## Heading` and `@id` to lines only for display and links. Never save resolved lines over the original.
+- **Rename and delete guides through `packages/qst-core/workspace`.** It also updates questions, curriculums and practice history.
+- **Keep desktop code out of `qst-core`.** Dialogs, the file watcher, audio and dictation belong in `apps/studio/internal/`.
+- **Pause the watcher before Studio writes.** Any `app.go` method that changes visible workspace files calls `a.suppressWatcher()` first, or Studio treats its own save as an outside edit. Hidden files like `.practice_history.json` are already ignored.
+
+### Interface
+
+- **Check both apps after a `qst-ui` change.** Studio and the web viewer each have their own `state.ts`, so a shared change often needs an edit in both.
+- **Keep authoring out of `qst-ui`.** Studio's components wrap the shared ones and extend them through props such as `extraTabs`. Editor dependencies like CodeMirror stay in `apps/studio/frontend/package.json`.
+- **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** Studio subclasses them, and `makeAutoObservable` doesn't support subclassing.
+- **Use the color tokens in `packages/qst-ui/src/styles/tokens.css`.** Don't hardcode colors. JavaScript that needs a value, like the Mermaid renderer, calls `readCssToken()`.
+- **Load heavy libraries on demand.** MathLive, Compute Engine and Mermaid must stay out of the viewer's first download.
+
+### Generated files
+
+- **`apps/studio/frontend/wailsjs/`:** run `make studio-bindings` instead of editing it.
+- **App icons and favicons:** edit `packages/qst-ui/assets/brand/`, then run `make sync-brand`. `make check` fails if the copies differ.
+
+## Adding a Studio backend method
+
+1. Write and test the logic in `packages/qst-core/`, or in `apps/studio/internal/` if it's desktop-only.
+2. Expose it on `App` in `apps/studio/app.go`.
+3. Run `make studio-bindings`.
+4. Call it from `apps/studio/frontend/src/backend/wailsBackend.ts` or `src/state.ts`.
+
+## Checks
+
+Before showing a change, run `make check` and `make test`. Run `make build` too if you changed code.
+
+- **Add tests** when you change parsing, validation, bundling, saving or grading.
+- **Run Vite production builds one at a time.** Each can use over 2 GB of memory. `pnpm -r --workspace-concurrency=1 --if-present run build` does this.
+
+## Commits
+
+Use `git commit -s` and Conventional Commits with a concise subject and no changelog body. Split by subsystem and leave out unrelated uncommitted edits, including those in files you also changed.
