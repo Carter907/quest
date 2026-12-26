@@ -40,6 +40,11 @@ export interface QstBackend {
   ): Promise<Record<string, boolean>>;
 
   resolveMaterialUrl?(dataPath?: string): string;
+  /**
+   * Maps an image source to a loadable URL. `sourceDir` is the workspace-relative folder of the
+   * file that references it. Omit when content already has loadable URLs, as in web bundles.
+   */
+  resolveImageUrl?(src: string, sourceDir: string): string;
   openMaterial?(material: curriculum.CurriculumMaterialDTO): Promise<void> | void;
   openExternalUrl?(url: string): Promise<void> | void;
   setNativeTheme?(theme: ThemeMode): void;

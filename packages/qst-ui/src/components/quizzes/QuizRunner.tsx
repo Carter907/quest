@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { useQstStore } from '../../backend';
+import { ImageSourceDir, quizImageDir } from '../shared/ImageSourceDir';
 import MarkdownView from '../shared/MarkdownView';
 import PracticeChoiceCard from '../practice/PracticeChoiceCard';
 import PracticeBlankCard from '../practice/PracticeBlankCard';
@@ -10,7 +11,7 @@ import PracticeMatchingCard from '../practice/PracticeMatchingCard';
 import PracticeOrderingCard from '../practice/PracticeOrderingCard';
 import PracticeEssayCard from '../practice/PracticeEssayCard';
 
-const QuizRunner = observer(function QuizRunner() {
+const QuizRunnerContent = observer(function QuizRunnerContent() {
   const studio = useQstStore();
   function guideExists(guideId: string): boolean {
     return Boolean(studio.graph?.guides.some((g) => g.id === guideId));
@@ -560,6 +561,15 @@ const QuizRunner = observer(function QuizRunner() {
         </div>
       </div>
     </main>
+  );
+});
+
+const QuizRunner = observer(function QuizRunner() {
+  const folder = useQstStore().quiz.selectedQuiz?.folder_path;
+  return (
+    <ImageSourceDir value={quizImageDir(folder)}>
+      <QuizRunnerContent />
+    </ImageSourceDir>
   );
 });
 

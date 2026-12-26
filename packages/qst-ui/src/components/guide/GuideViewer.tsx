@@ -79,6 +79,7 @@ export function GuideBlocksList({
             </button>
             <MarkdownView
               html={blk.html}
+              imageDir={studio.selectedGuide?.folder_path ?? ''}
               className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
             />
           </div>

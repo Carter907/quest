@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { observer } from 'mobx-react-lite';
 import { useQstStore } from '../../backend';
 import { renderMarkdownWithLatex } from '../../markdown';
+import { useImageRewriter } from './ImageSourceDir';
 import { renderMermaidSvg } from '../../mermaidRenderer';
 
 interface MarkdownViewProps {
@@ -13,6 +14,8 @@ interface MarkdownViewProps {
   inlineOnly?: boolean;
   className?: string;
   as?: 'div' | 'span';
+  /** Workspace-relative folder that images resolve against. Defaults to the enclosing `ImageSourceDir`. */
+  imageDir?: string;
 }
 
 function escapeHtml(text: string): string {
@@ -118,19 +121,18 @@ const MarkdownView = observer(function MarkdownView({
   html,
   inlineOnly = false,
   className = '',
-  as = 'div'
+  as = 'div',
+  imageDir
 }: MarkdownViewProps) {
   const studio = useQstStore();
   const containerRef = useRef<HTMLDivElement | HTMLSpanElement | null>(null);
   const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
   const theme = studio.layout.theme;
+  const rewriteImages = useImageRewriter(imageDir);
 
   const renderedHtml = useMemo(() => {
-    if (html !== undefined) {
-      return html;
-    }
-    return renderMarkdownWithLatex(source ?? '', inlineOnly);
-  }, [html, source, inlineOnly]);
+    return rewriteImages(html ?? renderMarkdownWithLatex(source ?? '', inlineOnly));
+  }, [html, source, inlineOnly, rewriteImages]);
 
   useEffect(() => {
     const root = containerRef.current;

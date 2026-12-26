@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useQstBackend, useQstStore } from '../../backend';
 import { renderMarkdownWithLatex } from '../../markdown';
+import { curriculumImageDir } from '../shared/ImageSourceDir';
 import MarkdownView from '../shared/MarkdownView';
 
 const TRIAGE_BADGE_STYLES: Record<string, string> = {
@@ -185,6 +186,7 @@ const CurriculumInspector = observer(function CurriculumInspector({
               <span className="field-label">Description</span>
               <MarkdownView
                 source={detail.description}
+                imageDir={curriculumImageDir(detail.folder_path)}
                 className="qst-prose text-[12px] text-muted bg-card/60 border border-border-subtle rounded px-2.5 py-2"
               />
             </div>

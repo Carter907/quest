@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseMarkdownBlocksWithLines, renderMarkdownWithLatex } from './markdown';
+import {
+  parseMarkdownBlocksWithLines,
+  renderMarkdownWithLatex,
+  rewriteImageSources
+} from './markdown';
 
 describe('renderMarkdownWithLatex', () => {
   it('highlights fenced code blocks with a recognized language', () => {
@@ -100,5 +104,34 @@ describe('parseMarkdownBlocksWithLines', () => {
       [10, 12]
     ]);
     expect(blocks[3].html).toContain('@kept');
+  });
+});
+
+describe('rewriteImageSources', () => {
+  const rewrite = (md: string) =>
+    rewriteImageSources(renderMarkdownWithLatex(md), (src) => `/x/${src}`);
+
+  it('rewrites Markdown and raw HTML images', () => {
+    expect(rewrite('![a > b](images/a.svg "t")')).toContain('<img src="/x/images/a.svg"');
+    expect(rewrite("<img alt=\"src='no' >\" width=9 src='b.png'>")).toContain(
+      `<img alt="src='no' >" width=9 src="/x/b.png">`
+    );
+    expect(rewrite('![one](a.png) ![two](b.png)').match(/\/x\//g)).toHaveLength(2);
+  });
+
+  it('passes the unescaped source and escapes the result', () => {
+    const seen: string[] = [];
+    const html = rewriteImageSources('<img src="a.png?x=1&amp;y=2">', (src) => {
+      seen.push(src);
+      return '"><b>';
+    });
+    expect(seen).toEqual(['a.png?x=1&y=2']);
+    expect(html).toBe('<img src="&quot;&gt;&lt;b&gt;">');
+  });
+
+  it('leaves code samples and data-src alone', () => {
+    for (const md of ['`<img src="a.png">`', '```html\n<img src="a.png">\n```', '<img data-src="a.png">']) {
+      expect(rewrite(md)).not.toContain('/x/');
+    }
   });
 });

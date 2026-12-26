@@ -8,12 +8,24 @@ import {
   partitionByPlanned,
   type CurriculumStageId
 } from '../../stores/curriculumHelpers';
+import { curriculumImageDir, useImageRewriter } from '../shared/ImageSourceDir';
 
-function InlineMarkdown({ text, className = '' }: { text: string; className?: string }) {
+function InlineMarkdown({
+  text,
+  className = '',
+  imageDir
+}: {
+  text: string;
+  className?: string;
+  /** Folder that images resolve against. Set only for fields whose images `qst-web` also bundles. */
+  imageDir?: string;
+}) {
+  const rewriteImages = useImageRewriter(imageDir);
+  const html = renderMarkdownWithLatex(text, true);
   return (
     <span
       className={`qst-inline-md ${className}`}
-      dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(text, true) }}
+      dangerouslySetInnerHTML={{ __html: imageDir === undefined ? html : rewriteImages(html) }}
     />
   );
 }
@@ -329,6 +341,7 @@ const CurriculumView = observer(function CurriculumView({
     );
   }
 
+  const imageDir = curriculumImageDir(detail.folder_path);
   const unitIndex = detail.units.findIndex((u) => u.id === unit.id);
   const prevUnit = unitIndex > 0 ? detail.units[unitIndex - 1] : null;
   const nextUnit =
@@ -425,7 +438,7 @@ const CurriculumView = observer(function CurriculumView({
               <span className="text-[10px] font-bold uppercase tracking-[0.5px] text-dim mr-2.5">
                 Goal
               </span>
-              <InlineMarkdown text={unit.goal} />
+              <InlineMarkdown text={unit.goal} imageDir={imageDir} />
             </div>
           )}
 
@@ -952,7 +965,7 @@ const CurriculumView = observer(function CurriculumView({
 
                             {p.summary && (
                               <div className="text-[12.5px] text-muted pl-6 leading-relaxed">
-                                <InlineMarkdown text={p.summary} />
+                                <InlineMarkdown text={p.summary} imageDir={imageDir} />
                               </div>
                             )}
 

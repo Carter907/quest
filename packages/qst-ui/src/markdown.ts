@@ -122,6 +122,24 @@ export function renderMarkdownWithLatex(source: string, inlineOnly = false): str
 }
 
 /**
+ * Passes every `<img src>` in rendered HTML through `resolve`. Working on the output covers
+ * Markdown and raw HTML images alike, and leaves code samples alone because theirs is escaped.
+ */
+export function rewriteImageSources(html: string, resolve: (src: string) => string): string {
+  return html.replace(
+    /(<img\b(?:[^>"']|"[^"]*"|'[^']*')*?\ssrc\s*=\s*)("[^"]*"|'[^']*')/gi,
+    (_, before: string, quoted: string) => {
+      const src = quoted
+        .slice(1, -1)
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
+      return `${before}"${escapeHtml(resolve(src))}"`;
+    }
+  );
+}
+
+/**
  * Splits a Markdown guide body into logical source-line-mapped blocks
  * (headings, fenced code blocks, math blocks, lists, tables, paragraphs)
  * so each rendered block preserves its exact 1-based [startLine, endLine] range.
