@@ -31,6 +31,15 @@ const EXTRA_PALETTE_ACTIONS: PaletteItem[] = [
   }
 ];
 
+/** Whether Escape belongs to an open dialog, an open option list or the field being typed in. */
+function closesSomethingElse(target: EventTarget | null): boolean {
+  return (
+    document.querySelector('[aria-modal="true"], [role="listbox"]') !== null ||
+    (target instanceof Element &&
+      target.closest('input, textarea, select, math-field, [contenteditable="true"]') !== null)
+  );
+}
+
 const App = observer(function App() {
   useEffect(() => {
     void studio.init();
@@ -97,6 +106,17 @@ const App = observer(function App() {
           studio.layout.curriculumInspectorOpen)
       ) {
         studio.layout.closeMobileDrawers();
+        return;
+      }
+
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        studio.workspaceMode === 'graph' &&
+        studio.selectedRanges.length > 0 &&
+        !closesSomethingElse(e.target)
+      ) {
+        studio.clearLineAnchor();
         return;
       }
 
@@ -212,7 +232,7 @@ const App = observer(function App() {
               </div>
             )}
 
-            {studio.layout.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer />}
+            {studio.layout.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer focused />}
 
             {studio.layout.rightPaneOpen && (
               <div

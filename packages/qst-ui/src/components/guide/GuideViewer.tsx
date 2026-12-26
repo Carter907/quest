@@ -1,16 +1,54 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useQstStore } from '../../backend';
+import { opensWithTitle } from '../../guideTitle';
 import type { RenderedGuideBlock } from '../../markdown';
 import MarkdownView from '../shared/MarkdownView';
+
+const ROW_GRID = 'grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 px-1 sm:px-2';
+
+const HighlightChip = observer(function HighlightChip() {
+  const studio = useQstStore();
+  const actionClass =
+    'bg-transparent border-0 border-b border-transparent p-0 text-muted cursor-pointer hover:text-accent hover:border-b-accent';
+
+  return (
+    <div className="flex justify-end pt-1.5 pr-1">
+      <div className="inline-flex items-center gap-3 bg-surface border border-border rounded-[2px] px-2 py-1 font-mono text-[11px]">
+        <span className="text-accent font-medium">L{studio.getActiveSegment()}</span>
+        {studio.copyCurrentLink && (
+          <button
+            type="button"
+            className={actionClass}
+            onClick={() => void studio.copyCurrentLink?.()}
+            title="Copy a link to these lines"
+          >
+            Copy link
+          </button>
+        )}
+        <button
+          type="button"
+          className={actionClass}
+          onClick={() => studio.clearLineAnchor()}
+          title="Clear line highlight (Esc)"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+  );
+});
 
 export function GuideBlocksList({
   blocks,
   hasActiveSegment,
+  focused = false,
   emptyMessage = 'Empty guide body.'
 }: {
   blocks: RenderedGuideBlock[];
   hasActiveSegment: boolean;
+  /** Shows line numbers only on demand, and highlight controls beside the highlight. */
+  focused?: boolean;
   emptyMessage?: string;
 }) {
   const studio = useQstStore();
@@ -22,6 +60,17 @@ export function GuideBlocksList({
       </div>
     );
   }
+
+  const chipIndex = focused
+    ? blocks.findIndex(
+        (blk, idx) =>
+          studio.doesBlockOverlapSelection(blk) &&
+          !(idx + 1 < blocks.length && studio.doesBlockOverlapSelection(blocks[idx + 1]))
+      )
+    : -1;
+  const restingNumberClass = focused
+    ? 'text-dim opacity-0 [@media(hover:none)]:opacity-45 focus-visible:opacity-100'
+    : 'text-dim opacity-45';
 
   return (
     <div className="max-w-[780px] mx-auto w-full flex flex-col gap-0">
@@ -38,8 +87,7 @@ export function GuideBlocksList({
         const isMiddle = isSelected && isPrevSelected && isNextSelected;
         const isSingle = isSelected && !isPrevSelected && !isNextSelected;
 
-        let rowClasses =
-          'group grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 items-start px-1 sm:px-2 transition-[background,opacity,border-color] duration-150 ';
+        let rowClasses = `group ${ROW_GRID} items-start transition-[background,opacity,border-color] duration-150 `;
 
         if (isSelected) {
           rowClasses +=
@@ -69,7 +117,7 @@ export function GuideBlocksList({
               className={`bg-transparent border-none text-[11px] font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${
                 isSelected
                   ? 'opacity-100 text-accent font-semibold'
-                  : 'text-dim opacity-45 group-hover:opacity-85 group-hover:text-main hover:!opacity-100 hover:text-main'
+                  : `${restingNumberClass} group-hover:opacity-85 group-hover:text-main hover:!opacity-100 hover:text-main`
               }`}
               onClick={(e) => studio.handleBlockAnchorClick(blk, e)}
               title={`Highlight lines ${blk.startLine}-${blk.endLine} (Shift+click to extend)`}
@@ -77,11 +125,14 @@ export function GuideBlocksList({
               {blk.startLine}
               {blk.endLine > blk.startLine ? `–${blk.endLine}` : ''}
             </button>
-            <MarkdownView
-              html={blk.html}
-              imageDir={studio.selectedGuide?.folder_path ?? ''}
-              className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
-            />
+            <div className="min-w-0">
+              <MarkdownView
+                html={blk.html}
+                imageDir={studio.selectedGuide?.folder_path ?? ''}
+                className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
+              />
+              {idx === chipIndex && <HighlightChip />}
+            </div>
           </div>
         );
       })}
@@ -90,6 +141,8 @@ export function GuideBlocksList({
 }
 
 export interface GuideViewerProps {
+  /** Reading layout for learners: no header, and line tools that stay hidden until needed. */
+  focused?: boolean;
   headerTitleBadge?: ReactNode;
   headerMetaOverride?: ReactNode;
   headerActions?: ReactNode;
@@ -100,6 +153,7 @@ export interface GuideViewerProps {
 }
 
 const GuideViewer = observer(function GuideViewer({
+  focused = false,
   headerTitleBadge,
   headerMetaOverride,
   headerActions,
@@ -110,18 +164,8 @@ const GuideViewer = observer(function GuideViewer({
 }: GuideViewerProps) {
   const studio = useQstStore();
   const viewerRef = useRef<HTMLElement | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const startLine = studio.selectedRanges[0]?.start ?? null;
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (!editorSlot && viewerRef.current && startLine !== null) {
@@ -135,76 +179,60 @@ const GuideViewer = observer(function GuideViewer({
     }
   }, [startLine, studio.selectedGuideId, Boolean(editorSlot)]);
 
-  async function handleCopyLink() {
-    if (!studio.copyCurrentLink) return;
-    const ok = await studio.copyCurrentLink();
-    if (ok) {
-      setCopiedLink(true);
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopiedLink(false);
-        copyTimerRef.current = null;
-      }, 1600);
-    }
-  }
-
   const hasActiveSegment = studio.selectedRanges.length > 0;
 
   return (
     <main className="bg-primary flex flex-col overflow-hidden min-w-0" ref={viewerRef}>
       {studio.selectedGuide ? (
         <>
-          <div className="px-3 py-2 sm:px-[18px] sm:py-2.5 border-b border-border bg-surface shrink-0">
-            <div className="flex justify-between items-center gap-2.5">
-              <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                <h2 className="m-0 font-serif text-[17px] font-semibold tracking-[-0.015em] text-main select-text flex items-center gap-1.5 min-w-0">
-                  <span className="truncate">{studio.selectedGuide.id}</span>
-                  {headerTitleBadge}
-                </h2>
-                {headerMetaOverride ?? (
-                  <>
-                    <span className="scope-pill active-scope-pill">{studio.selectedGuide.scope}</span>
-                    <span className="font-mono text-[11px] text-dim">
-                      {studio.selectedGuide.line_count} lines
-                    </span>
-                  </>
-                )}
+          {!focused && (
+            <div className="px-3 py-2 sm:px-[18px] sm:py-2.5 border-b border-border bg-surface shrink-0">
+              <div className="flex justify-between items-center gap-2.5">
+                <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                  <h2 className="m-0 font-serif text-[17px] font-semibold tracking-[-0.015em] text-main select-text flex items-center gap-1.5 min-w-0">
+                    <span className="truncate">{studio.selectedGuide.id}</span>
+                    {headerTitleBadge}
+                  </h2>
+                  {headerMetaOverride ?? (
+                    <>
+                      <span className="scope-pill active-scope-pill">{studio.selectedGuide.scope}</span>
+                      <span className="font-mono text-[11px] text-dim">
+                        {studio.selectedGuide.line_count} lines
+                      </span>
+                    </>
+                  )}
 
-                {hasActiveSegment && !hideLineAnchorPill && (
-                  <div className="inline-flex items-center gap-1.5 bg-selection border-b border-accent px-2 py-0.5 font-mono text-[11px] text-accent font-medium">
-                    <span>L{studio.getActiveSegment()}</span>
-                    <button
-                      type="button"
-                      className="bg-transparent border-0 border-b border-transparent text-muted text-[10.5px] cursor-pointer px-0.5 hover:text-accent hover:border-b-accent"
-                      onClick={() => studio.clearLineAnchor()}
-                      title="Clear line highlight"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                )}
-              </div>
+                  {hasActiveSegment && !hideLineAnchorPill && (
+                    <div className="inline-flex items-center gap-1.5 bg-selection border-b border-accent px-2 py-0.5 font-mono text-[11px] text-accent font-medium">
+                      <span>L{studio.getActiveSegment()}</span>
+                      <button
+                        type="button"
+                        className="bg-transparent border-0 border-b border-transparent text-muted text-[10.5px] cursor-pointer px-0.5 hover:text-accent hover:border-b-accent"
+                        onClick={() => studio.clearLineAnchor()}
+                        title="Clear line highlight"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {headerActions ?? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => void handleCopyLink()}
-                    title="Copy shareable link to this guide (including highlighted lines)"
-                  >
-                    {copiedLink ? 'Copied!' : 'Copy Link'}
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5 shrink-0">{headerActions}</div>
               </div>
             </div>
-          </div>
+          )}
 
           {editorSlot ?? (
             <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
+              {focused && !opensWithTitle(studio.selectedGuide.body, studio.selectedGuide.id) && (
+                <div className={`max-w-[780px] mx-auto w-full ${ROW_GRID}`}>
+                  <div className="qst-prose col-start-2 min-w-0">
+                    <h1>{studio.selectedGuide.id}</h1>
+                  </div>
+                </div>
+              )}
               <GuideBlocksList
+                focused={focused}
                 blocks={studio.guideRenderedBlocks}
                 hasActiveSegment={hasActiveSegment}
                 emptyMessage={emptyBodyMessage}
