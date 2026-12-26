@@ -34,7 +34,7 @@ Examples:
   feat(site): add Cloudflare Pages landing page
   fix(workers): handle missing ETag on 304 responses
   fix(studio): refresh curriculum checks after reset
-  docs: update monorepo onboarding catalog
+  docs: update web publishing rules
 EOF
   exit 1
 fi
