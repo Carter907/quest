@@ -1,6 +1,6 @@
 name = "qst-site"
 compatibility_date = "2026-12-08"
-workers_dev = true
+workers_dev = false
 
 routes = [
   { pattern = "qstweb.org/*", zone_name = "qstweb.org" },
