@@ -17,7 +17,9 @@ const KEYS = {
   quizFilter: 'qst_quiz_filter',
   quizShuffled: 'qst_quiz_shuffled',
   guideSidebarViewMode: 'qst_guide_sidebar_view_mode',
-  guideSidebarCollapsed: 'qst_guide_sidebar_collapsed'
+  guideSidebarCollapsed: 'qst_guide_sidebar_collapsed',
+  graphLeftPaneOpen: 'qst_graph_left_pane_open',
+  graphRightPaneOpen: 'qst_graph_right_pane_open'
 } as const;
 
 export const PREF_KEYS = {
@@ -29,7 +31,9 @@ export const PREF_KEYS = {
   quizFilter: KEYS.quizFilter,
   quizShuffled: KEYS.quizShuffled,
   guideSidebarViewMode: KEYS.guideSidebarViewMode,
-  guideSidebarCollapsed: KEYS.guideSidebarCollapsed
+  guideSidebarCollapsed: KEYS.guideSidebarCollapsed,
+  graphLeftPaneOpen: KEYS.graphLeftPaneOpen,
+  graphRightPaneOpen: KEYS.graphRightPaneOpen
 } as const;
 
 export function parseDeckFilter(raw: string | null): DeckStatusFilter {

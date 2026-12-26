@@ -108,6 +108,7 @@ class StudioState implements QstAppState {
       get selectedGuideId() {
         return self.selectedGuideId;
       },
+      rememberGraphPanes: true,
       isQuizRunning: () => self.quiz.quizStage === 'running',
       onGraphCenterViewChange: () => self.syncUrl(false)
     });

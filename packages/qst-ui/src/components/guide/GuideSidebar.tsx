@@ -343,7 +343,7 @@ const GuideSidebar = observer(function GuideSidebar(props: GuideSidebarProps) {
               type="button"
               className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main ml-0.5"
               onClick={() => {
-                studio.layout.leftPaneOpen = false;
+                studio.layout.setLeftPaneOpen(false);
               }}
               title="Collapse Guide Navigator (Ctrl+B)"
             >

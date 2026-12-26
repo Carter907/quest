@@ -15,6 +15,11 @@ import type { CurriculumInspectorTab, GraphCenterView, RightTab, ThemeMode } fro
 export interface LayoutStoreHost {
   readonly storageNamespace: string;
   readonly selectedGuideId: string;
+  /**
+   * Start with both graph panels closed, then restore the ones the user opened. When unset, both
+   * open on load and whenever the window grows past the compact width.
+   */
+  readonly rememberGraphPanes?: boolean;
   isQuizRunning(): boolean;
   onGraphCenterViewChange(): void;
   onThemeChange?(theme: ThemeMode): void;
@@ -84,6 +89,8 @@ export class LayoutStore<TRightTab extends string = RightTab> {
       setPanelWidth: action.bound,
       resetPanelWidth: action.bound,
       setViewportWidth: action.bound,
+      setLeftPaneOpen: action.bound,
+      setRightPaneOpen: action.bound,
       toggleLeftPane: action.bound,
       toggleRightPane: action.bound,
       toggleQuizSidebar: action.bound,
@@ -123,6 +130,8 @@ export class LayoutStore<TRightTab extends string = RightTab> {
         this.quizSidebarOpen = false;
         this.curriculumSidebarOpen = false;
         this.curriculumInspectorOpen = false;
+      } else {
+        this.restoreGraphPanes();
       }
     }
     this.initTheme();
@@ -229,8 +238,7 @@ export class LayoutStore<TRightTab extends string = RightTab> {
         this.curriculumSidebarOpen = false;
         this.curriculumInspectorOpen = false;
       } else {
-        this.leftPaneOpen = true;
-        this.rightPaneOpen = true;
+        this.restoreGraphPanes();
         this.curriculumSidebarOpen = true;
         this.curriculumInspectorOpen = true;
         if (!this.host.isQuizRunning()) {
@@ -240,20 +248,47 @@ export class LayoutStore<TRightTab extends string = RightTab> {
     }
   }
 
-  toggleLeftPane() {
-    const next = !this.leftPaneOpen;
-    this.leftPaneOpen = next;
-    if (next && this.isCompactViewport) {
-      this.rightPaneOpen = false;
+  private restoreGraphPanes() {
+    if (this.host.rememberGraphPanes) {
+      this.leftPaneOpen = readStorage(PREF_KEYS.graphLeftPaneOpen) === 'true';
+      this.rightPaneOpen = readStorage(PREF_KEYS.graphRightPaneOpen) === 'true';
+    } else {
+      this.leftPaneOpen = true;
+      this.rightPaneOpen = true;
     }
   }
 
-  toggleRightPane() {
-    const next = !this.rightPaneOpen;
-    this.rightPaneOpen = next;
-    if (next && this.isCompactViewport) {
+  /** Narrow-screen drawers are temporary, so only wide-screen choices are saved. */
+  private saveGraphPane(key: string, open: boolean) {
+    if (this.host.rememberGraphPanes && !this.isCompactViewport) {
+      writeStorage(key, String(open));
+    }
+  }
+
+  /** Opens or closes the panel at the user's request. Set `leftPaneOpen` directly for automatic changes. */
+  setLeftPaneOpen(open: boolean) {
+    this.leftPaneOpen = open;
+    if (open && this.isCompactViewport) {
+      this.rightPaneOpen = false;
+    }
+    this.saveGraphPane(PREF_KEYS.graphLeftPaneOpen, open);
+  }
+
+  /** Opens or closes the panel at the user's request. Set `rightPaneOpen` directly for automatic changes. */
+  setRightPaneOpen(open: boolean) {
+    this.rightPaneOpen = open;
+    if (open && this.isCompactViewport) {
       this.leftPaneOpen = false;
     }
+    this.saveGraphPane(PREF_KEYS.graphRightPaneOpen, open);
+  }
+
+  toggleLeftPane() {
+    this.setLeftPaneOpen(!this.leftPaneOpen);
+  }
+
+  toggleRightPane() {
+    this.setRightPaneOpen(!this.rightPaneOpen);
   }
 
   toggleQuizSidebar() {

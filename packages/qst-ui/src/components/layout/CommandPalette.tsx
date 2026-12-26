@@ -113,8 +113,7 @@ const CommandPalette = observer(function CommandPalette({
         action: () => {
           studio.setWorkspaceMode('graph');
           studio.layout.activeRightTab = 'inspector';
-          studio.layout.rightPaneOpen = true;
-          if (studio.layout.isCompactViewport) studio.layout.leftPaneOpen = false;
+          studio.layout.setRightPaneOpen(true);
         }
       },
       {

@@ -76,7 +76,7 @@ const NodeInspector = observer(function NodeInspector({
           type="button"
           className="bg-transparent border-0 border-b border-transparent text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-none hover:text-main hover:border-b-border-focus"
           onClick={() => {
-            studio.layout.rightPaneOpen = false;
+            studio.layout.setRightPaneOpen(false);
           }}
           title="Close Right Panel"
         >
