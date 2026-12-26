@@ -227,6 +227,9 @@ const GuideViewer = observer(function GuideViewer({
 
           {editorSlot ?? (
             <div
+              // A new element for each guide, so it opens at the top instead of at the last
+              // guide's scroll position.
+              key={studio.selectedGuide.id}
               className={`flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 ${
                 focused ? 'qst-reader' : ''
               }`}
