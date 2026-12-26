@@ -293,10 +293,10 @@ Hosted on `api.graphs.example.com` using Hono on Cloudflare Workers.
 | `App.tsx` | **App shell (`apps/web-viewer/src/App.tsx`)** | Shows loading/error state while fetching `/data/manifest.json`; mounts shared `@qst/ui` components inside `<QstProvider>` with responsive mobile drawers and URL route synchronization. |
 | `state.ts` & `StaticWebBackend` | **App state (`apps/web-viewer/src/`)** | Composes shared `@qst/ui` stores (`LayoutStore`, `PracticeStore`, `QuizStore`, `CurriculumStore`) backed by `FetchDataProvider` and origin-isolated `localStorage` persistence. |
 | `TopBar.tsx` & `ProgressMenu.tsx` | **Shared + slot (`packages/qst-ui`, `apps/web-viewer`)** | Uses shared `@qst/ui` `TopBar` with a static graph title badge and web-only `ProgressMenu` (Export/Import/Reset Progress) instead of Studio's workspace switcher. |
-| `NodeInspector.tsx`, `GuideSidebar.tsx`, `GuideViewer.tsx`, `MetroMapView.tsx` | **Shared (`packages/qst-ui/src/components/guide/`)** | Full learner parity (scope filters, mastery indicators, Markdown + KaTeX + Mermaid, clickable line anchors `?lines=start-end`, interactive Metro Map) without Studio's authoring tabs/editors. |
+| `NodeInspector.tsx`, `GuideSidebar.tsx`, `GuideViewer.tsx`, `MetroMapView.tsx` | **Shared (`packages/qst-ui/src/components/guide/`)** | Full learner parity (scope filters, mastery indicators, Markdown + KaTeX + Mermaid, clickable line anchors `?lines=start-end`, interactive Blueprint Map) without Studio's authoring tabs/editors. |
 | `components/builder/*` & `GuideEditor.tsx` | **Studio-only (`apps/studio/frontend/`)** | Desktop authoring only. |
 | `components/practice/*`, `components/quizzes/*`, `components/curriculums/*` | **Shared (`packages/qst-ui/src/components/`)** | Full parity for all 9 question types (MC, MA, T/F, Fill-in-the-Blank, Matching, Ordering, Essay, Numerical, Symbolic Math via MathLive + Compute Engine), standalone quizzes, and read-only curriculums. |
-| `stores/*` | **Shared (`packages/qst-ui/src/stores/`)** | Shared grading engines (`practiceGrading`, `numericGrading`, `mathGrading`, `spellingGrading`), `sessionRunner`, `graphAlgo`, `curriculumProgress`, `metroMapLayout`, `panelWidths`, and tree builders. |
+| `stores/*` | **Shared (`packages/qst-ui/src/stores/`)** | Shared grading engines (`practiceGrading`, `numericGrading`, `mathGrading`, `spellingGrading`), `sessionRunner`, `graphAlgo`, `curriculumProgress`, `blueprintLayout`, `panelWidths`, and tree builders. |
 
 ### 7.2 URL Routing & Deep Linking
 
