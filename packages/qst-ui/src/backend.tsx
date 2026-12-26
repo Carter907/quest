@@ -54,7 +54,8 @@ export interface QstAppState {
   readonly graph: graph.GraphDTO | null;
   readonly storageNamespace: string;
   readonly workspaceMode: WorkspaceMode;
-  readonly statusMessage: string;
+  /** Shown by `StatusBar`. Omit when the app reports messages another way. */
+  readonly statusMessage?: string;
   showCommandPalette: boolean;
 
   readonly selectedGuideId: string;

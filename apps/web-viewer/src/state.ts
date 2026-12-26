@@ -40,6 +40,7 @@ import { LayoutStore } from '@qst/ui/stores/layoutStore';
 import { PracticeStore } from '@qst/ui/stores/practiceStore';
 import { QuizStore } from '@qst/ui/stores/quizStore';
 import { CurriculumStore } from '@qst/ui/stores/curriculumStore';
+import { NoticeStore } from './noticeStore';
 import { FetchDataProvider, type DataProvider } from './data/provider';
 import { StaticWebBackend } from './backend/staticWebBackend';
 import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
@@ -78,7 +79,6 @@ class StudioState implements QstAppState {
 
   // Global Shell State
   workspaceMode: WorkspaceMode = 'graph';
-  statusMessage: string = 'Loading graph...';
   showCommandPalette: boolean = false;
 
   // Selected Guide & Navigator State
@@ -93,6 +93,7 @@ class StudioState implements QstAppState {
   selectedRanges: LineRange[] = [];
 
   // Domain Sub-Stores
+  readonly notices = new NoticeStore();
   readonly layout: LayoutStore;
   readonly practice: PracticeStore;
   readonly quiz: QuizStore;
@@ -180,9 +181,8 @@ class StudioState implements QstAppState {
       set quizSidebarOpen(v) {
         self.layout.quizSidebarOpen = v;
       },
-      setStatusMessage: (msg) => {
-        self.statusMessage = msg;
-      },
+      // The shared stores only report failures.
+      setStatusMessage: (msg) => self.notices.error(msg),
       syncUrl: (replace) => self.syncUrl(replace),
       reloadBundle: () => self.loadBundle(true),
       selectGuide: (id) => self.selectGuide(id)
@@ -222,9 +222,8 @@ class StudioState implements QstAppState {
       set activeCurriculumTab(v) {
         self.layout.activeCurriculumTab = v;
       },
-      setStatusMessage: (msg) => {
-        self.statusMessage = msg;
-      },
+      // The shared stores only report failures.
+      setStatusMessage: (msg) => self.notices.error(msg),
       syncUrl: (replace) => self.syncUrl(replace),
       selectGuide: (id) => self.selectGuide(id),
       selectStandaloneQuiz: (id) => self.quiz.selectStandaloneQuiz(id)
@@ -237,6 +236,7 @@ class StudioState implements QstAppState {
       | 'allItems'
       | 'applyingRoute'
       | 'initPromise'
+      | 'notices'
       | 'layout'
       | 'practice'
       | 'quiz'
@@ -249,6 +249,7 @@ class StudioState implements QstAppState {
         allItems: false,
         applyingRoute: false,
         initPromise: false,
+        notices: false,
         layout: false,
         practice: false,
         quiz: false,
@@ -289,7 +290,6 @@ class StudioState implements QstAppState {
     runInAction(() => {
       this.loading = true;
       this.loadError = '';
-      this.statusMessage = 'Loading knowledge graph...';
     });
     if (forceReload) {
       this.provider.clearCache();
@@ -319,16 +319,9 @@ class StudioState implements QstAppState {
           : { mode: 'graph' };
 
       await this.applyRoute(initialRoute, true);
-
-      runInAction(() => {
-        if (this.graph) {
-          this.statusMessage = `Loaded "${this.graph.title}" (${this.graph.guides.length} guides)`;
-        }
-      });
     } catch (err: any) {
       runInAction(() => {
         this.loadError = err?.message || String(err);
-        this.statusMessage = `Error: ${this.loadError}`;
       });
     } finally {
       runInAction(() => {
@@ -482,13 +475,13 @@ class StudioState implements QstAppState {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(url);
-        this.statusMessage = 'Copied link to clipboard';
+        this.notices.info('Copied link to clipboard');
         return true;
       }
     } catch {
       // fall through
     }
-    this.statusMessage = `Link: ${url}`;
+    this.notices.info(`Link: ${url}`, { sticky: true });
     return false;
   }
 
@@ -537,7 +530,7 @@ class StudioState implements QstAppState {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    this.statusMessage = 'Exported study progress JSON';
+    this.notices.info('Exported study progress JSON');
   }
 
   importProgressText(rawText: string): { ok: boolean; message: string } {
@@ -556,11 +549,11 @@ class StudioState implements QstAppState {
         ...parsed.curriculumChecks
       });
       const msg = `Imported progress (${parsed.practiceCount} practice, ${parsed.quizCount} quiz, ${parsed.curriculumCheckCount} curriculum checks)`;
-      this.statusMessage = msg;
+      this.notices.info(msg);
       return { ok: true, message: msg };
     } catch (err: any) {
       const msg = `Import failed: ${err?.message || err}`;
-      this.statusMessage = msg;
+      this.notices.error(msg);
       return { ok: false, message: msg };
     }
   }
@@ -570,7 +563,7 @@ class StudioState implements QstAppState {
     this.practice.resetHistory();
     this.quiz.resetHistory();
     this.curriculum.resetChecks();
-    this.statusMessage = 'Cleared local study progress';
+    this.notices.info('Cleared local study progress');
   }
 
   // --- Guide Selection & Segment Anchoring ---
@@ -635,7 +628,7 @@ class StudioState implements QstAppState {
         this.syncUrl(false);
       }
     } catch (err: any) {
-      this.statusMessage = `Failed to load guide: ${err?.message || err}`;
+      this.notices.error(`Failed to load guide: ${err?.message || err}`);
     }
   }
 

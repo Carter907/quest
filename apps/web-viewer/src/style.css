@@ -1,3 +1,20 @@
 @import "tailwindcss";
 @source "../../../packages/qst-ui/src";
 @import "@qst/ui/styles/index.css";
+
+/* The duration is set inline to match when the notice is removed. */
+.brief-notice {
+  animation: brief-notice linear forwards;
+}
+@keyframes brief-notice {
+  0% {
+    opacity: 0;
+  }
+  4%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

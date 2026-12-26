@@ -3,7 +3,6 @@ import { observer } from 'mobx-react-lite';
 import { QstProvider } from '@qst/ui/backend';
 import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
 import TopBar from '@qst/ui/components/layout/TopBar';
-import StatusBar from '@qst/ui/components/layout/StatusBar';
 import CommandPalette, { type PaletteItem } from '@qst/ui/components/layout/CommandPalette';
 import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
 import GuideSidebar from '@qst/ui/components/guide/GuideSidebar';
@@ -12,6 +11,7 @@ import MetroMapView from '@qst/ui/components/guide/MetroMapView';
 import NodeInspector from '@qst/ui/components/guide/NodeInspector';
 import QuizWorkspace from '@qst/ui/components/quizzes/QuizWorkspace';
 import CurriculumWorkspace from '@qst/ui/components/curriculums/CurriculumWorkspace';
+import Notices from './components/Notices';
 import ProgressMenu from './components/ProgressMenu';
 import { studio } from './state';
 
@@ -246,7 +246,7 @@ const App = observer(function App() {
           </div>
         )}
 
-        <StatusBar />
+        <Notices />
       </div>
     </QstProvider>
   );
