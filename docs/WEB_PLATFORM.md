@@ -53,7 +53,7 @@ The CLI, viewer and Workers are deployed separately, and published graphs keep t
 |---|---|---|
 | Release files and `manifest.json` | [`bundle.go`](../apps/web-cli/internal/bundle/bundle.go) | [`models.ts`](../packages/qst-ui/src/models.ts) |
 | KV records and publish API | [`types.ts`](../apps/workers/shared/src/types.ts) | [`client.go`](../apps/web-cli/internal/publish/client.go) |
-| Allowed file types | `allowedMaterialExtensions` in `bundle.go` | `ALLOWED_DATA_EXTENSIONS` in [`validation.ts`](../apps/workers/shared/src/validation.ts) |
+| Allowed file types | `allowedMaterialExtensions` in `bundle.go` | `ALLOWED_DATA_EXTENSIONS` in [`validation.ts`](../apps/workers/shared/src/validation.ts), and `imageTypes` in Studio's [`media.go`](../apps/studio/internal/media/media.go) for images |
 | Saved learner progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in learners' browsers |
 
 - **Add fields instead of changing them.** Give each new field a safe default in [`provider.ts`](../apps/web-viewer/src/data/provider.ts), because older releases won't have it.

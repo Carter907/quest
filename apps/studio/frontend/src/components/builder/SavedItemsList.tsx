@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import { renderMarkdownWithLatex } from '@qst/ui/markdown';
+import MarkdownView from '@qst/ui/components/shared/MarkdownView';
 import { segmentLabel } from '@qst/ui/stores/segments';
 
 const SavedItemsList = observer(function SavedItemsList() {
@@ -45,11 +45,10 @@ const SavedItemsList = observer(function SavedItemsList() {
                     {segmentLabel(qItem.segment, 'Lines ')}
                   </span>
                 </div>
-                <div
-                  className="text-[10px] text-muted overflow-hidden text-ellipsis whitespace-nowrap qst-inline-md"
-                  dangerouslySetInnerHTML={{
-                    __html: renderMarkdownWithLatex(qItem.prompt, true)
-                  }}
+                <MarkdownView
+                  source={qItem.prompt}
+                  inlineOnly
+                  className="text-[10px] text-muted overflow-hidden text-ellipsis whitespace-nowrap qst-inline-md [&_img]:inline [&_img]:max-h-4"
                 />
               </button>
               <div className="px-1">

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Carter907/quest/apps/studio/internal/audio"
 	"github.com/Carter907/quest/apps/studio/internal/desktop"
+	"github.com/Carter907/quest/apps/studio/internal/media"
 	"github.com/Carter907/quest/apps/studio/internal/stt"
 	"github.com/Carter907/quest/apps/studio/internal/watcher"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
@@ -90,6 +91,7 @@ type App struct {
 	watcher           *watcher.WorkspaceWatcher
 	recorder          *audio.Recorder
 	transcriber       *stt.Transcriber
+	media             *media.Server
 	closeMu           sync.Mutex
 	hasUnsavedChanges bool
 	forceClose        bool
@@ -100,6 +102,7 @@ func NewApp() *App {
 	return &App{
 		recorder:    audio.NewRecorder(),
 		transcriber: stt.NewTranscriber(),
+		media:       &media.Server{},
 	}
 }
 
@@ -280,6 +283,7 @@ func (a *App) LoadGraph(dirPath string) (*GraphDTO, error) {
 	if err != nil {
 		return nil, err
 	}
+	a.media.SetRoot(dirPath)
 	_ = desktop.SaveRecentGraph(dirPath)
 	if a.watcher != nil {
 		_ = a.watcher.Watch(dirPath)

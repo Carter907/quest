@@ -20,6 +20,7 @@ import {
   RecordQuizAttempt,
   SetCurriculumCheck
 } from '../../wailsjs/go/main/App.js';
+import { resolveWorkspaceImageUrl } from './workspaceMedia';
 
 export class WailsBackend implements QstBackend {
   readonly capabilities: QstCapabilities = {
@@ -120,6 +121,10 @@ export class WailsBackend implements QstBackend {
       }
     }
     return out;
+  }
+
+  resolveImageUrl(src: string, sourceDir: string): string {
+    return resolveWorkspaceImageUrl(src, sourceDir, this.getGraphDir());
   }
 
   async openMaterial(material: curriculum.CurriculumMaterialDTO): Promise<void> {
