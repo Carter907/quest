@@ -1070,7 +1070,6 @@ export function findNextBlueprintGuide(
 
   const byKey = new Map(layout.nodes.map((n) => [n.instanceKey, n]));
   const currCx = curr.x + curr.width / 2;
-  const currCy = curr.y + Math.min(curr.height / 2, 26);
 
   const pickBest = (
     candidates: BlueprintNode[],
