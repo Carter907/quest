@@ -150,6 +150,8 @@ export interface GuideViewerProps {
   hideLineAnchorPill?: boolean;
   emptySlot?: ReactNode;
   emptyBodyMessage?: string;
+  /** Shown after the guide's text, in line with it. */
+  endSlot?: ReactNode;
 }
 
 const GuideViewer = observer(function GuideViewer({
@@ -160,7 +162,8 @@ const GuideViewer = observer(function GuideViewer({
   editorSlot,
   hideLineAnchorPill = false,
   emptySlot,
-  emptyBodyMessage
+  emptyBodyMessage,
+  endSlot
 }: GuideViewerProps) {
   const studio = useQstStore();
   const viewerRef = useRef<HTMLElement | null>(null);
@@ -237,6 +240,11 @@ const GuideViewer = observer(function GuideViewer({
                 hasActiveSegment={hasActiveSegment}
                 emptyMessage={emptyBodyMessage}
               />
+              {endSlot && (
+                <div className={`max-w-[780px] mx-auto w-full ${ROW_GRID}`}>
+                  <div className="col-start-2 min-w-0">{endSlot}</div>
+                </div>
+              )}
             </div>
           )}
         </>

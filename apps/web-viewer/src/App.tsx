@@ -10,6 +10,7 @@ import MetroMapView from '@qst/ui/components/guide/MetroMapView';
 import NodeInspector from '@qst/ui/components/guide/NodeInspector';
 import QuizWorkspace from '@qst/ui/components/quizzes/QuizWorkspace';
 import CurriculumWorkspace from '@qst/ui/components/curriculums/CurriculumWorkspace';
+import GuideEnd from './components/GuideEnd';
 import Notices from './components/Notices';
 import ViewerTopBar from './components/ViewerTopBar';
 import { studio } from './state';
@@ -232,7 +233,11 @@ const App = observer(function App() {
               </div>
             )}
 
-            {studio.layout.graphCenterView === 'map' ? <MetroMapView /> : <GuideViewer focused />}
+            {studio.layout.graphCenterView === 'map' ? (
+              <MetroMapView />
+            ) : (
+              <GuideViewer focused endSlot={<GuideEnd />} />
+            )}
 
             {studio.layout.rightPaneOpen && (
               <div
