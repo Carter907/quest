@@ -19,7 +19,7 @@ quest/
 │   └── intro-graph/      # Sample Quest knowledge graph workspace
 ├── scripts/
 │   └── deploy-viewer.sh  # Builds apps/web-viewer and uploads versioned assets to R2
-└── docs/                 # Architecture RFC, design spec, and onboarding catalog
+└── docs/                 # Web platform decisions and onboarding catalog
 ```
 
 ## Prerequisites
@@ -91,8 +91,7 @@ To preview the production web bundle without Vite, run `pnpm --filter @qst/web-v
 
 - [ATLAS.md](./ATLAS.md) — Codebase map and data flow across packages and apps
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — Setup, conventions, and verification checklist
-- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Static web hosting architecture RFC
-- [docs/DESIGN.md](./docs/DESIGN.md) — Web platform design & data contracts
+- [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) — Web publishing decisions, security rules and data contracts
 - [docs/LEARNING_CATALOG.md](./docs/LEARNING_CATALOG.md) — Contributor onboarding & learning catalog
 
 ## License

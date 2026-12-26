@@ -72,14 +72,14 @@ Before editing any single layer, every contributor needs a solid mental model of
 
 ### Curated Resources
 - **MDN: Same-Origin Policy** — <https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy>  
-  *Why it matters:* Explains the core architectural decision in `ARCHITECTURE.md` (wildcard subdomains over path prefixes).
+  *Why it matters:* Explains the core architectural decision in `WEB_PLATFORM.md` (wildcard subdomains over path prefixes).
 - **Cloudflare Learning Center: What is DNS? & Wildcard DNS** — <https://www.cloudflare.com/learning/dns/what-is-dns/>  
   *Why it matters:* Grounds how `*.qstweb.org` routes to `edge-router` while `api.qstweb.org` routes to `publish-api` and `qstweb.org` routes to the `qst-site` Worker (Static Assets).
 - **Julia Evans: How DNS Works** *(Optional Paid Zine)* — <https://wizardzines.com/zines/dns/>  
   *Why it matters:* Demystifies records, CNAMEs, TTLs, and propagation.
 
 ### Codebase Pointers
-- `docs/ARCHITECTURE.md` — Sections 2, 3, and 6 (Wildcard Subdomains, Capability URLs, CT Log Privacy).
+- `docs/WEB_PLATFORM.md` — Decisions, and privacy and security rules.
 - `apps/workers/shared/src/validation.ts` — `extractGraphIdFromHost()` and `RESERVED_SUBDOMAINS`.
 
 ---
@@ -115,8 +115,7 @@ Before editing any single layer, every contributor needs a solid mental model of
 
 ### Required Reading in This Repo
 1. `README.md` — Quickstart, commands, and test invocations.
-2. `docs/ARCHITECTURE.md` — Hosting RFC, storage layout, pointer schema, and threat model.
-3. `docs/DESIGN.md` — Full system design and tech-stack specification.
+2. `docs/WEB_PLATFORM.md` — How web publishing works, why, and the rules that keep it safe.
 
 ### Foundation Checkpoint (Do This Before Picking a Track)
 - Run all verification suites locally from the repo root and confirm they pass:
