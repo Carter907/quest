@@ -86,7 +86,9 @@ export function renderMarkdownWithLatex(source: string, inlineOnly = false): str
   });
 
   // 3. Extract and render inline math: $...$ and \(...\)
-  text = text.replace(/\\\(([\s\S]+?)\\\)|(?<!\$)\$(?!\$)([^\$\n]+?)(?<!\$)\$(?!\$)/g, (_, p1, p2) => {
+  // Dollar signs only count when they hug the math and no digit follows, so that prices such as
+  // "$30 a month until you have $200" stay text.
+  text = text.replace(/\\\(([\s\S]+?)\\\)|(?<!\$)\$(?![\s$])([^$\n]+?)(?<!\s)\$(?![$\d])/g, (_, p1, p2) => {
     const expr = (p1 ?? p2 ?? '').trim();
     if (!expr) return _;
     const idx = mathPlaceholders.length;

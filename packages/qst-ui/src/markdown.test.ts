@@ -41,6 +41,22 @@ describe('renderMarkdownWithLatex', () => {
     expect(html).not.toContain('qst-math-inline');
   });
 
+  it('keeps dollar amounts as text', () => {
+    for (const prose of [
+      'Save $30 a month, and stop once you have $200.',
+      'What happens if you start with $0 and save $0 each week?',
+      'It costs $5-$10, or $3 ($4 with tax).'
+    ]) {
+      expect(renderMarkdownWithLatex(prose, true)).toBe(prose);
+    }
+  });
+
+  it('renders inline math next to punctuation and dollar amounts', () => {
+    const html = renderMarkdownWithLatex('For $5, buy $x$ pens ($2x + 1$, or $10^{12}$).', true);
+    expect(html.match(/qst-math-inline/g)).toHaveLength(3);
+    expect(html).toContain('For $5, buy <span');
+  });
+
   it('renders mixed prose and syntax-highlighted fenced code blocks for choice content', () => {
     const choice = 'Use a slice literal:\n\n```go\nnums := []int{1, 2, 3}\n```';
     const html = renderMarkdownWithLatex(choice, false);
