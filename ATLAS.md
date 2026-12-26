@@ -103,7 +103,7 @@ Workspace files on disk (for any Quest knowledge graph):
 - `apps/workers/edge-router/` — Serves `*.qstweb.org`, composes versioned viewer shell + per-graph R2 data releases, enforces CSP and anti-enumeration 404s.
 - `apps/workers/publish-api/` — Authenticated control plane for presigned R2 uploads, atomic KV pointer swaps, rollback, and scheduled GC.
 - `apps/workers/shared/` — Shared KV/API schemas, CSP header builder, SigV4 presigner, and crypto/path validation helpers.
-- `apps/site/` — Standalone Vite landing page deployed to Cloudflare Pages.
+- `apps/site/` — Standalone Vite landing page deployed via Cloudflare Workers with Static Assets (`wrangler.toml`).
 
 ---
 

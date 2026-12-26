@@ -56,6 +56,10 @@ go run ./apps/web-cli/cmd/qst-web dev ./examples/intro-graph
 pnpm dev:viewer
 pnpm dev:site
 
+# Preview or deploy the landing site via Cloudflare Workers Static Assets
+make site-preview
+make site-deploy
+
 # Deploy a versioned viewer build to Cloudflare R2
 ./scripts/deploy-viewer.sh v0.5.0
 ```

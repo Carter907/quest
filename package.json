@@ -7,6 +7,7 @@
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
     "dev:viewer": "pnpm --filter @qst/web-viewer dev",
-    "dev:site": "pnpm --filter @qst/site dev"
+    "dev:site": "pnpm --filter @qst/site dev",
+    "deploy:site": "pnpm --filter @qst/site run deploy"
   }
 }

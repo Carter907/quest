@@ -25,7 +25,7 @@ This catalog is an onboarding curriculum for **CS students and junior-to-mid dev
 | **CLI & Compiler** | `apps/web-cli/` | Go (stdlib) | Compiles `qst` workspaces into split JSON + media, runs local dev server, publishes atomically |
 | **Learner Viewer** | `apps/web-viewer/` | React 19, TypeScript, MobX, Vite 7 | Web SPA shell composing `@qst/ui` with History API routing and `localStorage` progress |
 | **Edge & Publish API** | `apps/workers/` | Cloudflare Workers, KV, R2, TypeScript | Handles presigned R2 uploads, atomic KV pointer swaps, wildcard subdomain serving, and GC |
-| **Landing Site** | `apps/site/` | Vite 7, TypeScript, Tailwind v4 | Public front-facing site (`qstweb.org`) deployed separately on Cloudflare Pages |
+| **Landing Site** | `apps/site/` | Vite 7, TypeScript, Tailwind v4, Wrangler | Public front-facing site (`qstweb.org`) deployed via Cloudflare Workers with Static Assets |
 
 ### Recommended Onboarding Strategy
 
@@ -74,7 +74,7 @@ Before editing any single layer, every contributor needs a solid mental model of
 - **MDN: Same-Origin Policy** — <https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy>  
   *Why it matters:* Explains the core architectural decision in `ARCHITECTURE.md` (wildcard subdomains over path prefixes).
 - **Cloudflare Learning Center: What is DNS? & Wildcard DNS** — <https://www.cloudflare.com/learning/dns/what-is-dns/>  
-  *Why it matters:* Grounds how `*.qstweb.org` routes to `edge-router` while `api.qstweb.org` routes to `publish-api` and `qstweb.org` routes to Cloudflare Pages.
+  *Why it matters:* Grounds how `*.qstweb.org` routes to `edge-router` while `api.qstweb.org` routes to `publish-api` and `qstweb.org` routes to the `qst-site` Worker (Static Assets).
 - **Julia Evans: How DNS Works** *(Optional Paid Zine)* — <https://wizardzines.com/zines/dns/>  
   *Why it matters:* Demystifies records, CNAMEs, TTLs, and propagation.
 

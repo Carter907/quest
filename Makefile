@@ -3,7 +3,7 @@ GO_STUDIO_TAGS ?= webkit2_41
 
 .PHONY: check test test-ts test-go test-go-core test-go-studio build build-ts build-cli \
 	ensure-dist sync-brand check-brand studio-dev studio-linux studio-win studio-win-nsis studio-icon studio-bindings \
-	viewer-dev site-dev
+	viewer-dev site-dev site-preview site-deploy
 
 check: check-brand
 	pnpm check
@@ -68,3 +68,9 @@ viewer-dev:
 
 site-dev:
 	pnpm dev:site
+
+site-preview:
+	pnpm --filter @qst/site preview:worker
+
+site-deploy:
+	pnpm deploy:site
