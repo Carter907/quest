@@ -226,7 +226,11 @@ const GuideViewer = observer(function GuideViewer({
           )}
 
           {editorSlot ?? (
-            <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
+            <div
+              className={`flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 ${
+                focused ? 'qst-reader' : ''
+              }`}
+            >
               {focused && !opensWithTitle(studio.selectedGuide.body, studio.selectedGuide.id) && (
                 <div className={`max-w-[780px] mx-auto w-full ${ROW_GRID}`}>
                   <div className="qst-prose col-start-2 min-w-0">

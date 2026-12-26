@@ -25,7 +25,7 @@ const GuideEnd = observer(function GuideEnd() {
   }
 
   return (
-    <div className="mt-10 pt-5 pb-10 border-t border-border flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="max-w-(--reader-measure) mt-10 pt-5 pb-10 border-t border-border flex flex-wrap items-center gap-x-4 gap-y-2">
       {total > 0 && (
         <>
           <button type="button" className="btn btn-primary" onClick={openPractice}>
