@@ -1,33 +1,21 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio } from '../state';
+import { useMenu } from './useMenu';
 
 const ProgressMenu = observer(function ProgressMenu() {
-  const [showProgressMenu, setShowProgressMenu] = useState(false);
+  const { open, setOpen, wrapRef, buttonRef } = useMenu();
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const menuWrapRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!showProgressMenu) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target as Node)) {
-        setShowProgressMenu(false);
-        setConfirmReset(false);
-      }
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    return () => window.removeEventListener('mousedown', onPointerDown);
-  }, [showProgressMenu]);
 
   function toggleProgressMenu() {
-    setShowProgressMenu((prev) => !prev);
+    setOpen(!open);
     setConfirmReset(false);
   }
 
   function handleExport() {
     studio.exportProgressFile();
-    setShowProgressMenu(false);
+    setOpen(false);
   }
 
   function triggerImport() {
@@ -41,7 +29,7 @@ const ProgressMenu = observer(function ProgressMenu() {
     if (!file) return;
     const text = await file.text();
     studio.importProgressText(text);
-    setShowProgressMenu(false);
+    setOpen(false);
   }
 
   function handleResetClick() {
@@ -51,15 +39,17 @@ const ProgressMenu = observer(function ProgressMenu() {
     }
     studio.resetAllProgress();
     setConfirmReset(false);
-    setShowProgressMenu(false);
+    setOpen(false);
   }
 
   return (
-    <div className="relative" ref={menuWrapRef}>
+    <div className="relative min-w-0" ref={wrapRef}>
       <button
+        ref={buttonRef}
         type="button"
-        className="inline-flex items-center gap-[7px] h-7 px-2 bg-transparent border-0 border-b border-transparent rounded-none text-main text-xs cursor-pointer transition-colors duration-130 hover:bg-tint hover:border-border-focus"
+        className="max-w-full inline-flex items-center gap-[7px] h-7 px-2 bg-transparent border-0 border-b border-transparent rounded-none text-main text-xs cursor-pointer transition-colors duration-130 hover:bg-tint hover:border-border-focus"
         onClick={toggleProgressMenu}
+        aria-expanded={open}
         title="Graph Info & Study Progress Backup"
       >
         <svg
@@ -72,14 +62,38 @@ const ProgressMenu = observer(function ProgressMenu() {
         >
           <path d="M2 2.5A1.5 1.5 0 013.5 1h9A1.5 1.5 0 0114 2.5v11a.5.5 0 01-.77.42L8 10.6l-5.23 3.32A.5.5 0 012 13.5v-11z" />
         </svg>
-        <span className="font-semibold max-w-[110px] min-[961px]:max-w-[200px] whitespace-nowrap overflow-hidden text-ellipsis">
+        <span className="font-semibold max-w-[200px] whitespace-nowrap overflow-hidden text-ellipsis">
           {studio.graph ? studio.graph.title : 'Quest'}
         </span>
         <span className="text-dim text-[9px]">▾</span>
       </button>
 
-      {showProgressMenu && (
-        <div className="absolute top-8 left-0 w-60 bg-surface border border-border rounded-[2px] p-1 shadow-[var(--shadow-popover)] z-[100]">
+      {open && (
+        <div className="absolute top-8 left-0 w-60 bg-surface border border-border rounded-[2px] p-1 shadow-[var(--shadow-popover)]">
+          {studio.availableModes.length > 1 && (
+            <div className="@min-[640px]:hidden" role="group" aria-label="Workspace mode">
+              {studio.availableModes.map(({ mode, label, count }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={studio.workspaceMode === mode}
+                  className={`w-full flex items-center justify-between bg-transparent border-none text-[12px] px-2.5 py-[9px] cursor-pointer text-left hover:bg-card-hover ${
+                    studio.workspaceMode === mode ? 'text-accent font-semibold' : 'text-main'
+                  }`}
+                  onClick={() => {
+                    studio.setWorkspaceMode(mode);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{label}</span>
+                  {count !== undefined && (
+                    <span className="text-[10px] text-dim font-mono">{count}</span>
+                  )}
+                </button>
+              ))}
+              <div className="h-px bg-border my-1" />
+            </div>
+          )}
           {studio.graph?.description && (
             <>
               <div className="text-[11px] text-muted px-2.5 py-1.5 leading-[1.4]">
@@ -104,16 +118,6 @@ const ProgressMenu = observer(function ProgressMenu() {
             onClick={triggerImport}
           >
             <span>Import Progress JSON...</span>
-          </button>
-          <button
-            type="button"
-            className="w-full flex items-center justify-between bg-transparent border-none text-main text-[11px] font-medium px-2.5 py-[7px] rounded-none cursor-pointer text-left hover:bg-card-hover"
-            onClick={() => {
-              void studio.copyCurrentLink();
-              setShowProgressMenu(false);
-            }}
-          >
-            <span>Copy Current Link</span>
           </button>
           <div className="h-px bg-border my-1" />
           <button

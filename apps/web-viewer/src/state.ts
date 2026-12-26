@@ -507,6 +507,38 @@ class StudioState implements QstAppState {
     }
   }
 
+  /** Modes this graph has content for, in display order. */
+  get availableModes(): { mode: WorkspaceMode; label: string; count?: number }[] {
+    const quizCount = this.quiz.standaloneQuizzes.length;
+    const curriculumCount = this.curriculum.curriculums.length;
+    return [
+      { mode: 'graph', label: 'Graph' },
+      ...(quizCount > 0
+        ? [{ mode: 'quizzes' as const, label: 'Quizzes', count: quizCount }]
+        : []),
+      ...(curriculumCount > 0
+        ? [{ mode: 'curriculums' as const, label: 'Curriculums', count: curriculumCount }]
+        : [])
+    ];
+  }
+
+  /** Whether the current mode's list is open. */
+  get sidebarOpen(): boolean {
+    if (this.workspaceMode === 'curriculums') return this.layout.curriculumSidebarOpen;
+    if (this.workspaceMode === 'quizzes') return this.layout.quizSidebarOpen;
+    return this.layout.leftPaneOpen;
+  }
+
+  toggleSidebar() {
+    if (this.workspaceMode === 'curriculums') {
+      this.layout.toggleCurriculumSidebar();
+    } else if (this.workspaceMode === 'quizzes') {
+      this.layout.toggleQuizSidebar();
+    } else {
+      this.layout.toggleLeftPane();
+    }
+  }
+
   // --- Progress Export / Import / Reset ---
 
   exportProgressFile() {

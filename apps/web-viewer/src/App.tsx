@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { QstProvider } from '@qst/ui/backend';
 import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
-import TopBar from '@qst/ui/components/layout/TopBar';
 import CommandPalette, { type PaletteItem } from '@qst/ui/components/layout/CommandPalette';
 import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
 import GuideSidebar from '@qst/ui/components/guide/GuideSidebar';
@@ -12,7 +11,7 @@ import NodeInspector from '@qst/ui/components/guide/NodeInspector';
 import QuizWorkspace from '@qst/ui/components/quizzes/QuizWorkspace';
 import CurriculumWorkspace from '@qst/ui/components/curriculums/CurriculumWorkspace';
 import Notices from './components/Notices';
-import ProgressMenu from './components/ProgressMenu';
+import ViewerTopBar from './components/ViewerTopBar';
 import { studio } from './state';
 
 const EXTRA_PALETTE_ACTIONS: PaletteItem[] = [
@@ -84,13 +83,7 @@ const App = observer(function App() {
 
       if (isCmd && (e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
-        if (studio.workspaceMode === 'curriculums') {
-          studio.layout.toggleCurriculumSidebar();
-        } else if (studio.workspaceMode === 'quizzes') {
-          studio.layout.toggleQuizSidebar();
-        } else {
-          studio.layout.toggleLeftPane();
-        }
+        studio.toggleSidebar();
         return;
       }
 
@@ -139,7 +132,7 @@ const App = observer(function App() {
   return (
     <QstProvider backend={studio.backend} store={studio}>
       <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
-        <TopBar leftMenuSlot={<ProgressMenu />} />
+        <ViewerTopBar />
         <CommandPalette extraActions={EXTRA_PALETTE_ACTIONS} />
 
         {studio.loading ? (
