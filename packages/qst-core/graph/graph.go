@@ -32,6 +32,7 @@ type TourDTO struct {
 }
 
 type GraphDTO struct {
+	Format           int               `json:"-" yaml:"format"`
 	Title            string            `json:"title" yaml:"title"`
 	Description      string            `json:"description" yaml:"description"`
 	Scopes           []string          `json:"scopes" yaml:"scopes"`
@@ -251,6 +252,10 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 	}
 	if err != nil {
 		return nil, "", fmt.Errorf("no qst.yaml, manifest.yaml, or quest.yaml found in %s", dirPath)
+	}
+
+	if err := checkFormat(data); err != nil {
+		return nil, "", err
 	}
 
 	var graph GraphDTO

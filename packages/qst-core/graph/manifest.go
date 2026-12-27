@@ -45,6 +45,7 @@ func DefaultManifestInput(title string, description string) ManifestInputDTO {
 }
 
 type manifestFileDoc struct {
+	Format           int       `yaml:"format,omitempty"`
 	Title            string    `yaml:"title"`
 	Description      string    `yaml:"description"`
 	Scopes           []string  `yaml:"scopes"`
@@ -70,6 +71,7 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 	}
 
 	doc := manifestFileDoc{
+		Format:           m.Format,
 		Title:            m.Title,
 		Description:      m.Description,
 		Scopes:           scopes,
@@ -199,6 +201,7 @@ func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO
 	}
 
 	proposed := manifestFromInput(input, DefaultManifestFilename)
+	proposed.Format = SupportedFormat
 	emptyGuides := make(map[string]GuideDetailDTO)
 	val := ValidateSnapshot(&proposed, emptyGuides, nil)
 	if !val.Valid {
@@ -234,6 +237,7 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 	}
 
 	proposed := manifestFromInput(input, manifestFile)
+	proposed.Format = currentManifest.Format
 	extra := scanExtraIssues(scan)
 	beforeVal := ValidateSnapshot(currentManifest, scan.Guides, extra)
 	afterVal := ValidateSnapshot(&proposed, scan.Guides, extra)
