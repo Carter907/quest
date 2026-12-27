@@ -53,6 +53,8 @@ export class FetchDataProvider implements DataProvider {
     if (!manifest || !manifest.graph) {
       throw new Error('Invalid manifest.json payload');
     }
+    manifest.graph.authors = manifest.graph.authors || [];
+    manifest.graph.license = manifest.graph.license || null;
     manifest.graph.scopes = manifest.graph.scopes || [];
     manifest.graph.tours = manifest.graph.tours || [];
     manifest.graph.guides = manifest.graph.guides || [];

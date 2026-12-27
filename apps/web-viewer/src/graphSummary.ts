@@ -16,3 +16,8 @@ export function describeGuides(g: graph.GraphDTO): string {
   if (byScope.length < 2) return total;
   return `${total} (${byScope.map(({ scope, count }) => `${count} ${scope}`).join(', ')})`;
 }
+
+/** Such as "Ada, Ben and Cy". */
+export function joinNames(names: string[]): string {
+  return new Intl.ListFormat('en-GB').format(names);
+}

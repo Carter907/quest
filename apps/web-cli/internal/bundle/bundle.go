@@ -97,12 +97,20 @@ type ManifestGuideSummary struct {
 type ManifestGraph struct {
 	Title            string                 `json:"title"`
 	Description      string                 `json:"description"`
+	Authors          []string               `json:"authors,omitempty"`
+	License          *ManifestLicense       `json:"license,omitempty"`
 	Scopes           []string               `json:"scopes"`
 	RelaxedSubguides bool                   `json:"relaxed_subguides"`
 	StrictCoverage   bool                   `json:"strict_coverage"`
 	RequireSubguides bool                   `json:"require_subguides"`
 	Tours            []graph.TourDTO        `json:"tours"`
 	Guides           []ManifestGuideSummary `json:"guides"`
+}
+
+// ManifestLicense is the graph's license, ready to show. URL is empty for a license without a known link.
+type ManifestLicense struct {
+	Name string `json:"name"`
+	URL  string `json:"url,omitempty"`
 }
 
 // ManifestStandaloneQuizSummary extends StandaloneQuizSummaryDTO with data_path.
@@ -412,6 +420,8 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		Graph: ManifestGraph{
 			Title:            ws.Graph.Title,
 			Description:      ws.Graph.Description,
+			Authors:          publishedAuthors(ws.Graph.Authors),
+			License:          publishedLicense(ws.Graph.License),
 			Scopes:           nonNilStrings(ws.Graph.Scopes),
 			RelaxedSubguides: ws.Graph.RelaxedSubguides,
 			StrictCoverage:   ws.Graph.StrictCoverage,
@@ -673,6 +683,25 @@ func copyDir(srcDir string, dstDir string) error {
 		}
 		return os.WriteFile(target, data, 0644)
 	})
+}
+
+// publishedAuthors drops blank names, because compiling doesn't enforce the graph rules.
+func publishedAuthors(authors []string) []string {
+	var names []string
+	for _, author := range authors {
+		if name := strings.TrimSpace(author); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func publishedLicense(text string) *ManifestLicense {
+	license := graph.ResolveLicense(text)
+	if license.Name == "" {
+		return nil
+	}
+	return &ManifestLicense{Name: license.Name, URL: license.URL}
 }
 
 func nonNilStrings(s []string) []string {

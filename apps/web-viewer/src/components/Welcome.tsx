@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { describeGuides, pluralize } from '../graphSummary';
+import { describeGuides, joinNames, pluralize } from '../graphSummary';
 import { KNOWLEDGE_GRAPH_HELP } from '../helpLinks';
 import { studio } from '../state';
 import GuideContents from './GuideContents';
@@ -9,6 +9,9 @@ import HelpAnchor from './HelpAnchor';
 const Welcome = observer(function Welcome() {
   const { graph, practiceProgress, questionCount, resumeGuideId, startGuideId } = studio;
   if (!graph) return null;
+
+  const authors = studio.manifest?.graph.authors ?? [];
+  const license = studio.manifest?.graph.license;
 
   const quizCount = studio.quiz.standaloneQuizzes.length;
   const curriculumCount = studio.curriculum.curriculums.length;
@@ -28,6 +31,22 @@ const Welcome = observer(function Welcome() {
         {graph.description && (
           <p className="mt-3 mb-0 font-serif text-[16px] sm:text-[17px] leading-[1.6] text-body">
             {graph.description}
+          </p>
+        )}
+        {(authors.length > 0 || license) && (
+          <p className="mt-4 mb-0 text-xs leading-[1.6] text-muted wrap-anywhere">
+            {authors.length > 0 && `By ${joinNames(authors)}`}
+            {authors.length > 0 && license && ' · '}
+            {license?.url ? (
+              <HelpAnchor
+                href={license.url}
+                className="inline-flex gap-1 underline decoration-border underline-offset-[3px] hover:text-main hover:decoration-border-focus"
+              >
+                {license.name}
+              </HelpAnchor>
+            ) : (
+              license?.name
+            )}
           </p>
         )}
         <p className="mt-4 mb-0 text-xs leading-[1.6] text-muted">

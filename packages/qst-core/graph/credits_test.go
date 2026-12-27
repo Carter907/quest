@@ -121,3 +121,19 @@ func TestCreateWorkspaceWithCredits(t *testing.T) {
 		t.Errorf("expected format 2 with the author, got:\n%s", got)
 	}
 }
+
+func TestResolveLicense(t *testing.T) {
+	tests := []struct{ license, wantName, wantURL string }{
+		{"CC-BY-SA-4.0", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"},
+		{" cc-by-4.0 ", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"},
+		{"CC0-1.0", "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"},
+		{"All rights reserved", "All rights reserved", ""},
+		{"CC-BY-3.0", "CC-BY-3.0", ""},
+		{"", "", ""},
+	}
+	for _, tt := range tests {
+		if got := ResolveLicense(tt.license); got.Name != tt.wantName || got.URL != tt.wantURL {
+			t.Errorf("ResolveLicense(%q) = %+v, want {%s %s}", tt.license, got, tt.wantName, tt.wantURL)
+		}
+	}
+}

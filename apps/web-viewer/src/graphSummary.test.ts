@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { graph } from '@qst/ui/models';
-import { describeGuides } from './graphSummary';
+import { describeGuides, joinNames } from './graphSummary';
 
 function makeGraph(guides: [id: string, scope: string][]): graph.GraphDTO {
   return {
@@ -28,5 +28,14 @@ describe('describeGuides', () => {
   it('leaves out the split when every guide has the same scope', () => {
     expect(describeGuides(makeGraph([['A', 'concept']]))).toBe('1 guide');
     expect(describeGuides(makeGraph([]))).toBe('0 guides');
+  });
+});
+
+describe('joinNames', () => {
+  it('lists names as prose', () => {
+    expect(joinNames([])).toBe('');
+    expect(joinNames(['Ada'])).toBe('Ada');
+    expect(joinNames(['Ada', 'Ben'])).toBe('Ada and Ben');
+    expect(joinNames(['Ada', 'Ben', 'Cy'])).toBe('Ada, Ben and Cy');
   });
 });
