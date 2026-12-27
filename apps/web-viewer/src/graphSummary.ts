@@ -1,12 +1,5 @@
 import type { graph } from '@qst/ui/models';
 
-/** Where a newcomer should begin: the first tour's first guide, or else the graph's first guide. */
-export function findStartGuideId(g: graph.GraphDTO): string {
-  const known = new Set(g.guides.map((guide) => guide.id));
-  const toured = g.tours.flatMap((tour) => tour.guides || []).find((id) => known.has(id));
-  return toured ?? g.guides[0]?.id ?? '';
-}
-
 export function pluralize(count: number, noun: string, plural = `${noun}s`): string {
   return `${count} ${count === 1 ? noun : plural}`;
 }

@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { describeGuides, pluralize } from '../graphSummary';
 import { studio } from '../state';
+import GuideContents from './GuideContents';
 
 /** Introduces the graph: what it covers, how big it is and where to begin. */
 const Welcome = observer(function Welcome() {
@@ -49,6 +50,7 @@ const Welcome = observer(function Welcome() {
             </button>
           </div>
         )}
+        <GuideContents />
       </div>
     </main>
   );

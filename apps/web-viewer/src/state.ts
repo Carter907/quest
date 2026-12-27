@@ -43,7 +43,7 @@ import { CurriculumStore } from '@qst/ui/stores/curriculumStore';
 import { NoticeStore } from './noticeStore';
 import { FetchDataProvider, type DataProvider } from './data/provider';
 import { StaticWebBackend } from './backend/staticWebBackend';
-import { findStartGuideId } from './graphSummary';
+import { buildGuideLists, type GuideList } from './guideLists';
 import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
 
 configure({ enforceActions: 'never' });
@@ -569,8 +569,13 @@ class StudioState implements QstAppState {
     ];
   }
 
+  get guideLists(): GuideList[] {
+    return this.graph ? buildGuideLists(this.graph) : [];
+  }
+
+  /** Where a newcomer should begin: the first guide listed. */
   get startGuideId(): string {
-    return this.graph ? findStartGuideId(this.graph) : '';
+    return this.guideLists[0]?.sections[0].guideIds[0] ?? '';
   }
 
   get questionCount(): number {
