@@ -1,4 +1,4 @@
-import { configure, makeAutoObservable, runInAction } from 'mobx';
+import { configure, makeAutoObservable, reaction, runInAction } from 'mobx';
 import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
@@ -44,6 +44,7 @@ import { NoticeStore } from './noticeStore';
 import { FetchDataProvider, type DataProvider } from './data/provider';
 import { StaticWebBackend } from './backend/staticWebBackend';
 import { buildGuideLists, type GuideList } from './guideLists';
+import { clearLastGuides, loadLastGuide, saveLastGuide } from './lastGuide';
 import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
 
 configure({ enforceActions: 'never' });
@@ -82,6 +83,8 @@ class StudioState implements QstAppState {
   workspaceMode: WorkspaceMode = 'graph';
   /** Whether the graph's introduction covers the workspace. */
   welcomeOpen: boolean = false;
+  /** The guide most recently read in this browser, which may no longer exist. */
+  private lastGuideId: string = '';
   showCommandPalette: boolean = false;
 
   // Selected Guide & Navigator State
@@ -260,6 +263,14 @@ class StudioState implements QstAppState {
       },
       { autoBind: true }
     );
+
+    reaction(
+      () => this.guideOnScreen,
+      () => {
+        // Leaving the welcome page can pass through the guide behind it on the way to another.
+        queueMicrotask(() => this.rememberGuideOnScreen());
+      }
+    );
   }
 
   /** Stable per-origin namespace for sidebar UI state. */
@@ -308,6 +319,7 @@ class StudioState implements QstAppState {
         this.manifest = manifest;
         this.graph = manifest.graph;
         this.allItems = items;
+        this.lastGuideId = loadLastGuide(manifest.graph.title);
         this.quiz.setStandaloneQuizzes(manifest.standalone_quizzes || []);
         this.curriculum.setSummaries(manifest.curriculums || []);
         this.practice.onGraphLoaded(manifest.graph);
@@ -429,7 +441,7 @@ class StudioState implements QstAppState {
   /** Readies a guide behind other pages, so the graph workspace has one to show. */
   private async ensureGuideSelected() {
     if (!this.selectedGuideId) {
-      await this.selectGuide(this.startGuideId, { skipUrlSync: true });
+      await this.selectGuide(this.resumeGuideId || this.startGuideId, { skipUrlSync: true });
     }
   }
 
@@ -578,6 +590,29 @@ class StudioState implements QstAppState {
     return this.guideLists[0]?.sections[0].guideIds[0] ?? '';
   }
 
+  /** The guide to continue from, or empty when there is none. */
+  get resumeGuideId(): string {
+    const known = this.graph?.guides.some((guide) => guide.id === this.lastGuideId);
+    return known ? this.lastGuideId : '';
+  }
+
+  /** The guide being read. Guides loaded behind other pages or picked on the map don't count. */
+  private get guideOnScreen(): string {
+    const reading =
+      !this.welcomeOpen &&
+      this.workspaceMode === 'graph' &&
+      this.layout.graphCenterView === 'reader' &&
+      this.selectedGuide?.id === this.selectedGuideId;
+    return reading ? this.selectedGuideId : '';
+  }
+
+  private rememberGuideOnScreen() {
+    const id = this.guideOnScreen;
+    if (!this.graph || !id || id === this.lastGuideId) return;
+    this.lastGuideId = id;
+    saveLastGuide(this.graph.title, id);
+  }
+
   get questionCount(): number {
     return Object.values(this.manifest?.item_counts_by_guide ?? {}).reduce((a, b) => a + b, 0);
   }
@@ -653,6 +688,8 @@ class StudioState implements QstAppState {
 
   resetAllProgress() {
     clearAllProgress();
+    clearLastGuides();
+    this.lastGuideId = '';
     this.practice.resetHistory();
     this.quiz.resetHistory();
     this.curriculum.resetChecks();

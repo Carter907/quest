@@ -22,8 +22,10 @@ const MANIFEST = {
   item_counts_by_guide: { Loops: 2, Arrays: 1 }
 };
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 /** Opens the viewer at a path and records the addresses it adds to the browser's history. */
-async function openViewer(path: string) {
+async function openViewer(path: string, storage = new Map<string, string>()) {
   const location = { origin: 'http://localhost', pathname: '/', search: '' };
   const pushed: string[] = [];
   const go = (url: string) => {
@@ -34,6 +36,11 @@ async function openViewer(path: string) {
   vi.stubGlobal('window', {
     innerWidth: 1280,
     location,
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => void storage.set(key, value),
+      removeItem: (key: string) => void storage.delete(key)
+    },
     history: {
       pushState: (_: unknown, __: string, url: string) => {
         pushed.push(url);
@@ -55,10 +62,9 @@ async function openViewer(path: string) {
   vi.resetModules();
   const { studio } = await import('./state');
   await studio.loadBundle();
-  return { studio, location, pushed, go };
+  await settle();
+  return { studio, location, pushed, go, storage };
 }
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('welcome page', () => {
   beforeEach(() => {
@@ -113,5 +119,74 @@ describe('welcome page', () => {
     await studio.handlePopState();
     expect(studio.welcomeOpen).toBe(false);
     expect(studio.selectedGuideId).toBe('Loops');
+  });
+});
+
+describe('last guide', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is offered on the next visit', async () => {
+    const { storage } = await openViewer('/guide/Loops');
+    const { studio, pushed } = await openViewer('/', storage);
+    expect(studio.resumeGuideId).toBe('Loops');
+
+    studio.setWorkspaceMode('graph');
+    await settle();
+    expect(pushed).toEqual(['/guide/Loops']);
+  });
+
+  it('ignores the guide loaded behind the welcome page', async () => {
+    const { studio } = await openViewer('/');
+    expect(studio.selectedGuideId).toBe('Variables');
+    expect(studio.resumeGuideId).toBe('');
+
+    studio.setWorkspaceMode('graph');
+    studio.layout.setGraphCenterView('map');
+    await settle();
+    expect(studio.resumeGuideId).toBe('');
+  });
+
+  it('skips the guide passed through on the way to another', async () => {
+    const { studio, storage } = await openViewer('/');
+    const saved: string[] = [];
+    const set = storage.set.bind(storage);
+    storage.set = (key, value) => {
+      if (key === 'qst_last_guides') saved.push(value);
+      return set(key, value);
+    };
+    studio.setWorkspaceMode('graph');
+    await studio.selectGuide('Arrays');
+    await settle();
+    expect(saved).toEqual(['{"Test":"Arrays"}']);
+  });
+
+  it('is kept apart for each graph and dropped when the guide is gone', async () => {
+    const storage = new Map([['qst_last_guides', '{"Other":"Loops","Test":"Deleted"}']]);
+    const { studio } = await openViewer('/', storage);
+    expect(studio.resumeGuideId).toBe('');
+
+    studio.openGuide('Arrays');
+    await settle();
+    expect(JSON.parse(storage.get('qst_last_guides')!)).toEqual({
+      Other: 'Loops',
+      Test: 'Arrays'
+    });
+  });
+
+  it('survives damaged storage', async () => {
+    const { studio } = await openViewer('/', new Map([['qst_last_guides', '{oops']]));
+    expect(studio.loadError).toBe('');
+    expect(studio.resumeGuideId).toBe('');
+  });
+
+  it('is forgotten when progress is reset', async () => {
+    const { studio, storage } = await openViewer('/guide/Loops');
+    expect(studio.resumeGuideId).toBe('Loops');
+    studio.resetAllProgress();
+    await settle();
+    expect(studio.resumeGuideId).toBe('');
+    expect(storage.has('qst_last_guides')).toBe(false);
   });
 });

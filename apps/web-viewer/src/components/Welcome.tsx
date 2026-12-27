@@ -5,7 +5,7 @@ import GuideContents from './GuideContents';
 
 /** Introduces the graph: what it covers, how big it is and where to begin. */
 const Welcome = observer(function Welcome() {
-  const { graph, questionCount, startGuideId } = studio;
+  const { graph, questionCount, resumeGuideId, startGuideId } = studio;
   if (!graph) return null;
 
   const quizCount = studio.quiz.standaloneQuizzes.length;
@@ -36,10 +36,12 @@ const Welcome = observer(function Welcome() {
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={() => studio.openGuide(startGuideId)}
+              className="btn btn-primary max-w-full"
+              onClick={() => studio.openGuide(resumeGuideId || startGuideId)}
             >
-              Start with {startGuideId}
+              <span className="truncate leading-normal">
+                {resumeGuideId ? `Continue: ${resumeGuideId}` : `Start with ${startGuideId}`}
+              </span>
             </button>
             <button
               type="button"
