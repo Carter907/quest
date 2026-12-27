@@ -133,6 +133,8 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
       const res = await studio.updateManifest({
         title: draft.title.trim(),
         description: draft.description.trim(),
+        authors: draft.authors.map((name) => name.trim()).filter(Boolean),
+        license: draft.license.trim(),
         scopes: draft.scopes,
         relaxed_subguides: draft.relaxed_subguides,
         strict_coverage: draft.strict_coverage,
@@ -249,6 +251,51 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
                   placeholder="Optional graph description..."
                   className="input-field textarea text-xs"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="settings-authors" className="field-label">
+                      Authors
+                    </label>
+                    <textarea
+                      id="settings-authors"
+                      rows={2}
+                      value={draft.authors.join('\n')}
+                      onChange={(e) => {
+                        const authors = e.target.value ? e.target.value.split('\n') : [];
+                        setDraft((prev) => (prev ? { ...prev, authors } : prev));
+                        clearErrors();
+                      }}
+                      placeholder="Optional, one name per line"
+                      aria-describedby="settings-credits-hint"
+                      className="input-field textarea text-xs"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="settings-license" className="field-label">
+                      License
+                    </label>
+                    <input
+                      id="settings-license"
+                      type="text"
+                      value={draft.license}
+                      onChange={(e) => {
+                        setDraft((prev) => (prev ? { ...prev, license: e.target.value } : prev));
+                        clearErrors();
+                      }}
+                      placeholder="Optional, such as CC-BY-4.0"
+                      aria-describedby="settings-credits-hint"
+                      className="input-field text-xs"
+                    />
+                  </div>
+                </div>
+                <span id="settings-credits-hint" className="text-[11px] text-dim">
+                  Shown to anyone you share the graph with. Older versions of Quest and qst can't open
+                  graphs that use these fields.
+                </span>
               </div>
             </div>
 

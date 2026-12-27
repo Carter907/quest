@@ -3,6 +3,8 @@ import type { graph, workspace } from '../../wailsjs/go/models';
 export interface ManifestDraft {
   title: string;
   description: string;
+  authors: string[];
+  license: string;
   scopes: string[];
   relaxed_subguides: boolean;
   strict_coverage: boolean;
@@ -39,6 +41,8 @@ export function defaultManifestDraft(title = '', description = ''): ManifestDraf
   return {
     title,
     description,
+    authors: [],
+    license: '',
     scopes: ['definition', 'description', 'explanation', 'lesson'],
     relaxed_subguides: false,
     strict_coverage: false,
@@ -51,6 +55,8 @@ export function manifestDraftFromGraph(g: graph.GraphDTO): ManifestDraft {
   return {
     title: g.title || '',
     description: g.description || '',
+    authors: [...(g.authors || [])],
+    license: g.license || '',
     scopes: [...(g.scopes || [])],
     relaxed_subguides: Boolean(g.relaxed_subguides),
     strict_coverage: Boolean(g.strict_coverage),
@@ -283,11 +289,16 @@ export function manifestDraftEquals(a: ManifestDraft, b: ManifestDraft): boolean
   if (
     a.title !== b.title ||
     a.description !== b.description ||
+    a.license !== b.license ||
     a.relaxed_subguides !== b.relaxed_subguides ||
     a.strict_coverage !== b.strict_coverage ||
     a.require_subguides !== b.require_subguides
   ) {
     return false;
+  }
+  if (a.authors.length !== b.authors.length) return false;
+  for (let i = 0; i < a.authors.length; i++) {
+    if (a.authors[i] !== b.authors[i]) return false;
   }
   if (a.scopes.length !== b.scopes.length) return false;
   for (let i = 0; i < a.scopes.length; i++) {

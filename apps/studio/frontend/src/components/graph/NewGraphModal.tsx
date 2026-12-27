@@ -101,6 +101,8 @@ const NewGraphModal = observer(function NewGraphModal() {
       const res = await studio.createGraphWorkspace(parentDir.trim(), folderName.trim(), {
         title: draft.title.trim(),
         description: draft.description.trim(),
+        authors: draft.authors,
+        license: draft.license,
         scopes: draft.scopes,
         relaxed_subguides: draft.relaxed_subguides,
         strict_coverage: draft.strict_coverage,

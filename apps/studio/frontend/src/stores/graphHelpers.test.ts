@@ -19,6 +19,8 @@ describe('graphHelpers', () => {
     const d = defaultManifestDraft('Systems', 'Core systems');
     expect(d.title).toBe('Systems');
     expect(d.description).toBe('Core systems');
+    expect(d.authors).toEqual([]);
+    expect(d.license).toBe('');
     expect(d.scopes).toEqual(['definition', 'description', 'explanation', 'lesson']);
     expect(d.require_subguides).toBe(true);
     expect(d.relaxed_subguides).toBe(false);
@@ -126,6 +128,22 @@ describe('graphHelpers', () => {
     b.tours[0].guides.push('extra');
     expect(manifestDraftEquals(a, b)).toBe(false);
     expect(a.tours[0].guides).toEqual(['variables', 'pointers']);
+  });
+
+  it('tracks edits to authors and license', () => {
+    const g = { title: 'Intro', authors: ['Ada', 'Ben'], license: 'CC-BY-4.0' } as graph.GraphDTO;
+    const saved = manifestDraftFromGraph(g);
+    expect(saved.authors).toEqual(['Ada', 'Ben']);
+    expect(saved.license).toBe('CC-BY-4.0');
+
+    expect(manifestDraftEquals(saved, { ...saved, authors: ['Ada', 'Cy'] })).toBe(false);
+    expect(manifestDraftEquals(saved, { ...saved, authors: ['Ada'] })).toBe(false);
+    expect(manifestDraftEquals(saved, { ...saved, license: '' })).toBe(false);
+    expect(manifestDraftEquals(saved, { ...saved, authors: ['Ada', 'Ben'] })).toBe(true);
+
+    const empty = manifestDraftFromGraph({ title: 'Intro' } as graph.GraphDTO);
+    expect(empty.authors).toEqual([]);
+    expect(empty.license).toBe('');
   });
 
   it('formats concise rename impact summaries and deduplicates guide/curriculum refs', () => {
