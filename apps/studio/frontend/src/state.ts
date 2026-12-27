@@ -888,9 +888,11 @@ class StudioState implements QstAppState {
     }
     try {
       this.statusMessage = 'Loading graph...';
+      // Switch only once the graph loads, or the one still on screen would save into this folder.
+      const loadedGraph = await LoadGraph(dir);
       this.editor.clearDraft();
       this.graphDir = dir;
-      this.graph = await LoadGraph(dir);
+      this.graph = loadedGraph;
       this.allItems = await this.backend.loadAllItems();
       this.practice.onGraphLoaded(this.graph as unknown as uiGraph.GraphDTO);
       await this.loadRecents();
