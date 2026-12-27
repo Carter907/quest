@@ -18,9 +18,12 @@ const TAG_STYLES: Record<PaletteItem['category'], string> = {
 };
 
 const CommandPalette = observer(function CommandPalette({
-  extraActions = []
+  extraActions = [],
+  hiddenActionIds = []
 }: {
   extraActions?: PaletteItem[];
+  /** Actions that would do nothing in the app's current view. */
+  hiddenActionIds?: string[];
 }) {
   const studio = useQstStore();
   const [commandQuery, setCommandQuery] = useState('');
@@ -47,7 +50,7 @@ const CommandPalette = observer(function CommandPalette({
   }
 
   function getPaletteItems(): PaletteItem[] {
-    const items: PaletteItem[] = [
+    const allActions: PaletteItem[] = [
       {
         id: 'act-toggle-theme',
         label:
@@ -147,6 +150,7 @@ const CommandPalette = observer(function CommandPalette({
         action: () => studio.layout.resetZoom()
       }
     ];
+    const items = allActions.filter((it) => !hiddenActionIds.includes(it.id));
 
     if (studio.curriculum.curriculums.length > 0) {
       items.unshift({

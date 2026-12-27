@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { buildRouteUrl, parseRoute } from './router';
 
 describe('router', () => {
-  it('parses root path as default graph mode', () => {
-    expect(parseRoute('/', '')).toEqual({
-      mode: 'graph',
-      guideId: undefined
-    });
+  it('opens the welcome page at the root path', () => {
+    expect(parseRoute('/', '')).toEqual({ mode: 'welcome' });
+    expect(parseRoute('', '')).toEqual({ mode: 'welcome' });
+    expect(parseRoute('/', '?ref=newsletter')).toEqual({ mode: 'welcome' });
+    expect(buildRouteUrl({ mode: 'welcome' })).toBe('/');
   });
 
   it('parses guide routes with single line and line ranges', () => {

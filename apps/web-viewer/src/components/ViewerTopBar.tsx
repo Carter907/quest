@@ -29,9 +29,9 @@ function PanelIcon({ side }: { side: 'left' | 'right' }) {
 
 /** The bar measures itself, not the window, so it also adapts when the page is zoomed. */
 const ViewerTopBar = observer(function ViewerTopBar() {
-  const { layout, workspaceMode } = studio;
+  const { layout, welcomeOpen, workspaceMode } = studio;
   const quizRunning = workspaceMode === 'quizzes' && studio.quiz.quizStage === 'running';
-  const showPanelButtons = Boolean(studio.graph) && !quizRunning;
+  const showPanelButtons = Boolean(studio.graph) && !welcomeOpen && !quizRunning;
   const rightPanel =
     workspaceMode === 'graph'
       ? {
@@ -76,8 +76,10 @@ const ViewerTopBar = observer(function ViewerTopBar() {
                 key={mode}
                 type="button"
                 role="tab"
-                aria-selected={workspaceMode === mode}
-                className={`editorial-tab ${workspaceMode === mode ? 'is-active' : ''}`}
+                aria-selected={!welcomeOpen && workspaceMode === mode}
+                className={`editorial-tab ${
+                  !welcomeOpen && workspaceMode === mode ? 'is-active' : ''
+                }`}
                 onClick={() => studio.setWorkspaceMode(mode)}
               >
                 {label}

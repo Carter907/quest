@@ -2,6 +2,9 @@ import { formatRanges, parseLinesParam, type LineRange } from '@qst/ui/stores/se
 
 export type AppRoute =
   | {
+      mode: 'welcome';
+    }
+  | {
       mode: 'graph';
       guideId?: string;
       lines?: readonly LineRange[];
@@ -76,10 +79,18 @@ export function parseRoute(pathname: string, search: string): AppRoute {
     lines = parseLinesParam(params.get('lines') || '');
   }
 
+  if (cleanPath === '/' && !view) {
+    return { mode: 'welcome' };
+  }
+
   return { mode: 'graph', guideId, ...(lines.length > 0 ? { lines } : {}), ...(view ? { view } : {}) };
 }
 
 export function buildRouteUrl(route: AppRoute): string {
+  if (route.mode === 'welcome') {
+    return '/';
+  }
+
   if (route.mode === 'quizzes') {
     if (route.quizId) {
       return `/quizzes/${encodeURIComponent(route.quizId)}`;

@@ -35,7 +35,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 const ViewMenu = observer(function ViewMenu() {
   const { open, setOpen, wrapRef, buttonRef } = useMenu();
-  const { layout } = studio;
+  const { layout, welcomeOpen } = studio;
 
   return (
     <div className="relative" ref={wrapRef}>
@@ -60,14 +60,14 @@ const ViewMenu = observer(function ViewMenu() {
           {studio.workspaceMode === 'graph' && studio.graph && (
             <Row label="View">
               <Choice
-                active={layout.graphCenterView === 'reader'}
-                onClick={() => layout.setGraphCenterView('reader')}
+                active={!welcomeOpen && layout.graphCenterView === 'reader'}
+                onClick={() => studio.openGraphView('reader')}
               >
                 Reader
               </Choice>
               <Choice
-                active={layout.graphCenterView === 'map'}
-                onClick={() => layout.setGraphCenterView('map')}
+                active={!welcomeOpen && layout.graphCenterView === 'map'}
+                onClick={() => studio.openGraphView('map')}
               >
                 Map
               </Choice>

@@ -13,9 +13,16 @@ import CurriculumWorkspace from '@qst/ui/components/curriculums/CurriculumWorksp
 import GuideEnd from './components/GuideEnd';
 import Notices from './components/Notices';
 import ViewerTopBar from './components/ViewerTopBar';
+import Welcome from './components/Welcome';
 import { studio } from './state';
 
 const EXTRA_PALETTE_ACTIONS: PaletteItem[] = [
+  {
+    id: 'act-about-graph',
+    label: 'About This Graph',
+    category: 'action',
+    action: () => studio.showWelcome()
+  },
   {
     id: 'act-copy-link',
     label: 'Copy Shareable Link to Current View',
@@ -31,6 +38,9 @@ const EXTRA_PALETTE_ACTIONS: PaletteItem[] = [
     action: () => studio.exportProgressFile()
   }
 ];
+
+/** Panels the welcome page doesn't have. */
+const WELCOME_HIDDEN_ACTIONS = ['act-about-graph', 'act-sidebar', 'act-inspector'];
 
 /** Whether Escape belongs to an open dialog, an open option list or the field being typed in. */
 function closesSomethingElse(target: EventTarget | null): boolean {
@@ -154,7 +164,10 @@ const App = observer(function App() {
     <QstProvider backend={studio.backend} store={studio}>
       <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
         <ViewerTopBar />
-        <CommandPalette extraActions={EXTRA_PALETTE_ACTIONS} />
+        <CommandPalette
+          extraActions={EXTRA_PALETTE_ACTIONS}
+          hiddenActionIds={studio.welcomeOpen ? WELCOME_HIDDEN_ACTIONS : undefined}
+        />
 
         {studio.loading ? (
           <div className="flex-1 flex justify-center items-center bg-primary p-5">
@@ -191,6 +204,8 @@ const App = observer(function App() {
               </button>
             </div>
           </div>
+        ) : studio.welcomeOpen ? (
+          <Welcome />
         ) : studio.workspaceMode === 'curriculums' ? (
           <CurriculumWorkspace />
         ) : studio.workspaceMode === 'quizzes' ? (

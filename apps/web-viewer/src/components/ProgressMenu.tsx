@@ -76,9 +76,11 @@ const ProgressMenu = observer(function ProgressMenu() {
                 <button
                   key={mode}
                   type="button"
-                  aria-pressed={studio.workspaceMode === mode}
+                  aria-pressed={!studio.welcomeOpen && studio.workspaceMode === mode}
                   className={`w-full flex items-center justify-between bg-transparent border-none text-[12px] px-2.5 py-[9px] cursor-pointer text-left hover:bg-card-hover ${
-                    studio.workspaceMode === mode ? 'text-accent font-semibold' : 'text-main'
+                    !studio.welcomeOpen && studio.workspaceMode === mode
+                      ? 'text-accent font-semibold'
+                      : 'text-main'
                   }`}
                   onClick={() => {
                     studio.setWorkspaceMode(mode);
@@ -94,11 +96,18 @@ const ProgressMenu = observer(function ProgressMenu() {
               <div className="h-px bg-border my-1" />
             </div>
           )}
-          {studio.graph?.description && (
+          {studio.graph && !studio.welcomeOpen && (
             <>
-              <div className="text-[11px] text-muted px-2.5 py-1.5 leading-[1.4]">
-                {studio.graph.description}
-              </div>
+              <button
+                type="button"
+                className="w-full bg-transparent border-none text-main text-[11px] font-medium px-2.5 py-[7px] cursor-pointer text-left hover:bg-card-hover"
+                onClick={() => {
+                  studio.showWelcome();
+                  setOpen(false);
+                }}
+              >
+                About this graph
+              </button>
               <div className="h-px bg-border my-1" />
             </>
           )}

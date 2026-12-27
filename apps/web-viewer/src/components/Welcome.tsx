@@ -1,0 +1,57 @@
+import { observer } from 'mobx-react-lite';
+import { describeGuides, pluralize } from '../graphSummary';
+import { studio } from '../state';
+
+/** Introduces the graph: what it covers, how big it is and where to begin. */
+const Welcome = observer(function Welcome() {
+  const { graph, questionCount, startGuideId } = studio;
+  if (!graph) return null;
+
+  const quizCount = studio.quiz.standaloneQuizzes.length;
+  const curriculumCount = studio.curriculum.curriculums.length;
+  const counts = [
+    describeGuides(graph),
+    questionCount > 0 && pluralize(questionCount, 'practice question'),
+    quizCount > 0 && pluralize(quizCount, 'quiz', 'quizzes'),
+    curriculumCount > 0 && pluralize(curriculumCount, 'curriculum')
+  ].filter(Boolean);
+
+  return (
+    <main className="flex-1 min-h-0 overflow-y-auto bg-primary">
+      <div className="max-w-[576px] mx-auto px-4 py-10 sm:py-16">
+        <h1 className="m-0 font-serif text-[28px] sm:text-[32px] leading-[1.25] font-semibold tracking-[-0.015em] text-main">
+          {graph.title}
+        </h1>
+        {graph.description && (
+          <p className="mt-3 mb-0 font-serif text-[16px] sm:text-[17px] leading-[1.6] text-body">
+            {graph.description}
+          </p>
+        )}
+        <p className="mt-4 mb-0 text-xs leading-[1.6] text-muted">
+          {/* Lines break between counts, not inside them. */}
+          {counts.map((count) => String(count).replaceAll(' ', '\u00a0')).join(' · ')}
+        </p>
+        {startGuideId && (
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => studio.openGuide(startGuideId)}
+            >
+              Start with {startGuideId}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => studio.openGraphView('map')}
+            >
+              View map
+            </button>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+});
+
+export default Welcome;

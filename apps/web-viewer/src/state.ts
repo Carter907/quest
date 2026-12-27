@@ -43,6 +43,7 @@ import { CurriculumStore } from '@qst/ui/stores/curriculumStore';
 import { NoticeStore } from './noticeStore';
 import { FetchDataProvider, type DataProvider } from './data/provider';
 import { StaticWebBackend } from './backend/staticWebBackend';
+import { findStartGuideId } from './graphSummary';
 import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
 
 configure({ enforceActions: 'never' });
@@ -79,6 +80,8 @@ class StudioState implements QstAppState {
 
   // Global Shell State
   workspaceMode: WorkspaceMode = 'graph';
+  /** Whether the graph's introduction covers the workspace. */
+  welcomeOpen: boolean = false;
   showCommandPalette: boolean = false;
 
   // Selected Guide & Navigator State
@@ -316,7 +319,7 @@ class StudioState implements QstAppState {
       const initialRoute: AppRoute =
         typeof window !== 'undefined'
           ? parseRoute(window.location.pathname, window.location.search)
-          : { mode: 'graph' };
+          : { mode: 'welcome' };
 
       await this.applyRoute(initialRoute, true);
     } catch (err: any) {
@@ -341,7 +344,15 @@ class StudioState implements QstAppState {
   private async applyRoute(route: AppRoute, replaceUrl: boolean) {
     if (!this.graph) return;
     this.applyingRoute = true;
+    this.welcomeOpen = route.mode === 'welcome';
     try {
+      if (route.mode === 'welcome') {
+        this.workspaceMode = 'graph';
+        this.selectedRanges = [];
+        await this.ensureGuideSelected();
+        return;
+      }
+
       if (route.mode === 'curriculums') {
         if (this.curriculum.curriculums.length > 0) {
           this.workspaceMode = 'curriculums';
@@ -354,9 +365,7 @@ class StudioState implements QstAppState {
             unitId: route.unitId,
             skipUrlSync: true
           });
-          if (!this.selectedGuideId && this.graph.guides.length > 0) {
-            await this.selectGuide(this.graph.guides[0].id, { skipUrlSync: true });
-          }
+          await this.ensureGuideSelected();
           if (replaceUrl) {
             this.syncUrl(true);
           }
@@ -373,9 +382,7 @@ class StudioState implements QstAppState {
               : this.quiz.standaloneQuizzes[0].id;
           await this.quiz.selectStandaloneQuiz(targetQuiz, { skipUrlSync: true });
         }
-        if (!this.selectedGuideId && this.graph.guides.length > 0) {
-          await this.selectGuide(this.graph.guides[0].id, { skipUrlSync: true });
-        }
+        await this.ensureGuideSelected();
         if (replaceUrl) {
           this.syncUrl(true);
         }
@@ -390,7 +397,7 @@ class StudioState implements QstAppState {
         const targetGuide =
           graphRoute.guideId && guides.some((g) => g.id === graphRoute.guideId)
             ? graphRoute.guideId
-            : guides[0].id;
+            : this.startGuideId;
         await this.selectGuide(targetGuide, { skipUrlSync: true });
 
         const lines = graphRoute.lines;
@@ -419,8 +426,19 @@ class StudioState implements QstAppState {
     }
   }
 
+  /** Readies a guide behind other pages, so the graph workspace has one to show. */
+  private async ensureGuideSelected() {
+    if (!this.selectedGuideId) {
+      await this.selectGuide(this.startGuideId, { skipUrlSync: true });
+    }
+  }
+
   private syncUrl(replace = false) {
     if (this.applyingRoute) return;
+    if (this.welcomeOpen) {
+      syncBrowserUrl({ mode: 'welcome' }, replace);
+      return;
+    }
     if (this.workspaceMode === 'curriculums') {
       syncBrowserUrl(
         {
@@ -448,8 +466,9 @@ class StudioState implements QstAppState {
   }
 
   getShareableUrl(): string {
-    const route: AppRoute =
-      this.workspaceMode === 'curriculums'
+    const route: AppRoute = this.welcomeOpen
+      ? { mode: 'welcome' }
+      : this.workspaceMode === 'curriculums'
         ? {
             mode: 'curriculums',
             curriculumId: this.curriculum.selectedCurriculumId || undefined,
@@ -487,7 +506,35 @@ class StudioState implements QstAppState {
 
   // --- Workspace Mode ---
 
+  showWelcome() {
+    if (this.welcomeOpen) return;
+    this.welcomeOpen = true;
+    this.workspaceMode = 'graph';
+    this.selectedRanges = [];
+    this.layout.closeMobileDrawers();
+    this.syncUrl(false);
+  }
+
+  openGuide(id: string) {
+    void this.selectGuide(id);
+    this.openGraphView('reader');
+  }
+
+  openGraphView(view: GraphCenterView) {
+    this.setWorkspaceMode('graph');
+    this.layout.setGraphCenterView(view);
+  }
+
   setWorkspaceMode(mode: WorkspaceMode) {
+    if (this.welcomeOpen) {
+      this.welcomeOpen = false;
+      if (mode === 'graph') {
+        // Callers often pick a guide or view next. Waiting for that keeps the guide behind the
+        // welcome page out of the browser's history.
+        queueMicrotask(() => this.syncUrl(false));
+        return;
+      }
+    }
     if (this.workspaceMode === mode) return;
     this.workspaceMode = mode;
     if (
@@ -522,6 +569,14 @@ class StudioState implements QstAppState {
     ];
   }
 
+  get startGuideId(): string {
+    return this.graph ? findStartGuideId(this.graph) : '';
+  }
+
+  get questionCount(): number {
+    return Object.values(this.manifest?.item_counts_by_guide ?? {}).reduce((a, b) => a + b, 0);
+  }
+
   /** Whether the current mode's list is open. */
   get sidebarOpen(): boolean {
     if (this.workspaceMode === 'curriculums') return this.layout.curriculumSidebarOpen;
@@ -530,6 +585,7 @@ class StudioState implements QstAppState {
   }
 
   toggleSidebar() {
+    if (this.welcomeOpen) return;
     if (this.workspaceMode === 'curriculums') {
       this.layout.toggleCurriculumSidebar();
     } else if (this.workspaceMode === 'quizzes') {
@@ -685,7 +741,7 @@ class StudioState implements QstAppState {
   // --- Global Study Keyboard Navigation ---
 
   handleStudyKeydown(e: KeyboardEvent): boolean {
-    if (this.showCommandPalette || !this.graph) return false;
+    if (this.showCommandPalette || !this.graph || this.welcomeOpen) return false;
 
     if (this.workspaceMode === 'quizzes' && this.quiz.quizSession.stage === 'running') {
       return this.quiz.quizSession.handleStudyKeydown(e, {
