@@ -1,7 +1,9 @@
 import { observer } from 'mobx-react-lite';
 import { describeGuides, pluralize } from '../graphSummary';
+import { KNOWLEDGE_GRAPH_HELP } from '../helpLinks';
 import { studio } from '../state';
 import GuideContents from './GuideContents';
+import HelpAnchor from './HelpAnchor';
 
 /** Introduces the graph: what it covers, how big it is and where to begin. */
 const Welcome = observer(function Welcome() {
@@ -37,6 +39,12 @@ const Welcome = observer(function Welcome() {
             {practiceProgress.correct} of {practiceProgress.total} practice questions correct
           </p>
         )}
+        <HelpAnchor
+          href={KNOWLEDGE_GRAPH_HELP.url}
+          className="mt-1 inline-flex gap-1 text-xs leading-[1.6] text-muted underline decoration-border underline-offset-[3px] hover:text-main hover:decoration-border-focus"
+        >
+          New to knowledge graphs?
+        </HelpAnchor>
         {startGuideId && (
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button

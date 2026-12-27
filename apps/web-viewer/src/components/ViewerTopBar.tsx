@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { studio } from '../state';
+import HelpMenu from './HelpMenu';
 import ProgressMenu from './ProgressMenu';
 import ViewMenu from './ViewMenu';
 
@@ -120,6 +121,7 @@ const ViewerTopBar = observer(function ViewerTopBar() {
           </button>
         )}
 
+        <HelpMenu />
         <ViewMenu />
       </div>
     </header>
