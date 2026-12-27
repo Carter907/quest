@@ -88,16 +88,14 @@ func TestUpdateManifestPreservesQstYamlFilename(t *testing.T) {
 	dir := t.TempDir()
 	qstYAML := `title: Legacy Name
 scopes: [definition]
-adherences: [strict]
 `
 	if err := os.WriteFile(filepath.Join(dir, "qst.yaml"), []byte(qstYAML), 0644); err != nil {
 		t.Fatal(err)
 	}
 
 	res, err := UpdateManifest(dir, ManifestInputDTO{
-		Title:      "Updated Name",
-		Scopes:     []string{"definition"},
-		Adherences: []string{"strict"},
+		Title:  "Updated Name",
+		Scopes: []string{"definition"},
 	})
 	if err != nil || !res.Saved {
 		t.Fatalf("UpdateManifest failed: res=%+v err=%v", res, err)
@@ -165,7 +163,7 @@ func TestGuideCreateSaveAtomicAndMove(t *testing.T) {
 		Scope: "description",
 		Body:  "# Memory Model\n\nLine 3\nLine 4",
 		SubGuides: []SubGuideDTO{
-			{Guide: "variables", Adherence: "strict", Segment: "1-4"},
+			{Guide: "variables", Segment: "1-4"},
 		},
 	})
 	if err != nil || !descRes.Saved || !descRes.Validation.Valid {
@@ -178,7 +176,7 @@ func TestGuideCreateSaveAtomicAndMove(t *testing.T) {
 		Scope: "description",
 		Body:  "# Memory Model\nShort",
 		SubGuides: []SubGuideDTO{
-			{Guide: "variables", Adherence: "strict", Segment: "1-4"},
+			{Guide: "variables", Segment: "1-4"},
 		},
 	})
 	if err != nil || !outOfBoundsSave.Saved || !hasIssueCode(outOfBoundsSave.Validation, "subguide_segment_out_of_bounds") {
@@ -195,7 +193,7 @@ func TestGuideCreateSaveAtomicAndMove(t *testing.T) {
 		Scope: "description",
 		Body:  "# Memory Model\nShort",
 		SubGuides: []SubGuideDTO{
-			{Guide: "variables", Adherence: "strict", Segment: "1-2"},
+			{Guide: "variables", Segment: "1-2"},
 		},
 	})
 	if err != nil || !goodSave.Saved || !goodSave.Validation.Valid || goodSave.Guide.LineCount != 2 {
@@ -299,7 +297,7 @@ func TestMissingFrontmatterIncrementalRepair(t *testing.T) {
 		Scope: "description",
 		Body:  "# Overview\n\nLinks plain_a.",
 		SubGuides: []SubGuideDTO{
-			{Guide: "plain_a", Adherence: "strict", Segment: "1-3"},
+			{Guide: "plain_a", Segment: "1-3"},
 		},
 	})
 	if err != nil || !parentRes.Saved {
@@ -312,7 +310,7 @@ func TestMissingFrontmatterIncrementalRepair(t *testing.T) {
 		Scope: "description",
 		Body:  detailA.Body,
 		SubGuides: []SubGuideDTO{
-			{Guide: "plain_b", Adherence: "strict", Segment: "1-3"},
+			{Guide: "plain_b", Segment: "1-3"},
 		},
 	})
 	if err != nil || !regressRes.Saved {
@@ -335,7 +333,6 @@ func TestMissingFrontmatterIncrementalRepair(t *testing.T) {
 		Title:            "Repair Graph Renamed",
 		Description:      "Incremental fix",
 		Scopes:           []string{"definition", "description", "explanation", "lesson"},
-		Adherences:       []string{"strict", "detailed", "introductory", "vague"},
 		RequireSubguides: true,
 	})
 	if err != nil || !updOK.Saved {
@@ -344,7 +341,6 @@ func TestMissingFrontmatterIncrementalRepair(t *testing.T) {
 	updBad, err := UpdateManifest(dir, ManifestInputDTO{
 		Title:            "Repair Graph Renamed",
 		Scopes:           []string{"description", "explanation"},
-		Adherences:       []string{"strict", "detailed"},
 		RequireSubguides: true,
 	})
 	if err != nil || updBad.Saved || !hasIssueCode(updBad.Validation, "guide_unknown_scope") {

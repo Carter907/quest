@@ -22,8 +22,6 @@ description: Test workspace for qst-web compiler
 scopes:
   - definition
   - explanation
-adherences:
-  - strict
 tours:
   - name: Intro Tour
     guides:
@@ -53,7 +51,6 @@ prerequisites:
   - variables
 sub_guides:
   - guide: variables
-    adherence: strict
     segment: 1-2
 ---
 # Foo Bar

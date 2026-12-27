@@ -27,17 +27,15 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
   const guide = activeGraph?.guides.find((g) => g.id === guideId) || null;
 
   const [subTarget, setSubTarget] = useState('');
-  const [subAdherence, setSubAdherence] = useState(activeGraph?.adherences?.[0] || '');
   const [subSegment, setSubSegment] = useState('');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
     setSubTarget('');
-    setSubAdherence(activeGraph?.adherences?.[0] || '');
     setSubSegment(`1-${Math.max(1, guide?.line_count || 1)}`);
     setErrors([]);
-  }, [guideId, guide?.line_count, activeGraph?.adherences]);
+  }, [guideId, guide?.line_count]);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -60,7 +58,6 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
   }, [onClose]);
 
   const scopes = activeGraph?.scopes || [];
-  const adherences = activeGraph?.adherences || [];
   const scopeLevel = guide ? scopes.indexOf(guide.scope) : -1;
   const isNonLeaf = scopeLevel > 0;
 
@@ -84,7 +81,7 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
   async function applyMutation(
     mutator: (detail: graph.GuideDetailDTO) => {
       prerequisites: string[];
-      sub_guides: Array<{ guide: string; adherence: string; segment: string }>;
+      sub_guides: Array<{ guide: string; segment: string }>;
     }
   ) {
     setBusy(true);
@@ -155,7 +152,6 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                         prerequisites: (d.prerequisites || []).filter((id) => id !== p),
                         sub_guides: (d.sub_guides || []).map((sg) => ({
                           guide: sg.guide,
-                          adherence: sg.adherence,
                           segment: sg.segment
                         }))
                       }))
@@ -180,7 +176,6 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                   prerequisites: [...(d.prerequisites || []), target],
                   sub_guides: (d.sub_guides || []).map((sg) => ({
                     guide: sg.guide,
-                    adherence: sg.adherence,
                     segment: sg.segment
                   }))
                 }));
@@ -220,7 +215,6 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                       <span className="font-mono truncate max-w-[120px]" title={sg.segment}>
                         {segmentLabel(sg.segment, 'L')}
                       </span>
-                      <span>{sg.adherence}</span>
                       <button
                         type="button"
                         disabled={busy}
@@ -232,7 +226,6 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                               .filter((_, i) => i !== idx)
                               .map((item) => ({
                                 guide: item.guide,
-                                adherence: item.adherence,
                                 segment: item.segment
                               }))
                           }))
@@ -262,19 +255,7 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                     </option>
                   ))}
                 </select>
-                <div className="grid grid-cols-[1fr_80px_auto] gap-1 items-center">
-                  <select
-                    value={subAdherence}
-                    disabled={busy}
-                    onChange={(e) => setSubAdherence(e.target.value)}
-                    className="input-field py-1 text-xs min-w-0"
-                  >
-                    {adherences.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid grid-cols-[1fr_auto] gap-1 items-center">
                   <input
                     type="text"
                     value={subSegment}
@@ -290,7 +271,6 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                     disabled={busy || !subTarget}
                     onClick={() => {
                       const target = subTarget;
-                      const adherence = subAdherence || adherences[0] || '';
                       const segment =
                         subSegment.trim() || `1-${Math.max(1, guide.line_count || 1)}`;
                       void applyMutation((d) => ({
@@ -298,10 +278,9 @@ const MetroEdgePopover = observer(function MetroEdgePopover({
                         sub_guides: [
                           ...(d.sub_guides || []).map((item) => ({
                             guide: item.guide,
-                            adherence: item.adherence,
                             segment: item.segment
                           })),
-                          { guide: target, adherence, segment }
+                          { guide: target, segment }
                         ]
                       })).then(() => {
                         setSubTarget('');

@@ -1,7 +1,6 @@
 export namespace graph {
   export interface SubGuideDTO {
     guide: string;
-    adherence: string;
     segment: string;
   }
 
@@ -24,7 +23,6 @@ export namespace graph {
     title: string;
     description: string;
     scopes: string[];
-    adherences: string[];
     relaxed_subguides?: boolean;
     strict_coverage?: boolean;
     require_subguides?: boolean;

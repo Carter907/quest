@@ -2,7 +2,6 @@ import type { graph } from '../../wailsjs/go/models';
 
 export interface EditableSubGuide {
   guide: string;
-  adherence: string;
   segment: string;
 }
 
@@ -41,7 +40,6 @@ export function createGuideDraftSnapshot(detail: graph.GuideDetailDTO): GuideDra
     prerequisites: [...(detail.prerequisites || [])],
     sub_guides: (detail.sub_guides || []).map((sg) => ({
       guide: sg.guide || '',
-      adherence: sg.adherence || '',
       segment: sg.segment || ''
     })),
     body: detail.body || '',
@@ -89,7 +87,7 @@ export function isGuideDraftDirty(
   for (let i = 0; i < draft.sub_guides.length; i++) {
     const a = draft.sub_guides[i];
     const b = baseSubs[i];
-    if (a.guide !== (b.guide || '') || a.adherence !== (b.adherence || '') || a.segment !== (b.segment || '')) {
+    if (a.guide !== (b.guide || '') || a.segment !== (b.segment || '')) {
       return true;
     }
   }
@@ -178,7 +176,6 @@ export function serializeStructuredToRaw(
     lines.push('sub_guides:');
     for (const sg of draft.sub_guides) {
       lines.push(`  - guide: ${yamlQuote(sg.guide)}`);
-      lines.push(`    adherence: ${yamlQuote(sg.adherence)}`);
       lines.push(`    segment: ${JSON.stringify(sg.segment)}`);
     }
   }

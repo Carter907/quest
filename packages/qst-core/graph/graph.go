@@ -11,9 +11,8 @@ import (
 )
 
 type SubGuideDTO struct {
-	Guide     string `json:"guide" yaml:"guide"`
-	Adherence string `json:"adherence" yaml:"adherence"`
-	Segment   string `json:"segment" yaml:"segment"`
+	Guide   string `json:"guide" yaml:"guide"`
+	Segment string `json:"segment" yaml:"segment"`
 }
 
 type GuideSummaryDTO struct {
@@ -36,7 +35,6 @@ type GraphDTO struct {
 	Title            string            `json:"title" yaml:"title"`
 	Description      string            `json:"description" yaml:"description"`
 	Scopes           []string          `json:"scopes" yaml:"scopes"`
-	Adherences       []string          `json:"adherences" yaml:"adherences"`
 	RelaxedSubguides bool              `json:"relaxed_subguides" yaml:"relaxed_subguides"`
 	StrictCoverage   bool              `json:"strict_coverage" yaml:"strict_coverage"`
 	RequireSubguides bool              `json:"require_subguides" yaml:"require_subguides"`
@@ -267,9 +265,6 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 func normalizeManifestSlices(graph *GraphDTO) {
 	if graph.Scopes == nil {
 		graph.Scopes = []string{}
-	}
-	if graph.Adherences == nil {
-		graph.Adherences = []string{}
 	}
 	if graph.Tours == nil {
 		graph.Tours = []TourDTO{}

@@ -13,14 +13,13 @@ function makeGraph(guides: Record<string, GuideSpec>, tours: graph.TourDTO[] = [
     title: 'Test',
     description: '',
     scopes: ['concept'],
-    adherences: [],
     guides: Object.entries(guides).map(([id, { folder = '', after = [], parts = [] }]) => ({
       id,
       scope: 'concept',
       folder_path: folder,
       line_count: 1,
       prerequisites: after,
-      sub_guides: parts.map((guide) => ({ guide, adherence: 'strict', segment: '' }))
+      sub_guides: parts.map((guide) => ({ guide, segment: '' }))
     })),
     tours
   };

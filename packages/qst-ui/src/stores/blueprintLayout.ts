@@ -1,6 +1,5 @@
 export interface BlueprintSubGuide {
   guide: string;
-  adherence?: string;
   segment?: string;
 }
 

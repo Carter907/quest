@@ -98,7 +98,6 @@ type ManifestGraph struct {
 	Title            string                 `json:"title"`
 	Description      string                 `json:"description"`
 	Scopes           []string               `json:"scopes"`
-	Adherences       []string               `json:"adherences"`
 	RelaxedSubguides bool                   `json:"relaxed_subguides"`
 	StrictCoverage   bool                   `json:"strict_coverage"`
 	RequireSubguides bool                   `json:"require_subguides"`
@@ -414,7 +413,6 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			Title:            ws.Graph.Title,
 			Description:      ws.Graph.Description,
 			Scopes:           nonNilStrings(ws.Graph.Scopes),
-			Adherences:       nonNilStrings(ws.Graph.Adherences),
 			RelaxedSubguides: ws.Graph.RelaxedSubguides,
 			StrictCoverage:   ws.Graph.StrictCoverage,
 			RequireSubguides: ws.Graph.RequireSubguides,

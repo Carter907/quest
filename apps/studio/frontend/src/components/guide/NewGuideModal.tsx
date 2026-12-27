@@ -24,7 +24,6 @@ const NewGuideModal = observer(function NewGuideModal() {
   // Sub-guides (auto-shown when require_subguides && non-leaf scope)
   const [subGuides, setSubGuides] = useState<EditableSubGuide[]>([]);
   const [subTarget, setSubTarget] = useState('');
-  const [subAdherence, setSubAdherence] = useState('');
 
   // Optional progressive-disclosure fields
   const [showOptional, setShowOptional] = useState(false);
@@ -52,7 +51,6 @@ const NewGuideModal = observer(function NewGuideModal() {
     }
     setSubGuides([]);
     setSubTarget('');
-    setSubAdherence(activeGraph.adherences?.[0] || '');
     setShowOptional(false);
     setTags([]);
     setTagInput('');
@@ -80,7 +78,6 @@ const NewGuideModal = observer(function NewGuideModal() {
   }, [isOpen, submitting]);
 
   const scopes = activeGraph?.scopes || [];
-  const adherences = activeGraph?.adherences || [];
   const scopeLevel = scopes.indexOf(scope);
   const isNonLeaf = scopeLevel > 0;
   const requiresSubGuides = Boolean(activeGraph?.require_subguides && isNonLeaf);
@@ -124,7 +121,6 @@ const NewGuideModal = observer(function NewGuideModal() {
       ...prev,
       {
         guide: subTarget,
-        adherence: subAdherence || adherences[0] || '',
         segment: `${nextLine}-${nextLine}`
       }
     ]);
@@ -329,7 +325,6 @@ const NewGuideModal = observer(function NewGuideModal() {
                       <span className="text-main truncate">{sg.guide}</span>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[10px] font-mono text-dim">{segmentLabel(sg.segment, 'L')}</span>
-                        <span className="text-[10px] text-dim">{sg.adherence}</span>
                         <button
                           type="button"
                           className="bg-transparent border-none text-dim hover:text-danger p-0 text-xs"
@@ -354,7 +349,7 @@ const NewGuideModal = observer(function NewGuideModal() {
                   sub-guides later.
                 </div>
               ) : (
-                <div className="grid grid-cols-[1fr_100px_auto] gap-1.5 items-center">
+                <div className="grid grid-cols-[1fr_auto] gap-1.5 items-center">
                   <select
                     value={subTarget}
                     onChange={(e) => setSubTarget(e.target.value)}
@@ -364,17 +359,6 @@ const NewGuideModal = observer(function NewGuideModal() {
                     {eligibleSubGuides.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.id} ({g.scope})
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={subAdherence}
-                    onChange={(e) => setSubAdherence(e.target.value)}
-                    className="input-field py-1 text-xs"
-                  >
-                    {adherences.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
                       </option>
                     ))}
                   </select>

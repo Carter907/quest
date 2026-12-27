@@ -145,7 +145,6 @@ func TestManifestAndGraphLoading(t *testing.T) {
 	manifestContent := `title: Test Graph
 description: A mock graph for testing
 scopes: [definition, explanation]
-adherences: [strict, loose]
 `
 	if err := os.WriteFile(filepath.Join(tmpDir, "qst.yaml"), []byte(manifestContent), 0644); err != nil {
 		t.Fatalf("failed to write qst.yaml: %v", err)
@@ -234,7 +233,6 @@ func TestSubtreeAndLearningPathPracticeDecks(t *testing.T) {
 
 	manifest := `title: Graph Deck Test
 scopes: [definition, description, explanation]
-adherences: [strict]
 `
 	if err := os.WriteFile(filepath.Join(tmpDir, "manifest.yaml"), []byte(manifest), 0644); err != nil {
 		t.Fatalf("write manifest: %v", err)
@@ -253,9 +251,9 @@ adherences: [strict]
 	files := map[string]string{
 		"def_shared.md":     "---\nscope: definition\nprerequisites: []\nsub_guides: []\n---\n# Shared\nLine 1\n",
 		"def_a.md":          "---\nscope: definition\nprerequisites: []\nsub_guides: []\n---\n# Def A\nLine 1\n",
-		"desc_a.md":         "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    adherence: strict\n    segment: \"1-1\"\n  - guide: def_a\n    adherence: strict\n    segment: \"1-1\"\n---\n# Desc A\nLine 1\n",
-		"desc_b.md":         "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    adherence: strict\n    segment: \"1-1\"\n---\n# Desc B\nLine 1\n",
-		"lesson_root.md":    "---\nscope: explanation\nprerequisites: []\nsub_guides:\n  - guide: desc_a\n    adherence: strict\n    segment: \"1-1\"\n  - guide: desc_b\n    adherence: strict\n    segment: \"1-1\"\n---\n# Lesson Root\nLine 1\n",
+		"desc_a.md":         "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    segment: \"1-1\"\n  - guide: def_a\n    segment: \"1-1\"\n---\n# Desc A\nLine 1\n",
+		"desc_b.md":         "---\nscope: description\nprerequisites: []\nsub_guides:\n  - guide: def_shared\n    segment: \"1-1\"\n---\n# Desc B\nLine 1\n",
+		"lesson_root.md":    "---\nscope: explanation\nprerequisites: []\nsub_guides:\n  - guide: desc_a\n    segment: \"1-1\"\n  - guide: desc_b\n    segment: \"1-1\"\n---\n# Lesson Root\nLine 1\n",
 		"def_prereq_mid.md": "---\nscope: definition\nprerequisites: [def_shared]\nsub_guides: []\n---\n# Mid\nLine 1\n",
 		"def_b.md":          "---\nscope: definition\nprerequisites: [def_prereq_mid]\nsub_guides: []\n---\n# Target\nLine 1\n",
 	}
@@ -349,7 +347,6 @@ func TestTourAndScopeLevelFiltering(t *testing.T) {
 
 	manifest := `title: Tour and Scope Test
 scopes: [definition, description, explanation]
-adherences: [strict]
 tours:
   - name: Core Tour
     guides: [exp_intro, missing_guide, def_basics, desc_flow]

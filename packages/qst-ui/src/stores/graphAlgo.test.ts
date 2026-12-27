@@ -21,14 +21,14 @@ const sampleGuides: graph.GuideSummaryDTO[] = [
     scope: 'description',
     line_count: 20,
     prerequisites: [],
-    sub_guides: [{ guide: 'Defs', adherence: 'strict', segment: '1-5' }]
+    sub_guides: [{ guide: 'Defs', segment: '1-5' }]
   },
   {
     id: 'LessonA',
     scope: 'lesson',
     line_count: 30,
     prerequisites: [],
-    sub_guides: [{ guide: 'Desc', adherence: 'detailed', segment: '1-10' }]
+    sub_guides: [{ guide: 'Desc', segment: '1-10' }]
   },
   {
     id: 'LessonB',
@@ -43,7 +43,6 @@ const sampleGraph: graph.GraphDTO = {
   title: 'Test Graph',
   description: '',
   scopes: ['definition', 'description', 'lesson'],
-  adherences: ['strict', 'detailed'],
   guides: sampleGuides,
   tours: [{ name: 'Core', guides: ['LessonA', 'LessonB'] }]
 };

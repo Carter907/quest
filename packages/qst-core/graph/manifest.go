@@ -16,7 +16,6 @@ type ManifestInputDTO struct {
 	Title            string    `json:"title"`
 	Description      string    `json:"description"`
 	Scopes           []string  `json:"scopes"`
-	Adherences       []string  `json:"adherences"`
 	RelaxedSubguides bool      `json:"relaxed_subguides"`
 	StrictCoverage   bool      `json:"strict_coverage"`
 	RequireSubguides bool      `json:"require_subguides"`
@@ -38,7 +37,6 @@ func DefaultManifestInput(title string, description string) ManifestInputDTO {
 		Title:            title,
 		Description:      description,
 		Scopes:           []string{"definition", "description", "explanation", "lesson"},
-		Adherences:       []string{"strict", "detailed", "introductory", "vague"},
 		RelaxedSubguides: false,
 		StrictCoverage:   false,
 		RequireSubguides: true,
@@ -50,7 +48,6 @@ type manifestFileDoc struct {
 	Title            string    `yaml:"title"`
 	Description      string    `yaml:"description"`
 	Scopes           []string  `yaml:"scopes"`
-	Adherences       []string  `yaml:"adherences"`
 	RelaxedSubguides bool      `yaml:"relaxed_subguides"`
 	StrictCoverage   bool      `yaml:"strict_coverage"`
 	RequireSubguides bool      `yaml:"require_subguides"`
@@ -71,16 +68,11 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 	if scopes == nil {
 		scopes = []string{}
 	}
-	adherences := m.Adherences
-	if adherences == nil {
-		adherences = []string{}
-	}
 
 	doc := manifestFileDoc{
 		Title:            m.Title,
 		Description:      m.Description,
 		Scopes:           scopes,
-		Adherences:       adherences,
 		RelaxedSubguides: m.RelaxedSubguides,
 		StrictCoverage:   m.StrictCoverage,
 		RequireSubguides: m.RequireSubguides,
@@ -146,10 +138,6 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 	for _, s := range input.Scopes {
 		scopes = append(scopes, strings.TrimSpace(s))
 	}
-	adherences := make([]string, 0, len(input.Adherences))
-	for _, a := range input.Adherences {
-		adherences = append(adherences, strings.TrimSpace(a))
-	}
 	tours := make([]TourDTO, 0, len(input.Tours))
 	for _, t := range input.Tours {
 		guides := make([]string, 0, len(t.Guides))
@@ -168,7 +156,6 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 		Title:            strings.TrimSpace(input.Title),
 		Description:      strings.TrimSpace(input.Description),
 		Scopes:           scopes,
-		Adherences:       adherences,
 		RelaxedSubguides: input.RelaxedSubguides,
 		StrictCoverage:   input.StrictCoverage,
 		RequireSubguides: input.RequireSubguides,

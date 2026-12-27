@@ -20,7 +20,6 @@ describe('graphHelpers', () => {
     expect(d.title).toBe('Systems');
     expect(d.description).toBe('Core systems');
     expect(d.scopes).toEqual(['definition', 'description', 'explanation', 'lesson']);
-    expect(d.adherences).toEqual(['strict', 'detailed', 'introductory', 'vague']);
     expect(d.require_subguides).toBe(true);
     expect(d.relaxed_subguides).toBe(false);
     expect(d.strict_coverage).toBe(false);
@@ -114,7 +113,6 @@ describe('graphHelpers', () => {
       title: 'Intro',
       description: 'Desc',
       scopes: ['definition', 'explanation'],
-      adherences: ['strict', 'loose'],
       relaxed_subguides: false,
       strict_coverage: false,
       require_subguides: true,

@@ -4,9 +4,6 @@ scopes:
   - definition
   - explanation
   - lesson
-adherences:
-  - strict
-  - loose
 tours:
   - name: Quick Tour
     guides:

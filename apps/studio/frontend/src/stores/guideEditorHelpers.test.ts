@@ -15,7 +15,6 @@ import type { graph } from '../../wailsjs/go/models';
 const sampleGraph = {
   title: 'Test',
   scopes: ['definition', 'description', 'explanation'],
-  adherences: ['strict', 'detailed'],
   relaxed_subguides: false,
   strict_coverage: false,
   require_subguides: true,
@@ -30,7 +29,7 @@ const sampleGraph = {
       folder_path: '',
       line_count: 4,
       prerequisites: [],
-      sub_guides: [{ guide: 'def_a', adherence: 'strict', segment: '1-4' }]
+      sub_guides: [{ guide: 'def_a', segment: '1-4' }]
     },
     {
       id: 'expl_1',
@@ -38,7 +37,7 @@ const sampleGraph = {
       folder_path: '',
       line_count: 4,
       prerequisites: [],
-      sub_guides: [{ guide: 'desc_1', adherence: 'strict', segment: '1-4' }]
+      sub_guides: [{ guide: 'desc_1', segment: '1-4' }]
     }
   ]
 } as unknown as graph.GraphDTO;
@@ -101,7 +100,7 @@ describe('guideEditorHelpers', () => {
     const raw = serializeStructuredToRaw({
       scope: 'description',
       prerequisites: ['peer_1'],
-      sub_guides: [{ guide: 'def_a', adherence: 'strict', segment: '1-2' }],
+      sub_guides: [{ guide: 'def_a', segment: '1-2' }],
       tags: ['intro'],
       body: '# Title\nBody line'
     });

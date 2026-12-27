@@ -35,7 +35,6 @@ type SaveGuideRequest struct {
 type SubGuideRefImpactDTO struct {
 	ParentGuideID                string `json:"parent_guide_id"`
 	Segment                      string `json:"segment"`
-	Adherence                    string `json:"adherence"`
 	RemainingSubGuideCount       int    `json:"remaining_sub_guide_count"`
 	WouldViolateRequireSubguides bool   `json:"would_violate_require_subguides"`
 }
@@ -64,9 +63,8 @@ func SerializeGuide(scope string, prereqs []string, subGuides []SubGuideDTO, tag
 	cleanSubGuides := make([]SubGuideDTO, 0, len(subGuides))
 	for _, sg := range subGuides {
 		cleanSubGuides = append(cleanSubGuides, SubGuideDTO{
-			Guide:     strings.TrimSpace(sg.Guide),
-			Adherence: strings.TrimSpace(sg.Adherence),
-			Segment:   strings.TrimSpace(sg.Segment),
+			Guide:   strings.TrimSpace(sg.Guide),
+			Segment: strings.TrimSpace(sg.Segment),
 		})
 	}
 	cleanTags := make([]string, 0, len(tags))
@@ -152,7 +150,6 @@ func cloneManifest(src *GraphDTO) *GraphDTO {
 	}
 	dst := *src
 	dst.Scopes = append([]string{}, src.Scopes...)
-	dst.Adherences = append([]string{}, src.Adherences...)
 	dst.Tours = make([]TourDTO, len(src.Tours))
 	for i, t := range src.Tours {
 		dst.Tours[i] = TourDTO{
@@ -496,7 +493,6 @@ func InspectGraphImpact(snap *GraphSnapshot, guideID string) GraphReferenceImpac
 				impact.ReferencingSubGuideParents = append(impact.ReferencingSubGuideParents, SubGuideRefImpactDTO{
 					ParentGuideID:                id,
 					Segment:                      sg.Segment,
-					Adherence:                    sg.Adherence,
 					RemainingSubGuideCount:       remaining,
 					WouldViolateRequireSubguides: wouldViolate,
 				})

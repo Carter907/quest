@@ -4,7 +4,6 @@ export interface ManifestDraft {
   title: string;
   description: string;
   scopes: string[];
-  adherences: string[];
   relaxed_subguides: boolean;
   strict_coverage: boolean;
   require_subguides: boolean;
@@ -41,7 +40,6 @@ export function defaultManifestDraft(title = '', description = ''): ManifestDraf
     title,
     description,
     scopes: ['definition', 'description', 'explanation', 'lesson'],
-    adherences: ['strict', 'detailed', 'introductory', 'vague'],
     relaxed_subguides: false,
     strict_coverage: false,
     require_subguides: true,
@@ -54,7 +52,6 @@ export function manifestDraftFromGraph(g: graph.GraphDTO): ManifestDraft {
     title: g.title || '',
     description: g.description || '',
     scopes: [...(g.scopes || [])],
-    adherences: [...(g.adherences || [])],
     relaxed_subguides: Boolean(g.relaxed_subguides),
     strict_coverage: Boolean(g.strict_coverage),
     require_subguides: Boolean(g.require_subguides),
@@ -191,7 +188,6 @@ const RULE_LABELS: Record<string, string> = {
   missing_required_subguides: 'Missing sub-guides',
   subguide_missing_target: 'Missing sub-guide target',
   subguide_scope_level: 'Invalid sub-guide scope',
-  subguide_unknown_adherence: 'Unknown adherence',
   subguide_invalid_segment: 'Invalid segment',
   subguide_segment_out_of_bounds: 'Segment out of bounds',
   guide_invalid_marker: 'Malformed segment marker',
@@ -296,10 +292,6 @@ export function manifestDraftEquals(a: ManifestDraft, b: ManifestDraft): boolean
   if (a.scopes.length !== b.scopes.length) return false;
   for (let i = 0; i < a.scopes.length; i++) {
     if (a.scopes[i] !== b.scopes[i]) return false;
-  }
-  if (a.adherences.length !== b.adherences.length) return false;
-  for (let i = 0; i < a.adherences.length; i++) {
-    if (a.adherences[i] !== b.adherences[i]) return false;
   }
   if (a.tours.length !== b.tours.length) return false;
   for (let i = 0; i < a.tours.length; i++) {

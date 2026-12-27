@@ -54,7 +54,6 @@ export class FetchDataProvider implements DataProvider {
       throw new Error('Invalid manifest.json payload');
     }
     manifest.graph.scopes = manifest.graph.scopes || [];
-    manifest.graph.adherences = manifest.graph.adherences || [];
     manifest.graph.tours = manifest.graph.tours || [];
     manifest.graph.guides = manifest.graph.guides || [];
     manifest.standalone_quizzes = manifest.standalone_quizzes || [];

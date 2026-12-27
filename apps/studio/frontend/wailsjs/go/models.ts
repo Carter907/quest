@@ -798,7 +798,6 @@ export namespace graph {
 	
 	export class SubGuideDTO {
 	    guide: string;
-	    adherence: string;
 	    segment: string;
 	
 	    static createFrom(source: any = {}) {
@@ -808,7 +807,6 @@ export namespace graph {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.guide = source["guide"];
-	        this.adherence = source["adherence"];
 	        this.segment = source["segment"];
 	    }
 	}
@@ -916,7 +914,6 @@ export namespace graph {
 	    title: string;
 	    description: string;
 	    scopes: string[];
-	    adherences: string[];
 	    relaxed_subguides: boolean;
 	    strict_coverage: boolean;
 	    require_subguides: boolean;
@@ -933,7 +930,6 @@ export namespace graph {
 	        this.title = source["title"];
 	        this.description = source["description"];
 	        this.scopes = source["scopes"];
-	        this.adherences = source["adherences"];
 	        this.relaxed_subguides = source["relaxed_subguides"];
 	        this.strict_coverage = source["strict_coverage"];
 	        this.require_subguides = source["require_subguides"];
@@ -1145,7 +1141,6 @@ export namespace graph {
 	    title: string;
 	    description: string;
 	    scopes: string[];
-	    adherences: string[];
 	    relaxed_subguides: boolean;
 	    strict_coverage: boolean;
 	    require_subguides: boolean;
@@ -1160,7 +1155,6 @@ export namespace graph {
 	        this.title = source["title"];
 	        this.description = source["description"];
 	        this.scopes = source["scopes"];
-	        this.adherences = source["adherences"];
 	        this.relaxed_subguides = source["relaxed_subguides"];
 	        this.strict_coverage = source["strict_coverage"];
 	        this.require_subguides = source["require_subguides"];
@@ -1233,7 +1227,6 @@ export namespace graph {
 	export class SubGuideRefImpactDTO {
 	    parent_guide_id: string;
 	    segment: string;
-	    adherence: string;
 	    remaining_sub_guide_count: number;
 	    would_violate_require_subguides: boolean;
 	
@@ -1245,7 +1238,6 @@ export namespace graph {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.parent_guide_id = source["parent_guide_id"];
 	        this.segment = source["segment"];
-	        this.adherence = source["adherence"];
 	        this.remaining_sub_guide_count = source["remaining_sub_guide_count"];
 	        this.would_violate_require_subguides = source["would_violate_require_subguides"];
 	    }

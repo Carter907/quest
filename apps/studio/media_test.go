@@ -12,7 +12,7 @@ func TestLoadGraphServesWorkspaceImages(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	dir := t.TempDir()
 	for name, data := range map[string]string{
-		"manifest.yaml": "title: Figures\nscopes: [definition]\nadherences: [strict]\n",
+		"manifest.yaml": "title: Figures\nscopes: [definition]\n",
 		"figure.svg":    "<svg/>",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {

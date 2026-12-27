@@ -190,39 +190,6 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 		}
 	}
 
-	adherenceSet := make(map[string]bool, len(manifest.Adherences))
-	if len(manifest.Adherences) == 0 {
-		issues = append(issues, ValidationIssueDTO{
-			Severity: "error",
-			Code:     "manifest_empty_adherences",
-			Field:    "adherences",
-			Message:  "Manifest must declare at least one adherence level",
-		})
-	} else {
-		for idx, rawAdh := range manifest.Adherences {
-			adh := strings.TrimSpace(rawAdh)
-			if adh == "" {
-				issues = append(issues, ValidationIssueDTO{
-					Severity: "error",
-					Code:     "manifest_blank_adherence",
-					Field:    "adherences",
-					Message:  fmt.Sprintf("Adherence at index %d cannot be empty", idx),
-				})
-				continue
-			}
-			if adherenceSet[adh] {
-				issues = append(issues, ValidationIssueDTO{
-					Severity: "error",
-					Code:     "manifest_duplicate_adherence",
-					Field:    "adherences",
-					Message:  fmt.Sprintf("Duplicate adherence %q in manifest", adh),
-				})
-				continue
-			}
-			adherenceSet[adh] = true
-		}
-	}
-
 	tourNames := make(map[string]bool, len(manifest.Tours))
 	inAnyTour := make(map[string]bool)
 	for i, tour := range manifest.Tours {
@@ -518,17 +485,6 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 						}
 					}
 				}
-			}
-
-			// Adherence check
-			if len(adherenceSet) > 0 && !adherenceSet[sg.Adherence] {
-				issues = append(issues, ValidationIssueDTO{
-					Severity: "error",
-					Code:     "subguide_unknown_adherence",
-					GuideID:  id,
-					Field:    "sub_guides",
-					Message:  fmt.Sprintf("Guide %q sub_guide %q uses undeclared adherence %q", id, sg.Guide, sg.Adherence),
-				})
 			}
 
 			// Segment check

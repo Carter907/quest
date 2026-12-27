@@ -42,8 +42,8 @@ func setupCascadeWorkspace(t *testing.T) string {
 			Scope: "description",
 			Body:  "# Parent\nLine 2\nLine 3\nLine 4",
 			SubGuides: []graph.SubGuideDTO{
-				{Guide: "def_a", Adherence: "strict", Segment: "1-2"},
-				{Guide: "def_b", Adherence: "detailed", Segment: "3-4"},
+				{Guide: "def_a", Segment: "1-2"},
+				{Guide: "def_b", Segment: "3-4"},
 			},
 		},
 		{
@@ -51,7 +51,7 @@ func setupCascadeWorkspace(t *testing.T) string {
 			Scope: "description",
 			Body:  "# Single\nLine 2",
 			SubGuides: []graph.SubGuideDTO{
-				{Guide: "def_a", Adherence: "strict", Segment: "1-2"},
+				{Guide: "def_a", Segment: "1-2"},
 			},
 		},
 	} {

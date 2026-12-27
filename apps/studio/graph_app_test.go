@@ -47,8 +47,8 @@ func TestGraphCRUDAppRPCs(t *testing.T) {
 		Scope: "description",
 		Body:  "# Matter\n\nAtoms line.\nMolecules line.",
 		SubGuides: []SubGuideDTO{
-			{Guide: "atoms", Adherence: "strict", Segment: "1-3"},
-			{Guide: "molecules", Adherence: "detailed", Segment: "4-4"},
+			{Guide: "atoms", Segment: "1-3"},
+			{Guide: "molecules", Segment: "4-4"},
 		},
 	})
 	if err != nil || !c3.Saved {
@@ -81,8 +81,8 @@ func TestGraphCRUDAppRPCs(t *testing.T) {
 		Scope: "description",
 		Body:  "# Matter\nAtoms.\nMolecules.",
 		SubGuides: []SubGuideDTO{
-			{Guide: "atoms", Adherence: "strict", Segment: "1-2"},
-			{Guide: "molecules", Adherence: "detailed", Segment: "3-3"},
+			{Guide: "atoms", Segment: "1-2"},
+			{Guide: "molecules", Segment: "3-3"},
 		},
 	})
 	if err != nil || !saveRes.Saved {

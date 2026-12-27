@@ -30,7 +30,6 @@ const NodeInspector = observer(function NodeInspector() {
   const [addingSubGuide, setAddingSubGuide] = useState(false);
   const [subGuideQuery, setSubGuideQuery] = useState('');
   const [newSubGuideTarget, setNewSubGuideTarget] = useState('');
-  const [newSubGuideAdherence, setNewSubGuideAdherence] = useState('');
   const [newSubGuideSegment, setNewSubGuideSegment] = useState('');
   const [editingSubIdx, setEditingSubIdx] = useState<number | null>(null);
 
@@ -54,7 +53,6 @@ const NodeInspector = observer(function NodeInspector() {
     structuredEditing && draft ? countDraftBodyLines(draft.body) : guide?.line_count || 0;
 
   const scopes = activeGraph?.scopes || [];
-  const adherences = activeGraph?.adherences || [];
   const scopeLevel = scopes.indexOf(currentScope);
   const isNonLeafScope = scopeLevel > 0;
 
@@ -89,7 +87,6 @@ const NodeInspector = observer(function NodeInspector() {
     setEditingSubIdx(null);
     setSubGuideQuery('');
     setNewSubGuideTarget('');
-    setNewSubGuideAdherence(adherences[0] || '');
     setNewSubGuideSegment(getSelectedOrDefaultSegment());
     setAddingSubGuide(true);
   }
@@ -98,7 +95,6 @@ const NodeInspector = observer(function NodeInspector() {
     if (!newSubGuideTarget.trim()) return;
     studio.editor.addGuideDraftSubGuide({
       guide: newSubGuideTarget.trim(),
-      adherence: newSubGuideAdherence || adherences[0] || '',
       segment: newSubGuideSegment.trim() || getSelectedOrDefaultSegment()
     });
     setAddingSubGuide(false);
@@ -426,14 +422,13 @@ const NodeInspector = observer(function NodeInspector() {
                               onClick={() =>
                                 setEditingSubIdx((prev) => (prev === idx ? null : idx))
                               }
-                              title="Click to edit adherence and segment"
+                              title="Click to edit segment"
                             >
                               <span className="truncate font-medium">{sg.guide}</span>
                               <span className="flex items-center gap-1.5 shrink-0 text-[10px] text-dim font-mono">
                                 <span className="truncate max-w-[140px]" title={sg.segment}>
                                   {segmentLabel(sg.segment, 'L')}
                                 </span>
-                                <span className="font-sans">{sg.adherence}</span>
                               </span>
                             </button>
                             <button
@@ -451,48 +446,22 @@ const NodeInspector = observer(function NodeInspector() {
 
                           {editingSubIdx === idx && (
                             <div className="bg-primary/60 border border-border rounded-[4px] p-2 flex flex-col gap-2 text-xs">
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <div className="flex flex-col gap-0.5">
-                                  <span className="text-[10px] text-dim uppercase font-semibold">
-                                    Adherence
-                                  </span>
-                                  <select
-                                    value={sg.adherence}
-                                    onChange={(e) =>
-                                      studio.editor.updateGuideDraftSubGuide(idx, {
-                                        ...sg,
-                                        adherence: e.target.value
-                                      })
-                                    }
-                                    className="input-field py-1 text-xs"
-                                  >
-                                    {!adherences.includes(sg.adherence) && sg.adherence && (
-                                      <option value={sg.adherence}>{sg.adherence}</option>
-                                    )}
-                                    {adherences.map((a) => (
-                                      <option key={a} value={a}>
-                                        {a}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                                <div className="flex flex-col gap-0.5">
-                                  <span className="text-[10px] text-dim uppercase font-semibold">
-                                    Segment
-                                  </span>
-                                  <input
-                                    type="text"
-                                    value={sg.segment}
-                                    onChange={(e) =>
-                                      studio.editor.updateGuideDraftSubGuide(idx, {
-                                        ...sg,
-                                        segment: e.target.value
-                                      })
-                                    }
-                                    placeholder={SEGMENT_PLACEHOLDER}
-                                    className="input-field py-1 text-xs font-mono"
-                                  />
-                                </div>
+                              <div className="flex flex-col gap-0.5">
+                                <span className="text-[10px] text-dim uppercase font-semibold">
+                                  Segment
+                                </span>
+                                <input
+                                  type="text"
+                                  value={sg.segment}
+                                  onChange={(e) =>
+                                    studio.editor.updateGuideDraftSubGuide(idx, {
+                                      ...sg,
+                                      segment: e.target.value
+                                    })
+                                  }
+                                  placeholder={SEGMENT_PLACEHOLDER}
+                                  className="input-field py-1 text-xs font-mono"
+                                />
                               </div>
                               <SegmentHint fileBody={draftFileBody} segment={sg.segment} />
                               <div className="flex justify-between items-center">
@@ -592,35 +561,17 @@ const NodeInspector = observer(function NodeInspector() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] text-dim uppercase font-semibold">
-                          Adherence
-                        </span>
-                        <select
-                          value={newSubGuideAdherence}
-                          onChange={(e) => setNewSubGuideAdherence(e.target.value)}
-                          className="input-field py-1 text-xs"
-                        >
-                          {adherences.map((a) => (
-                            <option key={a} value={a}>
-                              {a}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] text-dim uppercase font-semibold">
-                          Segment
-                        </span>
-                        <input
-                          type="text"
-                          value={newSubGuideSegment}
-                          onChange={(e) => setNewSubGuideSegment(e.target.value)}
-                          placeholder={SEGMENT_PLACEHOLDER}
-                          className="input-field py-1 text-xs font-mono"
-                        />
-                      </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[10px] text-dim uppercase font-semibold">
+                        Segment
+                      </span>
+                      <input
+                        type="text"
+                        value={newSubGuideSegment}
+                        onChange={(e) => setNewSubGuideSegment(e.target.value)}
+                        placeholder={SEGMENT_PLACEHOLDER}
+                        className="input-field py-1 text-xs font-mono"
+                      />
                     </div>
                     <SegmentHint fileBody={draftFileBody} segment={newSubGuideSegment} />
 

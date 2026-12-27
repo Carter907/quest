@@ -19,7 +19,6 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
 
   // Manifest inline inputs
   const [newScope, setNewScope] = useState('');
-  const [newAdherence, setNewAdherence] = useState('');
 
   // Tours UI state
   const [selectedTourIdx, setSelectedTourIdx] = useState<number>(0);
@@ -37,7 +36,6 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
     setDraft(manifestDraftFromGraph(activeGraph));
     setTab(studio.settingsInitialTab);
     setNewScope('');
-    setNewAdherence('');
     setSelectedTourIdx(0);
     setTourGuideQuery('');
     setSaving(false);
@@ -91,14 +89,6 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
     clearErrors();
   }
 
-  function handleAddAdherence() {
-    const trimmed = newAdherence.trim();
-    if (!trimmed || draft!.adherences.includes(trimmed)) return;
-    setDraft((prev) => (prev ? { ...prev, adherences: [...prev.adherences, trimmed] } : prev));
-    setNewAdherence('');
-    clearErrors();
-  }
-
   function handleAddTour() {
     setDraft((prev) => {
       if (!prev) return prev;
@@ -144,7 +134,6 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
         title: draft.title.trim(),
         description: draft.description.trim(),
         scopes: draft.scopes,
-        adherences: draft.adherences,
         relaxed_subguides: draft.relaxed_subguides,
         strict_coverage: draft.strict_coverage,
         require_subguides: draft.require_subguides,
@@ -373,63 +362,6 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
                   type="button"
                   className="btn btn-secondary btn-sm shrink-0"
                   onClick={handleAddScope}
-                >
-                  Add
-                </button>
-              </div>
-            </div>
-
-            {/* Adherences */}
-            <div className="flex flex-col gap-1.5">
-              <span className="field-label">Adherences</span>
-              <div className="flex flex-wrap gap-1.5">
-                {draft.adherences.map((adh, idx) => (
-                  <span
-                    key={`${adh}-${idx}`}
-                    className="inline-flex items-center gap-1.5 bg-card border border-border rounded px-2 py-0.5 text-xs text-main"
-                  >
-                    <span>{adh}</span>
-                    {draft.adherences.length > 1 && (
-                      <button
-                        type="button"
-                        className="bg-transparent border-none text-dim hover:text-danger p-0 text-xs leading-none"
-                        onClick={() => {
-                          setDraft((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  adherences: prev.adherences.filter((_, i) => i !== idx)
-                                }
-                              : prev
-                          );
-                          clearErrors();
-                        }}
-                        title={`Remove ${adh}`}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={newAdherence}
-                  onChange={(e) => setNewAdherence(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddAdherence();
-                    }
-                  }}
-                  placeholder="Add adherence..."
-                  className="input-field py-1 text-xs"
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm shrink-0"
-                  onClick={handleAddAdherence}
                 >
                   Add
                 </button>

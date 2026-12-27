@@ -21,7 +21,6 @@ func makeTestManifest() *GraphDTO {
 		Title:            "Test Graph",
 		Description:      "Unit test graph",
 		Scopes:           []string{"definition", "description", "explanation", "lesson"},
-		Adherences:       []string{"strict", "detailed", "introductory", "vague"},
 		RelaxedSubguides: false,
 		StrictCoverage:   false,
 		RequireSubguides: true,
@@ -128,7 +127,7 @@ func TestValidateSnapshotSegmentSyntax(t *testing.T) {
 		for i, seg := range segments {
 			id := string(rune('a' + i))
 			guides[id] = makeGuide(id, "definition", "Text", nil, nil)
-			subs = append(subs, SubGuideDTO{Guide: id, Adherence: "strict", Segment: seg})
+			subs = append(subs, SubGuideDTO{Guide: id, Segment: seg})
 		}
 		guides["parent"] = makeGuide("parent", "description", body, nil, subs)
 		return ValidateSnapshot(m, guides, nil)
@@ -182,7 +181,7 @@ func TestQuestionSegmentWarnings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("manifest.yaml", "title: T\nscopes: [definition]\nadherences: [strict]\n")
+	write("manifest.yaml", "title: T\nscopes: [definition]\n")
 	write("g.md", "---\nscope: definition\n---\n# G\ntext\n## Part\nmore\n")
 	write("items.yaml", `items:
   - {id: whole, guide_id: g, segment: ALL, prompt: p}
@@ -225,11 +224,11 @@ func TestValidateSnapshotValidMultiTierGraph(t *testing.T) {
 		"def_a": makeGuide("def_a", "definition", "# Def A\nLine 2", nil, nil),
 		"def_b": makeGuide("def_b", "definition", "# Def B\nLine 2", []string{"def_a"}, nil),
 		"desc_1": makeGuide("desc_1", "description", "# Desc 1\nLine 2\nLine 3\nLine 4", nil, []SubGuideDTO{
-			{Guide: "def_a", Adherence: "strict", Segment: "1-2"},
-			{Guide: "def_b", Adherence: "detailed", Segment: "3-4"},
+			{Guide: "def_a", Segment: "1-2"},
+			{Guide: "def_b", Segment: "3-4"},
 		}),
 		"expl_1": makeGuide("expl_1", "explanation", "# Expl 1\nLine 2", nil, []SubGuideDTO{
-			{Guide: "desc_1", Adherence: "introductory", Segment: "1-2"},
+			{Guide: "desc_1", Segment: "1-2"},
 		}),
 	}
 
@@ -241,9 +240,8 @@ func TestValidateSnapshotValidMultiTierGraph(t *testing.T) {
 
 func TestValidateSnapshotManifestErrors(t *testing.T) {
 	m := &GraphDTO{
-		Title:      "   ",
-		Scopes:     []string{"definition", "definition", ""},
-		Adherences: []string{},
+		Title:  "   ",
+		Scopes: []string{"definition", "definition", ""},
 		Tours: []TourDTO{
 			{Name: "", Guides: []string{"missing_guide"}},
 			{Name: "Dup", Guides: []string{}},
@@ -259,7 +257,6 @@ func TestValidateSnapshotManifestErrors(t *testing.T) {
 		"manifest_empty_title",
 		"manifest_duplicate_scope",
 		"manifest_blank_scope",
-		"manifest_empty_adherences",
 		"tour_empty_name",
 		"tour_duplicate_name",
 		"tour_missing_guide",
@@ -278,7 +275,7 @@ func TestValidateSnapshotPrerequisiteRules(t *testing.T) {
 		"a": makeGuide("a", "definition", "A", []string{"b", "a", "missing", "b"}, nil),
 		"b": makeGuide("b", "definition", "B", []string{"a", "parent"}, nil),
 		"parent": makeGuide("parent", "description", "Line 1\nLine 2", nil, []SubGuideDTO{
-			{Guide: "b", Adherence: "strict", Segment: "1-1"},
+			{Guide: "b", Segment: "1-1"},
 		}),
 	}
 
@@ -302,18 +299,18 @@ func TestValidateSnapshotPrerequisiteRules(t *testing.T) {
 
 func TestValidateSnapshotSubGuideAndStrictnessRules(t *testing.T) {
 	// 1. Leaf with subguides, non-leaf missing required subguides, strict N-1 violation,
-	// unknown adherence, out-of-bounds segment, overlapping segments.
+	// out-of-bounds segment, overlapping segments.
 	m := makeTestManifest()
 	guides := map[string]GuideDetailDTO{
 		"def_a": makeGuide("def_a", "definition", "Line 1", nil, []SubGuideDTO{
-			{Guide: "def_b", Adherence: "strict", Segment: "1-1"},
+			{Guide: "def_b", Segment: "1-1"},
 		}),
 		"def_b":  makeGuide("def_b", "definition", "Line 1", nil, nil),
 		"desc_1": makeGuide("desc_1", "description", "Line 1", nil, nil),
 		"expl_1": makeGuide("expl_1", "explanation", "L1\nL2\nL3", nil, []SubGuideDTO{
-			{Guide: "def_b", Adherence: "bogus", Segment: "1-2"},
-			{Guide: "desc_1", Adherence: "strict", Segment: "2-3"},
-			{Guide: "desc_1", Adherence: "strict", Segment: "3-5"},
+			{Guide: "def_b", Segment: "1-2"},
+			{Guide: "desc_1", Segment: "2-3"},
+			{Guide: "desc_1", Segment: "3-5"},
 		}),
 	}
 
@@ -325,7 +322,6 @@ func TestValidateSnapshotSubGuideAndStrictnessRules(t *testing.T) {
 		"leaf_has_subguides",
 		"missing_required_subguides",
 		"subguide_scope_level",
-		"subguide_unknown_adherence",
 		"subguide_segment_overlap",
 		"subguide_segment_out_of_bounds",
 	} {
@@ -341,7 +337,7 @@ func TestValidateSnapshotSubGuideAndStrictnessRules(t *testing.T) {
 	relaxedGuides := map[string]GuideDetailDTO{
 		"def_a": makeGuide("def_a", "definition", "L1", nil, nil),
 		"expl_1": makeGuide("expl_1", "explanation", "L1", nil, []SubGuideDTO{
-			{Guide: "def_a", Adherence: "strict", Segment: "1-1"},
+			{Guide: "def_a", Segment: "1-1"},
 		}),
 	}
 	resRelaxed := ValidateSnapshot(mRelaxed, relaxedGuides, nil)
@@ -355,7 +351,7 @@ func TestValidateSnapshotSubGuideAndStrictnessRules(t *testing.T) {
 	strictGuides := map[string]GuideDetailDTO{
 		"def_a": makeGuide("def_a", "definition", "L1", nil, nil),
 		"desc_1": makeGuide("desc_1", "description", "L1\nL2\nL3\nL4", nil, []SubGuideDTO{
-			{Guide: "def_a", Adherence: "strict", Segment: "1-2"},
+			{Guide: "def_a", Segment: "1-2"},
 		}),
 	}
 	resStrict := ValidateSnapshot(mStrict, strictGuides, nil)
@@ -367,7 +363,7 @@ func TestValidateSnapshotSubGuideAndStrictnessRules(t *testing.T) {
 	}
 
 	strictGuides["desc_1"] = makeGuide("desc_1", "description", "L1\nL2\nL3\nL4", nil, []SubGuideDTO{
-		{Guide: "def_a", Adherence: "strict", Segment: "1-4"},
+		{Guide: "def_a", Segment: "1-4"},
 	})
 	resStrictOK := ValidateSnapshot(mStrict, strictGuides, nil)
 	if !resStrictOK.Valid {
@@ -380,8 +376,6 @@ func TestValidateDiskDetectsDuplicateBasenamesAndOrphans(t *testing.T) {
 	manifest := `title: Disk Test
 scopes:
   - definition
-adherences:
-  - strict
 require_subguides: false
 `
 	if err := os.WriteFile(filepath.Join(dir, "manifest.yaml"), []byte(manifest), 0644); err != nil {
@@ -417,10 +411,10 @@ func TestComputeStats(t *testing.T) {
 		"def_c":  makeGuide("def_c", "definition", "C", []string{"def_b"}, nil),
 		"orphan": makeGuide("orphan", "definition", "O", nil, nil),
 		"desc_1": makeGuide("desc_1", "description", "L1", nil, []SubGuideDTO{
-			{Guide: "def_b", Adherence: "strict", Segment: "1-1"},
+			{Guide: "def_b", Segment: "1-1"},
 		}),
 		"expl_1": makeGuide("expl_1", "explanation", "L1", nil, []SubGuideDTO{
-			{Guide: "desc_1", Adherence: "strict", Segment: "1-1"},
+			{Guide: "desc_1", Segment: "1-1"},
 		}),
 	}
 

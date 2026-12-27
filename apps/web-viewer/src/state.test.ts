@@ -7,7 +7,6 @@ const MANIFEST = {
     title: 'Test',
     description: '',
     scopes: ['concept'],
-    adherences: [],
     tours: [{ name: 'Basics', guides: ['Variables', 'Loops', 'Arrays'] }],
     guides: GUIDES.map((id) => ({
       id,

@@ -7,7 +7,6 @@ function makeGraph(guides: [id: string, scope: string][]): graph.GraphDTO {
     title: 'Test',
     description: '',
     scopes: ['concept', 'topic', 'unit'],
-    adherences: [],
     guides: guides.map(([id, scope]) => ({
       id,
       scope,
