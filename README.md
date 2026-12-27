@@ -81,6 +81,8 @@ Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `Q
 
 ## More
 
+- [docs/USING_THE_VIEWER.md](./docs/USING_THE_VIEWER.md): how to read, practice and save progress in the web viewer
+- [docs/KNOWLEDGE_GRAPHS.md](./docs/KNOWLEDGE_GRAPHS.md): what a knowledge graph is, for learners
 - [AGENTS.md](./AGENTS.md): codebase map and rules for changing the code
 - [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md): how web publishing works and why
 
