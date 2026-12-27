@@ -913,6 +913,8 @@ export namespace graph {
 	export class GraphDTO {
 	    title: string;
 	    description: string;
+	    authors: string[];
+	    license: string;
 	    scopes: string[];
 	    relaxed_subguides: boolean;
 	    strict_coverage: boolean;
@@ -929,6 +931,8 @@ export namespace graph {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.title = source["title"];
 	        this.description = source["description"];
+	        this.authors = source["authors"];
+	        this.license = source["license"];
 	        this.scopes = source["scopes"];
 	        this.relaxed_subguides = source["relaxed_subguides"];
 	        this.strict_coverage = source["strict_coverage"];
@@ -1140,6 +1144,8 @@ export namespace graph {
 	export class ManifestInputDTO {
 	    title: string;
 	    description: string;
+	    authors?: string[];
+	    license?: string;
 	    scopes: string[];
 	    relaxed_subguides: boolean;
 	    strict_coverage: boolean;
@@ -1154,6 +1160,8 @@ export namespace graph {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.title = source["title"];
 	        this.description = source["description"];
+	        this.authors = source["authors"];
+	        this.license = source["license"];
 	        this.scopes = source["scopes"];
 	        this.relaxed_subguides = source["relaxed_subguides"];
 	        this.strict_coverage = source["strict_coverage"];

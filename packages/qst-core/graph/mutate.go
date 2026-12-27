@@ -149,6 +149,7 @@ func cloneManifest(src *GraphDTO) *GraphDTO {
 		return nil
 	}
 	dst := *src
+	dst.Authors = append([]string{}, src.Authors...)
 	dst.Scopes = append([]string{}, src.Scopes...)
 	dst.Tours = make([]TourDTO, len(src.Tours))
 	for i, t := range src.Tours {

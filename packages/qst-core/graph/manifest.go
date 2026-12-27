@@ -15,6 +15,8 @@ const DefaultManifestFilename = "manifest.yaml"
 type ManifestInputDTO struct {
 	Title            string    `json:"title"`
 	Description      string    `json:"description"`
+	Authors          []string  `json:"authors,omitempty"` // nil keeps the saved authors
+	License          *string   `json:"license,omitempty"` // nil keeps the saved license
 	Scopes           []string  `json:"scopes"`
 	RelaxedSubguides bool      `json:"relaxed_subguides"`
 	StrictCoverage   bool      `json:"strict_coverage"`
@@ -48,6 +50,8 @@ type manifestFileDoc struct {
 	Format           int       `yaml:"format,omitempty"`
 	Title            string    `yaml:"title"`
 	Description      string    `yaml:"description"`
+	Authors          []string  `yaml:"authors,omitempty,flow"`
+	License          string    `yaml:"license,omitempty"`
 	Scopes           []string  `yaml:"scopes"`
 	RelaxedSubguides bool      `yaml:"relaxed_subguides"`
 	StrictCoverage   bool      `yaml:"strict_coverage"`
@@ -74,6 +78,8 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 		Format:           m.Format,
 		Title:            m.Title,
 		Description:      m.Description,
+		Authors:          m.Authors,
+		License:          m.License,
 		Scopes:           scopes,
 		RelaxedSubguides: m.RelaxedSubguides,
 		StrictCoverage:   m.StrictCoverage,
@@ -154,9 +160,20 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 		})
 	}
 
+	authors := make([]string, 0, len(input.Authors))
+	for _, a := range input.Authors {
+		authors = append(authors, strings.TrimSpace(a))
+	}
+	license := ""
+	if input.License != nil {
+		license = strings.TrimSpace(*input.License)
+	}
+
 	return GraphDTO{
 		Title:            strings.TrimSpace(input.Title),
 		Description:      strings.TrimSpace(input.Description),
+		Authors:          authors,
+		License:          license,
 		Scopes:           scopes,
 		RelaxedSubguides: input.RelaxedSubguides,
 		StrictCoverage:   input.StrictCoverage,
@@ -201,7 +218,8 @@ func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO
 	}
 
 	proposed := manifestFromInput(input, DefaultManifestFilename)
-	proposed.Format = SupportedFormat
+	proposed.Format = newGraphFormat
+	raiseFormat(&proposed)
 	emptyGuides := make(map[string]GuideDetailDTO)
 	val := ValidateSnapshot(&proposed, emptyGuides, nil)
 	if !val.Valid {
@@ -238,6 +256,13 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 
 	proposed := manifestFromInput(input, manifestFile)
 	proposed.Format = currentManifest.Format
+	if input.Authors == nil {
+		proposed.Authors = currentManifest.Authors
+	}
+	if input.License == nil {
+		proposed.License = currentManifest.License
+	}
+	raiseFormat(&proposed)
 	extra := scanExtraIssues(scan)
 	beforeVal := ValidateSnapshot(currentManifest, scan.Guides, extra)
 	afterVal := ValidateSnapshot(&proposed, scan.Guides, extra)

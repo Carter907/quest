@@ -157,6 +157,8 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 		})
 	}
 
+	issues = append(issues, creditIssues(manifest)...)
+
 	scopeIndex := make(map[string]int, len(manifest.Scopes))
 	if len(manifest.Scopes) == 0 {
 		issues = append(issues, ValidationIssueDTO{

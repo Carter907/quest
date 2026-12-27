@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +24,8 @@ func writeFormatGraph(t *testing.T, filename, format string) string {
 }
 
 func TestManifestFormat(t *testing.T) {
-	const newer = "uses format 2, but this version of Quest supports up to format 1"
+	tooNew := fmt.Sprintf("format: %d\n", SupportedFormat+1)
+	newer := fmt.Sprintf("uses format %d, but this version of Quest supports up to format %d", SupportedFormat+1, SupportedFormat)
 	const invalid = "invalid format in manifest"
 
 	tests := []struct {
@@ -33,8 +35,9 @@ func TestManifestFormat(t *testing.T) {
 	}{
 		{"missing", "", ""},
 		{"current", "format: 1\n", ""},
-		{"newer", "format: 2\n", newer},
-		{"newer with a field that changed type", "format: 2\nstrict_coverage: {level: high}\n", newer},
+		{"credits", "format: 2\n", ""},
+		{"newer", tooNew, newer},
+		{"newer with a field that changed type", tooNew + "strict_coverage: {level: high}\n", newer},
 		{"zero", "format: 0\n", invalid},
 		{"negative", "format: -1\n", invalid},
 		{"text", "format: latest\n", invalid},
@@ -65,6 +68,7 @@ func TestManifestFormat(t *testing.T) {
 }
 
 func TestEditsRefuseNewerFormat(t *testing.T) {
+	newer := fmt.Sprintf("format: %d\n", SupportedFormat+1)
 	edits := map[string]func(dir string) error{
 		"CreateGuide": func(dir string) error {
 			_, err := CreateGuide(dir, CreateGuideRequest{ID: "New", Scope: "definition"})
@@ -91,10 +95,10 @@ func TestEditsRefuseNewerFormat(t *testing.T) {
 
 	for name, edit := range edits {
 		t.Run(name, func(t *testing.T) {
-			dir := writeFormatGraph(t, "manifest.yaml", "format: 2\n")
-			original := writeFormatGraph(t, "manifest.yaml", "format: 2\n")
+			dir := writeFormatGraph(t, "manifest.yaml", newer)
+			original := writeFormatGraph(t, "manifest.yaml", newer)
 
-			if err := edit(dir); err == nil || !strings.Contains(err.Error(), "uses format 2") {
+			if err := edit(dir); err == nil || !strings.Contains(err.Error(), "but this version of Quest supports up to") {
 				t.Errorf("expected a format error, got %v", err)
 			}
 
