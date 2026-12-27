@@ -4,6 +4,20 @@ import { pluralize } from '../graphSummary';
 import type { GuideList, GuideSection } from '../guideLists';
 import { studio } from '../state';
 
+const GuideProgress = observer(function GuideProgress({ guideId }: { guideId: string }) {
+  const progress = studio.practiceProgressByGuide.get(guideId);
+  if (!progress) return null;
+  const { correct, total } = progress;
+  return (
+    <span
+      className="ml-auto shrink-0 font-mono text-[11px] text-dim"
+      title={`${correct} of ${total} practice questions correct`}
+    >
+      {correct}/{total}
+    </span>
+  );
+});
+
 function Section({ section, firstNumber }: { section: GuideSection; firstNumber?: number }) {
   return (
     <section className="mt-6">
@@ -26,6 +40,7 @@ function Section({ section, firstNumber }: { section: GuideSection; firstNumber?
                 </span>
               )}
               <span className="min-w-0">{id}</span>
+              <GuideProgress guideId={id} />
             </button>
           </li>
         ))}

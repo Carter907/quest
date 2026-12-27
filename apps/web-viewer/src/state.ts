@@ -45,6 +45,7 @@ import { FetchDataProvider, type DataProvider } from './data/provider';
 import { StaticWebBackend } from './backend/staticWebBackend';
 import { buildGuideLists, type GuideList } from './guideLists';
 import { clearLastGuides, loadLastGuide, saveLastGuide } from './lastGuide';
+import { summarizePractice, type PracticeProgress } from './practiceProgress';
 import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
 
 configure({ enforceActions: 'never' });
@@ -588,6 +589,21 @@ class StudioState implements QstAppState {
   /** Where a newcomer should begin: the first guide listed. */
   get startGuideId(): string {
     return this.guideLists[0]?.sections[0].guideIds[0] ?? '';
+  }
+
+  get practiceProgress(): PracticeProgress {
+    return summarizePractice(this.graph ? this.allItems : [], this.practice.practiceHistory);
+  }
+
+  /** Progress in each guide that has been practiced. */
+  get practiceProgressByGuide(): Map<string, PracticeProgress> {
+    const progress = new Map<string, PracticeProgress>();
+    for (const { id } of this.graph?.guides ?? []) {
+      const items = this.allItems.filter((item) => item.guide_id === id);
+      const summary = summarizePractice(items, this.practice.practiceHistory);
+      if (summary.attempted > 0) progress.set(id, summary);
+    }
+    return progress;
   }
 
   /** The guide to continue from, or empty when there is none. */

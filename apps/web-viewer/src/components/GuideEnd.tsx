@@ -1,13 +1,11 @@
 import { observer } from 'mobx-react-lite';
+import { summarizePractice } from '../practiceProgress';
 import { studio } from '../state';
 
 /** What to do after reading a guide: practice it, or see where it fits. */
 const GuideEnd = observer(function GuideEnd() {
   const { layout, practice, quizItems, selectedGuideId } = studio;
-  const total = quizItems.length;
-  const records = quizItems.map((item) => practice.practiceHistory[item.id]);
-  const attempted = records.some((record) => record?.attempts > 0);
-  const correct = records.filter((record) => record?.last_correct).length;
+  const { total, attempted, correct } = summarizePractice(quizItems, practice.practiceHistory);
   const running = practice.practiceStage === 'running';
 
   function openPractice() {
@@ -33,7 +31,7 @@ const GuideEnd = observer(function GuideEnd() {
               ? 'Continue practice'
               : `Practice ${total} ${total === 1 ? 'question' : 'questions'}`}
           </button>
-          {!running && attempted && (
+          {!running && attempted > 0 && (
             <span className="text-xs text-muted">
               {correct} of {total} correct so far
             </span>

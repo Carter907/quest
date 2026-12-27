@@ -5,7 +5,7 @@ import GuideContents from './GuideContents';
 
 /** Introduces the graph: what it covers, how big it is and where to begin. */
 const Welcome = observer(function Welcome() {
-  const { graph, questionCount, resumeGuideId, startGuideId } = studio;
+  const { graph, practiceProgress, questionCount, resumeGuideId, startGuideId } = studio;
   if (!graph) return null;
 
   const quizCount = studio.quiz.standaloneQuizzes.length;
@@ -32,6 +32,11 @@ const Welcome = observer(function Welcome() {
           {/* Lines break between counts, not inside them. */}
           {counts.map((count) => String(count).replaceAll(' ', '\u00a0')).join(' · ')}
         </p>
+        {practiceProgress.attempted > 0 && (
+          <p className="mt-1 mb-0 text-xs leading-[1.6] text-muted">
+            {practiceProgress.correct} of {practiceProgress.total} practice questions correct
+          </p>
+        )}
         {startGuideId && (
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
