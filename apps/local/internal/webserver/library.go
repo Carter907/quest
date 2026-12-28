@@ -2,6 +2,7 @@ package webserver
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -109,8 +110,9 @@ type graphSummaryDTO struct {
 	QuestionCount   int    `json:"question_count"`
 	QuizCount       int    `json:"quiz_count"`
 	CurriculumCount int    `json:"curriculum_count"`
-	// Problem is why the graph can't be opened, or empty.
+	// Problem is what can't be read, or empty. A graph that has one opens only in the editor, if CanEdit is true.
 	Problem string `json:"problem"`
+	CanEdit bool   `json:"can_edit"`
 }
 
 func (l *openLibrary) describe() libraryDTO {
@@ -188,21 +190,17 @@ func (l *openLibrary) summarize(name string) (graphSummaryDTO, error) {
 	if err != nil {
 		return graphSummaryDTO{}, err
 	}
-	questions, err := quiz.GetItems(dir, "")
-	if err != nil {
-		return graphSummaryDTO{}, err
-	}
-	quizList, err := quizzes.List(dir)
-	if err != nil {
-		return graphSummaryDTO{}, err
-	}
-	curriculums, err := curriculum.List(dir)
-	if err != nil {
-		return graphSummaryDTO{}, err
-	}
-	return graphSummaryDTO{
+	questions, questionsErr := quiz.GetItems(dir, "")
+	quizList, quizzesErr := quizzes.List(dir)
+	curriculums, curriculumsErr := curriculum.List(dir)
+	summary := graphSummaryDTO{
 		Name: name, Title: g.Title, Description: g.Description,
 		GuideCount: len(g.Guides), QuestionCount: len(questions),
 		QuizCount: len(quizList), CurriculumCount: len(curriculums),
-	}, nil
+		CanEdit: true,
+	}
+	if err := errors.Join(questionsErr, quizzesErr, curriculumsErr); err != nil {
+		summary.Problem = err.Error()
+	}
+	return summary, nil
 }

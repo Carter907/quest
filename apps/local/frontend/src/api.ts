@@ -13,8 +13,9 @@ export interface GraphSummary {
   question_count: number;
   quiz_count: number;
   curriculum_count: number;
-  /** Why the graph can't be opened, or empty. */
+  /** What can't be read, or empty. A graph that has one opens only in the editor, if `can_edit` is true. */
   problem: string;
+  can_edit: boolean;
 }
 
 /** The folder of graphs that the app has open. */

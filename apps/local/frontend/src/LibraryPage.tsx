@@ -26,30 +26,38 @@ function GraphEntry({ graph }: { graph: GraphSummary }) {
     count(graph.curriculum_count, 'curriculum')
   ].filter(Boolean);
 
+  const link = !graph.problem
+    ? graphPath(graph.name)
+    : graph.can_edit
+      ? studioPath(graph.name)
+      : '';
+
   return (
     <li className="py-5 border-b border-border">
       <h2 className="m-0 font-serif text-[19px] leading-[1.35] font-semibold text-main">
-        {graph.problem ? (
-          graph.title
-        ) : (
-          <a href={graphPath(graph.name)} className="text-main no-underline hover:text-accent">
+        {link ? (
+          <a href={link} className="text-main no-underline hover:text-accent">
             {graph.title}
           </a>
+        ) : (
+          graph.title
         )}
       </h2>
-      {graph.problem ? (
-        <p className="mt-1.5 mb-0 text-[13px] leading-[1.6] text-status-error wrap-anywhere">
-          Can't open this graph: {graph.problem}
+      {graph.problem && (
+        <p className="mt-1.5 mb-0 text-[13px] leading-[1.6] text-status-error wrap-anywhere whitespace-pre-line">
+          {graph.can_edit
+            ? "This graph opens only for editing, because part of it can't be read: "
+            : "Can't open this graph: "}
+          {graph.problem}
         </p>
-      ) : (
-        <>
-          {graph.description && (
-            <p className="mt-1.5 mb-0 font-serif text-[15px] leading-[1.6] text-body">
-              {graph.description}
-            </p>
-          )}
-          <p className="mt-2 mb-0 text-xs leading-[1.6] text-muted">{counts.join(' · ')}</p>
-        </>
+      )}
+      {link && graph.description && (
+        <p className="mt-1.5 mb-0 font-serif text-[15px] leading-[1.6] text-body">
+          {graph.description}
+        </p>
+      )}
+      {!graph.problem && (
+        <p className="mt-2 mb-0 text-xs leading-[1.6] text-muted">{counts.join(' · ')}</p>
       )}
     </li>
   );

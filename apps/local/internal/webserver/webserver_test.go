@@ -215,6 +215,8 @@ func TestGraphs(t *testing.T) {
 		"demo/curriculums/one.yaml": "title: One\nunits: [{id: u1, title: Start}]\n",
 		"bad/manifest.yaml":         "title: Bad\nscopes: [concept]\n",
 		"bad/items.yaml":            "items: [",
+		"bad/quizzes/broken.yaml":   "title: [",
+		"lost/manifest.yaml":        "title: [",
 		"empty/manifest.yaml":       "title: Empty\nscopes: [concept]\n",
 		"not-a-graph/notes.md":      "# Notes",
 	})
@@ -224,18 +226,22 @@ func TestGraphs(t *testing.T) {
 		t.Errorf("library: got %+v, want %+v", got, want)
 	}
 	got := getGraphs(t, h)
-	if len(got) != 3 {
+	if len(got) != 4 {
 		t.Fatalf("got %+v", got)
 	}
-	if bad := got[0]; bad.Name != "bad" || bad.Title != "bad" || !strings.Contains(bad.Problem, "items.yaml") {
-		t.Errorf("broken graph: %+v", bad)
+	// The editor can still open a graph if only its study files are broken.
+	if bad := got[0]; bad.Title != "Bad" || !bad.CanEdit || !strings.Contains(bad.Problem, "items.yaml") || !strings.Contains(bad.Problem, "broken.yaml") {
+		t.Errorf("graph with broken study files: %+v", bad)
+	}
+	if lost := got[3]; lost.Name != "lost" || lost.Title != "lost" || lost.CanEdit || !strings.Contains(lost.Problem, "manifest") {
+		t.Errorf("graph with a broken manifest: %+v", lost)
 	}
 	want := []graphSummaryDTO{
-		{Name: "demo", Title: "Demo", Description: "A test", GuideCount: 1, QuestionCount: 2, QuizCount: 1, CurriculumCount: 1},
-		{Name: "empty", Title: "Empty"},
+		{Name: "demo", Title: "Demo", Description: "A test", GuideCount: 1, QuestionCount: 2, QuizCount: 1, CurriculumCount: 1, CanEdit: true},
+		{Name: "empty", Title: "Empty", CanEdit: true},
 	}
-	if !reflect.DeepEqual(got[1:], want) {
-		t.Errorf("got %+v, want %+v", got[1:], want)
+	if !reflect.DeepEqual(got[1:3], want) {
+		t.Errorf("got %+v, want %+v", got[1:3], want)
 	}
 
 	// A single graph is a library of one, and an empty folder a library of none.
@@ -258,7 +264,7 @@ func TestLibraryHidesFilesOutsideIt(t *testing.T) {
 		t.Skip(err)
 	}
 	got := getGraphs(t, testHandler(t, filepath.Join(parent, "lib")))
-	if len(got) != 1 || !strings.Contains(got[0].Problem, "outside the library") || strings.Contains(got[0].Problem, "private-detail") {
+	if len(got) != 1 || got[0].CanEdit || !strings.Contains(got[0].Problem, "outside the library") || strings.Contains(got[0].Problem, "private-detail") {
 		t.Errorf("got %+v", got)
 	}
 }
