@@ -68,7 +68,8 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 ### 4. Browser reader
 
-- [ ] Library page, reading, map, practice, quizzes and curriculums.
+- [x] **Library page:** `quest serve` lists the graphs. The browser app is built into the program, so it runs from any folder.
+- [ ] Reading, map, practice, quizzes and curriculums.
 - [ ] Live updates when files change.
 
 ### 5. Studio mode

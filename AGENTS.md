@@ -11,7 +11,8 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
 | `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
-| `apps/local/` | `quest`: the MCP server and `quest check`, and later the local browser app planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
+| `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
+| `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
 | `apps/web-viewer/` | The learner app served for every published graph |
 | `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
 | `apps/site/` | Landing page at qstweb.org |
@@ -30,6 +31,8 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 - **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums and practice history. Deleting updates quizzes and curriculums, and can remove questions and their practice records. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
 - **Keep desktop code out of `qst-core`.** Dialogs, the file watcher, audio and dictation belong in `apps/studio/internal/`.
 - **Pause the watcher before Studio writes.** Any `app.go` method that changes visible workspace files calls `a.suppressWatcher()` first, or Studio treats its own save as an outside edit. Hidden files like `.practice_history.json` are already ignored.
+
+- **Keep other sites out of `quest serve`.** Every `/api/` route goes through the checks in `apps/local/internal/webserver/webserver.go`: this computer only, no other host or origin, and the session cookie. Never add CORS headers.
 
 ### Interface
 

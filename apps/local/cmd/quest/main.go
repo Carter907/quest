@@ -12,8 +12,10 @@ import (
 	"runtime/debug"
 	"syscall"
 
+	"github.com/Carter907/quest/apps/local/frontend"
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/apps/local/internal/mcpserver"
+	"github.com/Carter907/quest/apps/local/internal/webserver"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
 
@@ -25,6 +27,8 @@ const usage = `quest works with a library of Quest graphs on this computer.
 Usage:
   quest check [graph]   Find problems in a graph's guides, links, questions, quizzes and curriculums
   quest mcp <library>   Let Claude work with the library, over standard input and output
+  quest serve <library> [--port 4180]
+                        Open the library in a browser on this computer
 
 <graph> is one graph's folder, and is the current folder if you leave it out. "quest check" exits with 1 if it
 finds errors. It can't tell whether an answer is right.
@@ -52,6 +56,8 @@ func run(args []string) error {
 		return runCheck(args[1:])
 	case "mcp":
 		return runMCP(args[1:])
+	case "serve":
+		return runServe(args[1:])
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 		return nil
@@ -125,6 +131,35 @@ func runMCP(args []string) error {
 		return err
 	}
 	return nil
+}
+
+func runServe(args []string) error {
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprint(os.Stderr, usage) }
+	port := flags.Int("port", 4180, "")
+	// The flag package stops at the folder, so parse again after it.
+	folders := []string{}
+	for rest := args; ; rest = flags.Args()[1:] {
+		if err := flags.Parse(rest); errors.Is(err, flag.ErrHelp) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+		if flags.NArg() == 0 {
+			break
+		}
+		folders = append(folders, flags.Arg(0))
+	}
+	if len(folders) != 1 {
+		return errors.New("quest serve needs one library folder")
+	}
+	lib, err := library.Open(folders[0])
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return webserver.Run(ctx, lib, frontend.Files(), *port, os.Stdout)
 }
 
 func version() string {

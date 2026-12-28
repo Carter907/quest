@@ -35,6 +35,11 @@ func Open(path string) (*Library, error) {
 	return &Library{root: root}, nil
 }
 
+// Name is the library's folder name.
+func (l *Library) Name() string {
+	return filepath.Base(l.root)
+}
+
 // StylesDir is the folder of shared teaching styles, which may not exist. It returns an error if the folder is a link to
 // somewhere outside the library.
 func (l *Library) StylesDir() (string, error) {

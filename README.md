@@ -46,10 +46,11 @@ git config core.hooksPath .githooks   # checks commit messages
 |---|---|
 | `make studio-dev` | Run Studio with live reload |
 | `make viewer-dev` | Run the web viewer with live reload |
+| `make local-dev` | Run the local browser app with live reload |
 | `make site-dev` | Run the landing site with live reload |
 | `make check` | Type checks and `go vet` |
 | `make test` | All TypeScript and Go tests |
-| `make build` | Build every frontend and `qst-web` |
+| `make build` | Build every frontend, `qst-web` and `quest` |
 
 ### Work on the web viewer
 
@@ -61,6 +62,17 @@ make viewer-dev                                                # then open http:
 ```
 
 Edits in `apps/web-viewer` and `packages/qst-ui` appear immediately. Reload the page to see edits to the graph. If you change the `qst-web` port, set `QST_DEV_DATA_URL` to match.
+
+### Work on the local app
+
+`quest serve` opens a folder of graphs in your browser. It's unfinished, and so far only lists the graphs. Run two terminals:
+
+```bash
+make build-local && ./apps/local/bin/quest serve ./examples   # prints a link
+make local-dev                                                # then open that link with port 5173 instead of 4180
+```
+
+To try it without live reload, run only the first command and open its link.
 
 ## Publish a graph
 

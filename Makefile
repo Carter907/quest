@@ -1,9 +1,9 @@
 WAILS_FLAGS ?=
 GO_STUDIO_TAGS ?= webkit2_41
 
-.PHONY: check test test-ts test-go test-go-core test-go-studio build build-ts build-cli build-local \
+.PHONY: check test test-ts test-go test-go-core test-go-studio build build-ts build-cli build-local build-quest \
 	ensure-dist sync-brand check-brand studio-dev studio-linux studio-win studio-win-nsis studio-icon studio-bindings \
-	viewer-dev site-dev site-preview site-deploy
+	viewer-dev local-dev site-dev site-preview site-deploy
 
 check: check-brand
 	pnpm check
@@ -24,7 +24,7 @@ test-go-studio: ensure-dist
 
 test-go: test-go-core test-go-studio
 
-build: build-ts build-cli build-local
+build: build-ts build-cli build-quest
 
 build-ts:
 	pnpm build
@@ -32,7 +32,12 @@ build-ts:
 build-cli:
 	go build -o apps/web-cli/bin/qst-web ./apps/web-cli/cmd/qst-web
 
+# quest with its browser app, and none of the other frontends
 build-local:
+	pnpm --filter @qst/local build
+	$(MAKE) build-quest
+
+build-quest:
 	go build -o apps/local/bin/quest ./apps/local/cmd/quest
 
 # Ensure apps/studio/frontend/dist is non-empty so go:embed succeeds during Wails bindings generation
@@ -68,6 +73,9 @@ studio-icon: sync-brand
 
 viewer-dev:
 	pnpm dev:viewer
+
+local-dev:
+	pnpm dev:local
 
 site-dev:
 	pnpm dev:site

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -65,6 +66,10 @@ func TestBadCommands(t *testing.T) {
 	}{
 		{[]string{"mcp"}, "needs one library folder"},
 		{[]string{"mcp", filepath.Join(t.TempDir(), "gone")}, "can't open the library"},
+		{[]string{"serve"}, "needs one library folder"},
+		{[]string{"serve", "a", "b"}, "needs one library folder"},
+		{[]string{"serve", filepath.Join(t.TempDir(), "gone")}, "can't open the library"},
+		{[]string{"serve", t.TempDir(), "--port", "x"}, "invalid value"},
 		{[]string{"nope"}, "unknown command"},
 		{[]string{"check", t.TempDir()}, "isn't a graph"},
 		{[]string{"check", "a", "b"}, "needs one graph folder"},
@@ -115,7 +120,8 @@ func TestCheck(t *testing.T) {
 }
 
 // TestCannotPublishOrCommit checks that no package of ours can start another program, such as git, or use the network.
-// The MCP SDK can do both, but only for features that quest doesn't use.
+// The MCP SDK can do both, but only for features that quest doesn't use. Only webserver may use the network, and it
+// may only answer requests.
 func TestCannotPublishOrCommit(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("needs the go command")
@@ -132,9 +138,28 @@ func TestCannotPublishOrCommit(t *testing.T) {
 	for _, line := range packages {
 		names := strings.Fields(line)
 		for _, name := range names[1:] {
-			if name == "os/exec" || name == "net" || strings.HasPrefix(name, "net/") {
+			network := name == "net" || strings.HasPrefix(name, "net/")
+			if name == "os/exec" || network && !strings.HasSuffix(names[0], "/apps/local/internal/webserver") {
 				t.Errorf("%s imports %s", names[0], name)
 			}
+		}
+	}
+
+	files, err := filepath.Glob("../../internal/webserver/*.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("found no webserver files: %v", err)
+	}
+	sends := regexp.MustCompile(`\bnet\.(Dial|Lookup|Resolver)|\bhttp\.(Get|Head|Post|Client|DefaultClient|NewRequest|Transport|DefaultTransport)\b`)
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		source, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if found := sends.Find(source); found != nil {
+			t.Errorf("%s can send requests with %s", file, found)
 		}
 	}
 }

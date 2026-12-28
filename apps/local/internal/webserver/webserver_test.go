@@ -1,0 +1,303 @@
+package webserver
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/Carter907/quest/apps/local/internal/library"
+)
+
+const (
+	testHost  = "127.0.0.1:4180"
+	testToken = "test-token"
+)
+
+var testApp = fstest.MapFS{
+	"index.html":    {Data: []byte("<title>Quest</title>")},
+	"assets/app.js": {Data: []byte("app")},
+}
+
+func writeFiles(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+	for name, content := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func openLibrary(t *testing.T, root string) *library.Library {
+	t.Helper()
+	lib, err := library.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lib
+}
+
+func testHandler(t *testing.T, root string) http.Handler {
+	return newHandler(openLibrary(t, root), testApp, 4180, testToken)
+}
+
+// send makes a request as the app's own page would. Each change alters it first.
+func send(h http.Handler, method string, target string, changes ...func(*http.Request)) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, target, nil)
+	r.Host = testHost
+	r.AddCookie(&http.Cookie{Name: "quest_4180", Value: testToken})
+	for _, change := range changes {
+		change(r)
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func TestRefusesOtherSites(t *testing.T) {
+	h := testHandler(t, t.TempDir())
+	host := func(value string) func(*http.Request) { return func(r *http.Request) { r.Host = value } }
+	origin := func(values ...string) func(*http.Request) {
+		return func(r *http.Request) { r.Header["Origin"] = values }
+	}
+	cookie := func(value string) func(*http.Request) {
+		return func(r *http.Request) { r.Header.Set("Cookie", value) }
+	}
+
+	for name, tt := range map[string]struct {
+		change func(*http.Request)
+		want   int
+	}{
+		"own page":              {func(*http.Request) {}, http.StatusOK},
+		"own origin":            {origin("http://" + testHost), http.StatusOK},
+		"localhost":             {host("localhost:4180"), http.StatusOK},
+		"another domain":        {host("evil.example:4180"), http.StatusForbidden},
+		"longer domain":         {host("127.0.0.1:4180.evil.example"), http.StatusForbidden},
+		"another port":          {host("127.0.0.1:4181"), http.StatusForbidden},
+		"no host":               {host(""), http.StatusForbidden},
+		"another origin":        {origin("https://evil.example"), http.StatusForbidden},
+		"hidden origin":         {origin("null"), http.StatusForbidden},
+		"another local app":     {origin("http://127.0.0.1:5173"), http.StatusForbidden},
+		"two origins":           {origin("http://"+testHost, "https://evil.example"), http.StatusForbidden},
+		"no cookie":             {cookie(""), http.StatusUnauthorized},
+		"wrong token":           {cookie("quest_4180=other"), http.StatusUnauthorized},
+		"empty token":           {cookie("quest_4180="), http.StatusUnauthorized},
+		"another copy's cookie": {cookie("quest_4181=" + testToken), http.StatusUnauthorized},
+	} {
+		w := send(h, "GET", "/api/library", tt.change)
+		if w.Code != tt.want {
+			t.Errorf("%s: got %d, want %d", name, w.Code, tt.want)
+		}
+		if got := w.Header().Get("Access-Control-Allow-Origin"); got != "" {
+			t.Errorf("%s: lets %s read the answer", name, got)
+		}
+		if w.Code != http.StatusOK && strings.Contains(w.Body.String(), "graphs") {
+			t.Errorf("%s: refusal shows the library: %s", name, w.Body)
+		}
+	}
+
+	// These apply to the app's files and to opening the link too.
+	for _, target := range []string{"/", "/open?token=" + testToken} {
+		for _, change := range []func(*http.Request){host("evil.example"), origin("https://evil.example")} {
+			if w := send(h, "GET", target, change); w.Code != http.StatusForbidden || w.Header().Get("Set-Cookie") != "" {
+				t.Errorf("%s from another site: got %d, %v", target, w.Code, w.Header())
+			}
+		}
+	}
+}
+
+func TestOpen(t *testing.T) {
+	h := testHandler(t, t.TempDir())
+	w := send(h, "GET", "/open?token="+testToken)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
+		t.Errorf("got %d to %q", w.Code, w.Header().Get("Location"))
+	}
+	if got, want := w.Header().Get("Set-Cookie"), "quest_4180=test-token; Path=/; HttpOnly; SameSite=Strict"; got != want {
+		t.Errorf("Set-Cookie = %q, want %q", got, want)
+	}
+	for _, target := range []string{"/open", "/open?token=", "/open?token=other"} {
+		if w := send(h, "GET", target); w.Code != http.StatusForbidden || w.Header().Get("Set-Cookie") != "" {
+			t.Errorf("%s: got %d, %v", target, w.Code, w.Header())
+		}
+	}
+}
+
+func TestServesApp(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"secret.txt": "secret"})
+	h := testHandler(t, root)
+	signedOut := func(r *http.Request) { r.Header.Del("Cookie") }
+
+	w := send(h, "GET", "/", signedOut)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Quest") {
+		t.Errorf("page: got %d %q", w.Code, w.Body)
+	}
+	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "default-src 'self'") {
+		t.Errorf("no content security policy: %v", w.Header())
+	}
+	if w := send(h, "GET", "/assets/app.js", signedOut); w.Code != http.StatusOK || w.Body.String() != "app" {
+		t.Errorf("script: got %d %q", w.Code, w.Body)
+	}
+	for _, tt := range []struct {
+		method, target string
+		want           int
+	}{
+		{"GET", "/secret.txt", http.StatusNotFound},
+		{"GET", "/api/nope", http.StatusNotFound},
+		{"POST", "/api/library", http.StatusNotFound},
+		{"POST", "/", http.StatusMethodNotAllowed},
+	} {
+		if w := send(h, tt.method, tt.target); w.Code != tt.want {
+			t.Errorf("%s %s: got %d, want %d", tt.method, tt.target, w.Code, tt.want)
+		}
+	}
+}
+
+func getLibrary(t *testing.T, h http.Handler) libraryDTO {
+	t.Helper()
+	w := send(h, "GET", "/api/library")
+	var got libraryDTO
+	if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != http.StatusOK || err != nil {
+		t.Fatalf("got %d %q, %v", w.Code, w.Body, err)
+	}
+	return got
+}
+
+func TestLibrary(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "My library")
+	writeFiles(t, root, map[string]string{
+		"demo/manifest.yaml":        "title: Demo\ndescription: A test\nscopes: [concept]\n",
+		"demo/Loops.md":             "---\nscope: concept\n---\n# Loops\n",
+		"demo/items.yaml":           "items: [{id: q1, guide_id: Loops, type: essay, prompt: Why}, {id: q2, guide_id: Loops, type: essay, prompt: How}]\n",
+		"demo/quizzes/first.yaml":   "title: First\nitems: [{id: a, type: essay, prompt: Why}]\n",
+		"demo/curriculums/one.yaml": "title: One\nunits: [{id: u1, title: Start}]\n",
+		"bad/manifest.yaml":         "title: Bad\nscopes: [concept]\n",
+		"bad/items.yaml":            "items: [",
+		"empty/manifest.yaml":       "title: Empty\nscopes: [concept]\n",
+		"not-a-graph/notes.md":      "# Notes",
+	})
+
+	got := getLibrary(t, testHandler(t, root))
+	if got.Name != "My library" || len(got.Graphs) != 3 {
+		t.Fatalf("got %+v", got)
+	}
+	if bad := got.Graphs[0]; bad.Name != "bad" || bad.Title != "bad" || !strings.Contains(bad.Problem, "items.yaml") {
+		t.Errorf("broken graph: %+v", bad)
+	}
+	want := []graphSummaryDTO{
+		{Name: "demo", Title: "Demo", Description: "A test", GuideCount: 1, QuestionCount: 2, QuizCount: 1, CurriculumCount: 1},
+		{Name: "empty", Title: "Empty"},
+	}
+	if !reflect.DeepEqual(got.Graphs[1:], want) {
+		t.Errorf("got %+v, want %+v", got.Graphs[1:], want)
+	}
+
+	// A single graph is a library of one, and an empty folder a library of none.
+	if got := getLibrary(t, testHandler(t, filepath.Join(root, "demo"))); len(got.Graphs) != 1 || !reflect.DeepEqual(got.Graphs[0], want[0]) {
+		t.Errorf("single graph: %+v", got)
+	}
+	if got := getLibrary(t, testHandler(t, t.TempDir())); got.Graphs == nil || len(got.Graphs) != 0 {
+		t.Errorf("empty folder: %+v", got)
+	}
+}
+
+func TestLibraryHidesFilesOutsideIt(t *testing.T) {
+	parent := t.TempDir()
+	writeFiles(t, parent, map[string]string{
+		"secret.md":              "---\nscope: private-detail\n---\n",
+		"lib/demo/manifest.yaml": "title: Demo\nscopes: [concept]\n",
+	})
+	if err := os.Symlink(filepath.Join(parent, "secret.md"), filepath.Join(parent, "lib", "demo", "Linked.md")); err != nil {
+		t.Skip(err)
+	}
+	got := getLibrary(t, testHandler(t, filepath.Join(parent, "lib")))
+	if len(got.Graphs) != 1 || !strings.Contains(got.Graphs[0].Problem, "outside the library") || strings.Contains(got.Graphs[0].Problem, "private-detail") {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestRun(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	out, in := io.Pipe()
+	stopped := make(chan error, 1)
+	go func() {
+		stopped <- Run(ctx, openLibrary(t, t.TempDir()), testApp, 0, in)
+		_ = in.Close()
+	}()
+
+	var link *url.URL
+	lines := bufio.NewScanner(out)
+	for link == nil && lines.Scan() {
+		if text := strings.TrimSpace(lines.Text()); strings.HasPrefix(text, "http") {
+			var err error
+			if link, err = url.Parse(text); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if link == nil {
+		t.Fatalf("no link printed: %v", <-stopped)
+	}
+	if link.Hostname() != "127.0.0.1" || len(link.Query().Get("token")) < 20 {
+		t.Errorf("printed %s", link)
+	}
+	go func() { _, _ = io.Copy(io.Discard, out) }()
+
+	// Follow the link as a browser would, then use the API with the cookie it gave.
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Jar: jar, Timeout: 5 * time.Second}
+	for _, target := range []string{link.String(), "http://" + link.Host + "/api/library"} {
+		res, err := client.Get(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusOK || res.Request.URL.RawQuery != "" {
+			t.Errorf("%s: got %d at %s", target, res.StatusCode, res.Request.URL)
+		}
+	}
+
+	// Browsers open spare connections. One that was never used mustn't hold up stopping.
+	spare, err := net.Dial("tcp", link.Host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = spare.Close() }()
+
+	stop()
+	select {
+	case err := <-stopped:
+		if err != nil {
+			t.Errorf("didn't stop cleanly: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("didn't stop")
+	}
+}
+
+func TestRunWithoutApp(t *testing.T) {
+	err := Run(context.Background(), openLibrary(t, t.TempDir()), fstest.MapFS{".keep": {}}, 0, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "make build-local") {
+		t.Errorf("got %v", err)
+	}
+}

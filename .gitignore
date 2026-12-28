@@ -29,6 +29,10 @@ node_modules/
 dist/
 .vite/
 coverage/
+# This empty file lets quest build before its browser app has been.
+!apps/local/frontend/dist/
+apps/local/frontend/dist/*
+!apps/local/frontend/dist/.keep
 *.tsbuildinfo
 
 # Local QST runtime data
