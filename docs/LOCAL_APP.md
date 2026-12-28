@@ -78,11 +78,11 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Put Studio's calls to the desktop app behind one typed client.
 - [x] Refuse a save if the file changed after the editor opened it.
 - [x] Move the editors into a package that Studio and the local app share: `packages/qst-editor`.
-- [ ] Add editing to `quest serve`, at `/studio/<graph>` until the switch below exists:
+- [x] Add editing to `quest serve`, at `/studio/<graph>` until the switch below exists:
   - [x] Guides
   - [x] Questions
   - [x] Curriculums
-  - [ ] Graph settings
+  - [x] Graph settings
 - [ ] Add the switch between Reader and Studio.
 - [ ] Add a server-side folder browser, because a web page can't read a folder's real path.
 - [ ] Add screens for learners and teaching styles.

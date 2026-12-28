@@ -61,6 +61,17 @@ describe('ServerClient', () => {
     await expect(failed).rejects.not.toBeInstanceOf(ChangedError);
   });
 
+  it('saves the graph settings', async () => {
+    const { client, requests, answer } = serve();
+    const input = { title: 'New', base_revision: 'r1' } as graph.ManifestInputDTO;
+    const saved = client.updateManifest('My graph', input);
+    answer({ saved: true });
+    expect(await saved).toEqual({ saved: true });
+    expect(requests).toEqual([
+      { url: '/api/graphs/My%20graph/manifest', method: 'PUT', body: input }
+    ]);
+  });
+
   it('creates, saves and deletes a question', async () => {
     const { client, requests, answer } = serve();
     const question = { id: 'Q 1/a', guide_id: 'Loops', type: 'essay', prompt: 'Why?' } as quiz.QuizItemDTO;

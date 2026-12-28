@@ -102,6 +102,7 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/learning-path", serveGraph(s, loadLearningPath))
 	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/rename", serveGraph(s, previewGuideRename))
 	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/delete", serveGraph(s, previewGuideDelete))
+	api.HandleFunc("PUT /api/graphs/{graph}/manifest", editGraph(s, saveSettings))
 	api.HandleFunc("POST /api/graphs/{graph}/guides", editGraph(s, createGuide))
 	api.HandleFunc("PUT /api/graphs/{graph}/guides/{guide}", editGraph(s, saveGuide))
 	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/move", editGraph(s, moveGuide))

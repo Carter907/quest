@@ -122,6 +122,23 @@ func previewGuideDelete(dir string, r *http.Request) (*workspace.ImpactPreviewDT
 	return workspace.PreviewDeleteGuide(dir, r.PathValue("guide"), r.URL.Query().Get("unlink") == "true")
 }
 
+// --- Graph settings ---
+
+func saveSettings(dir string, _ *http.Request, in graph.ManifestInputDTO) (*graph.GraphMutationResultDTO, error) {
+	// Without a revision, the save would replace whatever is there.
+	if err := need("base_revision", in.BaseRevision); err != nil {
+		return nil, err
+	}
+	g, err := graph.Load(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkFile(dir, filepath.Join(dir, g.ManifestFile)); err != nil {
+		return nil, err
+	}
+	return graph.UpdateManifest(dir, in)
+}
+
 // --- Guides ---
 
 // createGuide needs no approved plan, because only the user can reach it. Claude's tools do need one.

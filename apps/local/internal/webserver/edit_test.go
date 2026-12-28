@@ -139,6 +139,38 @@ func TestEditGuides(t *testing.T) {
 	}
 }
 
+func TestEditSettings(t *testing.T) {
+	dir, h := demoGraph(t)
+	path := filepath.Join(dir, "manifest.yaml")
+	license := "CC-BY-4.0"
+	edit := graph.ManifestInputDTO{
+		Title: "New title", Description: "About loops", License: &license, Scopes: []string{"concept"},
+		Tours:        []graph.TourDTO{{Name: "Start", Guides: []string{"What is a loop"}}},
+		BaseRevision: get[graph.GraphDTO](t, h, demoURL+"/manifest").ManifestRevision,
+	}
+	saved := sendEdit(t, h, "PUT", demoURL+"/manifest", edit)
+	got := get[graph.GraphDTO](t, h, demoURL+"/manifest")
+	if !saved.Saved || got.Title != "New title" || got.License != license || !reflect.DeepEqual(got.Tours, edit.Tours) {
+		t.Errorf("save: %+v, then %+v", saved, got)
+	}
+	if saved.Graph.ManifestRevision != got.ManifestRevision {
+		t.Errorf("revision: got %q, want %q", saved.Graph.ManifestRevision, got.ManifestRevision)
+	}
+
+	before := readFile(t, path)
+	if w := send(h, "PUT", demoURL+"/manifest", body(toJSON(t, edit))); w.Code != http.StatusConflict {
+		t.Errorf("outdated edit: got %d %q", w.Code, w.Body)
+	}
+	// A mistake isn't an error, so that the page can show it.
+	edit.BaseRevision, edit.Scopes = got.ManifestRevision, []string{"other"}
+	if got := sendEdit(t, h, "PUT", demoURL+"/manifest", edit); got.Saved || got.Validation.ErrorCount == 0 {
+		t.Errorf("removing a scope that is used: %+v", got)
+	}
+	if got := readFile(t, path); got != before {
+		t.Errorf("a refused edit changed the file to %q", got)
+	}
+}
+
 func TestEditQuestions(t *testing.T) {
 	dir, h := demoGraph(t)
 	// Learner progress is stored under the ID, so it must survive as it is.
@@ -300,6 +332,9 @@ func TestEditRefusals(t *testing.T) {
 		"question guide":  {"POST", demoURL + "/questions", `{"id":"q2","type":"essay","prompt":"Why"}`, asIs, http.StatusBadRequest},
 		"blind save":      {"PUT", demoURL + "/questions/q1", `{"question":` + question + `}`, asIs, http.StatusBadRequest},
 		"blind delete":    {"POST", demoURL + "/questions/q1/delete", `{}`, asIs, http.StatusBadRequest},
+		"settings site":   {"PUT", demoURL + "/manifest", `{}`, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
+		"settings cookie": {"PUT", demoURL + "/manifest", `{}`, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
+		"blind settings":  {"PUT", demoURL + "/manifest", `{"title":"Replaced","scopes":["concept"]}`, asIs, http.StatusBadRequest},
 		"course site":     {"POST", demoURL + "/curriculums/one/delete", `{}`, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
 		"course cookie":   {"POST", demoURL + "/curriculums/one/delete", `{}`, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
 		"course unseen":   {"PUT", demoURL + "/curriculums/one", `{"title":"Replaced"}`, asIs, http.StatusBadRequest},
@@ -345,6 +380,13 @@ func TestEditsStayInTheGraph(t *testing.T) {
 		t.Fatal(err)
 	}
 	course := get[curriculum.CurriculumDetailDTO](t, h, demoURL+"/curriculums/shared").Revision
+	if err := os.Rename(filepath.Join(dir, "manifest.yaml"), filepath.Join(other, "demo.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(other, "demo.yaml"), filepath.Join(dir, "manifest.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	settings := get[graph.GraphDTO](t, h, demoURL+"/manifest").ManifestRevision
 	otherVersion := readVersion(other)
 	revision := get[graph.GuideDetailDTO](t, h, demoURL+"/guides/Shared").Revision
 	for _, tt := range []struct{ method, target, body string }{
@@ -352,6 +394,7 @@ func TestEditsStayInTheGraph(t *testing.T) {
 		{"POST", demoURL + "/guides", `{"id":"New","folder_path":"elsewhere","scope":"concept"}`},
 		{"POST", loopURL + "/move", `{"folder":"elsewhere"}`},
 		{"POST", demoURL + "/questions", `{"id":"q2","guide_id":"What is a loop","type":"essay","prompt":"Why"}`},
+		{"PUT", demoURL + "/manifest", `{"title":"Mine","scopes":["concept"],"base_revision":"` + settings + `"}`},
 		{"PUT", demoURL + "/curriculums/shared", `{"title":"Mine","base_revision":"` + course + `"}`},
 		{"POST", demoURL + "/curriculums/shared/rename", `{"to":"mine"}`},
 		{"POST", demoURL + "/curriculums/shared/delete", `{}`},

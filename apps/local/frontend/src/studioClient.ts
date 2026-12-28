@@ -54,8 +54,11 @@ export class ServerClient implements StudioClient {
     return this.api.get('/manifest');
   }
 
-  updateManifest(): Promise<graph.GraphMutationResultDTO> {
-    return notYet();
+  updateManifest(
+    _dir: string,
+    input: graph.ManifestInputDTO
+  ): Promise<graph.GraphMutationResultDTO> {
+    return this.edit('PUT', '/manifest', input);
   }
 
   validateGraph(): Promise<graph.ValidationResultDTO> {
