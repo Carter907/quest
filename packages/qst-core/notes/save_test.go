@@ -152,3 +152,46 @@ func TestOnlyOneSimultaneousSaveWins(t *testing.T) {
 	}
 	race(created.Revision, func(err error) bool { return errors.Is(err, revision.ErrChanged) })
 }
+
+func TestDelete(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "Sam.md", "Old")
+	writeNote(t, dir, "Ada.md", "Ada")
+	outside := t.TempDir()
+	writeNote(t, outside, "secret.md", "secret")
+	secret := revision.Of([]byte("secret"))
+	if err := os.Symlink(filepath.Join(outside, "secret.md"), filepath.Join(dir, "linked.md")); err == nil {
+		if err := Delete(dir, "learner", "linked", secret); !errors.Is(err, ErrNotFound) {
+			t.Errorf("link: %v", err)
+		}
+	}
+	read, err := Read(dir, "learner", "Sam")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	writeNote(t, dir, "Sam.md", "New")
+	for name, base := range map[string]string{"changed": read.Revision, "never read": ""} {
+		if err := Delete(dir, "learner", "Sam", base); !errors.Is(err, revision.ErrChanged) || readFile(t, dir, "Sam.md") != "New" {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, name := range []string{"gone", "../" + filepath.Base(outside) + "/secret"} {
+		if err := Delete(dir, "learner", name, secret); !errors.Is(err, ErrNotFound) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := Delete(filepath.Join(dir, "missing"), "learner", "Sam", read.Revision); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing folder: %v", err)
+	}
+
+	if err := Delete(dir, "learner", "Sam", revision.Of([]byte("New"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Read(dir, "learner", "Sam"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("still there: %v", err)
+	}
+	if readFile(t, dir, "Ada.md") != "Ada" || readFile(t, outside, "secret.md") != "secret" {
+		t.Error("deleted something else")
+	}
+}

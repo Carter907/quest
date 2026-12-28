@@ -17,6 +17,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// ErrExists means that a new note's name is already used.
+var ErrExists = errors.New("already exists")
+
 // Input is the content of a note to save.
 type Input struct {
 	Name        string
@@ -93,6 +96,29 @@ func SaveFields(dirPath string, kind string, input Input, fields func(header str
 	return note, nil
 }
 
+// Delete removes the note that baseRevision came from. It returns revision.ErrChanged if the note has changed since, and
+// ErrNotFound if it's already gone. The kind, such as "learner", is used in error messages.
+func Delete(dirPath string, kind string, name string, baseRevision string) error {
+	// Locking needs the folder.
+	if _, err := os.Stat(dirPath); os.IsNotExist(err) {
+		return fmt.Errorf("%s %q %w", kind, name, ErrNotFound)
+	}
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	existing, err := Read(dirPath, kind, name)
+	if err != nil {
+		return err
+	}
+	if baseRevision != existing.Revision {
+		return fmt.Errorf("%s %q %w", kind, name, revision.ErrChanged)
+	}
+	return os.Remove(filepath.Join(dirPath, name+".md"))
+}
+
 // newName checks that a note can be created. It looks at every file, including links, which List leaves out, because
 // writing to a link would change a file outside the folder.
 func newName(dirPath string, kind string, raw string) (string, error) {
@@ -107,7 +133,7 @@ func newName(dirPath string, kind string, raw string) (string, error) {
 	for _, e := range entries {
 		// Some systems ignore case in file names.
 		if strings.EqualFold(e.Name(), name+".md") {
-			return "", fmt.Errorf("%s already exists: to edit it, read it first and pass its revision", e.Name())
+			return "", fmt.Errorf("%s %w: to edit it, read it first and pass its revision", e.Name(), ErrExists)
 		}
 	}
 	return name, nil

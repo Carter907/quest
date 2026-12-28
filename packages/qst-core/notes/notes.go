@@ -13,6 +13,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// ErrNotFound means that the folder has no note with that name.
+var ErrNotFound = errors.New("not found")
+
 // Summary describes a note without its text.
 type Summary struct {
 	Name        string `json:"name" jsonschema:"the file name without .md"`
@@ -78,7 +81,7 @@ func Read(dirPath string, kind string, name string) (*Note, error) {
 			return load(dirPath, name)
 		}
 	}
-	return nil, fmt.Errorf("%s %q not found", kind, name)
+	return nil, fmt.Errorf("%s %q %w", kind, name, ErrNotFound)
 }
 
 func load(dirPath string, name string) (*Note, error) {
