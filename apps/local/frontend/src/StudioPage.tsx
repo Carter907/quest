@@ -84,6 +84,32 @@ const StudioPage = observer(function StudioPage({ library, name }: GraphPageProp
         >
           {title ?? name}
         </a>
+        {store.graph && (
+          <button
+            type="button"
+            className="h-7 w-7 flex items-center justify-center shrink-0 p-0 bg-transparent border-0 border-b border-transparent rounded-none text-muted cursor-pointer transition-all duration-130 hover:bg-tint hover:border-border-focus hover:text-main"
+            title="Graph settings and tours"
+            aria-label="Graph settings and tours"
+            onClick={() => store.openSettingsModal()}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2" />
+              <circle cx="16" cy="6" r="2" />
+              <circle cx="8" cy="12" r="2" />
+              <circle cx="16" cy="18" r="2" />
+            </svg>
+          </button>
+        )}
       </nav>
       <ModeSwitch
         mode="edit"
