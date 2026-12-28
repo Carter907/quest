@@ -28,9 +28,15 @@ Each sub-guide link has a `segment`: the part of the **parent's** text that cove
 
 Settle the subject, audience, sources and rough size. Ask only about what you can't work out. Then draft a table of guides with their scope, prerequisites and sub-guides.
 
-Show the user the plan in chat, and wait for a clear yes before you write any guides. Keep it in the graph's `.plans/` folder. A plan is part of the graph, so keep learner details out of it.
+New guides need the user's approval:
 
-If the graph already has a plan, extend it instead of starting another.
+1. Save the plan. A new graph has to be created first, because its plan is kept in it. The plan holds the goal, decisions, table of guides and progress, and lists every new guide by its exact name.
+2. Show the user the plan in chat, and ask if they approve it.
+3. Record the approval only after they clearly say yes. If they ask for changes, save those and ask again.
+
+Approval covers the guides the plan lists. Ticking off progress or rewording the plan keeps it, but a guide added later needs a new yes. Editing guides that already exist doesn't need a plan.
+
+If the graph already has a plan, extend it instead of starting another. A plan is part of the graph, so keep learner details out of it.
 
 Check the plan:
 

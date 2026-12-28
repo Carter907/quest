@@ -14,6 +14,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/notes"
+	"github.com/Carter907/quest/packages/qst-core/plans"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 
@@ -32,6 +33,7 @@ const serverInstructions = `Quest graphs are folders of short Markdown guides jo
 - Before you change a graph, call read_graph. Its own style guide wins wherever it differs from a shared teaching style.
 - A learner is who is studying, and a teaching style is how to teach. If the user hasn't said which to use, list them and ask.
 - Learner details are private. Never write them into a graph, including its plans and curriculums.
+- New guides need a plan the user has approved. Save the plan, show it to the user, and call approve_plan only after they clearly say yes.
 - To edit something, pass the revision from when you read it. If it has changed since, read it again and redo your edit on the new version.`
 
 type server struct {
@@ -48,9 +50,14 @@ func New(lib *library.Library, learnersDir string, version string) *mcp.Server {
 	)
 	addReadTool(m, "list_graphs", "List graphs", "List every graph in the library with its title and size.", s.listGraphs)
 	addReadTool(m, "read_graph", "Read a graph's outline",
-		"Get a graph's settings, style guide, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
+		"Get a graph's settings, style guide, plans, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
 	addReadTool(m, "read_guides", "Read guides",
 		fmt.Sprintf("Get the full text of up to %d guides from one graph.", maxGuides), s.readGuides)
+	addReadTool(m, "read_plan", "Read a plan", "Get the full text of one of a graph's plans, and which of its guides the user has approved.", s.readPlan)
+	addWriteTool(m, "save_plan", "Save a plan",
+		"Create a plan for a graph, or edit one by passing its revision. Guides that were approved stay approved while the plan lists them, and new ones need approval. Plans are part of the graph, so leave out anything about a learner.", s.savePlan)
+	addWriteTool(m, "approve_plan", "Record the user's approval",
+		"Record that the user approved the guides in a plan. Call this only after you have shown them this version and they have clearly said yes in chat. Never decide it for them, and never take silence or a different request as approval.", s.approvePlan)
 	addReadTool(m, "list_learners", "List learners", "List the people who study with these graphs. Learners are private to the user.", s.listLearners)
 	addReadTool(m, "read_learner", "Read a learner",
 		"Get a learner's background, goals, time and preferences. Use these to plan, but never copy them into a graph.", s.readLearner)
@@ -156,6 +163,7 @@ type readGraphOutput struct {
 	ManifestRevision string          `json:"manifest_revision" jsonschema:"identifies this version of the settings and tours"`
 	StyleGuide       string          `json:"style_guide,omitempty" jsonschema:"the graph's own rules, which win over a shared teaching style"`
 	Guides           []guideOutline  `json:"guides"`
+	Plans            []plans.Summary `json:"plans"`
 	Tours            []graph.TourDTO `json:"tours"`
 	Quizzes          []studyFile     `json:"quizzes"`
 	Curriculums      []studyFile     `json:"curriculums"`
@@ -176,7 +184,7 @@ func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
 		RelaxedSubguides: g.RelaxedSubguides, RequireSubguides: g.RequireSubguides, StrictCoverage: g.StrictCoverage,
 		Authors: g.Authors, License: g.License, ManifestRevision: g.ManifestRevision,
 		Guides: make([]guideOutline, 0, len(g.Guides)), Tours: g.Tours,
-		Quizzes: []studyFile{}, Curriculums: []studyFile{},
+		Plans: []plans.Summary{}, Quizzes: []studyFile{}, Curriculums: []studyFile{},
 	}
 	questionCounts := make(map[string]int)
 	if items, err := quiz.GetItems(dir, ""); err != nil {
@@ -202,6 +210,11 @@ func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
 		out.StyleGuide = string(data)
 	} else if !os.IsNotExist(err) {
 		out.Problems = append(out.Problems, err.Error())
+	}
+	if list, err := s.listPlans(in.Graph); err != nil {
+		out.Problems = append(out.Problems, err.Error())
+	} else {
+		out.Plans = list
 	}
 	if list, err := quizzes.List(dir); err != nil {
 		out.Problems = append(out.Problems, err.Error())
@@ -271,6 +284,85 @@ func (s *server) readGuides(in readGuidesInput) (readGuidesOutput, error) {
 		return readGuidesOutput{}, fmt.Errorf("not in graph %q: %s", in.Graph, strings.Join(missing, ", "))
 	}
 	return out, nil
+}
+
+// --- Plans ---
+
+func (s *server) listPlans(graphName string) ([]plans.Summary, error) {
+	dir, err := s.library.PlansDir(graphName)
+	if err != nil {
+		return nil, err
+	}
+	return plans.List(dir)
+}
+
+type planInput struct {
+	Graph string `json:"graph" jsonschema:"a graph from list_graphs"`
+	Plan  string `json:"plan" jsonschema:"a plan from read_graph"`
+}
+
+func (s *server) readPlan(in planInput) (*plans.Plan, error) {
+	dir, err := s.library.PlansDir(in.Graph)
+	if err != nil {
+		return nil, err
+	}
+	return plans.Read(dir, in.Plan)
+}
+
+type savePlanInput struct {
+	Graph       string   `json:"graph" jsonschema:"a graph from list_graphs"`
+	Plan        string   `json:"plan" jsonschema:"a short name such as course-plan, which becomes the file name. It can't be changed later."`
+	Description string   `json:"description" jsonschema:"one line that says what the plan is for"`
+	Style       string   `json:"style,omitempty" jsonschema:"the shared teaching style to follow, from list_teaching_styles. Leaving it out of an edit removes it."`
+	Guides      []string `json:"guides" jsonschema:"the exact name of every new guide in the plan, including finished ones. Leaving one out of an edit removes its approval."`
+	Text        string   `json:"text" jsonschema:"the whole plan in Markdown: goal, decisions, a table of guides with their scope and links, and progress. An edit replaces all of it."`
+	Revision    string   `json:"revision,omitempty" jsonschema:"to edit a plan, the revision from read_plan. Leave it out to create one."`
+}
+
+type savedPlanOutput struct {
+	Name          string   `json:"name"`
+	Revision      string   `json:"revision" jsonschema:"pass this to edit or approve this version"`
+	Approved      []string `json:"approved_guides"`
+	NeedsApproval []string `json:"needs_approval" jsonschema:"guides that can't be created until the user approves them"`
+}
+
+func savedPlan(plan *plans.Plan, err error) (savedPlanOutput, error) {
+	if err != nil {
+		return savedPlanOutput{}, err
+	}
+	return savedPlanOutput{plan.Name, plan.Revision, plan.Approved, append([]string{}, plan.NeedsApproval...)}, nil
+}
+
+func (s *server) savePlan(in savePlanInput) (savedPlanOutput, error) {
+	dir, err := s.library.PlansDir(in.Graph)
+	if err != nil {
+		return savedPlanOutput{}, err
+	}
+	if in.Style != "" {
+		if _, err := s.readStyle(styleInput{in.Style}); err != nil {
+			return savedPlanOutput{}, err
+		}
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return savedPlanOutput{}, err
+	}
+	return savedPlan(plans.Save(dir, plans.Input{
+		Name: in.Plan, Description: in.Description, Style: in.Style, Guides: in.Guides, Text: in.Text, BaseRevision: in.Revision,
+	}))
+}
+
+type approvePlanInput struct {
+	Graph    string `json:"graph" jsonschema:"a graph from list_graphs"`
+	Plan     string `json:"plan" jsonschema:"a plan from read_graph"`
+	Revision string `json:"revision" jsonschema:"the revision of the version the user saw and approved"`
+}
+
+func (s *server) approvePlan(in approvePlanInput) (savedPlanOutput, error) {
+	dir, err := s.library.PlansDir(in.Graph)
+	if err != nil {
+		return savedPlanOutput{}, err
+	}
+	return savedPlan(plans.Approve(dir, in.Plan, in.Revision))
 }
 
 // --- Learners and teaching styles ---

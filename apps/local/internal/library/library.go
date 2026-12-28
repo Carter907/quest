@@ -38,6 +38,16 @@ func (l *Library) StylesDir() (string, error) {
 	return innerFolder(l.root, "library", ".quest", "styles")
 }
 
+// PlansDir is a graph's folder of plans, which may not exist. It returns an error if the folder is a link to somewhere
+// outside the graph.
+func (l *Library) PlansDir(graphName string) (string, error) {
+	dir, err := l.GraphDir(graphName)
+	if err != nil {
+		return "", err
+	}
+	return innerFolder(dir, "graph", ".plans")
+}
+
 // innerFolder joins folder names to root, checking that they don't lead outside it.
 func innerFolder(root string, rootKind string, names ...string) (string, error) {
 	dir := filepath.Join(append([]string{root}, names...)...)

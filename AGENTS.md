@@ -6,7 +6,7 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 
 | Folder | What it is |
 |---|---|
-| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners and teaching styles |
+| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners, teaching styles and plans |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer |
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
 | `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |

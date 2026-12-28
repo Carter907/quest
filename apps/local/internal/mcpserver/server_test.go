@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -13,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/Carter907/quest/apps/local/internal/library"
+	"github.com/Carter907/quest/packages/qst-core/plans"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -101,8 +103,8 @@ func TestToolHints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != 10 {
-		t.Errorf("got %d tools, want 10", len(res.Tools))
+	if len(res.Tools) != 13 {
+		t.Errorf("got %d tools, want 13", len(res.Tools))
 	}
 	for _, tool := range res.Tools {
 		writes := !regexp.MustCompile("^(read|list|get)_").MatchString(tool.Name)
@@ -264,6 +266,65 @@ func TestStylesFolderLinkedOutside(t *testing.T) {
 				t.Errorf("a file was written outside: %v, %v", entries, err)
 			}
 		})
+	}
+}
+
+func TestPlanApproval(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{
+		"library/calculus/manifest.yaml":         manifest,
+		"library/calculus/.plans/style-guide.md": "Be brief.",
+		"library/.quest/styles/plain.md":         "Short sentences.",
+	})
+	session := connect(t, root, "library")
+	save := func(out *savedPlanOutput, change map[string]any) string {
+		args := map[string]any{"graph": "calculus", "plan": "course", "description": "d", "style": "plain", "guides": []string{"Limit", "Slope"}, "text": "# Plan"}
+		maps.Copy(args, change)
+		return call(t, session, "save_plan", args, out)
+	}
+	approve := func(out *savedPlanOutput, revision string) string {
+		return call(t, session, "approve_plan", map[string]any{"graph": "calculus", "plan": "course", "revision": revision}, out)
+	}
+
+	wantError(t, save(nil, map[string]any{"style": "gone"}), "not found")
+	wantError(t, save(nil, map[string]any{"graph": "../calculus"}), "not found")
+	wantError(t, save(nil, map[string]any{"plan": "style-guide"}), "can't be named")
+	var draft, approved, grown savedPlanOutput
+	wantOK(t, save(&draft, nil))
+	if len(draft.Approved) != 0 || !reflect.DeepEqual(draft.NeedsApproval, []string{"Limit", "Slope"}) {
+		t.Errorf("a new plan starts as %+v", draft)
+	}
+	wantOK(t, approve(&approved, draft.Revision))
+	if len(approved.NeedsApproval) != 0 || len(approved.Approved) != 2 {
+		t.Errorf("after approval: %+v", approved)
+	}
+	wantOK(t, save(&grown, map[string]any{"guides": []string{"Limit", "Slope", "Series"}, "revision": approved.Revision}))
+	wantError(t, approve(nil, approved.Revision), "changed after it was read")
+
+	var g readGraphOutput
+	wantOK(t, call(t, session, "read_graph", map[string]any{"graph": "calculus"}, &g))
+	want := []plans.Summary{{Name: "course", Description: "d", Style: "plain", NeedsApproval: []string{"Series"}}}
+	if !reflect.DeepEqual(g.Plans, want) || g.StyleGuide != "Be brief." {
+		t.Errorf("plans = %+v, style guide %q", g.Plans, g.StyleGuide)
+	}
+	var plan plans.Plan
+	wantOK(t, call(t, session, "read_plan", map[string]any{"graph": "calculus", "plan": "course"}, &plan))
+	if plan.Text != "# Plan" || plan.Revision != grown.Revision || len(plan.Guides) != 3 || len(plan.Approved) != 2 {
+		t.Errorf("plan = %+v", plan)
+	}
+}
+
+func TestPlansFolderLinkedOutside(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{"library/calculus/manifest.yaml": manifest, "outside/secret.md": "secret"})
+	if err := os.Symlink(filepath.Join(root, "outside"), filepath.Join(root, "library", "calculus", ".plans")); err != nil {
+		t.Skip("links aren't available:", err)
+	}
+	session := connect(t, root, "library")
+	wantError(t, call(t, session, "read_plan", map[string]any{"graph": "calculus", "plan": "secret"}, nil), "outside the graph")
+	wantError(t, call(t, session, "save_plan", map[string]any{"graph": "calculus", "plan": "x", "description": "d", "guides": []string{}, "text": "t"}, nil), "outside the graph")
+	if entries, err := os.ReadDir(filepath.Join(root, "outside")); err != nil || len(entries) != 1 {
+		t.Errorf("a file was written outside: %v, %v", entries, err)
 	}
 }
 
