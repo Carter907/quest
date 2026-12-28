@@ -301,7 +301,7 @@ func TestWritesDoNotTouchProgress(t *testing.T) {
 
 func TestWritesDoNotFollowLinks(t *testing.T) {
 	session, dir := newGraph(t)
-	outside := filepath.Join(dir, "..", "shared")
+	outside := filepath.Join(dir, "..", "shared") // a graph with links that leave the library can't be opened at all
 	write(t, outside, map[string]string{"items.yaml": "items: []\n", "Slope.md": "---\nscope: concept\n---\nsecret", "manifest.yaml": manifest})
 	link := func(target string, name string) {
 		t.Helper()

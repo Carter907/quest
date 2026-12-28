@@ -38,7 +38,8 @@ const serverInstructions = `Quest graphs are folders of short Markdown guides jo
 - To edit something, pass the revision from when you read it. If it has changed since, read it again and redo your edit on the new version.
 - When you finish writing, call check_graph and fix what it reports.
 - To rename or delete something, call preview_change, show the user everything it lists, and call confirm_change only after they clearly say yes.
-- Don't edit a graph's files in any other way.`
+- Don't edit a graph's files in any other way.
+- These tools only change files on this computer. Leave committing, pushing and publishing to the user, unless they ask you for it.`
 
 type server struct {
 	library     *library.Library

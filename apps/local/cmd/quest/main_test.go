@@ -76,3 +76,28 @@ func TestBadCommands(t *testing.T) {
 		}
 	}
 }
+
+// TestCannotPublishOrCommit checks that no package of ours can start another program, such as git, or use the network.
+// The MCP SDK can do both, but only for features that quest doesn't use.
+func TestCannotPublishOrCommit(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("needs the go command")
+	}
+	const format = `{{if .Module}}{{if .Module.Main}}{{.ImportPath}} {{join .Imports " "}}{{end}}{{end}}`
+	out, err := exec.Command("go", "list", "-deps", "-f", format, ".").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	packages := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(packages) < 10 {
+		t.Fatalf("expected more packages: %q", packages)
+	}
+	for _, line := range packages {
+		names := strings.Fields(line)
+		for _, name := range names[1:] {
+			if name == "os/exec" || name == "net" || strings.HasPrefix(name, "net/") {
+				t.Errorf("%s imports %s", names[0], name)
+			}
+		}
+	}
+}

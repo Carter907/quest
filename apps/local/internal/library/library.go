@@ -4,8 +4,10 @@ package library
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
@@ -118,7 +120,43 @@ func (l *Library) GraphNames() ([]string, error) {
 	return names, nil
 }
 
-// GraphDir returns the folder of a graph named by GraphNames.
+// checkLinks returns an error if loading the graph in dir would follow a link to a file outside the library. Even the
+// graph's outline, or an error about the file, could show what is in it. Linked folders aren't followed, and hidden ones
+// hold private materials that no tool reads.
+func (l *Library) checkLinks(dir string) error {
+	realDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return err
+	}
+	return filepath.WalkDir(realDir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if path != realDir && entry.Name() != ".plans" && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.Type().IsRegular() || !slices.Contains([]string{".md", ".yaml", ".yml", ".json"}, strings.ToLower(filepath.Ext(path))) {
+			return nil
+		}
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			return nil // a broken link has nothing to show
+		}
+		if err := CheckInside(l.root, path); err != nil {
+			name, relErr := filepath.Rel(realDir, path)
+			if relErr != nil {
+				return relErr
+			}
+			return fmt.Errorf("%s is a link, and %w the library. The user can replace it with a copy of the file", filepath.ToSlash(name), err)
+		}
+		return nil
+	})
+}
+
+// GraphDir returns the folder of a graph named by GraphNames. It refuses a graph that would show files from outside the
+// library, so every tool must find its graph here.
 func (l *Library) GraphDir(name string) (string, error) {
 	names, err := l.GraphNames()
 	if err != nil {
@@ -129,10 +167,14 @@ func (l *Library) GraphDir(name string) (string, error) {
 		if n != name {
 			continue
 		}
-		if graph.IsGraph(l.root) {
-			return l.root, nil
+		dir := l.root
+		if !graph.IsGraph(l.root) {
+			dir = filepath.Join(l.root, name)
 		}
-		return filepath.Join(l.root, name), nil
+		if err := l.checkLinks(dir); err != nil {
+			return "", fmt.Errorf("graph %q can't be opened: %w", name, err)
+		}
+		return dir, nil
 	}
 	return "", fmt.Errorf("graph %q not found in the library", name)
 }
