@@ -30,7 +30,7 @@
   max-width: var(--reader-measure);
 }
 /* These line up with the text, and grow to the full column when their content needs the room. */
-.qst-reader .qst-prose > :is(pre, table, .qst-math-block) {
+.qst-reader .qst-prose > :is(pre, .qst-code-block, table, .qst-math-block) {
   width: fit-content;
   min-width: min(100%, var(--reader-measure));
   max-width: 100%;

@@ -128,6 +128,7 @@ export function GuideBlocksList({
             <div className="min-w-0">
               <MarkdownView
                 html={blk.html}
+                copyCode
                 imageDir={studio.selectedGuide?.folder_path ?? ''}
                 className="qst-prose min-w-0 leading-[1.6] [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded"
               />

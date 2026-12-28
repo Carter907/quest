@@ -25,6 +25,8 @@ The two panel buttons in the top bar open what you need beside the text:
 
 **Point someone to a passage.** Move the mouse over a paragraph and click the line number that appears on its left. Shift+click another number to extend the highlight. **Copy link** then gives you a link that opens the guide at those lines, and **Esc** clears the highlight.
 
+**Copy code.** Move the mouse over a code block and click **Copy** in its corner. On a touch screen, the button is always there.
+
 **Change how it looks.** The **⋯** menu has light and dark themes, zoom, and the switch between the reader and the map.
 
 ## Use the map

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addCopyButtons,
   parseMarkdownBlocksWithLines,
   renderMarkdownWithLatex,
   rewriteImageSources
@@ -148,6 +149,43 @@ describe('rewriteImageSources', () => {
   it('leaves code samples and data-src alone', () => {
     for (const md of ['`<img src="a.png">`', '```html\n<img src="a.png">\n```', '<img data-src="a.png">']) {
       expect(rewrite(md)).not.toContain('/x/');
+    }
+  });
+});
+
+describe('addCopyButtons', () => {
+  const render = (md: string) => addCopyButtons(renderMarkdownWithLatex(md));
+  const buttonCount = (html: string) => html.match(/class="qst-code-copy"/g)?.length ?? 0;
+
+  it('adds one button to each code block, whatever its language', () => {
+    for (const md of [
+      '```c\nint x;\n```',
+      '```text\nout\n```',
+      '```\nplain\n```',
+      '~~~bash\nls\n~~~',
+      '    indented',
+      '- item\n\n  ```c\n  int x;\n  ```'
+    ]) {
+      expect(buttonCount(render(md)), md).toBe(1);
+    }
+    expect(buttonCount(render('```c\nint a;\n```\n\n```c\nint b;\n```'))).toBe(2);
+  });
+
+  it('leaves the code itself unchanged', () => {
+    for (const md of [
+      "```c\nif (a < b && c) {\n\tputs(\"$1 $& </code></pre>\");\n}\n```",
+      '```\n$ ./a.out\n\n  <pre><code>x</code></pre>\n```'
+    ]) {
+      const html = renderMarkdownWithLatex(md);
+      const withButton = addCopyButtons(html);
+      expect(buttonCount(withButton)).toBe(1);
+      expect(withButton).toContain(html.trim());
+    }
+  });
+
+  it('skips inline code and Mermaid diagrams', () => {
+    for (const md of ['Use `x` here.', '```mermaid\ngraph TD\n  A --> B\n```']) {
+      expect(render(md)).toBe(renderMarkdownWithLatex(md));
     }
   });
 });

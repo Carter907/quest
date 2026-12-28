@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { observer } from 'mobx-react-lite';
 import { useQstStore } from '../../backend';
-import { renderMarkdownWithLatex } from '../../markdown';
+import { addCopyButtons, renderMarkdownWithLatex } from '../../markdown';
 import { useImageRewriter } from './ImageSourceDir';
 import { renderMermaidSvg } from '../../mermaidRenderer';
 
@@ -16,6 +16,46 @@ interface MarkdownViewProps {
   as?: 'div' | 'span';
   /** Workspace-relative folder that images resolve against. Defaults to the enclosing `ImageSourceDir`. */
   imageDir?: string;
+  /** Adds a copy button to each code block. Leave off where the content sits inside a control. */
+  copyCode?: boolean;
+}
+
+const copyResetTimers = new WeakMap<HTMLElement, number>();
+
+function showCopyResult(button: HTMLElement, message: string, duration: number) {
+  const status = button.parentElement?.querySelector('[role="status"]');
+  window.clearTimeout(copyResetTimers.get(button));
+  button.textContent = message;
+  button.dataset.active = 'true';
+  if (status) status.textContent = message;
+  copyResetTimers.set(
+    button,
+    window.setTimeout(() => {
+      button.textContent = 'Copy';
+      delete button.dataset.active;
+      if (status) status.textContent = '';
+    }, duration)
+  );
+}
+
+async function copyCodeBlock(button: HTMLElement) {
+  const code = button.parentElement?.querySelector('pre > code');
+  if (!code) return;
+
+  try {
+    await navigator.clipboard.writeText((code.textContent ?? '').replace(/\n$/, ''));
+    showCopyResult(button, 'Copied', 1500);
+  } catch {
+    // The clipboard is missing on plain HTTP and can be refused elsewhere, so set up a manual copy.
+    window.getSelection()?.selectAllChildren(code);
+    const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+C' : 'Ctrl+C';
+    showCopyResult(button, `Press ${shortcut}`, 4000);
+  }
+}
+
+function handleCopyClick(e: ReactMouseEvent<HTMLElement>) {
+  const button = (e.target as HTMLElement).closest<HTMLElement>('.qst-code-copy');
+  if (button) void copyCodeBlock(button);
 }
 
 function escapeHtml(text: string): string {
@@ -122,7 +162,8 @@ const MarkdownView = observer(function MarkdownView({
   inlineOnly = false,
   className = '',
   as = 'div',
-  imageDir
+  imageDir,
+  copyCode = false
 }: MarkdownViewProps) {
   const studio = useQstStore();
   const containerRef = useRef<HTMLDivElement | HTMLSpanElement | null>(null);
@@ -131,8 +172,9 @@ const MarkdownView = observer(function MarkdownView({
   const rewriteImages = useImageRewriter(imageDir);
 
   const renderedHtml = useMemo(() => {
-    return rewriteImages(html ?? renderMarkdownWithLatex(source ?? '', inlineOnly));
-  }, [html, source, inlineOnly, rewriteImages]);
+    const rendered = rewriteImages(html ?? renderMarkdownWithLatex(source ?? '', inlineOnly));
+    return copyCode ? addCopyButtons(rendered) : rendered;
+  }, [html, source, inlineOnly, rewriteImages, copyCode]);
 
   useEffect(() => {
     const root = containerRef.current;
@@ -230,6 +272,7 @@ const MarkdownView = observer(function MarkdownView({
       <div
         ref={containerRef as React.RefObject<HTMLDivElement>}
         className={className}
+        onClick={copyCode ? handleCopyClick : undefined}
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
       {lightboxSvg && (

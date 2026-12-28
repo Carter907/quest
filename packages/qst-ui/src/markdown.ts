@@ -142,6 +142,20 @@ export function rewriteImageSources(html: string, resolve: (src: string) => stri
 }
 
 /**
+ * Wraps each code block in rendered HTML with a copy button. `MarkdownView` handles the clicks.
+ * Mermaid blocks don't match because their fallback `<pre>` has a class.
+ */
+export function addCopyButtons(html: string): string {
+  return html.replace(
+    /<pre><code(?: class="[^"]*")?>[\s\S]*?<\/code><\/pre>/g,
+    (block) =>
+      `<div class="qst-code-block">${block}` +
+      '<button type="button" class="qst-code-copy" aria-label="Copy code">Copy</button>' +
+      '<span class="sr-only select-none" role="status"></span></div>'
+  );
+}
+
+/**
  * Splits a Markdown guide body into logical source-line-mapped blocks
  * (headings, fenced code blocks, math blocks, lists, tables, paragraphs)
  * so each rendered block preserves its exact 1-based [startLine, endLine] range.
