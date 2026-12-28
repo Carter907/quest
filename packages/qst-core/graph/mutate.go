@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -240,7 +242,10 @@ func CreateGuide(dirPath string, req CreateGuideRequest) (*GraphMutationResultDT
 	}
 
 	targetPath := filepath.Join(dirPath, filepath.FromSlash(cleanFolder), id+".md")
-	if err := writeFileAtomic(targetPath, []byte(raw)); err != nil {
+	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
+		return nil, fmt.Errorf("failed to create guide folder: %w", err)
+	}
+	if err := atomicfile.Write(targetPath, []byte(raw)); err != nil {
 		return nil, fmt.Errorf("failed to write guide file: %w", err)
 	}
 
@@ -298,7 +303,7 @@ func SaveGuide(dirPath string, req SaveGuideRequest) (*GraphMutationResultDTO, e
 		}
 	}
 
-	if err := writeFileAtomic(existing.Path, []byte(raw)); err != nil {
+	if err := atomicfile.Write(existing.Path, []byte(raw)); err != nil {
 		return nil, fmt.Errorf("failed to save guide file: %w", err)
 	}
 
@@ -710,7 +715,7 @@ func ExecuteRename(dirPath string, snap *GraphSnapshot, plan *RenamePlan, newID 
 		if err != nil {
 			return nil, fmt.Errorf("failed to serialize referencing guide %q: %w", id, err)
 		}
-		if err := writeFileAtomic(g.Path, []byte(raw)); err != nil {
+		if err := atomicfile.Write(g.Path, []byte(raw)); err != nil {
 			return nil, fmt.Errorf("failed to write referencing guide %q: %w", id, err)
 		}
 	}
@@ -837,7 +842,7 @@ func ExecuteDelete(dirPath string, snap *GraphSnapshot, plan *DeletePlan) (*Grap
 		if err != nil {
 			return nil, fmt.Errorf("failed to serialize updated guide %q: %w", id, err)
 		}
-		if err := writeFileAtomic(g.Path, []byte(raw)); err != nil {
+		if err := atomicfile.Write(g.Path, []byte(raw)); err != nil {
 			return nil, fmt.Errorf("failed to write updated guide %q: %w", id, err)
 		}
 	}

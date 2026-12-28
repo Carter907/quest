@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 )
 
 type PracticeRecordDTO struct {
@@ -118,7 +120,7 @@ func RecordAttempt(dirPath string, itemID string, guideID string, correct bool) 
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(getPracticeHistoryPath(dirPath), data, 0644)
+	return atomicfile.Write(getPracticeHistoryPath(dirPath), data)
 }
 
 // QuizRecordKey builds the canonical key used to store standalone quiz practice records.
@@ -176,7 +178,7 @@ func RecordQuizAttempt(dirPath string, quizID string, itemID string, correct boo
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(getPracticeHistoryPath(dirPath), data, 0644)
+	return atomicfile.Write(getPracticeHistoryPath(dirPath), data)
 }
 
 // CurriculumUnitItemKey builds the canonical persistence key for a unit curriculum item.
@@ -214,7 +216,7 @@ func SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(getPracticeHistoryPath(dirPath), data, 0644); err != nil {
+	if err := atomicfile.Write(getPracticeHistoryPath(dirPath), data); err != nil {
 		return nil, err
 	}
 	return store.CurriculumProgress, nil
@@ -280,7 +282,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := atomicfile.Write(path, data); err != nil {
 		return 0, err
 	}
 	return updated, nil
@@ -313,7 +315,7 @@ func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := atomicfile.Write(path, data); err != nil {
 		return 0, err
 	}
 	return removed, nil
@@ -377,7 +379,7 @@ func RenameCurriculumRefs(dirPath string, oldID string, newID string) (int, erro
 	if err != nil {
 		return 0, err
 	}
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := atomicfile.Write(path, data); err != nil {
 		return 0, err
 	}
 	return migrated, nil
@@ -416,7 +418,7 @@ func DeleteCurriculumChecks(dirPath string, curriculumID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := atomicfile.Write(path, data); err != nil {
 		return 0, err
 	}
 	return removed, nil

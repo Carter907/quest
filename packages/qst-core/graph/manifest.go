@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -100,36 +102,6 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func writeFileAtomic(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".qst-tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Chmod(tmpPath, 0644); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	return nil
-}
-
 func writeManifestFile(dirPath string, filename string, m *GraphDTO) error {
 	if filename == "" {
 		filename = DefaultManifestFilename
@@ -138,7 +110,7 @@ func writeManifestFile(dirPath string, filename string, m *GraphDTO) error {
 	if err != nil {
 		return err
 	}
-	return writeFileAtomic(filepath.Join(dirPath, filename), data)
+	return atomicfile.Write(filepath.Join(dirPath, filename), data)
 }
 
 func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {

@@ -1,6 +1,6 @@
 # Plan: local app and MCP server
 
-- **Status:** design agreed 2026-12-28. No phase has started.
+- **Status:** design agreed 2026-12-28. Phase 1 is in progress.
 - **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Studio.
 
 ## Decisions
@@ -45,7 +45,7 @@ One new Go program, `quest`, has two commands. Both use `qst-core`:
 
 The MCP server and an app can write to the same graph at once. Today there is no locking, and questions and progress are overwritten in place.
 
-- [ ] Use atomic writes for questions, progress, quizzes and curriculums.
+- [x] Use atomic writes for questions, progress, quizzes and curriculums.
 - [ ] Add a lock per graph that works across processes.
 - [ ] Reject a save if the file changed after it was read.
 - [ ] Add functions to create and save standalone quizzes. `qst-core` can only read them today.

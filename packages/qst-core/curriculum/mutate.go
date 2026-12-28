@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 
 	"gopkg.in/yaml.v3"
@@ -288,36 +289,6 @@ func targetCurriculumPath(dirPath string, folderPath string, id string) (string,
 		return "", fmt.Errorf("target path escapes curriculums directory")
 	}
 	return cleanFull, nil
-}
-
-func writeFileAtomic(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".qst-curr-tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Chmod(tmpPath, 0o644); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	return nil
 }
 
 func pruneEmptyDirs(dirPath string, stopAt string) {
@@ -744,7 +715,10 @@ func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, 
 	if err != nil {
 		return nil, err
 	}
-	if err := writeFileAtomic(targetPath, data); err != nil {
+	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
+		return nil, err
+	}
+	if err := atomicfile.Write(targetPath, data); err != nil {
 		return nil, err
 	}
 	return Get(dirPath, cleanID)
@@ -769,7 +743,7 @@ func Save(dirPath string, curriculumID string, input CurriculumInputDTO) (*Curri
 	if err != nil {
 		return nil, err
 	}
-	if err := writeFileAtomic(existing.filePath, data); err != nil {
+	if err := atomicfile.Write(existing.filePath, data); err != nil {
 		return nil, err
 	}
 	return Get(dirPath, existing.id)
@@ -820,7 +794,7 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 		return nil, err
 	}
 
-	if err := writeFileAtomic(newPath, data); err != nil {
+	if err := atomicfile.Write(newPath, data); err != nil {
 		return nil, err
 	}
 	if newPath != existing.filePath {

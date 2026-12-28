@@ -9,6 +9,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -289,7 +291,7 @@ func SaveItem(dirPath string, item QuizItemDTO) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filePath, out, 0644)
+	return atomicfile.Write(filePath, out)
 }
 
 // ValidateAndNormalizeItem validates a quiz item's prompt, type, and type-specific fields, normalizing defaults.
@@ -705,7 +707,7 @@ func DeleteItem(dirPath string, itemID string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filePath, out, 0644)
+	return atomicfile.Write(filePath, out)
 }
 
 // CountItemsForGuide returns how many items in items.yaml are anchored to guideID.
@@ -747,7 +749,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := os.WriteFile(filePath, out, 0644); err != nil {
+	if err := atomicfile.Write(filePath, out); err != nil {
 		return 0, err
 	}
 	return updated, nil
@@ -786,7 +788,7 @@ func DeleteItemsForGuide(dirPath string, guideID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := os.WriteFile(filePath, out, 0644); err != nil {
+	if err := atomicfile.Write(filePath, out); err != nil {
 		return 0, err
 	}
 	return removed, nil

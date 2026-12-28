@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/guiderefs"
 
 	"gopkg.in/yaml.v3"
@@ -121,7 +122,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 			return totalUpdated, err
 		}
 
-		if err := os.WriteFile(p.filePath, buf.Bytes(), 0o644); err != nil {
+		if err := atomicfile.Write(p.filePath, buf.Bytes()); err != nil {
 			return totalUpdated, err
 		}
 		totalUpdated += updatedInFile

@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -234,7 +236,7 @@ func SaveGuideContent(filePath string, rawContent string) error {
 	if filePath == "" {
 		return fmt.Errorf("file path is empty")
 	}
-	return os.WriteFile(filePath, []byte(rawContent), 0o644)
+	return atomicfile.Write(filePath, []byte(rawContent))
 }
 
 func parseManifest(dirPath string) (*GraphDTO, error) {

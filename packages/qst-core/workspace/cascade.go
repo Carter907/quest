@@ -3,11 +3,11 @@ package workspace
 import (
 	"fmt"
 	"maps"
-	"os"
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
@@ -212,7 +212,7 @@ func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*grap
 	}
 
 	for path, data := range studyFiles {
-		if err := os.WriteFile(path, data, 0o644); err != nil {
+		if err := atomicfile.Write(path, data); err != nil {
 			return nil, fmt.Errorf("deleted guide from graph, but failed updating %s: %w", path, err)
 		}
 	}
