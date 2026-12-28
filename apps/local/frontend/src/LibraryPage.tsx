@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadLibrary, type GraphSummary, type Library } from './api';
+import { graphPath } from './routes';
 
 function count(total: number, noun: string, plural = `${noun}s`): string {
   return total > 0 ? `${total}\u00a0${total === 1 ? noun : plural}` : '';
@@ -16,7 +17,13 @@ function GraphEntry({ graph }: { graph: GraphSummary }) {
   return (
     <li className="py-5 border-b border-border">
       <h2 className="m-0 font-serif text-[19px] leading-[1.35] font-semibold text-main">
-        {graph.title}
+        {graph.problem ? (
+          graph.title
+        ) : (
+          <a href={graphPath(graph.name)} className="text-main no-underline hover:text-accent">
+            {graph.title}
+          </a>
+        )}
       </h2>
       {graph.problem ? (
         <p className="mt-1.5 mb-0 text-[13px] leading-[1.6] text-status-error wrap-anywhere">

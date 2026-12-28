@@ -154,6 +154,12 @@ func TestServesApp(t *testing.T) {
 	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "default-src 'self'") {
 		t.Errorf("no content security policy: %v", w.Header())
 	}
+	for _, target := range []string{"/graphs/My%20demo", "/graphs/demo/guide/C%2FC%2B%2B?lines=4", "/graphs/demo/guide/index.html"} {
+		if inside := send(h, "GET", target, signedOut); inside.Code != http.StatusOK || inside.Body.String() != w.Body.String() ||
+			inside.Header().Get("Content-Type") != "text/html; charset=utf-8" {
+			t.Errorf("%s: got %d %q, %v", target, inside.Code, inside.Body, inside.Header())
+		}
+	}
 	if w := send(h, "GET", "/assets/app.js", signedOut); w.Code != http.StatusOK || w.Body.String() != "app" {
 		t.Errorf("script: got %d %q", w.Code, w.Body)
 	}

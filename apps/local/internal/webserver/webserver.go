@@ -97,6 +97,7 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /open", s.open)
 	mux.Handle("/api/", s.requireToken(api))
+	mux.HandleFunc("GET /graphs/", s.servePage)
 	mux.HandleFunc("/", s.serveApp)
 	return s.checkSource(mux)
 }
@@ -160,6 +161,17 @@ func (s *server) serveApp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.FileServerFS(s.app).ServeHTTP(w, r)
+}
+
+// servePage answers for every address inside a graph with the app's only page, which works out what to show.
+func (s *server) servePage(w http.ResponseWriter, _ *http.Request) {
+	page, err := fs.ReadFile(s.app, "index.html")
+	if err != nil {
+		http.Error(w, "the app's page is missing", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(page) // fails only if the browser has gone
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

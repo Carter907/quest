@@ -74,3 +74,5 @@ To move or back up your progress, open the menu under the graph's title:
 - **Export Progress JSON** saves a file.
 - **Import Progress JSON** adds a saved file to the progress already here.
 - **Reset Local Progress** clears everything. You can't undo it, so export first if you might want it back.
+
+The local app is different. It saves progress in the graph's own folder, so it can export progress but not import or reset it.
