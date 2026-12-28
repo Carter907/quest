@@ -80,7 +80,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Move the editors into a package that Studio and the local app share: `packages/qst-editor`.
 - [ ] Add editing to `quest serve`, at `/studio/<graph>` until the switch below exists:
   - [x] Guides
-  - [ ] Questions
+  - [x] Questions
   - [ ] Curriculums
   - [ ] Graph settings
 - [ ] Add the switch between Reader and Studio.

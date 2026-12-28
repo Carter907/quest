@@ -107,6 +107,9 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/move", editGraph(s, moveGuide))
 	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/rename", editGraph(s, renameGuide))
 	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/delete", editGraph(s, deleteGuide))
+	api.HandleFunc("POST /api/graphs/{graph}/questions", editGraph(s, createQuestion))
+	api.HandleFunc("PUT /api/graphs/{graph}/questions/{question}", editGraph(s, saveQuestion))
+	api.HandleFunc("POST /api/graphs/{graph}/questions/{question}/delete", editGraph(s, deleteQuestion))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})

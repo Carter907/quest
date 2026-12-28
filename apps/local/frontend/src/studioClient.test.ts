@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { graph } from '@qst/editor/models';
+import type { graph, quiz } from '@qst/editor/models';
 import { ChangedError } from '@qst/editor/studioClient';
 import type { GraphVersion } from './liveUpdates';
 import { ServerClient } from './studioClient';
@@ -59,6 +59,27 @@ describe('ServerClient', () => {
     answer({ error: 'disk full' }, { status: 500 });
     await expect(failed).rejects.toThrow('disk full');
     await expect(failed).rejects.not.toBeInstanceOf(ChangedError);
+  });
+
+  it('creates, saves and deletes a question', async () => {
+    const { client, requests, answer } = serve();
+    const question = { id: 'Q 1/a', guide_id: 'Loops', type: 'essay', prompt: 'Why?' } as quiz.QuizItemDTO;
+    const created = client.saveQuizItem('My graph', question, '');
+    answer({ revision: 'r1' });
+    expect(await created).toBe('r1');
+    const saved = client.saveQuizItem('My graph', question, 'r1');
+    answer({ revision: 'r2' });
+    expect(await saved).toBe('r2');
+    const deleted = client.deleteQuizItem('My graph', question.id, 'r1');
+    answer({ error: 'changed' }, { status: 409 });
+    await expect(deleted).rejects.toBeInstanceOf(ChangedError);
+
+    const url = '/api/graphs/My%20graph/questions';
+    expect(requests).toEqual([
+      { url, method: 'POST', body: question },
+      { url: `${url}/Q%201%2Fa`, method: 'PUT', body: { question, base_revision: 'r1' } },
+      { url: `${url}/Q%201%2Fa/delete`, method: 'POST', body: { base_revision: 'r1' } }
+    ]);
   });
 
   it('reports changes from outside, but not its own', async () => {

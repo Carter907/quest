@@ -10,6 +10,7 @@ import (
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
@@ -168,4 +169,62 @@ func renameGuide(dir string, r *http.Request, in renameGuideRequest) (*graph.Gra
 
 func deleteGuide(dir string, r *http.Request, in workspace.DeleteGuideOptions) (*graph.GraphMutationResultDTO, error) {
 	return workspace.DeleteGuide(dir, r.PathValue("guide"), in)
+}
+
+// --- Questions ---
+
+func checkQuestionsFile(dir string) error {
+	return checkFile(dir, filepath.Join(dir, "items.yaml"))
+}
+
+type savedQuestionDTO struct {
+	// Revision is what the next edit of the question starts from.
+	Revision string `json:"revision"`
+}
+
+// createQuestion refuses an ID that is already used.
+func createQuestion(dir string, _ *http.Request, in quiz.QuizItemDTO) (*savedQuestionDTO, error) {
+	if err := need("id", in.ID, "guide_id", in.GuideID); err != nil {
+		return nil, err
+	}
+	return writeQuestion(dir, quiz.ItemEdit{Item: in})
+}
+
+type saveQuestionRequest struct {
+	Question     quiz.QuizItemDTO `json:"question"`
+	BaseRevision string           `json:"base_revision"`
+}
+
+func saveQuestion(dir string, r *http.Request, in saveQuestionRequest) (*savedQuestionDTO, error) {
+	// Without a revision, this would create a question.
+	if err := need("base_revision", in.BaseRevision, "guide_id", in.Question.GuideID); err != nil {
+		return nil, err
+	}
+	in.Question.ID = r.PathValue("question")
+	return writeQuestion(dir, quiz.ItemEdit{Item: in.Question, BaseRevision: in.BaseRevision})
+}
+
+func writeQuestion(dir string, edit quiz.ItemEdit) (*savedQuestionDTO, error) {
+	if err := checkQuestionsFile(dir); err != nil {
+		return nil, err
+	}
+	revision, err := quiz.SaveEditableItem(dir, edit)
+	if err != nil {
+		return nil, err
+	}
+	return &savedQuestionDTO{Revision: revision}, nil
+}
+
+type deleteQuestionRequest struct {
+	BaseRevision string `json:"base_revision"`
+}
+
+func deleteQuestion(dir string, r *http.Request, in deleteQuestionRequest) (struct{}, error) {
+	if err := need("base_revision", in.BaseRevision); err != nil {
+		return struct{}{}, err
+	}
+	if err := checkQuestionsFile(dir); err != nil {
+		return struct{}{}, err
+	}
+	return struct{}{}, quiz.DeleteUnchangedItem(dir, r.PathValue("question"), in.BaseRevision)
 }

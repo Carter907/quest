@@ -147,12 +147,22 @@ export class ServerClient implements StudioClient {
     return this.api.get(guideId ? `/questions?guide=${encodeURIComponent(guideId)}` : '/questions');
   }
 
-  saveQuizItem(): Promise<string> {
-    return notYet();
+  async saveQuizItem(
+    _dir: string,
+    question: quiz.QuizItemDTO,
+    baseRevision: string
+  ): Promise<string> {
+    const saved = await (baseRevision
+      ? this.edit<SavedQuestion>('PUT', questionPath(question.id), {
+          question,
+          base_revision: baseRevision
+        })
+      : this.edit<SavedQuestion>('POST', '/questions', question));
+    return saved.revision;
   }
 
-  deleteQuizItem(): Promise<void> {
-    return notYet();
+  async deleteQuizItem(_dir: string, itemId: string, baseRevision: string): Promise<void> {
+    await this.edit('POST', `${questionPath(itemId)}/delete`, { base_revision: baseRevision });
   }
 
   listStandaloneQuizzes(): Promise<quizzes.StandaloneQuizSummaryDTO[]> {
@@ -292,6 +302,14 @@ export class ServerClient implements StudioClient {
       this.editing.delete(sent);
     }
   }
+}
+
+interface SavedQuestion {
+  revision: string;
+}
+
+function questionPath(id: string): string {
+  return `/questions/${encodeURIComponent(id)}`;
 }
 
 function guidePath(id: string): string {

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,19 +17,29 @@ import (
 
 const loopURL = demoURL + "/guides/What%20is%20a%20loop"
 
-// sendEdit makes an edit that must be accepted, and returns its result.
+// sendEdit makes an edit to a guide that must be accepted, and returns its result.
 func sendEdit(t *testing.T, h http.Handler, method string, target string, in any) graph.GraphMutationResultDTO {
+	t.Helper()
+	return sendEditFor[graph.GraphMutationResultDTO](t, h, method, target, in)
+}
+
+func sendEditFor[Out any](t *testing.T, h http.Handler, method string, target string, in any) Out {
+	t.Helper()
+	w := send(h, method, target, body(toJSON(t, in)))
+	var out Out
+	if err := json.Unmarshal(w.Body.Bytes(), &out); w.Code != http.StatusOK || err != nil {
+		t.Fatalf("%s %s: got %d %q, %v", method, target, w.Code, w.Body, err)
+	}
+	return out
+}
+
+func toJSON(t *testing.T, in any) string {
 	t.Helper()
 	data, err := json.Marshal(in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := send(h, method, target, body(string(data)))
-	var out graph.GraphMutationResultDTO
-	if err := json.Unmarshal(w.Body.Bytes(), &out); w.Code != http.StatusOK || err != nil {
-		t.Fatalf("%s %s: got %d %q, %v", method, target, w.Code, w.Body, err)
-	}
-	return out
+	return string(data)
 }
 
 func readFile(t *testing.T, path string) string {
@@ -88,12 +99,8 @@ func TestEditGuides(t *testing.T) {
 	}
 
 	// This edit started from the version that was just replaced.
-	data, err := json.Marshal(edit)
-	if err != nil {
-		t.Fatal(err)
-	}
 	before := readFile(t, path)
-	if w := send(h, "PUT", demoURL+"/guides/Counting", body(string(data))); w.Code != http.StatusConflict || w.Header().Get(editHeader) != "" {
+	if w := send(h, "PUT", demoURL+"/guides/Counting", body(toJSON(t, edit))); w.Code != http.StatusConflict || w.Header().Get(editHeader) != "" {
 		t.Errorf("outdated edit: got %d %q", w.Code, w.Body)
 	}
 	if got := readFile(t, path); got != before {
@@ -131,6 +138,60 @@ func TestEditGuides(t *testing.T) {
 	}
 }
 
+func TestEditQuestions(t *testing.T) {
+	dir, h := demoGraph(t)
+	// Learner progress is stored under the ID, so it must survive as it is.
+	question := quiz.QuizItemDTO{ID: "Q 50%/a", GuideID: "What is a loop", Segment: "ALL", Type: "essay", Prompt: "When?"}
+	target := demoURL + "/questions/Q%2050%25%2Fa"
+	saved := func() quiz.EditableItem {
+		t.Helper()
+		items := get[[]quiz.EditableItem](t, h, demoURL+"/questions")
+		at := slices.IndexFunc(items, func(q quiz.EditableItem) bool { return q.ID == question.ID })
+		if at < 0 {
+			t.Fatalf("%q is missing from %+v", question.ID, items)
+		}
+		return items[at]
+	}
+
+	made := sendEditFor[savedQuestionDTO](t, h, "POST", demoURL+"/questions", question)
+	if got := saved(); got.Prompt != "When?" || got.Revision != made.Revision {
+		t.Errorf("create: got %+v, want revision %q", got, made.Revision)
+	}
+	question.Prompt = "When does it stop?"
+	edit := saveQuestionRequest{Question: question, BaseRevision: made.Revision}
+	changed := sendEditFor[savedQuestionDTO](t, h, "PUT", target, edit)
+	if got := saved(); got.Prompt != question.Prompt || got.Revision != changed.Revision || changed.Revision == made.Revision {
+		t.Errorf("save: got %+v, want revision %q", got, changed.Revision)
+	}
+
+	path := filepath.Join(dir, "items.yaml")
+	before := readFile(t, path)
+	outdated := deleteQuestionRequest{BaseRevision: made.Revision}
+	for name, tt := range map[string]struct {
+		method, target string
+		in             any
+		want           int
+	}{
+		"outdated save":   {"PUT", target, edit, http.StatusConflict},
+		"outdated delete": {"POST", target + "/delete", outdated, http.StatusConflict},
+		"taken ID":        {"POST", demoURL + "/questions", question, http.StatusInternalServerError},
+		"no prompt":       {"POST", demoURL + "/questions", quiz.QuizItemDTO{ID: "new", GuideID: "g", Type: "essay"}, http.StatusInternalServerError},
+	} {
+		w := send(h, tt.method, tt.target, body(toJSON(t, tt.in)))
+		if w.Code != tt.want || w.Header().Get(editHeader) != "" {
+			t.Errorf("%s: got %d %q, want %d", name, w.Code, w.Body, tt.want)
+		}
+		if readFile(t, path) != before {
+			t.Fatalf("%s: changed items.yaml", name)
+		}
+	}
+
+	sendEditFor[struct{}](t, h, "POST", target+"/delete", deleteQuestionRequest{BaseRevision: changed.Revision})
+	if got := get[[]quiz.EditableItem](t, h, demoURL+"/questions"); len(got) != 1 || got[0].ID != "q1" {
+		t.Errorf("after the delete: %+v", got)
+	}
+}
+
 func TestEditReportsVersions(t *testing.T) {
 	dir, h := demoGraph(t)
 	before := readVersion(dir).Files
@@ -144,6 +205,7 @@ func TestEditRefusals(t *testing.T) {
 	dir, h := demoGraph(t)
 	asIs := func(*http.Request) {}
 	const guide = `{"id":"New","scope":"concept","body":"# New"}`
+	const question = `{"id":"q2","guide_id":"What is a loop","type":"essay","prompt":"Why"}`
 	for name, tt := range map[string]struct {
 		method, target, body string
 		change               func(*http.Request)
@@ -158,6 +220,12 @@ func TestEditRefusals(t *testing.T) {
 		"outside by name": {"POST", demoURL + "/guides", `{"id":"../../New","scope":"concept"}`, asIs, http.StatusInternalServerError},
 		"move outside":    {"POST", loopURL + "/move", `{"folder":"../.."}`, asIs, http.StatusInternalServerError},
 		"no revision":     {"PUT", loopURL, `{"scope":"concept","body":"# Replaced"}`, asIs, http.StatusBadRequest},
+		"question site":   {"POST", demoURL + "/questions", question, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
+		"question cookie": {"POST", demoURL + "/questions/q1/delete", `{"base_revision":"x"}`, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
+		"question ID":     {"POST", demoURL + "/questions", `{"guide_id":"What is a loop","type":"essay","prompt":"Why"}`, asIs, http.StatusBadRequest},
+		"question guide":  {"POST", demoURL + "/questions", `{"id":"q2","type":"essay","prompt":"Why"}`, asIs, http.StatusBadRequest},
+		"blind save":      {"PUT", demoURL + "/questions/q1", `{"question":` + question + `}`, asIs, http.StatusBadRequest},
+		"blind delete":    {"POST", demoURL + "/questions/q1/delete", `{}`, asIs, http.StatusBadRequest},
 		"missing guide":   {"PUT", demoURL + "/guides/Gone", `{"body":"x","base_revision":"x"}`, asIs, http.StatusInternalServerError},
 	} {
 		version := readVersion(filepath.Join(dir, "../.."))
@@ -181,19 +249,28 @@ func TestEditsStayInTheGraph(t *testing.T) {
 	if err := os.Symlink(other, filepath.Join(dir, "elsewhere")); err != nil {
 		t.Fatal(err)
 	}
-	before := readFile(t, filepath.Join(other, "Shared.md"))
+	questions := get[[]quiz.EditableItem](t, h, demoURL+"/questions")
+	if err := os.Rename(filepath.Join(dir, "items.yaml"), filepath.Join(other, "items.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(other, "items.yaml"), filepath.Join(dir, "items.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	before, bank := readFile(t, filepath.Join(other, "Shared.md")), readFile(t, filepath.Join(other, "items.yaml"))
 	revision := get[graph.GuideDetailDTO](t, h, demoURL+"/guides/Shared").Revision
 	for _, tt := range []struct{ method, target, body string }{
 		{"PUT", demoURL + "/guides/Shared", `{"scope":"concept","body":"# Mine","base_revision":"` + revision + `"}`},
 		{"POST", demoURL + "/guides", `{"id":"New","folder_path":"elsewhere","scope":"concept"}`},
 		{"POST", loopURL + "/move", `{"folder":"elsewhere"}`},
+		{"POST", demoURL + "/questions", `{"id":"q2","guide_id":"What is a loop","type":"essay","prompt":"Why"}`},
+		{"POST", demoURL + "/questions/q1/delete", `{"base_revision":"` + questions[0].Revision + `"}`},
 	} {
 		if w := send(h, tt.method, tt.target, body(tt.body)); w.Code == http.StatusOK || !strings.Contains(w.Body.String(), "outside the graph") {
 			t.Errorf("%s %s: got %d %q", tt.method, tt.target, w.Code, w.Body)
 		}
 	}
 	entries, err := os.ReadDir(other)
-	if err != nil || len(entries) != 2 || readFile(t, filepath.Join(other, "Shared.md")) != before {
+	if err != nil || len(entries) != 3 || readFile(t, filepath.Join(other, "Shared.md")) != before || readFile(t, filepath.Join(other, "items.yaml")) != bank {
 		t.Errorf("the other graph changed: %v, %v", entries, err)
 	}
 }
