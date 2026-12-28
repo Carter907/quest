@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -100,8 +101,8 @@ func TestToolHints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != 8 {
-		t.Errorf("got %d tools, want 8", len(res.Tools))
+	if len(res.Tools) != 10 {
+		t.Errorf("got %d tools, want 10", len(res.Tools))
 	}
 	for _, tool := range res.Tools {
 		writes := !regexp.MustCompile("^(read|list|get)_").MatchString(tool.Name)
@@ -199,6 +200,50 @@ func TestLearnersAndStyles(t *testing.T) {
 	}
 }
 
+func TestSaveLearnersAndStyles(t *testing.T) {
+	for _, tt := range []struct{ kind, saveTool, readTool, listTool, file string }{
+		{"learner", "save_learner", "read_learner", "list_learners", "learners/new one.md"},
+		{"style", "save_teaching_style", "read_teaching_style", "list_teaching_styles", "library/.quest/styles/new one.md"},
+	} {
+		t.Run(tt.kind, func(t *testing.T) {
+			root := t.TempDir()
+			write(t, root, map[string]string{"library/calculus/manifest.yaml": manifest})
+			session := connect(t, root, "library")
+			save := func(text string, revision string) string {
+				args := map[string]any{tt.kind: "new one", "description": "Short", "text": text}
+				if revision != "" {
+					args["revision"] = revision
+				}
+				return call(t, session, tt.saveTool, args, nil)
+			}
+
+			if msg := save("First", ""); msg != "" {
+				t.Fatal(msg)
+			}
+			var first struct{ Name, Description, Text, Revision string }
+			if msg := call(t, session, tt.readTool, map[string]any{tt.kind: "new one"}, &first); msg != "" || first.Text != "First" || first.Description != "Short" {
+				t.Fatalf("read %+v, error %q", first, msg)
+			}
+			wantError(t, save("Again", ""), "already exists")
+			if msg := save("Second", first.Revision); msg != "" {
+				t.Fatal(msg)
+			}
+			wantError(t, save("Outdated", first.Revision), "changed after it was read")
+
+			data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(tt.file)))
+			if err != nil || string(data) != "---\ndescription: Short\n---\n\nSecond\n" {
+				t.Errorf("file = %q, %v", data, err)
+			}
+			if tt.kind == "learner" && runtime.GOOS != "windows" {
+				info, err := os.Stat(filepath.Join(root, "learners"))
+				if err != nil || info.Mode().Perm() != 0o700 {
+					t.Errorf("other users can open the learners folder: %v, %v", info.Mode(), err)
+				}
+			}
+		})
+	}
+}
+
 func TestStylesFolderLinkedOutside(t *testing.T) {
 	for _, link := range []string{".quest", ".quest/styles"} {
 		t.Run(link, func(t *testing.T) {
@@ -214,6 +259,7 @@ func TestStylesFolderLinkedOutside(t *testing.T) {
 			session := connect(t, root, "library")
 			wantError(t, call(t, session, "list_teaching_styles", nil, nil), "outside the library")
 			wantError(t, call(t, session, "read_teaching_style", map[string]any{"style": "secret"}, nil), "outside the library")
+			wantError(t, call(t, session, "save_teaching_style", map[string]any{"style": "x", "description": "d", "text": "t"}, nil), "outside the library")
 			if entries, err := os.ReadDir(filepath.Join(target, "styles")); err != nil || len(entries) != 1 {
 				t.Errorf("a file was written outside: %v, %v", entries, err)
 			}

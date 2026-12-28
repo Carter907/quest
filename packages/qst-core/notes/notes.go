@@ -1,4 +1,4 @@
-// Package notes reads and saves folders of Markdown notes, which is how learners and teaching styles are stored.
+// Package notes reads and saves folders of Markdown notes, which is how learners, teaching styles and plans are stored.
 package notes
 
 import (
@@ -26,6 +26,7 @@ type Note struct {
 	Description string `json:"description,omitempty"`
 	Text        string `json:"text" jsonschema:"Markdown"`
 	Revision    string `json:"revision" jsonschema:"identifies this version of the file"`
+	Header      string `json:"-"` // the YAML frontmatter, which can hold other fields
 }
 
 // names returns the notes in dirPath. Links are left out, because they can lead outside the folder.
@@ -104,6 +105,7 @@ func parse(name string, data []byte) (*Note, error) {
 		Description: strings.TrimSpace(meta.Description),
 		Text:        strings.TrimSpace(text),
 		Revision:    revision.Of(data),
+		Header:      header,
 	}, nil
 }
 

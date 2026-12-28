@@ -31,7 +31,8 @@ const serverInstructions = `Quest graphs are folders of short Markdown guides jo
 - Before you plan or write any part of a graph, call get_authoring_instructions.
 - Before you change a graph, call read_graph. Its own style guide wins wherever it differs from a shared teaching style.
 - A learner is who is studying, and a teaching style is how to teach. If the user hasn't said which to use, list them and ask.
-- Learner details are private. Never write them into a graph, including its plans and curriculums.`
+- Learner details are private. Never write them into a graph, including its plans and curriculums.
+- To edit something, pass the revision from when you read it. If it has changed since, read it again and redo your edit on the new version.`
 
 type server struct {
 	library     *library.Library
@@ -55,15 +56,32 @@ func New(lib *library.Library, learnersDir string, version string) *mcp.Server {
 		"Get a learner's background, goals, time and preferences. Use these to plan, but never copy them into a graph.", s.readLearner)
 	addReadTool(m, "list_teaching_styles", "List teaching styles", "List the teaching styles shared by the graphs in the library.", s.listStyles)
 	addReadTool(m, "read_teaching_style", "Read a teaching style", "Get a shared teaching style: tone, guide structure and question mix.", s.readStyle)
+	addWriteTool(m, "save_learner", "Save a learner",
+		"Create a learner, or edit one by passing its revision. Save only what the user told you or agreed to, and only what matters for teaching them.", s.saveLearner)
+	addWriteTool(m, "save_teaching_style", "Save a teaching style",
+		"Create a shared teaching style, or edit one by passing its revision. Every graph in the library can use it, so leave out rules for one graph and anything about a learner.", s.saveStyle)
 	addReadTool(m, "get_authoring_instructions", "Get authoring instructions",
 		"Get the rules for building graphs. Read the graphs topic before planning or writing guides, and the others before adding that kind of material.", s.instructions)
 	return m
 }
 
 func addReadTool[In, Out any](m *mcp.Server, name string, title string, description string, run func(In) (Out, error)) {
+	addTool(m, name, title, description, mcp.ToolAnnotations{ReadOnlyHint: true}, run)
+}
+
+func addWriteTool[In, Out any](m *mcp.Server, name string, title string, description string, run func(In) (Out, error)) {
+	addTool(m, name, title, description, writeHints(), run)
+}
+
+func writeHints() mcp.ToolAnnotations {
+	destructive := true // an edit replaces the old content
+	return mcp.ToolAnnotations{DestructiveHint: &destructive}
+}
+
+func addTool[In, Out any](m *mcp.Server, name string, title string, description string, hints mcp.ToolAnnotations, run func(In) (Out, error)) {
 	openWorld := false
-	hints := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld}
-	tool := &mcp.Tool{Name: name, Title: title, Description: description, Annotations: hints}
+	hints.OpenWorldHint = &openWorld
+	tool := &mcp.Tool{Name: name, Title: title, Description: description, Annotations: &hints}
 	mcp.AddTool(m, tool, func(_ context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
 		out, err := run(in)
 		return nil, out, err
@@ -297,6 +315,56 @@ func (s *server) readStyle(in styleInput) (*notes.Note, error) {
 		return nil, err
 	}
 	return notes.Read(dir, "teaching style", in.Style)
+}
+
+type savedOutput struct {
+	Name     string `json:"name"`
+	Revision string `json:"revision" jsonschema:"pass this to edit it again"`
+}
+
+type saveLearnerInput struct {
+	Learner     string `json:"learner" jsonschema:"a short name, which becomes the file name. It can't be changed later."`
+	Description string `json:"description" jsonschema:"one line that tells this learner apart in a list"`
+	Text        string `json:"text" jsonschema:"the whole profile in Markdown, with ## headings for Background, Goals, Time and Preferences. An edit replaces all of it."`
+	Revision    string `json:"revision,omitempty" jsonschema:"to edit a learner, the revision from read_learner. Leave it out to create one."`
+}
+
+func (s *server) saveLearner(in saveLearnerInput) (savedOutput, error) {
+	// Only this user can open the folder.
+	if err := os.MkdirAll(s.learnersDir, 0o700); err != nil {
+		return savedOutput{}, err
+	}
+	return saveNote(s.learnersDir, "learner", notes.Input{
+		Name: in.Learner, Description: in.Description, Text: in.Text, BaseRevision: in.Revision,
+	})
+}
+
+type saveStyleInput struct {
+	Style       string `json:"style" jsonschema:"a short name, which becomes the file name. It can't be changed later."`
+	Description string `json:"description" jsonschema:"one line that tells this style apart in a list"`
+	Text        string `json:"text" jsonschema:"the whole style in Markdown, with ## headings for Tone, Guide structure and Question mix. An edit replaces all of it."`
+	Revision    string `json:"revision,omitempty" jsonschema:"to edit a style, the revision from read_teaching_style. Leave it out to create one."`
+}
+
+func (s *server) saveStyle(in saveStyleInput) (savedOutput, error) {
+	dir, err := s.library.StylesDir()
+	if err != nil {
+		return savedOutput{}, err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return savedOutput{}, err
+	}
+	return saveNote(dir, "teaching style", notes.Input{
+		Name: in.Style, Description: in.Description, Text: in.Text, BaseRevision: in.Revision,
+	})
+}
+
+func saveNote(dir string, kind string, input notes.Input) (savedOutput, error) {
+	note, err := notes.Save(dir, kind, input)
+	if err != nil {
+		return savedOutput{}, err
+	}
+	return savedOutput{note.Name, note.Revision}, nil
 }
 
 // --- Authoring instructions ---
