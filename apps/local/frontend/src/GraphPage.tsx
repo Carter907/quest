@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { configure } from 'mobx';
+import { observer } from 'mobx-react-lite';
 import Viewer from '@qst/ui/components/viewer/Viewer';
+import { addBasePath, buildRouteUrl } from '@qst/ui/stores/viewer/router';
 import { ViewerStore } from '@qst/ui/stores/viewer/viewerStore';
 import { GraphBackend } from './graphBackend';
 import { watchGraph } from './liveUpdates';
-import { graphPath } from './routes';
+import ModeSwitch from './ModeSwitch';
+import { graphPath, studioPath } from './routes';
 
 configure({ enforceActions: 'never' });
 
@@ -18,6 +21,16 @@ function openGraph(name: string) {
   return { backend, store };
 }
 
+const EditSwitch = observer(function EditSwitch({ name, store }: { name: string; store: ViewerStore }) {
+  const url = addBasePath(buildRouteUrl(store.currentRoute), studioPath(name));
+  return (
+    <>
+      <ModeSwitch mode="read" otherUrl={url} />
+      <span className="hidden @min-[640px]:block w-px h-4 bg-border mx-1" aria-hidden="true" />
+    </>
+  );
+});
+
 /** Reads, practices and follows one graph. */
 export default function GraphPage({ name }: { name: string }) {
   const [{ backend, store }] = useState(() => openGraph(name));
@@ -30,5 +43,5 @@ export default function GraphPage({ name }: { name: string }) {
       }),
     [backend, store]
   );
-  return <Viewer store={store} />;
+  return <Viewer store={store} modeSwitch={<EditSwitch name={name} store={store} />} />;
 }

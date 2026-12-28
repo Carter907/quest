@@ -10,7 +10,7 @@
 | Desktop or browser | Browser only. Studio stays until the new app matches it, then is retired. |
 | Repository | This one, in `apps/local/`, so the app can reuse `qst-core`, `qst-ui` and Studio's editors |
 | First users | The maintainer, from a terminal. Keep machine-specific assumptions out, and add installers later. |
-| Modes | One app with a switch. Reader hides the editing tools, and Studio adds them around the same page. |
+| Modes | One app with a switch, labelled Read and Edit. Reader hides the editing tools, and Studio adds them around the same page. |
 | What it opens | A library folder that holds several graphs. Opening a single graph also works. |
 | Where Claude runs | Claude Code or Claude Desktop, through MCP. The app has no chat of its own. |
 | MCP process | A separate command, so it works with the app closed |
@@ -78,12 +78,12 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Put Studio's calls to the desktop app behind one typed client.
 - [x] Refuse a save if the file changed after the editor opened it.
 - [x] Move the editors into a package that Studio and the local app share: `packages/qst-editor`.
-- [x] Add editing to `quest serve`, at `/studio/<graph>` until the switch below exists:
+- [x] Add editing to `quest serve`, at `/studio/<graph>`:
   - [x] Guides
   - [x] Questions
   - [x] Curriculums
   - [x] Graph settings
-- [ ] Add the switch between Reader and Studio.
+- [x] Add the switch between Reader and Studio. It keeps the open guide, quiz or curriculum.
 - [ ] Add a server-side folder browser, because a web page can't read a folder's real path.
 - [ ] Add screens for learners and teaching styles.
 - [ ] Record dictation in the browser and pass the audio to Whisper.

@@ -11,10 +11,10 @@ const StudioPage = lazy(() => import('./StudioPage'));
 // Moving between the library and a graph loads a new page, so this only needs to run once.
 const route = parseGraphPath(window.location.pathname);
 if (route) {
-  // One graph can be written in several ways, such as with & or %26. The viewer expects this one.
+  // One graph can be written in several ways, such as with & or %26. Both pages expect this one.
   const { search } = window.location;
-  const path = route.studio ? studioPath(route.name) : graphPath(route.name) + route.rest;
-  window.history.replaceState(null, '', path + search);
+  const base = route.studio ? studioPath(route.name) : graphPath(route.name);
+  window.history.replaceState(null, '', base + route.rest + search);
 }
 
 createRoot(document.getElementById('app')!).render(

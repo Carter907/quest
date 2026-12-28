@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react';
-import { configure } from 'mobx';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { configure, reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import TopBar from '@qst/ui/components/layout/TopBar';
+import {
+  addBasePath,
+  buildRouteUrl,
+  parseRoute,
+  stripBasePath,
+  syncBrowserUrl
+} from '@qst/ui/stores/viewer/router';
 import Studio from '@qst/editor/components/Studio';
 import { StudioStore } from '@qst/editor/stores/studioStore';
-import { graphPath } from './routes';
+import ModeSwitch from './ModeSwitch';
+import { graphPath, studioPath } from './routes';
 import { ServerClient } from './studioClient';
+import { currentRoute, leaveEditor, openRoute } from './studioRoute';
 
 configure({ enforceActions: 'never' });
 
@@ -14,53 +23,95 @@ const LINK = 'text-muted no-underline hover:text-main hover:underline underline-
 /** Edits one graph. */
 const StudioPage = observer(function StudioPage({ name }: { name: string }) {
   const [store] = useState(() => new StudioStore(new ServerClient(name)));
+  const [ready, setReady] = useState(false);
   const title = store.graph?.title;
 
   useEffect(() => {
-    void store.init(name);
+    const open = async () => {
+      const { pathname, search } = window.location;
+      await store.init(name);
+      if (store.graph) {
+        await openRoute(store, parseRoute(stripBasePath(pathname, studioPath(name)), search));
+      }
+      setReady(true);
+    };
+    void open();
   }, [store, name]);
+
+  // Keep the address in step, so reloading the page returns to the same place.
+  useEffect(() => {
+    if (!ready || !store.graph) return;
+    return reaction(
+      () => currentRoute(store),
+      (route) => syncBrowserUrl(route, true, studioPath(name)),
+      { fireImmediately: true }
+    );
+  }, [ready, store, name]);
 
   useEffect(() => {
     if (title) document.title = `${title} · Studio`;
   }, [title]);
 
+  /** Saves edits before following a link in this tab, and asks if some can't be saved. */
+  const saveFirst = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const { href } = event.currentTarget;
+    void leaveEditor(store, () => window.location.assign(href));
+  };
+
+  // Narrow windows show only the switch, which leads to a page with both links.
   const links = (
-    <nav className="flex items-center gap-1.5 px-2 text-xs whitespace-nowrap" aria-label="Graph">
-      <a href="/" className={LINK}>
-        All graphs
-      </a>
-      <span className="text-dim" aria-hidden="true">
-        /
-      </span>
-      <a
-        href={graphPath(name)}
-        className={`${LINK} font-semibold max-w-[130px] lg:max-w-[200px] overflow-hidden text-ellipsis`}
-        title="Read this graph"
+    <div className="flex items-center gap-1 min-w-0">
+      <nav
+        className="hidden min-[761px]:flex items-center gap-1.5 px-2 text-xs whitespace-nowrap min-w-0"
+        aria-label="Graph"
       >
-        {title ?? name}
-      </a>
-    </nav>
+        <a href="/" className={`${LINK} hidden min-[861px]:inline`} onClick={saveFirst}>
+          All graphs
+        </a>
+        <span className="text-dim hidden min-[861px]:inline" aria-hidden="true">
+          /
+        </span>
+        <a
+          href={graphPath(name)}
+          className={`${LINK} font-semibold max-w-[130px] lg:max-w-[200px] overflow-hidden text-ellipsis`}
+          title="About this graph"
+          onClick={saveFirst}
+        >
+          {title ?? name}
+        </a>
+      </nav>
+      <ModeSwitch
+        mode="edit"
+        otherUrl={addBasePath(buildRouteUrl(currentRoute(store)), graphPath(name))}
+        onLeave={saveFirst}
+      />
+    </div>
   );
 
   return (
-    <Studio
-      store={store}
-      topBar={
-        <TopBar
-          leftMenuSlot={links}
-          showEmptyTabs
-          rightPaneToggleLabel="Inspector"
-          rightPaneToggleTitle="Toggle Right Inspector & Authoring Panel"
-        />
-      }
-      start={
-        <div className="flex-1 flex justify-center items-center p-5">
-          <p role="status" className="m-0 max-w-[480px] text-[14px] leading-[1.6] text-body">
-            {store.statusMessage}
-          </p>
-        </div>
-      }
-    />
+    // The graph opens at its first guide, so hide it until the one in the address is open.
+    <div className={`h-full ${ready ? '' : 'invisible'}`}>
+      <Studio
+        store={store}
+        topBar={
+          <TopBar
+            leftMenuSlot={links}
+            showEmptyTabs
+            rightPaneToggleLabel="Inspector"
+            rightPaneToggleTitle="Toggle Right Inspector & Authoring Panel"
+          />
+        }
+        start={
+          <div className="flex-1 flex justify-center items-center p-5">
+            <p role="status" className="m-0 max-w-[480px] text-[14px] leading-[1.6] text-body">
+              {store.statusMessage}
+            </p>
+          </div>
+        }
+      />
+    </div>
   );
 });
 
