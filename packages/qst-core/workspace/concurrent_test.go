@@ -1,13 +1,17 @@
 package workspace
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"sync"
 	"testing"
 
+	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 )
 
 const (
@@ -87,5 +91,41 @@ func TestProgramsSavingAtOnceLoseNothing(t *testing.T) {
 	}
 	if checks, err := practice.GetCurriculumProgress(dir); err != nil || len(checks) != len(checksBefore)+saves {
 		t.Errorf("got %d checkmarks, want %d (err = %v)", len(checks), len(checksBefore)+saves, err)
+	}
+}
+
+func TestOnlyOneSaveFromTheSameRevisionWins(t *testing.T) {
+	dir := setupCascadeWorkspace(t)
+	guide, err := graph.GetGuide(dir, "def_b")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const savers = 8
+	errs := make([]error, savers)
+	var wg sync.WaitGroup
+	for n := range savers {
+		wg.Go(func() {
+			_, errs[n] = graph.SaveGuide(dir, graph.SaveGuideRequest{
+				ID: "def_b", Scope: "definition", Body: fmt.Sprintf("version %d", n), BaseRevision: guide.Revision,
+			})
+		})
+	}
+	wg.Wait()
+
+	winner := -1
+	for n, err := range errs {
+		if err == nil && winner < 0 {
+			winner = n
+		} else if !errors.Is(err, revision.ErrChanged) {
+			t.Errorf("save %d: got error %v, want ErrChanged", n, err)
+		}
+	}
+	saved, err := graph.GetGuide(dir, "def_b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fmt.Sprintf("version %d", winner); saved.Body != want {
+		t.Errorf("body = %q, want %q", saved.Body, want)
 	}
 }

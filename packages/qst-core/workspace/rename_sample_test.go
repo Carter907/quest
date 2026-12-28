@@ -67,7 +67,7 @@ func loadGuides(t *testing.T, dir string) map[string]graph.GuideDetailDTO {
 	}
 	guides := make(map[string]graph.GuideDetailDTO)
 	for id, g := range snap.Guides {
-		g.Path, g.RawContent, g.ModifiedAt = "", "", 0
+		g.Path, g.RawContent, g.ModifiedAt, g.Revision = "", "", 0, ""
 		guides[id] = g
 	}
 	return guides

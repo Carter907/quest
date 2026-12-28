@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -45,6 +46,7 @@ type GraphDTO struct {
 	StrictCoverage   bool              `json:"strict_coverage" yaml:"strict_coverage"`
 	RequireSubguides bool              `json:"require_subguides" yaml:"require_subguides"`
 	ManifestFile     string            `json:"manifest_file" yaml:"-"`
+	ManifestRevision string            `json:"manifest_revision" yaml:"-"`
 	Guides           []GuideSummaryDTO `json:"guides" yaml:"-"`
 	Tours            []TourDTO         `json:"tours" yaml:"tours"`
 }
@@ -58,6 +60,7 @@ type GuideDetailDTO struct {
 	RawContent     string        `json:"raw_content" yaml:"-"`
 	LineCount      int           `json:"line_count" yaml:"-"`
 	ModifiedAt     int64         `json:"modified_at" yaml:"-"`
+	Revision       string        `json:"revision" yaml:"-"`
 	HasFrontmatter bool          `json:"has_frontmatter" yaml:"-"`
 	ParseError     string        `json:"parse_error,omitempty" yaml:"-"`
 	Prerequisites  []string      `json:"prerequisites" yaml:"prerequisites"`
@@ -269,6 +272,7 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 	}
 	normalizeManifestSlices(&graph)
 	graph.ManifestFile = foundName
+	graph.ManifestRevision = revision.Of(data)
 	return &graph, foundName, nil
 }
 
@@ -337,6 +341,7 @@ func parseGuideContent(filePath string, folderPath string, content []byte, modTi
 	guide.RawContent = string(content)
 	guide.LineCount = countBodyLines(body)
 	guide.ModifiedAt = modTimeMs
+	guide.Revision = revision.Of(content)
 	guide.HasFrontmatter = hasFrontmatter
 	return &guide, nil
 }
@@ -396,6 +401,7 @@ func parseGuideFileTolerant(dirPath string, filePath string) (*GuideDetailDTO, *
 			RawContent:     string(content),
 			LineCount:      countBodyLines(bodyFallback),
 			ModifiedAt:     modTimeMs,
+			Revision:       revision.Of(content),
 			HasFrontmatter: false,
 			ParseError:     parseErr.Error(),
 		}

@@ -1,16 +1,19 @@
 package quiz
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -253,12 +256,59 @@ func FilterItemsByScopes(items []QuizItemDTO, allowedScopes []string, guideScope
 	return filtered
 }
 
-// SaveItem validates and saves or updates a quiz item in items.yaml.
+// SaveItem validates and saves or updates a quiz item in items.yaml, replacing any version already there.
 func SaveItem(dirPath string, item QuizItemDTO) error {
+	return saveItem(dirPath, item, func(*QuizItemDTO) error { return nil })
+}
+
+// CreateItem saves a new quiz item, and refuses an ID that is already used.
+func CreateItem(dirPath string, item QuizItemDTO) error {
+	return saveItem(dirPath, item, func(existing *QuizItemDTO) error { return checkNew(item.ID, existing) })
+}
+
+// UpdateItem saves a quiz item that was read earlier, where baseRevision is its ItemRevision at that time. It returns
+// revision.ErrChanged if that item has been changed or deleted since. Changes to other items don't matter.
+func UpdateItem(dirPath string, item QuizItemDTO, baseRevision string) error {
+	return saveItem(dirPath, item, func(existing *QuizItemDTO) error {
+		return checkUnchanged(item.ID, existing, baseRevision)
+	})
+}
+
+// ItemRevision identifies the content of an item returned by GetItems. It isn't a field of QuizItemDTO, because those
+// are published to the web.
+func ItemRevision(item QuizItemDTO) (string, error) {
+	data, err := json.Marshal(item)
+	if err != nil {
+		return "", err
+	}
+	return revision.Of(data), nil
+}
+
+func checkNew(id string, existing *QuizItemDTO) error {
+	if existing != nil {
+		return fmt.Errorf("question %q already exists", id)
+	}
+	return nil
+}
+
+func checkUnchanged(id string, existing *QuizItemDTO, baseRevision string) error {
+	if existing != nil {
+		current, err := ItemRevision(*existing)
+		if err != nil {
+			return err
+		}
+		if current == baseRevision {
+			return nil
+		}
+	}
+	return fmt.Errorf("question %q %w", id, revision.ErrChanged)
+}
+
+// saveItem calls check with the saved item that has the same ID, or nil, and saves only if it returns no error.
+func saveItem(dirPath string, item QuizItemDTO, check func(existing *QuizItemDTO) error) error {
 	if err := ValidateAndNormalizeItem(&item); err != nil {
 		return err
 	}
-
 	unlock, err := graphlock.Lock(dirPath)
 	if err != nil {
 		return err
@@ -283,19 +333,23 @@ func SaveItem(dirPath string, item QuizItemDTO) error {
 		bank.Title = base + " Question Bank"
 	}
 
+	index := slices.IndexFunc(bank.Items, func(it QuizItemDTO) bool { return it.ID == item.ID })
+	var existing *QuizItemDTO
+	if index >= 0 {
+		// Fill in the same defaults as GetItems, so that both see the same revision.
+		NormalizeLoadedItems(bank.Items[index : index+1])
+		existing = &bank.Items[index]
+	}
+	if err := check(existing); err != nil {
+		return err
+	}
 	if item.CreatedAt == "" {
 		item.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 	}
 
-	found := false
-	for i, existing := range bank.Items {
-		if existing.ID == item.ID {
-			bank.Items[i] = item
-			found = true
-			break
-		}
-	}
-	if !found {
+	if existing != nil {
+		*existing = item
+	} else {
 		bank.Items = append(bank.Items, item)
 	}
 

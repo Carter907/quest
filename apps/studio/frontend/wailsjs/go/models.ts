@@ -268,6 +268,7 @@ export namespace curriculum {
 	    resources: CurriculumResourcesDTO;
 	    units: UnitInputDTO[];
 	    signoff_checklist: CriterionInputDTO[];
+	    base_revision?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new CurriculumInputDTO(source);
@@ -286,6 +287,7 @@ export namespace curriculum {
 	        this.resources = this.convertValues(source["resources"], CurriculumResourcesDTO);
 	        this.units = this.convertValues(source["units"], UnitInputDTO);
 	        this.signoff_checklist = this.convertValues(source["signoff_checklist"], CriterionInputDTO);
+	        this.base_revision = source["base_revision"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -630,6 +632,7 @@ export namespace curriculum {
 	    units: CurriculumUnitDTO[];
 	    signoff_checklist: CurriculumCriterionDTO[];
 	    progress: CurriculumProgressSummaryDTO;
+	    revision: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new CurriculumDetailDTO(source);
@@ -651,6 +654,7 @@ export namespace curriculum {
 	        this.units = this.convertValues(source["units"], CurriculumUnitDTO);
 	        this.signoff_checklist = this.convertValues(source["signoff_checklist"], CurriculumCriterionDTO);
 	        this.progress = this.convertValues(source["progress"], CurriculumProgressSummaryDTO);
+	        this.revision = source["revision"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -920,6 +924,7 @@ export namespace graph {
 	    strict_coverage: boolean;
 	    require_subguides: boolean;
 	    manifest_file: string;
+	    manifest_revision: string;
 	    guides: GuideSummaryDTO[];
 	    tours: TourDTO[];
 	
@@ -938,6 +943,7 @@ export namespace graph {
 	        this.strict_coverage = source["strict_coverage"];
 	        this.require_subguides = source["require_subguides"];
 	        this.manifest_file = source["manifest_file"];
+	        this.manifest_revision = source["manifest_revision"];
 	        this.guides = this.convertValues(source["guides"], GuideSummaryDTO);
 	        this.tours = this.convertValues(source["tours"], TourDTO);
 	    }
@@ -995,6 +1001,7 @@ export namespace graph {
 	    raw_content: string;
 	    line_count: number;
 	    modified_at: number;
+	    revision: string;
 	    has_frontmatter: boolean;
 	    parse_error?: string;
 	    prerequisites: string[];
@@ -1015,6 +1022,7 @@ export namespace graph {
 	        this.raw_content = source["raw_content"];
 	        this.line_count = source["line_count"];
 	        this.modified_at = source["modified_at"];
+	        this.revision = source["revision"];
 	        this.has_frontmatter = source["has_frontmatter"];
 	        this.parse_error = source["parse_error"];
 	        this.prerequisites = source["prerequisites"];
@@ -1151,6 +1159,7 @@ export namespace graph {
 	    strict_coverage: boolean;
 	    require_subguides: boolean;
 	    tours: TourDTO[];
+	    base_revision?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ManifestInputDTO(source);
@@ -1167,6 +1176,7 @@ export namespace graph {
 	        this.strict_coverage = source["strict_coverage"];
 	        this.require_subguides = source["require_subguides"];
 	        this.tours = this.convertValues(source["tours"], TourDTO);
+	        this.base_revision = source["base_revision"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1196,6 +1206,7 @@ export namespace graph {
 	    prerequisites: string[];
 	    sub_guides: SubGuideDTO[];
 	    tags: string[];
+	    base_revision?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new SaveGuideRequest(source);
@@ -1211,6 +1222,7 @@ export namespace graph {
 	        this.prerequisites = source["prerequisites"];
 	        this.sub_guides = this.convertValues(source["sub_guides"], SubGuideDTO);
 	        this.tags = source["tags"];
+	        this.base_revision = source["base_revision"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1562,6 +1574,7 @@ export namespace quizzes {
 	    tags: string[];
 	    related_guides: string[];
 	    items: quiz.QuizItemDTO[];
+	    revision: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new StandaloneQuizDetailDTO(source);
@@ -1577,6 +1590,7 @@ export namespace quizzes {
 	        this.tags = source["tags"];
 	        this.related_guides = source["related_guides"];
 	        this.items = this.convertValues(source["items"], quiz.QuizItemDTO);
+	        this.revision = source["revision"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

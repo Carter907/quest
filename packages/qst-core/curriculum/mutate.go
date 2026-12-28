@@ -11,6 +11,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 	"github.com/Carter907/quest/packages/qst-core/practice"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -85,6 +86,7 @@ type CurriculumInputDTO struct {
 	Resources        CurriculumResourcesDTO `json:"resources"`
 	Units            []UnitInputDTO         `json:"units"`
 	SignoffChecklist []CriterionInputDTO    `json:"signoff_checklist"`
+	BaseRevision     string                 `json:"base_revision,omitempty"` // the Revision this edit started from, used by Save
 }
 
 type CreateCurriculumRequest struct {
@@ -732,6 +734,7 @@ func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, 
 }
 
 // Save updates an existing curriculum's structured content in-place (preserving its ID and file path).
+// It returns revision.ErrChanged if BaseRevision is set and the curriculum has changed since.
 func Save(dirPath string, curriculumID string, input CurriculumInputDTO) (*CurriculumDetailDTO, error) {
 	unlock, err := graphlock.Lock(dirPath)
 	if err != nil {
@@ -746,6 +749,10 @@ func Save(dirPath string, curriculumID string, input CurriculumInputDTO) (*Curri
 	existing, err := findParsedByID(all, curriculumID)
 	if err != nil {
 		return nil, err
+	}
+
+	if err := revision.Check(input.BaseRevision, existing.revision); err != nil {
+		return nil, fmt.Errorf("curriculum %q %w", existing.id, err)
 	}
 
 	doc, err := buildYAMLDoc(existing.id, input)

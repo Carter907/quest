@@ -10,6 +10,7 @@ import (
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -33,6 +34,7 @@ type SaveGuideRequest struct {
 	Prerequisites []string      `json:"prerequisites"`
 	SubGuides     []SubGuideDTO `json:"sub_guides"`
 	Tags          []string      `json:"tags"`
+	BaseRevision  string        `json:"base_revision,omitempty"` // the guide Revision this edit started from
 }
 
 type SubGuideRefImpactDTO struct {
@@ -284,6 +286,7 @@ func CreateGuide(dirPath string, req CreateGuideRequest) (*GraphMutationResultDT
 // SaveGuide atomically saves edits (structured or raw) to an existing guide.
 // Incomplete guides and malformed raw frontmatter are saved without blocking; any resulting
 // issues are surfaced in the returned Validation result and tolerant guide metadata.
+// It returns revision.ErrChanged if BaseRevision is set and the guide has changed since.
 func SaveGuide(dirPath string, req SaveGuideRequest) (*GraphMutationResultDTO, error) {
 	unlock, err := graphlock.Lock(dirPath)
 	if err != nil {
@@ -303,6 +306,9 @@ func SaveGuide(dirPath string, req SaveGuideRequest) (*GraphMutationResultDTO, e
 	existing, exists := scan.Guides[req.ID]
 	if !exists {
 		return nil, fmt.Errorf("guide %q not found", req.ID)
+	}
+	if err := revision.Check(req.BaseRevision, existing.Revision); err != nil {
+		return nil, fmt.Errorf("guide %q %w", req.ID, err)
 	}
 
 	var raw string

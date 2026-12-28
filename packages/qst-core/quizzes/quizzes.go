@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -33,6 +34,7 @@ type StandaloneQuizDetailDTO struct {
 	Tags          []string           `json:"tags"`
 	RelatedGuides []string           `json:"related_guides"`
 	Items         []quiz.QuizItemDTO `json:"items"`
+	Revision      string             `json:"revision"`
 }
 
 type standaloneQuizFile struct {
@@ -120,6 +122,7 @@ func loadQuizFile(rootDir string, filePath string) (*StandaloneQuizDetailDTO, er
 		Tags:          tags,
 		RelatedGuides: relatedGuides,
 		Items:         items,
+		Revision:      revision.Of(data),
 	}, nil
 }
 

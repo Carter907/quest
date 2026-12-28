@@ -9,6 +9,7 @@ import (
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -25,6 +26,7 @@ type ManifestInputDTO struct {
 	StrictCoverage   bool      `json:"strict_coverage"`
 	RequireSubguides bool      `json:"require_subguides"`
 	Tours            []TourDTO `json:"tours"`
+	BaseRevision     string    `json:"base_revision,omitempty"` // the ManifestRevision this edit started from
 }
 
 type GraphMutationResultDTO struct {
@@ -111,7 +113,11 @@ func writeManifestFile(dirPath string, filename string, m *GraphDTO) error {
 	if err != nil {
 		return err
 	}
-	return atomicfile.Write(filepath.Join(dirPath, filename), data)
+	if err := atomicfile.Write(filepath.Join(dirPath, filename), data); err != nil {
+		return err
+	}
+	m.ManifestRevision = revision.Of(data)
+	return nil
 }
 
 func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
@@ -216,7 +222,8 @@ func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO
 	}, nil
 }
 
-// UpdateManifest validates and atomically updates the workspace manifest (preserving its filename).
+// UpdateManifest validates and atomically updates the workspace manifest (preserving its filename). It returns
+// revision.ErrChanged if BaseRevision is set and the manifest has changed since.
 func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResultDTO, error) {
 	unlock, err := graphlock.Lock(dirPath)
 	if err != nil {
@@ -231,6 +238,10 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 	scan, err := scanGraphDir(dirPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if err := revision.Check(input.BaseRevision, currentManifest.ManifestRevision); err != nil {
+		return nil, fmt.Errorf("%s %w", manifestFile, err)
 	}
 
 	proposed := manifestFromInput(input, manifestFile)

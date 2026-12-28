@@ -47,7 +47,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 - [x] Use atomic writes for questions, progress, quizzes and curriculums.
 - [x] Add a lock per graph that works across processes.
-- [ ] Reject a save if the file changed after it was read.
+- [x] Reject a save if the file changed after it was read.
 - [ ] Add functions to create and save standalone quizzes. `qst-core` can only read them today.
 - [ ] Bring over any checks that only the skill's Python validators do.
 

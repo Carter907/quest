@@ -12,6 +12,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
 )
@@ -184,6 +185,7 @@ type CurriculumDetailDTO struct {
 	Units            []CurriculumUnitDTO          `json:"units"`
 	SignoffChecklist []CurriculumCriterionDTO     `json:"signoff_checklist"`
 	Progress         CurriculumProgressSummaryDTO `json:"progress"`
+	Revision         string                       `json:"revision"`
 }
 
 // --- Raw YAML structs with shorthand string|mapping support ---
@@ -316,6 +318,7 @@ type parsedCurriculum struct {
 	id         string
 	filePath   string
 	folderPath string
+	revision   string
 	raw        rawCurriculumFile
 }
 
@@ -397,6 +400,7 @@ func loadCurriculumFile(rootDir string, filePath string) (*parsedCurriculum, err
 		id:         currID,
 		filePath:   filePath,
 		folderPath: folderPath,
+		revision:   revision.Of(data),
 		raw:        raw,
 	}, nil
 }
@@ -715,6 +719,7 @@ func resolveStatic(dirPath string, p parsedCurriculum, snap *staticWorkspaceSnap
 		TargetOutcome:    strings.TrimSpace(raw.TargetOutcome),
 		Timeline:         strings.TrimSpace(raw.Timeline),
 		FilePath:         p.filePath,
+		Revision:         p.revision,
 		FolderPath:       p.folderPath,
 		Tags:             tags,
 		Resources:        resources,
