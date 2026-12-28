@@ -5,27 +5,27 @@ import { QstProvider } from '@qst/ui/backend';
 import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
 import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
 import { studio } from './state';
-import { getDirectoryName } from './stores/types';
+import { getDirectoryName } from '@qst/editor/stores/types';
 import TopBar from './components/layout/TopBar';
-import StatusBar from './components/layout/StatusBar';
-import ToastViewport from './components/layout/ToastViewport';
-import CommandPalette from './components/layout/CommandPalette';
-import GuideSidebar from './components/guide/GuideSidebar';
-import GuideViewer from './components/guide/GuideViewer';
-import NodeInspector from './components/guide/NodeInspector';
+import StatusBar from '@qst/editor/components/layout/StatusBar';
+import ToastViewport from '@qst/editor/components/layout/ToastViewport';
+import CommandPalette from '@qst/editor/components/layout/CommandPalette';
+import GuideSidebar from '@qst/editor/components/guide/GuideSidebar';
+import GuideViewer from '@qst/editor/components/guide/GuideViewer';
+import NodeInspector from '@qst/editor/components/guide/NodeInspector';
 import EssayDictationSlot from './components/practice/EssayDictationSlot';
 import NewGraphModal from './components/graph/NewGraphModal';
-import WorkspaceSettingsModal from './components/graph/WorkspaceSettingsModal';
-import GraphHealthDrawer from './components/graph/GraphHealthDrawer';
-import UnsavedChangesModal from './components/guide/UnsavedChangesModal';
-import NewGuideModal from './components/guide/NewGuideModal';
-import GuideLifecycleModals from './components/guide/GuideLifecycleModals';
-import NewCurriculumModal from './components/curriculums/NewCurriculumModal';
-import CurriculumLifecycleModals from './components/curriculums/CurriculumLifecycleModals';
+import WorkspaceSettingsModal from '@qst/editor/components/graph/WorkspaceSettingsModal';
+import GraphHealthDrawer from '@qst/editor/components/graph/GraphHealthDrawer';
+import UnsavedChangesModal from '@qst/editor/components/guide/UnsavedChangesModal';
+import NewGuideModal from '@qst/editor/components/guide/NewGuideModal';
+import GuideLifecycleModals from '@qst/editor/components/guide/GuideLifecycleModals';
+import NewCurriculumModal from '@qst/editor/components/curriculums/NewCurriculumModal';
+import CurriculumLifecycleModals from '@qst/editor/components/curriculums/CurriculumLifecycleModals';
 
-const MetroMapView = lazy(() => import('./components/guide/MetroMapView'));
+const MetroMapView = lazy(() => import('@qst/editor/components/guide/MetroMapView'));
 const QuizWorkspace = lazy(() => import('@qst/ui/components/quizzes/QuizWorkspace'));
-const CurriculumWorkspace = lazy(() => import('./components/curriculums/CurriculumWorkspace'));
+const CurriculumWorkspace = lazy(() => import('@qst/editor/components/curriculums/CurriculumWorkspace'));
 
 const App = observer(function App() {
   useEffect(() => {

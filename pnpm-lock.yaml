@@ -232,27 +232,9 @@ importers:
 
   apps/studio/frontend:
     dependencies:
-      '@codemirror/commands':
-        specifier: ^6.11.2
-        version: 6.11.2
-      '@codemirror/lang-markdown':
-        specifier: ^6.5.3
-        version: 6.5.3
-      '@codemirror/language':
-        specifier: ^6.13.1
-        version: 6.13.1
-      '@codemirror/search':
-        specifier: ^6.7.3
-        version: 6.7.3
-      '@codemirror/state':
-        specifier: ^6.7.6
-        version: 6.7.6
-      '@codemirror/view':
-        specifier: ^6.44.3
-        version: 6.44.4
-      '@lezer/highlight':
-        specifier: ^1.2.5
-        version: 1.2.5
+      '@qst/editor':
+        specifier: workspace:*
+        version: link:../../../packages/qst-editor
       '@qst/ui':
         specifier: workspace:*
         version: link:../../../packages/qst-ui
@@ -351,6 +333,58 @@ importers:
       wrangler:
         specifier: ^4.0.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)))
+
+  packages/qst-editor:
+    dependencies:
+      '@codemirror/commands':
+        specifier: ^6.11.2
+        version: 6.11.2
+      '@codemirror/lang-markdown':
+        specifier: ^6.5.3
+        version: 6.5.3
+      '@codemirror/language':
+        specifier: ^6.13.1
+        version: 6.13.1
+      '@codemirror/search':
+        specifier: ^6.7.3
+        version: 6.7.3
+      '@codemirror/state':
+        specifier: ^6.7.6
+        version: 6.7.6
+      '@codemirror/view':
+        specifier: ^6.44.3
+        version: 6.44.4
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
+      '@qst/ui':
+        specifier: workspace:*
+        version: link:../qst-ui
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.4)
+      mobx:
+        specifier: ^6.13.7
+        version: 6.16.1
+      mobx-react-lite:
+        specifier: ^4.1.0
+        version: 4.1.1(mobx@6.16.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12))
 
   packages/qst-ui:
     dependencies:

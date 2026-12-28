@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { manifestDraftFromGraph } from './stores/graphHelpers';
+import { manifestDraftFromGraph } from '@qst/editor/stores/graphHelpers';
 
 const GUIDE = {
   id: 'Loops',

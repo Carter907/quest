@@ -8,8 +8,9 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 |---|---|
 | `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners, teaching styles and plans |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
+| `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
-| `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |
+| `apps/studio/frontend/` | Studio's window: its layout, folder dialogs, dictation and `WailsClient`, around the `qst-editor` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
 | `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
@@ -36,10 +37,11 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 
 ### Interface
 
-- **Check every app after a `qst-ui` change.** Studio has its own `state.ts`, while the web viewer and the local app share `stores/viewer/viewerStore.ts`, so a shared change often needs an edit in both stores.
+- **Check every app after a `qst-ui` change.** Studio uses `StudioStore` in `qst-editor`, while the web viewer and the local app share `stores/viewer/viewerStore.ts`, so a shared change often needs an edit in both stores.
 - **Resolve image paths the same way in every app.** `packages/qst-ui/src/imagePaths.ts` follows `apps/web-cli/internal/bundle/media.go`, so an image that loads on this computer also loads once published.
-- **Keep authoring out of `qst-ui`.** Studio's components wrap the shared ones and extend them through props such as `extraTabs`. Editor dependencies like CodeMirror stay in `apps/studio/frontend/package.json`.
-- **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** Studio subclasses them, and `makeAutoObservable` doesn't support subclassing.
+- **Keep authoring out of `qst-ui`.** It belongs in `qst-editor`, whose components wrap the shared ones and extend them through props such as `extraTabs`. CodeMirror is a dependency of `qst-editor` only.
+- **Keep desktop code out of `qst-editor`.** Its components get their store from `useStudio()`, and reach files only through `StudioClient`.
+- **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** `qst-editor` subclasses them, and `makeAutoObservable` doesn't support subclassing.
 - **Use the color tokens in `packages/qst-ui/src/styles/tokens.css`.** Don't hardcode colors. JavaScript that needs a value, like the Mermaid renderer, calls `readCssToken()`.
 - **Load heavy libraries on demand.** MathLive, Compute Engine and Mermaid must stay out of the viewer's first download.
 
@@ -53,7 +55,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 1. Write and test the logic in `packages/qst-core/`, or in `apps/studio/internal/` if it's desktop-only.
 2. Expose it on `App` in `apps/studio/app.go`.
 3. Run `make studio-bindings`.
-4. In `apps/studio/frontend/src/backend/`, add it to `StudioClient` with its types in `models.ts`, then to `WailsClient`.
+4. In `packages/qst-editor/src/`, add it to `StudioClient` with its types in `models.ts`. Then add it to `WailsClient` in `apps/studio/frontend/src/backend/`.
 5. Call it from a store as `client.yourMethod()`. Only `wailsClient.ts` may import `wailsjs/`, because the local app will give the editors a different client.
 
 ## Checks

@@ -6,7 +6,7 @@ import {
   moveArrayItem,
   slugifyFolderName,
   type ManifestDraft
-} from '../../stores/graphHelpers';
+} from '@qst/editor/stores/graphHelpers';
 
 const NewGraphModal = observer(function NewGraphModal() {
   const isOpen = studio.showNewGraphModal;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { stt } from '../../backend/models';
+import type { stt } from '@qst/editor/models';
 import { studio } from '../../state';
 
 type DictationPhase = 'idle' | 'recording' | 'transcribing';

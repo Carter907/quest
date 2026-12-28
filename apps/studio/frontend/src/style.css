@@ -1,14 +1,5 @@
 @import "tailwindcss";
 @source "../../../../packages/qst-ui/src";
+@source "../../../../packages/qst-editor/src";
 @import "@qst/ui/styles/index.css";
-
-/* Studio-only CodeMirror editor highlight tokens */
-:root {
-  --editor-active-line: rgba(238, 241, 245, 0.028);
-  --editor-selection-match: rgba(40, 184, 213, 0.22);
-}
-
-:root[data-theme="light"] {
-  --editor-active-line: rgba(22, 24, 28, 0.03);
-  --editor-selection-match: rgba(2, 120, 168, 0.14);
-}
+@import "@qst/editor/styles/editor.css";

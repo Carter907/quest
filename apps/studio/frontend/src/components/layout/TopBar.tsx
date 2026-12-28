@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import BaseTopBar from '@qst/ui/components/layout/TopBar';
 import { studio } from '../../state';
-import { getDirectoryName } from '../../stores/types';
+import { getDirectoryName } from '@qst/editor/stores/types';
 
 const TopBar = observer(function TopBar() {
   const [showRecentsMenu, setShowRecentsMenu] = useState(false);

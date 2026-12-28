@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as app from '../../wailsjs/go/main/App.js';
-import { ChangedError, type StudioClient } from './studioClient';
+import { ChangedError, type StudioClient } from '@qst/editor/studioClient';
 import { WailsClient } from './wailsClient';
 
 /** Stands in for the Go side, and records each call to it. */

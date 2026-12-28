@@ -7,13 +7,13 @@ import {
   WindowSetDarkTheme,
   WindowSetLightTheme
 } from '../../wailsjs/runtime/runtime.js';
-import type { curriculum, graph, practice, quiz, quizzes, workspace } from './models';
+import type { curriculum, graph, practice, quiz, quizzes, workspace } from '@qst/editor/models';
 import {
   ChangedError,
   type DictationClient,
   type StudioClient,
   type WorkspaceChangeFlags
-} from './studioClient';
+} from '@qst/editor/studioClient';
 import { resolveWorkspaceImageUrl } from './workspaceMedia';
 
 /** Reports whether the page runs in Studio's window, rather than a plain browser or a test. */
