@@ -10,8 +10,9 @@ import {
   CurriculumStore,
   type CurriculumStoreHost
 } from '@qst/ui/stores/curriculumStore';
+import type { curriculum as uiCurriculum } from '@qst/ui/models';
 import type { curriculum } from '../backend/models';
-import type { StudioClient } from '../backend/studioClient';
+import { ChangedError, type StudioClient } from '../backend/studioClient';
 import {
   createCurriculumDraft,
   createEmptyUnitDraft,
@@ -50,8 +51,13 @@ export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
 }
 
 /** Serializes the editable content of a curriculum, so two versions can be compared. */
-function serializeDetail(detail: curriculum.CurriculumDetailDTO): string {
+function serializeDetail(detail: uiCurriculum.CurriculumDetailDTO): string {
   return serializeCurriculumDraft(createCurriculumDraft(detail));
+}
+
+/** `CurriculumStore` holds the learner's type, which leaves out the revision that `StudioClient` always sends. */
+function revisionOf(detail: uiCurriculum.CurriculumDetailDTO): string {
+  return (detail as curriculum.CurriculumDetailDTO).revision;
 }
 
 export class StudioCurriculumStore extends CurriculumStore {
@@ -66,6 +72,8 @@ export class StudioCurriculumStore extends CurriculumStore {
   diskContent: string = '';
   /** Its content when editing started, or when it last changed outside the editor. */
   originalContent: string = '';
+  /** The revision of that version, which a save must be based on. */
+  private diskRevision: string = '';
   externalConflict: boolean = false;
   saving: boolean = false;
   saveError: string = '';
@@ -155,6 +163,7 @@ export class StudioCurriculumStore extends CurriculumStore {
     this.draft = null;
     this.draftBaseline = '';
     this.diskContent = '';
+    this.diskRevision = '';
     this.originalContent = '';
     this.externalConflict = false;
     this.saving = false;
@@ -168,6 +177,7 @@ export class StudioCurriculumStore extends CurriculumStore {
     this.draft = fresh;
     this.draftBaseline = serializeCurriculumDraft(fresh);
     this.diskContent = this.draftBaseline;
+    this.diskRevision = revisionOf(this.selectedCurriculum);
     this.originalContent = this.draftBaseline;
     this.externalConflict = false;
     this.saveError = '';
@@ -232,6 +242,7 @@ export class StudioCurriculumStore extends CurriculumStore {
   async saveAndProceedUnsavedGuard() {
     const guard = this.pendingUnsavedGuard;
     if (!guard) return;
+    if (guard.reason === 'disk-conflict') this.keepLocalDraft();
     if (!(await this.saveDraft())) {
       this.promptUnsavedChanges(guard.label, guard.onProceed);
       return;
@@ -274,6 +285,7 @@ export class StudioCurriculumStore extends CurriculumStore {
   keepLocalDraft() {
     if (!this.draft || !this.selectedCurriculum) return;
     this.diskContent = serializeDetail(this.selectedCurriculum);
+    this.diskRevision = revisionOf(this.selectedCurriculum);
     this.draftBaseline = this.diskContent;
     this.originalContent = this.diskContent;
     this.externalConflict = false;
@@ -284,8 +296,13 @@ export class StudioCurriculumStore extends CurriculumStore {
    * Compares the version just read from disk with the one being edited. Loads it if there are
    * no edits, or flags a conflict if there are. Returns whether the file had changed.
    */
-  private handleDiskVersion(detail: curriculum.CurriculumDetailDTO): boolean {
-    if (!this.isEditing || serializeDetail(detail) === this.diskContent) return false;
+  private handleDiskVersion(detail: uiCurriculum.CurriculumDetailDTO): boolean {
+    if (!this.isEditing) return false;
+    if (serializeDetail(detail) === this.diskContent) {
+      // Its comments or formatting may have changed, which gives the file a new revision.
+      this.diskRevision = revisionOf(detail);
+      return false;
+    }
     runInAction(() => {
       this.setRawDetail(detail);
       if (this.isDraftDirty) {
@@ -336,7 +353,7 @@ export class StudioCurriculumStore extends CurriculumStore {
 
   /**
    * Saves the open draft. If a save is already running, waits for it and then saves again
-   * only if edits remain. Automatic saves show no pop-ups and never replace an outside change.
+   * only if edits remain. Automatic saves show no pop-ups. No save replaces an outside change.
    */
   async saveDraft(options?: { automatic?: boolean }): Promise<boolean> {
     if (this.activeSave) {
@@ -377,12 +394,14 @@ export class StudioCurriculumStore extends CurriculumStore {
       this.saveError = '';
     });
     try {
-      if (options.automatic || options.revert) {
-        // Check the file itself, because the watcher reports outside changes late or not at all.
+      /** Checks the file itself, because the watcher reports outside changes late or not at all. */
+      const canStillSave = async () => {
         const diskDetail = await this.studioHost.backend.loadCurriculum(curriculumId);
-        if (!isCurrent() || !this.draft || this.handleDiskVersion(diskDetail)) return false;
-      }
+        return isCurrent() && Boolean(this.draft) && !this.handleDiskVersion(diskDetail);
+      };
       if (options.revert) {
+        // Check first, because reverting replaces the edits that a conflict would have to keep.
+        if (!(await canStillSave())) return false;
         runInAction(() => {
           this.draft = JSON.parse(this.originalContent) as CurriculumDraft;
         });
@@ -397,7 +416,19 @@ export class StudioCurriculumStore extends CurriculumStore {
 
       const payload = draftToCurriculumInput(this.draft);
       const submitted = serializeCurriculumDraft(this.draft);
-      const updated = await this.studioHost.client.saveCurriculum(graphDir, curriculumId, payload);
+      const send = () =>
+        this.studioHost.client.saveCurriculum(graphDir, curriculumId, {
+          ...payload,
+          base_revision: this.diskRevision
+        });
+      let updated: curriculum.CurriculumDetailDTO;
+      try {
+        updated = await send();
+      } catch (err) {
+        if (!(err instanceof ChangedError)) throw err;
+        if (!(await canStillSave())) return false;
+        updated = await send();
+      }
       const list = await this.studioHost.client.listCurriculums(graphDir);
       if (this.studioHost.graphDir !== graphDir) return true;
 
@@ -407,6 +438,7 @@ export class StudioCurriculumStore extends CurriculumStore {
         if (this.draft && isCurrent()) {
           const fresh = createCurriculumDraft(updated);
           this.diskContent = serializeCurriculumDraft(fresh);
+          this.diskRevision = updated.revision;
           this.externalConflict = false;
           if (serializeCurriculumDraft(this.draft) !== submitted) {
             // Keep edits made during the save, and compare them with what was saved.

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { manifestDraftFromGraph } from './stores/graphHelpers';
 
 const GUIDE = {
   id: 'Loops',
@@ -271,7 +272,13 @@ describe('saving a guide automatically', () => {
   /** Opens a guide for editing, backed by files that tests can change or make unwritable. */
   async function openOnDisk() {
     const disk = { files: { Loops: '# Loops', Maps: '# Maps' } as Record<string, string>, full: false };
-    const read = (id: string) => ({ ...GUIDE, id, body: disk.files[id], raw_content: disk.files[id] });
+    const read = (id: string) => ({
+      ...GUIDE,
+      id,
+      body: disk.files[id],
+      raw_content: disk.files[id],
+      revision: disk.files[id]
+    });
     const validation = {
       issues: [{ severity: 'error', guide_id: 'Loops', code: 'x', message: 'Missing prerequisite' }]
     };
@@ -279,6 +286,7 @@ describe('saving a guide automatically', () => {
       GetGuide: (_dir: string, id: string) => read(id),
       SaveGuide: (_dir: string, req: any) => {
         if (disk.full) throw new Error('disk full');
+        if (req.base_revision !== disk.files[req.id]) throw new Error('[changed] it changed');
         disk.files[req.id] = (req.raw_mode ? req.raw_content : req.body).replace(/\n$/, '');
         return { saved: true, graph: GRAPH, guide: read(req.id), validation };
       }
@@ -384,6 +392,59 @@ describe('saving a guide automatically', () => {
     expect(disk.files.Loops).toBe('mine');
   });
 
+  it('refuses a manual save over an outside change until the user chooses', async () => {
+    const { disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('mine');
+    disk.files.Loops = 'theirs';
+
+    for (let i = 0; i < 2; i++) {
+      expect(await editor.saveGuideDraft()).toBe(false);
+      expect(disk.files.Loops).toBe('theirs');
+      expect(editor.guideDraft).toMatchObject({ body: 'mine', externalConflict: true });
+    }
+    editor.keepLocalGuideDraft();
+    expect(await editor.saveGuideDraft()).toBe(true);
+    expect(disk.files.Loops).toBe('mine');
+  });
+
+  it('keeps the edits when the user picks them while leaving, but not over a newer change', async () => {
+    const { studio, disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('mine');
+    disk.files.Loops = 'theirs';
+    await studio.selectGuide('Maps');
+    expect(editor.pendingUnsavedGuard?.reason).toBe('disk-conflict');
+
+    disk.files.Loops = 'newer';
+    await editor.resolveUnsavedGuard('save');
+    expect(disk.files.Loops).toBe('newer');
+    expect(editor.pendingUnsavedGuard?.reason).toBe('disk-conflict');
+
+    await editor.resolveUnsavedGuard('save');
+    expect(disk.files.Loops).toBe('mine');
+    expect(studio.selectedGuideId).toBe('Maps');
+  });
+
+  it('saves when only the line endings changed on disk', async () => {
+    const { disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('one\ntwo');
+    await editor.saveGuideDraft();
+    editor.updateGuideDraftBody('mine');
+    disk.files.Loops = 'one\r\ntwo';
+    expect(await editor.saveGuideDraft()).toBe(true);
+    expect(disk.files.Loops).toBe('mine');
+  });
+
+  it('does not change links over an outside change', async () => {
+    const { studio, disk } = await openOnDisk();
+    await expect(
+      studio.mutateGuideEdges('Maps', (detail) => {
+        disk.files.Maps = 'theirs';
+        return { prerequisites: ['Loops'], sub_guides: detail.sub_guides };
+      })
+    ).rejects.toThrow('it changed');
+    expect(disk.files.Maps).toBe('theirs');
+  });
+
   it('shows the disk version when the user picks it while leaving', async () => {
     const { studio, disk, editor } = await openOnDisk();
     editor.updateGuideDraftBody('mine');
@@ -438,5 +499,32 @@ describe('saving a guide automatically', () => {
     expect(disk.files.Loops).toBe('raw edit');
     expect(editor.guideDraft?.body).toBe('raw edit');
     expect(editor.canRevertGuideDraft).toBe(true);
+  });
+});
+
+describe('saving graph settings', () => {
+  beforeEach(() => vi.resetModules());
+
+  it('refuses to replace newer settings, and loads them', async () => {
+    let manifest = { ...GRAPH, title: '/open', manifest_revision: 'r1' };
+    const { studio } = await openStudio({
+      LoadGraph: () => manifest,
+      UpdateManifest: (_dir: string, { base_revision, ...input }: any) => {
+        if (base_revision !== manifest.manifest_revision) throw new Error('[changed] it changed');
+        manifest = { ...manifest, ...input, manifest_revision: 'r3' };
+        return { saved: true, graph: manifest, validation: { issues: [] } };
+      }
+    });
+    const draft = (title: string) => ({ ...manifestDraftFromGraph(studio.graph!), title });
+    const opened = studio.graph!.manifest_revision;
+    manifest = { ...manifest, title: 'Theirs', manifest_revision: 'r2' };
+
+    await expect(studio.updateManifest(draft('Mine'), opened)).rejects.toThrow('it changed');
+    expect(manifest.title).toBe('Theirs');
+    expect(studio.graph).toMatchObject({ title: 'Theirs', manifest_revision: 'r2' });
+
+    await studio.updateManifest(draft('Mine'), 'r2');
+    expect(manifest.title).toBe('Mine');
+    expect(studio.graph?.manifest_revision).toBe('r3');
   });
 });

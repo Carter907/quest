@@ -246,10 +246,37 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           </>
         )}
 
+        {studio.builder.conflict && (
+          <div className="px-2.5 py-2 bg-status-warn/10 border border-status-warn/30 rounded-[4px] flex flex-col gap-2 text-xs">
+            <span className="text-status-warn font-medium">
+              {studio.builder.conflict.current
+                ? 'This question was modified externally on disk. Your edits won’t be saved until you choose a version.'
+                : 'This question was deleted on disk. If you keep your edits, saving adds it again.'}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm h-6 text-[11px]"
+                onClick={() => studio.builder.reloadItemFromDisk()}
+              >
+                {studio.builder.conflict.current ? 'Reload from Disk' : 'Discard Edits'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm h-6 text-[11px]"
+                onClick={() => studio.builder.keepLocalItem()}
+              >
+                Keep Local Edits
+              </button>
+            </div>
+          </div>
+        )}
+
         <button
           type="button"
           className="btn btn-primary w-full py-2 h-auto text-xs font-semibold"
           onClick={() => void studio.builder.saveItem()}
+          disabled={studio.builder.saving || Boolean(studio.builder.conflict)}
         >
           {studio.builder.editingItemId ? `Update ${studio.builder.editingItemId}` : 'Save Question'}
         </button>

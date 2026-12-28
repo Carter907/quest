@@ -22,6 +22,13 @@ export interface DictationClient {
  * Everything Studio's interface asks of the program that runs it. Only an implementation of this may use that
  * program's own API. `dir` is the graph's folder.
  */
+/** A save was refused because the file changed after the version it was based on was read. */
+export class ChangedError extends Error {}
+
+/**
+ * Saving a guide, curriculum, question or graph's settings takes the revision of the version being edited, and throws
+ * `ChangedError` if that is no longer the version on disk.
+ */
 export interface StudioClient {
   // Graphs
   getRecentGraphs(): Promise<string[]>;
@@ -74,8 +81,9 @@ export interface StudioClient {
 
   // Questions and quizzes
   /** Returns one guide's questions, or every question if `guideId` is empty. */
-  getQuizItems(dir: string, guideId: string): Promise<quiz.QuizItemDTO[]>;
-  saveQuizItem(dir: string, item: quiz.QuizItemDTO): Promise<void>;
+  getQuizItems(dir: string, guideId: string): Promise<quiz.EditableItem[]>;
+  /** Returns the question's new revision. An empty `baseRevision` creates a question. */
+  saveQuizItem(dir: string, item: quiz.QuizItemDTO, baseRevision: string): Promise<string>;
   deleteQuizItem(dir: string, itemId: string): Promise<void>;
   listStandaloneQuizzes(dir: string): Promise<quizzes.StandaloneQuizSummaryDTO[]>;
   getStandaloneQuiz(dir: string, quizId: string): Promise<quizzes.StandaloneQuizDetailDTO>;

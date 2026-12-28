@@ -15,7 +15,11 @@ import { PracticeStore } from '@qst/ui/stores/practiceStore';
 import { QuizStore } from '@qst/ui/stores/quizStore';
 import type { graph, quiz, workspace } from './backend/models';
 import { StudioBackend } from './backend/studioBackend';
-import type { StudioClient, WorkspaceChangeFlags } from './backend/studioClient';
+import {
+  ChangedError,
+  type StudioClient,
+  type WorkspaceChangeFlags
+} from './backend/studioClient';
 import { WailsClient } from './backend/wailsClient';
 import { BuilderStore } from './stores/builderStore';
 import { StudioCurriculumStore } from './stores/curriculumStore';
@@ -125,7 +129,7 @@ class StudioState implements QstAppState {
   guideBodyLines: string[] = [];
   guideRenderedBlocks: RenderedGuideBlock[] = [];
   learningPath: string[] = [];
-  quizItems: quiz.QuizItemDTO[] = [];
+  quizItems: quiz.EditableItem[] = [];
   selectedRanges: LineRange[] = [];
 
   // Composed Domain Sub-Stores
@@ -547,11 +551,29 @@ class StudioState implements QstAppState {
     return res;
   }
 
-  async updateManifest(input: ManifestDraft): Promise<graph.GraphMutationResultDTO> {
-    if (!this.graphDir) {
+  /** Saves the settings. If `baseRevision` is out of date, loads the newer graph and throws `ChangedError`. */
+  async updateManifest(
+    input: ManifestDraft,
+    baseRevision: string
+  ): Promise<graph.GraphMutationResultDTO> {
+    const graphDir = this.graphDir;
+    if (!graphDir) {
       throw new Error('No workspace loaded');
     }
-    const res = await this.client.updateManifest(this.graphDir, input);
+    let res: graph.GraphMutationResultDTO;
+    try {
+      res = await this.client.updateManifest(graphDir, { ...input, base_revision: baseRevision });
+    } catch (err) {
+      if (err instanceof ChangedError) {
+        const latest = await this.client.loadGraph(graphDir);
+        runInAction(() => {
+          if (this.graphDir !== graphDir) return;
+          this.graph = latest;
+          this.practice.onGraphRefreshed(latest);
+        });
+      }
+      throw err;
+    }
     if (res.saved && res.graph) {
       runInAction(() => {
         this.graph = res.graph!;
@@ -629,7 +651,8 @@ class StudioState implements QstAppState {
       body: detail.body,
       prerequisites: next.prerequisites,
       sub_guides: next.sub_guides,
-      tags: detail.tags || []
+      tags: detail.tags || [],
+      base_revision: detail.revision
     });
     if (res.saved && res.graph) {
       const updatedGuide = res.guide || (await this.client.getGuide(this.graphDir, guideId));

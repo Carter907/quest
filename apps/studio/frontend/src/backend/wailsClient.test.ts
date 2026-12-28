@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as app from '../../wailsjs/go/main/App.js';
-import type { StudioClient } from './studioClient';
+import { ChangedError, type StudioClient } from './studioClient';
 import { WailsClient } from './wailsClient';
 
 /** Stands in for the Go side, and records each call to it. */
@@ -83,14 +83,14 @@ const ARGS: { [K in keyof StudioClient]?: StudioClient[K] extends (...args: infe
   selectParentDirectory: [],
   createGraphWorkspace: ['/parent', 'folder', MANIFEST],
   loadGraph: ['/graph'],
-  updateManifest: ['/graph', MANIFEST],
+  updateManifest: ['/graph', { ...MANIFEST, base_revision: 'r1' }],
   validateGraph: ['/graph'],
   getGraphStats: ['/graph'],
   getGuide: ['/graph', 'A'],
   getLearningPath: ['/graph', 'A'],
   listGuideFolders: ['/graph'],
   createGuide: ['/graph', { ...GUIDE, folder_path: 'unit-1' }],
-  saveGuide: ['/graph', { ...GUIDE, raw_mode: false, raw_content: '' }],
+  saveGuide: ['/graph', { ...GUIDE, raw_mode: false, raw_content: '', base_revision: 'r1' }],
   moveGuide: ['/graph', 'A', 'unit-1'],
   previewRenameGuide: ['/graph', 'old', 'new'],
   renameGuide: ['/graph', 'old', 'new'],
@@ -99,7 +99,8 @@ const ARGS: { [K in keyof StudioClient]?: StudioClient[K] extends (...args: infe
   getQuizItems: ['/graph', 'A'],
   saveQuizItem: [
     '/graph',
-    { id: 'q', guide_id: 'A', segment: 'ALL', scope: 'concept', type: 'essay', prompt: 'Why?' }
+    { id: 'q', guide_id: 'A', segment: 'ALL', scope: 'concept', type: 'essay', prompt: 'Why?' },
+    'r1'
   ],
   deleteQuizItem: ['/graph', 'q'],
   listStandaloneQuizzes: ['/graph'],
@@ -107,7 +108,7 @@ const ARGS: { [K in keyof StudioClient]?: StudioClient[K] extends (...args: infe
   listCurriculums: ['/graph'],
   getCurriculum: ['/graph', 'track'],
   createCurriculum: ['/graph', { folder_path: 'tracks', curriculum: CURRICULUM }],
-  saveCurriculum: ['/graph', 'track', CURRICULUM],
+  saveCurriculum: ['/graph', 'track', { ...CURRICULUM, base_revision: 'r1' }],
   renameCurriculum: ['/graph', 'old', 'new'],
   moveCurriculum: ['/graph', 'track', 'tracks'],
   duplicateCurriculum: ['/graph', 'source', 'new', 'Title', 'tracks'],
@@ -151,6 +152,26 @@ describe('WailsClient', () => {
       Object.keys(app).length
     );
   });
+
+  it.each(['updateManifest', 'saveGuide', 'saveQuizItem', 'saveCurriculum'] as const)(
+    '%s says when a save was refused because the file changed',
+    async (name) => {
+      const App = Object.fromEntries(
+        Object.keys(app).map((method) => [method, vi.fn()])
+      );
+      vi.stubGlobal('window', { go: { main: { App } } });
+      const method = App[name[0].toUpperCase() + name.slice(1)];
+      const save = () => (new WailsClient() as any)[name](...ARGS[name]!);
+
+      method.mockRejectedValue(new Error('[changed] guide "A" changed'));
+      await expect(save()).rejects.toThrow(new ChangedError('guide "A" changed'));
+      await expect(save()).rejects.toBeInstanceOf(ChangedError);
+
+      method.mockRejectedValue(new Error('disk full'));
+      await expect(save()).rejects.toThrow('disk full');
+      await expect(save()).rejects.not.toBeInstanceOf(ChangedError);
+    }
+  );
 
   it("gives saved progress the learner components' field names", async () => {
     const record = { item_id: 'q', attempts: 3, last_correct: true };

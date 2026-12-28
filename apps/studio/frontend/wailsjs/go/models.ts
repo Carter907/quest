@@ -1372,6 +1372,28 @@ export namespace quiz {
 	        this.target = source["target"];
 	    }
 	}
+	export class SpellingSpecDTO {
+	    answer: string;
+	    accepted_answers?: string[];
+	    mask?: string;
+	    reveal_ratio?: number;
+	    case_sensitive?: boolean;
+	    hint?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SpellingSpecDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.answer = source["answer"];
+	        this.accepted_answers = source["accepted_answers"];
+	        this.mask = source["mask"];
+	        this.reveal_ratio = source["reveal_ratio"];
+	        this.case_sensitive = source["case_sensitive"];
+	        this.hint = source["hint"];
+	    }
+	}
 	export class MathSpecDTO {
 	    answer?: string;
 	    answers?: string[];
@@ -1414,24 +1436,6 @@ export namespace quiz {
 	        this.display_answer = source["display_answer"];
 	    }
 	}
-	export class PracticeDeckOptions {
-	    scope: string;
-	    anchor_guide_id: string;
-	    tour_name: string;
-	    filter_scopes: string[];
-	
-	    static createFrom(source: any = {}) {
-	        return new PracticeDeckOptions(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.scope = source["scope"];
-	        this.anchor_guide_id = source["anchor_guide_id"];
-	        this.tour_name = source["tour_name"];
-	        this.filter_scopes = source["filter_scopes"];
-	    }
-	}
 	export class QuizChoiceDTO {
 	    id: string;
 	    text: string;
@@ -1450,28 +1454,100 @@ export namespace quiz {
 	        this.feedback = source["feedback"];
 	    }
 	}
-	export class SpellingSpecDTO {
-	    answer: string;
-	    accepted_answers?: string[];
-	    mask?: string;
-	    reveal_ratio?: number;
-	    case_sensitive?: boolean;
-	    hint?: string;
+	export class EditableItem {
+	    id: string;
+	    title?: string;
+	    guide_id: string;
+	    segment: string;
+	    scope: string;
+	    type: string;
+	    points?: number;
+	    prompt: string;
+	    feedback?: string;
+	    choices?: QuizChoiceDTO[];
+	    blanks?: Record<string, BlankDTO>;
+	    numeric?: NumericSpecDTO;
+	    math?: MathSpecDTO;
+	    spelling?: SpellingSpecDTO;
+	    pairs?: MatchingPairDTO[];
+	    distractors?: string[];
+	    items?: string[];
+	    top_label?: string;
+	    bottom_label?: string;
+	    solution?: string;
+	    created_at?: string;
+	    revision: string;
 	
 	    static createFrom(source: any = {}) {
-	        return new SpellingSpecDTO(source);
+	        return new EditableItem(source);
 	    }
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.answer = source["answer"];
-	        this.accepted_answers = source["accepted_answers"];
-	        this.mask = source["mask"];
-	        this.reveal_ratio = source["reveal_ratio"];
-	        this.case_sensitive = source["case_sensitive"];
-	        this.hint = source["hint"];
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.guide_id = source["guide_id"];
+	        this.segment = source["segment"];
+	        this.scope = source["scope"];
+	        this.type = source["type"];
+	        this.points = source["points"];
+	        this.prompt = source["prompt"];
+	        this.feedback = source["feedback"];
+	        this.choices = this.convertValues(source["choices"], QuizChoiceDTO);
+	        this.blanks = this.convertValues(source["blanks"], BlankDTO, true);
+	        this.numeric = this.convertValues(source["numeric"], NumericSpecDTO);
+	        this.math = this.convertValues(source["math"], MathSpecDTO);
+	        this.spelling = this.convertValues(source["spelling"], SpellingSpecDTO);
+	        this.pairs = this.convertValues(source["pairs"], MatchingPairDTO);
+	        this.distractors = source["distractors"];
+	        this.items = source["items"];
+	        this.top_label = source["top_label"];
+	        this.bottom_label = source["bottom_label"];
+	        this.solution = source["solution"];
+	        this.created_at = source["created_at"];
+	        this.revision = source["revision"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	export class PracticeDeckOptions {
+	    scope: string;
+	    anchor_guide_id: string;
+	    tour_name: string;
+	    filter_scopes: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PracticeDeckOptions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.scope = source["scope"];
+	        this.anchor_guide_id = source["anchor_guide_id"];
+	        this.tour_name = source["tour_name"];
+	        this.filter_scopes = source["filter_scopes"];
 	    }
 	}
+	
 	export class QuizItemDTO {
 	    id: string;
 	    title?: string;

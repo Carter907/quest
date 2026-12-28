@@ -364,15 +364,16 @@ func (a *App) SaveGuideContent(filePath string, rawContent string) error {
 }
 
 // GetQuizItems returns all saved quiz items, optionally filtered by guideID.
-func (a *App) GetQuizItems(dirPath string, guideID string) ([]QuizItemDTO, error) {
-	return quiz.GetItems(dirPath, guideID)
+func (a *App) GetQuizItems(dirPath string, guideID string) ([]quiz.EditableItem, error) {
+	return quiz.GetEditableItems(dirPath, guideID)
 }
 
-// SaveQuizItem validates and saves or updates a quiz item in items.yaml.
-func (a *App) SaveQuizItem(dirPath string, item QuizItemDTO) error {
+// SaveQuizItem validates and saves a quiz item in items.yaml, and returns its new revision. To edit an item, pass the
+// revision it had when it was read. An empty baseRevision creates one.
+func (a *App) SaveQuizItem(dirPath string, item QuizItemDTO, baseRevision string) (string, error) {
 	a.suppressWatcher()
 	defer a.suppressWatcher()
-	return quiz.SaveItem(dirPath, item)
+	return quiz.SaveEditableItem(dirPath, quiz.ItemEdit{Item: item, BaseRevision: baseRevision})
 }
 
 // DeleteQuizItem removes a saved quiz item by ID from items.yaml.

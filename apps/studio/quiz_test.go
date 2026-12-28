@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -22,7 +23,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 			{Text: "Hardware device", Correct: false},
 		},
 	}
-	if err := app.SaveQuizItem(tmpDir, mc); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, mc, ""); err != nil {
 		t.Fatalf("SaveQuizItem multiple_choice failed: %v", err)
 	}
 
@@ -38,7 +39,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 			{Text: "@@ (at-at)", Correct: false},
 		},
 	}
-	if err := app.SaveQuizItem(tmpDir, ma); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, ma, ""); err != nil {
 		t.Fatalf("SaveQuizItem multiple_answers failed: %v", err)
 	}
 
@@ -53,7 +54,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 			{Text: "False", Correct: false},
 		},
 	}
-	if err := app.SaveQuizItem(tmpDir, tf); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, tf, ""); err != nil {
 		t.Fatalf("SaveQuizItem true_false failed: %v", err)
 	}
 
@@ -70,7 +71,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 			},
 		},
 	}
-	if err := app.SaveQuizItem(tmpDir, fib); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, fib, ""); err != nil {
 		t.Fatalf("SaveQuizItem fill_in_the_blank failed: %v", err)
 	}
 
@@ -86,7 +87,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 		},
 		Distractors: []string{"Bitwise NOT"},
 	}
-	if err := app.SaveQuizItem(tmpDir, match); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, match, ""); err != nil {
 		t.Fatalf("SaveQuizItem matching failed: %v", err)
 	}
 
@@ -104,7 +105,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 			"Assign address of x to p: p = &x",
 		},
 	}
-	if err := app.SaveQuizItem(tmpDir, order); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, order, ""); err != nil {
 		t.Fatalf("SaveQuizItem ordering failed: %v", err)
 	}
 
@@ -116,7 +117,7 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 		Prompt:   "Explain how pointer arithmetic behaves when incrementing a pointer to int vs char.",
 		Solution: "Pointer arithmetic scales by the size of the underlying type: int increments by sizeof(int), char increments by 1 byte.",
 	}
-	if err := app.SaveQuizItem(tmpDir, essay); err != nil {
+	if _, err := app.SaveQuizItem(tmpDir, essay, ""); err != nil {
 		t.Fatalf("SaveQuizItem essay failed: %v", err)
 	}
 
@@ -274,7 +275,7 @@ scopes: [definition, description, explanation]
 		{ID: "Q_DESCB_1", GuideID: "desc_b", Type: "essay", Prompt: "Desc B 1"},
 	}
 	for _, it := range items {
-		if err := app.SaveQuizItem(tmpDir, it); err != nil {
+		if _, err := app.SaveQuizItem(tmpDir, it, ""); err != nil {
 			t.Fatalf("SaveQuizItem %s: %v", it.ID, err)
 		}
 	}
@@ -378,7 +379,7 @@ tours:
 		{ID: "Q_EXP_1", GuideID: "exp_intro", Scope: "explanation", Type: "essay", Prompt: "Exp explicit"},
 	}
 	for _, it := range items {
-		if err := app.SaveQuizItem(tmpDir, it); err != nil {
+		if _, err := app.SaveQuizItem(tmpDir, it, ""); err != nil {
 			t.Fatalf("SaveQuizItem %s: %v", it.ID, err)
 		}
 	}
@@ -465,7 +466,7 @@ func TestStandaloneQuizzesAndIsolatedHistory(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(tmpDir, "pointers.md"), []byte("---\nscope: definition\n---\nLine 1\nLine 2\n"), 0644); err != nil {
 		t.Fatalf("write pointers.md: %v", err)
 	}
-	if err := app.SaveQuizItem(tmpDir, QuizItemDTO{
+	if _, err := app.SaveQuizItem(tmpDir, QuizItemDTO{
 		ID:      "Q_GUIDE_1",
 		GuideID: "pointers",
 		Segment: "1-2",
@@ -475,7 +476,7 @@ func TestStandaloneQuizzesAndIsolatedHistory(t *testing.T) {
 			{Text: "True", Correct: true},
 			{Text: "False", Correct: false},
 		},
-	}); err != nil {
+	}, ""); err != nil {
 		t.Fatalf("SaveQuizItem failed: %v", err)
 	}
 
@@ -642,5 +643,30 @@ signoff_checklist:
 	// OpenExternalURL rejects non-http/https schemes.
 	if err := app.OpenExternalURL("javascript:alert(1)"); err == nil {
 		t.Fatal("expected OpenExternalURL to reject javascript: scheme")
+	}
+}
+
+func TestOutdatedSaveIsMarkedForTheFrontend(t *testing.T) {
+	dir := t.TempDir()
+	app := NewApp()
+	item := QuizItemDTO{ID: "q", GuideID: "g", Type: "essay", Prompt: "Why?"}
+	opened, err := app.SaveQuizItem(dir, item, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	item.Prompt = "Changed?"
+	if _, err := app.SaveQuizItem(dir, item, opened); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = app.SaveQuizItem(dir, item, opened)
+	if err == nil {
+		t.Fatal("an outdated save replaced a newer question")
+	}
+	if got := formatError(err); got != "[changed] "+err.Error() {
+		t.Errorf("got %q", got)
+	}
+	if got := formatError(errors.New("disk full")); got != "disk full" {
+		t.Errorf("got %q", got)
 	}
 }

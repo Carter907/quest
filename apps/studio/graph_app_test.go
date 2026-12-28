@@ -173,7 +173,7 @@ func TestQuizItemMutationsSuppressWatcher(t *testing.T) {
 	}
 	defer app.watcher.Stop()
 
-	err = app.SaveQuizItem(dir, QuizItemDTO{
+	_, err = app.SaveQuizItem(dir, QuizItemDTO{
 		ID:       "q-1",
 		GuideID:  "basics",
 		Segment:  "1-2",
@@ -181,7 +181,7 @@ func TestQuizItemMutationsSuppressWatcher(t *testing.T) {
 		Type:     "essay",
 		Prompt:   "Explain the basics.",
 		Solution: "Line 2.",
-	})
+	}, "")
 	if err != nil {
 		t.Fatalf("SaveQuizItem failed: %v", err)
 	}

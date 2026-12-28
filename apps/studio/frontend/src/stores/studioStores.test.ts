@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { QstBackend } from '@qst/ui/backend';
-import type { StudioClient } from '../backend/studioClient';
+import { ChangedError, type StudioClient } from '../backend/studioClient';
 import { StudioLayoutStore } from './layoutStore';
 import { StudioCurriculumStore, type StudioCurriculumStoreHost } from './curriculumStore';
 
@@ -190,13 +190,15 @@ describe('saving a curriculum automatically', () => {
       one: await backend.loadCurriculum('one'),
       two: await backend.loadCurriculum('two')
     };
+    for (const id in files) files[id].revision = `opened ${id}`;
     const disk = { files, full: false, writes: 0 };
     backend.loadCurriculum = async (id) => structuredClone(files[id]);
     const client = {
       saveCurriculum: async (_dir: string, id: string, input: any) => {
         if (disk.full) throw new Error('disk full');
+        if (input.base_revision !== files[id].revision) throw new ChangedError('it changed');
         disk.writes++;
-        files[id] = { ...files[id], title: input.title };
+        files[id] = { ...files[id], title: input.title, revision: `saved ${disk.writes}` };
         return structuredClone(files[id]);
       },
       listCurriculums: async () => Object.values(files).map(({ id, title }) => ({ id, title }))
@@ -213,7 +215,7 @@ describe('saving a curriculum automatically', () => {
         draft.title = title;
       });
     const changeOutside = (title: string) => {
-      files.one = { ...files.one, title };
+      files.one = { ...files.one, title, revision: `outside ${title}` };
     };
     return { store, disk, showToast, setTitle, changeOutside };
   }
@@ -281,6 +283,48 @@ describe('saving a curriculum automatically', () => {
 
     store.keepLocalDraft();
     expect(await store.flushDraft()).toBe(true);
+    expect(disk.files.one.title).toBe('Mine');
+  });
+
+  it('refuses a manual save over an outside change until the user chooses', async () => {
+    const { store, disk, showToast, setTitle, changeOutside } = await openOnDisk();
+    setTitle('Mine');
+    changeOutside('Theirs');
+    for (let i = 0; i < 2; i++) {
+      expect(await store.saveDraft()).toBe(false);
+      expect(disk.files.one.title).toBe('Theirs');
+      expect(store.draft?.title).toBe('Mine');
+      expect(store.externalConflict).toBe(true);
+    }
+    expect(showToast).not.toHaveBeenCalled();
+
+    store.keepLocalDraft();
+    expect(await store.saveDraft()).toBe(true);
+    expect(disk.files.one.title).toBe('Mine');
+  });
+
+  it('keeps the edits when the user picks them while leaving, but not over a newer change', async () => {
+    const { store, disk, setTitle, changeOutside } = await openOnDisk();
+    setTitle('Mine');
+    changeOutside('Theirs');
+    await store.selectCurriculum('two');
+    expect(store.pendingUnsavedGuard?.reason).toBe('disk-conflict');
+
+    changeOutside('Newer');
+    await store.saveAndProceedUnsavedGuard();
+    expect(disk.files.one.title).toBe('Newer');
+    expect(store.pendingUnsavedGuard?.reason).toBe('disk-conflict');
+
+    await store.saveAndProceedUnsavedGuard();
+    expect(disk.files.one.title).toBe('Mine');
+    expect(store.selectedCurriculumId).toBe('two');
+  });
+
+  it('saves when only the formatting changed on disk', async () => {
+    const { store, disk, setTitle, changeOutside } = await openOnDisk();
+    setTitle('Mine');
+    changeOutside('Track one');
+    expect(await store.saveDraft()).toBe(true);
     expect(disk.files.one.title).toBe('Mine');
   });
 

@@ -1,10 +1,11 @@
 import type {
   curriculum as uiCurriculum,
   graph as uiGraph,
+  quiz as uiQuiz,
   quizzes as uiQuizzes
 } from '@qst/ui/models';
 
-export type { practice, quiz } from '@qst/ui/models';
+export type { practice } from '@qst/ui/models';
 
 // What Studio reads and saves beyond the learner's types in @qst/ui. `WailsClient` returns these from the generated
 // bindings without casts, so `make check` fails if a Go type stops matching.
@@ -84,6 +85,8 @@ export namespace graph {
     strict_coverage: boolean;
     require_subguides: boolean;
     tours: TourDTO[];
+    /** The `manifest_revision` the edit started from. Leave it out to create a graph. */
+    base_revision?: string;
   }
 
   export interface CreateGuideRequest {
@@ -105,6 +108,8 @@ export namespace graph {
     prerequisites: string[];
     sub_guides: SubGuideDTO[];
     tags: string[];
+    /** The `revision` the edit started from. */
+    base_revision: string;
   }
 
   export interface SubGuideRefImpactDTO {
@@ -112,6 +117,18 @@ export namespace graph {
     segment: string;
     remaining_sub_guide_count: number;
     would_violate_require_subguides: boolean;
+  }
+}
+
+export namespace quiz {
+  export type QuizItemDTO = uiQuiz.QuizItemDTO;
+  export type NumericSpecDTO = uiQuiz.NumericSpecDTO;
+  export type MathSpecDTO = uiQuiz.MathSpecDTO;
+  export type SpellingSpecDTO = uiQuiz.SpellingSpecDTO;
+
+  /** A question with the revision to pass back when saving it. */
+  export interface EditableItem extends QuizItemDTO {
+    revision: string;
   }
 }
 
@@ -129,7 +146,10 @@ export namespace quizzes {
 
 export namespace curriculum {
   export type CurriculumSummaryDTO = uiCurriculum.CurriculumSummaryDTO;
-  export type CurriculumDetailDTO = uiCurriculum.CurriculumDetailDTO;
+
+  export interface CurriculumDetailDTO extends uiCurriculum.CurriculumDetailDTO {
+    revision: string;
+  }
 
   export interface CriterionInputDTO {
     id: string;
@@ -199,6 +219,8 @@ export namespace curriculum {
     resources: uiCurriculum.CurriculumResourcesDTO;
     units: UnitInputDTO[];
     signoff_checklist: CriterionInputDTO[];
+    /** The `revision` the edit started from. Leave it out to create a curriculum. */
+    base_revision?: string;
   }
 
   export interface CreateCurriculumRequest {

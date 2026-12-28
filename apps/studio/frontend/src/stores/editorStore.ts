@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { graph } from '../backend/models';
-import type { StudioClient } from '../backend/studioClient';
+import { ChangedError, type StudioClient } from '../backend/studioClient';
 import {
   createGuideDraftSnapshot,
   formatGuideSaveIssuesToast,
@@ -232,6 +232,7 @@ export class EditorStore {
 
     // choice === 'save'
     this.pendingUnsavedGuard = null;
+    if (pending.reason === 'disk-conflict') this.keepLocalGuideDraft();
     const ok = await this.saveGuideDraft();
     if (ok) {
       await pending.onContinue();
@@ -393,7 +394,7 @@ export class EditorStore {
     return true;
   }
 
-  private buildSaveRequest(draft: GuideDraftState): graph.SaveGuideRequest {
+  private buildSaveRequest(draft: GuideDraftState): Omit<graph.SaveGuideRequest, 'base_revision'> {
     return {
       id: draft.guideId,
       raw_mode: draft.rawMode,
@@ -408,7 +409,7 @@ export class EditorStore {
 
   /**
    * Saves the open draft. If a save is already running, waits for it and then saves again
-   * only if edits remain. Automatic saves show no pop-ups and never replace an outside change.
+   * only if edits remain. Automatic saves show no pop-ups. No save replaces an outside change.
    */
   async saveGuideDraft(options?: { automatic?: boolean }): Promise<boolean> {
     if (this.activeSave) {
@@ -438,9 +439,35 @@ export class EditorStore {
   private async changedOnDisk(graphDir: string, draft: GuideDraftState): Promise<boolean> {
     const diskGuide = await this.host.client.getGuide(graphDir, draft.guideId);
     if (this.guideDraft?.guideId !== draft.guideId) return false;
-    if (hasSameFileContent(diskGuide, this.guideDraft.baselineGuide)) return false;
+    if (hasSameFileContent(diskGuide, this.guideDraft.baselineGuide)) {
+      // The line endings may have changed, which gives the file a new revision.
+      this.guideDraft.baselineGuide = {
+        ...this.guideDraft.baselineGuide,
+        revision: diskGuide.revision
+      };
+      return false;
+    }
     this.handleExternalDiskChange(diskGuide);
     return true;
+  }
+
+  /** Sends the draft to be saved. Returns null if it was refused because of an outside change. */
+  private async sendGuideDraft(
+    graphDir: string,
+    draft: GuideDraftState,
+    payload: Omit<graph.SaveGuideRequest, 'base_revision'>
+  ): Promise<graph.GraphMutationResultDTO | null> {
+    const send = () =>
+      this.host.client.saveGuide(graphDir, {
+        ...payload,
+        base_revision: draft.baselineGuide.revision
+      });
+    try {
+      return await send();
+    } catch (err) {
+      if (!(err instanceof ChangedError)) throw err;
+      return (await this.changedOnDisk(graphDir, draft)) ? null : await send();
+    }
   }
 
   private async writeGuideDraft(options: {
@@ -455,10 +482,9 @@ export class EditorStore {
     draft.errorMessage = '';
 
     try {
-      if ((options.automatic || options.revert) && (await this.changedOnDisk(graphDir, draft))) {
-        return false;
-      }
       if (options.revert) {
+        // Check first, because reverting replaces the edits that a conflict would have to keep.
+        if (await this.changedOnDisk(graphDir, draft)) return false;
         runInAction(() => {
           const { rawMode, originalGuide } = draft;
           Object.assign(draft, createGuideDraftSnapshot(originalGuide), { rawMode });
@@ -471,7 +497,8 @@ export class EditorStore {
         payload.raw_mode = true;
         payload.raw_content = draft.originalGuide.raw_content || '';
       }
-      const res = await this.host.client.saveGuide(graphDir, payload);
+      const res = await this.sendGuideDraft(graphDir, draft, payload);
+      if (!res) return false;
 
       if (!res.saved) {
         const errs = (res.validation?.issues || []).filter((iss) => iss.severity === 'error');

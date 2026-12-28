@@ -3,7 +3,7 @@ import type { graph, quiz } from '../backend/models';
 import type { StudioClient } from '../backend/studioClient';
 import { BuilderStore } from './builderStore';
 
-const saveQuizItem = vi.fn<StudioClient['saveQuizItem']>(async () => {});
+const saveQuizItem = vi.fn<StudioClient['saveQuizItem']>(async () => 'saved');
 
 function makeBuilder() {
   const applySegmentRange = vi.fn();
@@ -21,7 +21,7 @@ function makeBuilder() {
 }
 
 const essay = (segment: string) =>
-  ({ id: 'q', guide_id: 'g', prompt: 'Why?', type: 'essay', segment }) as quiz.QuizItemDTO;
+  ({ id: 'q', guide_id: 'g', prompt: 'Why?', type: 'essay', segment, revision: 'r1' }) as quiz.EditableItem;
 
 async function savedSegment(builder: BuilderStore) {
   await builder.saveItem();

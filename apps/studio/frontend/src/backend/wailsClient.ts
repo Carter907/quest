@@ -8,7 +8,12 @@ import {
   WindowSetLightTheme
 } from '../../wailsjs/runtime/runtime.js';
 import type { curriculum, graph, practice, quiz, quizzes, workspace } from './models';
-import type { DictationClient, StudioClient, WorkspaceChangeFlags } from './studioClient';
+import {
+  ChangedError,
+  type DictationClient,
+  type StudioClient,
+  type WorkspaceChangeFlags
+} from './studioClient';
 import { resolveWorkspaceImageUrl } from './workspaceMedia';
 
 /** Reports whether the page runs in Studio's window, rather than a plain browser or a test. */
@@ -37,6 +42,19 @@ function toChecks(raw: Record<string, { completed?: boolean }> | null): Record<s
     if (check?.completed) out[key] = true;
   }
   return out;
+}
+
+/** What `formatError` in `main.go` puts before the message of a save refused because the file changed. */
+const CHANGED_PREFIX = '[changed] ';
+
+async function save<T>(result: Promise<T>): Promise<T> {
+  try {
+    return await result;
+  } catch (err: any) {
+    const message = String(err?.message ?? err);
+    if (!message.startsWith(CHANGED_PREFIX)) throw err;
+    throw new ChangedError(message.slice(CHANGED_PREFIX.length));
+  }
 }
 
 const dictation: DictationClient = {
@@ -78,7 +96,7 @@ export class WailsClient implements StudioClient {
     dir: string,
     input: graph.ManifestInputDTO
   ): Promise<graph.GraphMutationResultDTO> {
-    return app.UpdateManifest(dir, wails.graph.ManifestInputDTO.createFrom(input));
+    return save(app.UpdateManifest(dir, wails.graph.ManifestInputDTO.createFrom(input)));
   }
 
   validateGraph(dir: string): Promise<graph.ValidationResultDTO> {
@@ -110,7 +128,7 @@ export class WailsClient implements StudioClient {
   }
 
   saveGuide(dir: string, req: graph.SaveGuideRequest): Promise<graph.GraphMutationResultDTO> {
-    return app.SaveGuide(dir, wails.graph.SaveGuideRequest.createFrom(req));
+    return save(app.SaveGuide(dir, wails.graph.SaveGuideRequest.createFrom(req)));
   }
 
   moveGuide(
@@ -149,12 +167,12 @@ export class WailsClient implements StudioClient {
     return app.DeleteGuide(dir, guideId, wails.workspace.DeleteGuideOptions.createFrom(opts));
   }
 
-  getQuizItems(dir: string, guideId: string): Promise<quiz.QuizItemDTO[]> {
+  getQuizItems(dir: string, guideId: string): Promise<quiz.EditableItem[]> {
     return app.GetQuizItems(dir, guideId);
   }
 
-  saveQuizItem(dir: string, item: quiz.QuizItemDTO): Promise<void> {
-    return app.SaveQuizItem(dir, item as wails.quiz.QuizItemDTO);
+  saveQuizItem(dir: string, item: quiz.QuizItemDTO, baseRevision: string): Promise<string> {
+    return save(app.SaveQuizItem(dir, item as wails.quiz.QuizItemDTO, baseRevision));
   }
 
   deleteQuizItem(dir: string, itemId: string): Promise<void> {
@@ -190,7 +208,7 @@ export class WailsClient implements StudioClient {
     input: curriculum.CurriculumInputDTO
   ): Promise<curriculum.CurriculumDetailDTO> {
     const payload = wails.curriculum.CurriculumInputDTO.createFrom(input);
-    return app.SaveCurriculum(dir, curriculumId, payload);
+    return save(app.SaveCurriculum(dir, curriculumId, payload));
   }
 
   renameCurriculum(

@@ -2,6 +2,9 @@ package main
 
 import (
 	"embed"
+	"errors"
+
+	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -35,6 +38,7 @@ func main() {
 		OnStartup:        app.startup,
 		OnBeforeClose:    app.beforeClose,
 		OnShutdown:       app.shutdown,
+		ErrorFormatter:   formatError,
 		Bind: []interface{}{
 			app,
 		},
@@ -49,4 +53,15 @@ func main() {
 	if err != nil {
 		println("Error:", err.Error())
 	}
+}
+
+// changedErrorPrefix marks an error the frontend handles by letting the user choose a version. WailsClient looks for it.
+const changedErrorPrefix = "[changed] "
+
+// formatError turns a method's error into the text the frontend receives. Wails can't pass it anything but text.
+func formatError(err error) any {
+	if errors.Is(err, revision.ErrChanged) {
+		return changedErrorPrefix + err.Error()
+	}
+	return err.Error()
 }

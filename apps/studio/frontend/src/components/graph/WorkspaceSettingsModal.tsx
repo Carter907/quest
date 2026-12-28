@@ -16,6 +16,8 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
   const [tab, setTab] = useState<'manifest' | 'tours'>('manifest');
   const [initialDraft, setInitialDraft] = useState<ManifestDraft | null>(null);
   const [draft, setDraft] = useState<ManifestDraft | null>(null);
+  // The version of the manifest that the draft started from
+  const [baseRevision, setBaseRevision] = useState('');
 
   // Manifest inline inputs
   const [newScope, setNewScope] = useState('');
@@ -29,19 +31,33 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
   const [blockingIssues, setBlockingIssues] = useState<graph.ValidationIssueDTO[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
 
-  useEffect(() => {
-    if (!isOpen || !activeGraph) return;
-    const snap = manifestDraftFromGraph(activeGraph);
-    setInitialDraft(snap);
+  const isDirty = Boolean(draft && initialDraft && !manifestDraftEquals(draft, initialDraft));
+  const manifestRevision = activeGraph?.manifest_revision;
+  const hasConflict = isDirty && !saving && manifestRevision !== baseRevision;
+
+  function loadDraft() {
+    if (!activeGraph) return;
+    setInitialDraft(manifestDraftFromGraph(activeGraph));
     setDraft(manifestDraftFromGraph(activeGraph));
-    setTab(studio.settingsInitialTab);
+    setBaseRevision(activeGraph.manifest_revision);
     setNewScope('');
     setSelectedTourIdx(0);
     setTourGuideQuery('');
-    setSaving(false);
     setBlockingIssues([]);
     setErrorMessage('');
-  }, [isOpen, activeGraph]);
+  }
+
+  useEffect(() => {
+    if (!isOpen) return;
+    loadDraft();
+    setTab(studio.settingsInitialTab);
+    setSaving(false);
+  }, [isOpen]);
+
+  // Follow outside changes, unless that would lose edits.
+  useEffect(() => {
+    if (isOpen && !isDirty && manifestRevision !== baseRevision) loadDraft();
+  }, [isOpen, isDirty, manifestRevision, baseRevision]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -72,7 +88,6 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
 
   if (!isOpen || !activeGraph || !draft || !initialDraft) return null;
 
-  const isDirty = !manifestDraftEquals(draft, initialDraft);
   const safeTourIdx =
     draft.tours.length > 0 ? Math.min(selectedTourIdx, draft.tours.length - 1) : -1;
 
@@ -124,13 +139,20 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
     clearErrors();
   }
 
+  /** Keeps local edits after an outside change, so the next save replaces that change. */
+  function keepLocalEdits() {
+    setInitialDraft(manifestDraftFromGraph(activeGraph!));
+    setBaseRevision(activeGraph!.manifest_revision);
+    clearErrors();
+  }
+
   async function handleSave() {
     if (!draft) return;
     setSaving(true);
     setBlockingIssues([]);
     setErrorMessage('');
     try {
-      const res = await studio.updateManifest({
+      const input = {
         title: draft.title.trim(),
         description: draft.description.trim(),
         authors: draft.authors.map((name) => name.trim()).filter(Boolean),
@@ -140,7 +162,8 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
         strict_coverage: draft.strict_coverage,
         require_subguides: draft.require_subguides,
         tours: draft.tours
-      });
+      };
+      const res = await studio.updateManifest(input, baseRevision);
 
       if (res.saved) {
         studio.closeSettingsModal();
@@ -678,8 +701,33 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
           </div>
         )}
 
+        {hasConflict && (
+          <div className="px-4 py-2 bg-status-warn/10 border-t border-status-warn/30 flex flex-wrap justify-between items-center gap-2 text-xs shrink-0">
+            <span className="text-status-warn font-medium">
+              These settings were modified externally on disk. Your edits won’t be saved until you
+              choose a version.
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm h-6 text-[11px]"
+                onClick={loadDraft}
+              >
+                Reload from Disk
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm h-6 text-[11px]"
+                onClick={keepLocalEdits}
+              >
+                Keep Local Edits
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Inline Blocking Error Strip */}
-        {(blockingIssues.length > 0 || errorMessage) && (
+        {!hasConflict && (blockingIssues.length > 0 || errorMessage) && (
           <div className="px-4 py-2.5 bg-status-error/10 border-t border-status-error/30 text-xs text-status-error max-h-32 overflow-y-auto shrink-0">
             <div className="flex justify-between items-center mb-1">
               <span className="font-semibold">
@@ -728,7 +776,7 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
               type="button"
               className="btn btn-primary"
               onClick={() => void handleSave()}
-              disabled={saving || !isDirty}
+              disabled={saving || !isDirty || hasConflict}
             >
               {saving ? 'Validating & Saving…' : 'Save Changes'}
             </button>

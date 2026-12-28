@@ -1,3 +1,4 @@
+import type { curriculum as uiCurriculum } from '@qst/ui/models';
 import type { curriculum, graph } from '../backend/models';
 
 export interface EditableGuideRef {
@@ -146,7 +147,7 @@ export function validateCurriculumIdInput(raw: string, existingIds: string[] = [
 /**
  * Creates a deep-cloned editable draft from a resolved CurriculumDetailDTO.
  */
-export function createCurriculumDraft(detail: curriculum.CurriculumDetailDTO): CurriculumDraft {
+export function createCurriculumDraft(detail: uiCurriculum.CurriculumDetailDTO): CurriculumDraft {
   return {
     id: detail.id,
     title: detail.title || '',

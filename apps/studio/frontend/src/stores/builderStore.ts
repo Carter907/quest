@@ -1,6 +1,6 @@
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, runInAction } from 'mobx';
 import type { graph, quiz } from '../backend/models';
-import type { StudioClient } from '../backend/studioClient';
+import { ChangedError, type StudioClient } from '../backend/studioClient';
 import { buildQuizItemPayload } from './builderHelpers';
 import { getExpectedMathAnswers, type MathSpecLike } from '@qst/ui/stores/mathGrading';
 import type { NumericSpecLike } from '@qst/ui/stores/numericGrading';
@@ -71,6 +71,11 @@ export class BuilderStore {
   private readonly host: BuilderStoreHost;
 
   editingItemId: string | null = null;
+  /** The version of the question being edited, or an empty string for a new one. */
+  editingRevision: string = '';
+  /** Set when a save was refused. `current` is the question on disk, or null if it was deleted. */
+  conflict: { current: quiz.EditableItem | null } | null = null;
+  saving: boolean = false;
   itemTitle: string = '';
   itemPrompt: string = '';
   /** Segment loaded from a question or typed by the author. Null follows the line selection. */
@@ -123,8 +128,10 @@ export class BuilderStore {
     this.itemSegment = null;
   }
 
-  loadBankItemIntoBuilder(item: quiz.QuizItemDTO) {
+  loadBankItemIntoBuilder(item: quiz.EditableItem) {
     this.editingItemId = item.id;
+    this.editingRevision = item.revision;
+    this.conflict = null;
     this.itemTitle = item.title || item.id;
     this.itemPrompt = item.prompt;
     const rawType = item.type || 'multiple_choice';
@@ -204,6 +211,8 @@ export class BuilderStore {
 
   resetBuilderForm(silent = false) {
     this.editingItemId = null;
+    this.editingRevision = '';
+    this.conflict = null;
     this.itemTitle = '';
     this.itemPrompt = '';
     this.itemSegment = null;
@@ -367,7 +376,8 @@ export class BuilderStore {
 
   async saveItem() {
     const selectedGuide = this.host.selectedGuide;
-    if (!selectedGuide) return;
+    // A second click would send the old revision again, and look like an outside change.
+    if (!selectedGuide || this.conflict || this.saving) return;
 
     const built = buildQuizItemPayload(selectedGuide, this.targetSegment.trim(), {
       editingItemId: this.editingItemId,
@@ -394,18 +404,73 @@ export class BuilderStore {
     }
 
     const newItem = built.item;
+    const openedId = this.editingItemId;
+    this.saving = true;
     try {
-      await this.host.client.saveQuizItem(this.host.graphDir, newItem);
-      this.editingItemId = newItem.id;
+      const revision = await this.host.client.saveQuizItem(
+        this.host.graphDir,
+        newItem,
+        this.editingRevision
+      );
+      runInAction(() => {
+        // Another question may have been opened during the save.
+        if (this.editingItemId !== openedId) return;
+        this.editingItemId = newItem.id;
+        this.editingRevision = revision;
+      });
       await this.host.onQuizItemsMutated(selectedGuide.id);
       const msg = `Saved ${newItem.type} question (${newItem.id}) to items.yaml`;
       this.host.setStatusMessage(msg);
       this.builderNotice = { type: 'success', text: msg };
     } catch (err: any) {
+      if (err instanceof ChangedError && (await this.showConflict(newItem.id, selectedGuide.id))) {
+        return;
+      }
       const msg = `Save failed: ${err}`;
       this.host.setStatusMessage(msg);
       this.builderNotice = { type: 'error', text: msg };
+    } finally {
+      runInAction(() => {
+        this.saving = false;
+      });
     }
+  }
+
+  /** Finds the newer version of a question, so the user can choose. Returns whether that worked. */
+  private async showConflict(itemId: string, guideId: string): Promise<boolean> {
+    try {
+      const items = await this.host.client.getQuizItems(this.host.graphDir, '');
+      runInAction(() => {
+        if (this.editingItemId !== itemId) return;
+        this.conflict = { current: items.find((item) => item.id === itemId) ?? null };
+        this.builderNotice = null;
+      });
+      this.host.setStatusMessage(`"${itemId}" was modified externally on disk`);
+      await this.host.onQuizItemsMutated(guideId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Drops local edits after an outside change. */
+  reloadItemFromDisk() {
+    if (!this.conflict) return;
+    const { current } = this.conflict;
+    if (current) {
+      this.loadBankItemIntoBuilder(current);
+      this.host.setStatusMessage(`Reloaded "${current.id}" from disk`);
+    } else {
+      this.resetBuilderForm();
+    }
+  }
+
+  /** Keeps local edits after an outside change, so the next save replaces that change. */
+  keepLocalItem() {
+    if (!this.conflict) return;
+    this.editingRevision = this.conflict.current?.revision ?? '';
+    this.conflict = null;
+    this.host.setStatusMessage('Keeping local edits');
   }
 
   async deleteBankItem(itemId: string) {

@@ -44,7 +44,7 @@ export function GetPracticeHistory(arg1:string):Promise<Record<string, practice.
 
 export function GetPracticeRecord(arg1:string,arg2:string):Promise<practice.PracticeRecordDTO>;
 
-export function GetQuizItems(arg1:string,arg2:string):Promise<Array<quiz.QuizItemDTO>>;
+export function GetQuizItems(arg1:string,arg2:string):Promise<Array<quiz.EditableItem>>;
 
 export function GetQuizPracticeHistory(arg1:string):Promise<Record<string, practice.QuizPracticeRecordDTO>>;
 
@@ -94,7 +94,7 @@ export function SaveGuide(arg1:string,arg2:graph.SaveGuideRequest):Promise<graph
 
 export function SaveGuideContent(arg1:string,arg2:string):Promise<void>;
 
-export function SaveQuizItem(arg1:string,arg2:quiz.QuizItemDTO):Promise<void>;
+export function SaveQuizItem(arg1:string,arg2:quiz.QuizItemDTO,arg3:string):Promise<string>;
 
 export function SaveRecentGraph(arg1:string):Promise<void>;
 
