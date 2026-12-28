@@ -2,6 +2,8 @@ package quiz
 
 import (
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -478,5 +480,59 @@ func TestSpellingValidationErrors(t *testing.T) {
 				t.Fatalf("expected error containing %q, got %q", tc.wantErr, err.Error())
 			}
 		})
+	}
+}
+
+func TestSaveItemKeepsUnreadableItemsFile(t *testing.T) {
+	question := QuizItemDTO{ID: "new", GuideID: "Limit", Type: "essay", Prompt: "Why?"}
+	path := func(dir string) string { return filepath.Join(dir, "items.yaml") }
+
+	for name, content := range map[string]string{
+		"syntax error":     "items:\n  - id: q1\n    prompt: What is this: a mistake\n",
+		"wrong field type": "items:\n  - id: q1\n    prompt: One\n  - id: q2\n    choices: not a list\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(path(dir), []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := SaveItem(dir, question); err == nil || !strings.Contains(err.Error(), "items.yaml") {
+				t.Errorf("got error %v, want one that names items.yaml", err)
+			}
+			got, err := os.ReadFile(path(dir))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != content {
+				t.Errorf("items.yaml was changed to:\n%s", got)
+			}
+		})
+	}
+
+	t.Run("can't be read", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.Mkdir(path(dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := SaveItem(dir, question); err == nil {
+			t.Error("expected an error")
+		}
+	})
+}
+
+func TestSaveItemStartsMissingOrEmptyItemsFile(t *testing.T) {
+	for _, exists := range []bool{false, true} {
+		dir := t.TempDir()
+		if exists {
+			if err := os.WriteFile(filepath.Join(dir, "items.yaml"), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := SaveItem(dir, QuizItemDTO{ID: "new", GuideID: "Limit", Type: "essay", Prompt: "Why?"}); err != nil {
+			t.Fatalf("exists=%v: %v", exists, err)
+		}
+		if items, err := GetItems(dir, ""); err != nil || len(items) != 1 {
+			t.Errorf("exists=%v: items = %+v, err = %v", exists, items, err)
+		}
 	}
 }

@@ -261,8 +261,13 @@ func SaveItem(dirPath string, item QuizItemDTO) error {
 	filePath := getItemsFilePath(dirPath)
 	var bank QuizBankFile
 
-	if data, err := os.ReadFile(filePath); err == nil {
-		_ = yaml.Unmarshal(data, &bank)
+	// Stop if the file can't be read, because saving would replace its questions with only this one.
+	data, err := os.ReadFile(filePath)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := yaml.Unmarshal(data, &bank); err != nil {
+		return fmt.Errorf("failed to parse items.yaml: %w", err)
 	}
 
 	if bank.PackageID == "" {
