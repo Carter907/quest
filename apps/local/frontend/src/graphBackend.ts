@@ -21,8 +21,8 @@ export class GraphBackend implements DataProvider, QstBackend {
   private saves = 0;
   private loadingProgress: Promise<Progress> | null = null;
 
-  constructor(name: string, onProblem: (message: string) => void) {
-    this.api = new GraphApi(name);
+  constructor(library: string, name: string, onProblem: (message: string) => void) {
+    this.api = new GraphApi(library, name);
     this.onProblem = onProblem;
     makeObservable(this, { imageVersion: observable });
   }

@@ -22,7 +22,7 @@ function serve(...answers: [number, unknown][]) {
     return new Response(JSON.stringify(body), { status });
   });
   const problems: string[] = [];
-  const backend = new GraphBackend('My graph', (message) => problems.push(message));
+  const backend = new GraphBackend('lib1', 'My graph', (message) => problems.push(message));
   return { backend, problems, requests };
 }
 
@@ -32,7 +32,7 @@ describe('GraphBackend', () => {
     expect(await backend.recordPracticeAttempt('q1', 'Loops', true)).toEqual(PROGRESS.practice);
     expect(requests).toEqual([
       {
-        url: '/api/graphs/My%20graph/progress/practice',
+        url: '/api/libraries/lib1/graphs/My%20graph/progress/practice',
         method: 'POST',
         body: { item_id: 'q1', guide_id: 'Loops', correct: true }
       }
@@ -60,11 +60,11 @@ describe('GraphBackend', () => {
   it('finds images and course files in the graph', () => {
     const { backend } = serve();
     expect(backend.resolveImageUrl('images/a b.svg', 'unit 1')).toBe(
-      '/api/graphs/My%20graph/images/unit%201/images/a%20b.svg'
+      '/api/libraries/lib1/graphs/My%20graph/images/unit%201/images/a%20b.svg'
     );
     expect(backend.resolveImageUrl('https://example.com/a.png', '')).toBe('https://example.com/a.png');
     expect(backend.resolveMaterialUrl('.materials/week 1.pdf')).toBe(
-      '/api/graphs/My%20graph/materials/.materials/week%201.pdf'
+      '/api/libraries/lib1/graphs/My%20graph/materials/.materials/week%201.pdf'
     );
     expect(backend.resolveMaterialUrl('')).toBe('');
   });
@@ -73,7 +73,7 @@ describe('GraphBackend', () => {
     const { backend } = serve();
     backend.imageVersion = 'v2';
     expect(backend.resolveImageUrl('a.svg#part', '')).toBe(
-      '/api/graphs/My%20graph/images/a.svg?v=v2#part'
+      '/api/libraries/lib1/graphs/My%20graph/images/a.svg?v=v2#part'
     );
     expect(backend.resolveImageUrl('https://example.com/a.png', '')).toBe('https://example.com/a.png');
   });

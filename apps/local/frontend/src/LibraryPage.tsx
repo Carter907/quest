@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
-import { loadLibrary, type GraphSummary, type Library } from './api';
-import { graphPath } from './routes';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { createGraph, loadGraphs, loadLibrary, type GraphSummary, type Library } from './api';
+import FolderPicker from './FolderPicker';
+import { graphPath, studioPath } from './routes';
+
+const NewGraphModal = lazy(() => import('@qst/editor/components/graph/NewGraphModal'));
 
 function count(total: number, noun: string, plural = `${noun}s`): string {
   return total > 0 ? `${total}\u00a0${total === 1 ? noun : plural}` : '';
@@ -43,31 +46,43 @@ function GraphEntry({ graph }: { graph: GraphSummary }) {
   );
 }
 
-/** Every graph in the library. */
+/** Every graph in the library, with ways to add one or open another library. */
 export default function LibraryPage() {
-  const [library, setLibrary] = useState<Library | null>(null);
+  const [shown, setShown] = useState<{ library: Library; graphs: GraphSummary[] } | null>(null);
+  const [dialog, setDialog] = useState<'folder' | 'graph' | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const load = () => {
-      if (document.hidden) return;
-      loadLibrary().then(
-        (latest) => {
-          setLibrary(latest);
-          setError('');
-        },
-        (err: Error) => setError(err.message)
-      );
-    };
-    load();
-    // Graphs may have changed while the reader was in another tab or window.
-    document.addEventListener('visibilitychange', load);
-    window.addEventListener('focus', load);
-    return () => {
-      document.removeEventListener('visibilitychange', load);
-      window.removeEventListener('focus', load);
-    };
+  const latest = useRef(0);
+
+  const load = useCallback(async () => {
+    const request = ++latest.current;
+    try {
+      const library = await loadLibrary();
+      const graphs = await loadGraphs(library.id);
+      if (request !== latest.current) return;
+      setShown({ library, graphs });
+      setError('');
+    } catch (err) {
+      if (request === latest.current) setError((err as Error).message);
+    }
   }, []);
+
+  useEffect(() => {
+    const loadIfVisible = () => {
+      if (!document.hidden) void load();
+    };
+    loadIfVisible();
+    // Graphs may have changed while the reader was in another tab or window.
+    document.addEventListener('visibilitychange', loadIfVisible);
+    window.addEventListener('focus', loadIfVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', loadIfVisible);
+      window.removeEventListener('focus', loadIfVisible);
+    };
+  }, [load]);
+
+  const closeDialog = useCallback(() => setDialog(null), []);
+  const library = shown?.library;
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-primary select-text">
@@ -80,10 +95,31 @@ export default function LibraryPage() {
             {error}
           </p>
         )}
-        {library &&
-          (library.graphs.length > 0 ? (
+        {library && (
+          <>
+            <p className="mt-2 mb-0 font-mono text-[11px] leading-[1.6] text-dim wrap-anywhere">
+              {library.path}
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className="btn btn-secondary" onClick={() => setDialog('folder')}>
+                Open Folder…
+              </button>
+              {!library.is_graph && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setDialog('graph')}
+                >
+                  New Graph…
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {shown &&
+          (shown.graphs.length > 0 ? (
             <ul className="mt-6 mb-0 p-0 list-none border-t border-border">
-              {library.graphs.map((graph) => (
+              {shown.graphs.map((graph) => (
                 <GraphEntry key={graph.name} graph={graph} />
               ))}
             </ul>
@@ -93,6 +129,28 @@ export default function LibraryPage() {
             </p>
           ))}
       </div>
+      {dialog === 'folder' && (
+        <FolderPicker
+          onClose={closeDialog}
+          onOpened={() => {
+            closeDialog();
+            void load();
+          }}
+        />
+      )}
+      {dialog === 'graph' && library && (
+        <Suspense>
+          <NewGraphModal
+            parentDir={library.path}
+            onCreate={async (_parentDir, folder, settings) => {
+              const created = await createGraph(library.id, folder, settings);
+              if (created.saved) window.location.assign(studioPath(folder));
+              return created;
+            }}
+            onClose={closeDialog}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

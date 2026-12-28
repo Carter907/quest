@@ -1,3 +1,4 @@
+import type { graph as graphEdits } from '@qst/editor/models';
 import type { curriculum, graph, GraphOverview, practice, quiz, quizzes } from '@qst/ui/models';
 
 // These match apps/local/internal/webserver/library.go.
@@ -14,9 +15,24 @@ export interface GraphSummary {
   problem: string;
 }
 
+/** The folder of graphs that the app has open. */
 export interface Library {
+  /** Part of the address of every graph's data, so that a page can't reach another library's graphs. */
+  id: string;
   name: string;
-  graphs: GraphSummary[];
+  path: string;
+  /** True if the library is a single graph, which can't hold others. */
+  is_graph: boolean;
+}
+
+/** Matches apps/local/internal/webserver/folders.go. */
+export interface Folder {
+  path: string;
+  /** Empty at the top of a drive. */
+  parent: string;
+  is_graph: boolean;
+  graph_count: number;
+  folders: { name: string; path: string; is_graph: boolean }[];
 }
 
 /** Matches apps/local/internal/webserver/progress.go. */
@@ -69,12 +85,38 @@ export function loadLibrary(): Promise<Library> {
   return request('/api/library');
 }
 
+/** Opens another folder in place of the current library, for every tab. */
+export function openLibrary(path: string): Promise<Library> {
+  return request('/api/library', jsonBody('POST', { path }));
+}
+
+/** Lists the folders in any folder on this computer. Leave the path out for the library's own. */
+export function loadFolder(path = ''): Promise<Folder> {
+  return request(`/api/folders?path=${encodeURIComponent(path)}`);
+}
+
+function graphsUrl(library: string): string {
+  return `/api/libraries/${library}/graphs`;
+}
+
+export function loadGraphs(library: string): Promise<GraphSummary[]> {
+  return request(graphsUrl(library));
+}
+
+export function createGraph(
+  library: string,
+  folder: string,
+  settings: object
+): Promise<graphEdits.GraphMutationResultDTO> {
+  return request(graphsUrl(library), jsonBody('POST', { folder, settings }));
+}
+
 /** The API for one graph. */
 export class GraphApi {
   private readonly root: string;
 
-  constructor(name: string) {
-    this.root = `/api/graphs/${encodeURIComponent(name)}`;
+  constructor(library: string, name: string) {
+    this.root = `${graphsUrl(library)}/${encodeURIComponent(name)}`;
   }
 
   overview(): Promise<GraphOverview> {

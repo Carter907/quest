@@ -11,6 +11,7 @@ import {
 } from '@qst/ui/stores/viewer/router';
 import Studio from '@qst/editor/components/Studio';
 import { StudioStore } from '@qst/editor/stores/studioStore';
+import type { GraphPageProps } from './GraphPage';
 import ModeSwitch from './ModeSwitch';
 import { graphPath, studioPath } from './routes';
 import { ServerClient } from './studioClient';
@@ -21,8 +22,8 @@ configure({ enforceActions: 'never' });
 const LINK = 'text-muted no-underline hover:text-main hover:underline underline-offset-[3px]';
 
 /** Edits one graph. */
-const StudioPage = observer(function StudioPage({ name }: { name: string }) {
-  const [store] = useState(() => new StudioStore(new ServerClient(name)));
+const StudioPage = observer(function StudioPage({ library, name }: GraphPageProps) {
+  const [store] = useState(() => new StudioStore(new ServerClient(library, name)));
   const [ready, setReady] = useState(false);
   const title = store.graph?.title;
 

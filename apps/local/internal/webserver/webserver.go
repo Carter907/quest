@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/Carter907/quest/apps/local/internal/library"
@@ -63,61 +64,28 @@ func Run(ctx context.Context, lib *library.Library, app fs.FS, port int, out io.
 }
 
 type server struct {
-	library *library.Library
-	app     fs.FS
-	hosts   []string
-	cookie  string
-	token   string
+	app    fs.FS
+	hosts  []string
+	cookie string
+	token  string
+	// current is the library that the app shows now.
+	current atomic.Pointer[openLibrary]
 }
 
 func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Handler {
 	s := &server{
-		library: lib,
-		app:     app,
-		hosts:   []string{fmt.Sprintf("127.0.0.1:%d", port), fmt.Sprintf("localhost:%d", port)},
+		app:   app,
+		hosts: []string{fmt.Sprintf("127.0.0.1:%d", port), fmt.Sprintf("localhost:%d", port)},
 		// Browsers share cookies between ports, so the name keeps two running copies apart.
 		cookie: fmt.Sprintf("quest_%d", port),
 		token:  token,
 	}
+	s.current.Store(newOpenLibrary(lib))
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/library", s.getLibrary)
-	api.HandleFunc("GET /api/graphs/{graph}", serveGraph(s, loadGraph))
-	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}", serveGraph(s, loadGuide))
-	api.HandleFunc("GET /api/graphs/{graph}/questions", serveGraph(s, loadQuestions))
-	api.HandleFunc("GET /api/graphs/{graph}/quizzes/{quiz}", serveGraph(s, loadQuiz))
-	api.HandleFunc("GET /api/graphs/{graph}/curriculums/{curriculum}", serveGraph(s, loadCurriculum))
-	api.HandleFunc("GET /api/graphs/{graph}/images/{path...}", s.getImage)
-	api.HandleFunc("GET /api/graphs/{graph}/materials/{path...}", s.getMaterial)
-	api.HandleFunc("GET /api/graphs/{graph}/changes", s.watchGraph)
-	api.HandleFunc("GET /api/graphs/{graph}/progress", serveGraph(s, loadProgress))
-	api.HandleFunc("POST /api/graphs/{graph}/progress/practice", saveProgress(s, savePracticeAttempt))
-	api.HandleFunc("POST /api/graphs/{graph}/progress/quizzes", saveProgress(s, saveQuizAttempt))
-	api.HandleFunc("POST /api/graphs/{graph}/progress/curriculums", saveProgress(s, saveCurriculumCheck))
-	api.HandleFunc("GET /api/graphs/{graph}/manifest", serveGraph(s, loadManifest))
-	api.HandleFunc("GET /api/graphs/{graph}/problems", serveGraph(s, loadProblems))
-	api.HandleFunc("GET /api/graphs/{graph}/stats", serveGraph(s, loadStats))
-	api.HandleFunc("GET /api/graphs/{graph}/folders", serveGraph(s, loadFolders))
-	api.HandleFunc("GET /api/graphs/{graph}/quizzes", serveGraph(s, loadQuizList))
-	api.HandleFunc("GET /api/graphs/{graph}/curriculums", serveGraph(s, loadCurriculumList))
-	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/learning-path", serveGraph(s, loadLearningPath))
-	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/rename", serveGraph(s, previewGuideRename))
-	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/delete", serveGraph(s, previewGuideDelete))
-	api.HandleFunc("PUT /api/graphs/{graph}/manifest", editGraph(s, saveSettings))
-	api.HandleFunc("POST /api/graphs/{graph}/guides", editGraph(s, createGuide))
-	api.HandleFunc("PUT /api/graphs/{graph}/guides/{guide}", editGraph(s, saveGuide))
-	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/move", editGraph(s, moveGuide))
-	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/rename", editGraph(s, renameGuide))
-	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/delete", editGraph(s, deleteGuide))
-	api.HandleFunc("POST /api/graphs/{graph}/questions", editGraph(s, createQuestion))
-	api.HandleFunc("PUT /api/graphs/{graph}/questions/{question}", editGraph(s, saveQuestion))
-	api.HandleFunc("POST /api/graphs/{graph}/questions/{question}/delete", editGraph(s, deleteQuestion))
-	api.HandleFunc("POST /api/graphs/{graph}/curriculums", editGraph(s, createCurriculum))
-	api.HandleFunc("PUT /api/graphs/{graph}/curriculums/{curriculum}", editGraph(s, saveCurriculum))
-	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/move", editGraph(s, moveCurriculum))
-	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/rename", editGraph(s, renameCurriculum))
-	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/duplicate", editGraph(s, duplicateCurriculum))
-	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/delete", editGraph(s, deleteCurriculum))
-	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/reset", editGraph(s, resetCurriculum))
+	api.HandleFunc("POST /api/library", s.switchLibrary)
+	api.HandleFunc("GET /api/folders", s.getFolder)
+	api.HandleFunc("/api/libraries/{library}/", s.serveLibrary)
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})

@@ -49,9 +49,9 @@ func readBody(w http.ResponseWriter, r *http.Request, limit int64, in any) bool 
 
 // editGraph reads a request's body, makes the edit and answers with its result. The status is 409 if the edit was refused
 // because the file changed after the page read it.
-func editGraph[In, Out any](s *server, edit func(dir string, r *http.Request, in In) (Out, error)) http.HandlerFunc {
+func editGraph[In, Out any](l *openLibrary, edit func(dir string, r *http.Request, in In) (Out, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		dir, err := s.library.GraphDir(r.PathValue("graph"))
+		dir, err := l.library.GraphDir(r.PathValue("graph"))
 		if err != nil {
 			writeError(w, http.StatusNotFound, err.Error())
 			return

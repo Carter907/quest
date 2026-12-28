@@ -74,9 +74,9 @@ func loadProgress(dir string, _ *http.Request) (*progressDTO, error) {
 }
 
 // saveProgress reads a request's body, saves it and answers with all of the graph's progress.
-func saveProgress[T any](s *server, save func(dir string, in T) error) http.HandlerFunc {
+func saveProgress[T any](l *openLibrary, save func(dir string, in T) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		dir, err := s.library.GraphDir(r.PathValue("graph"))
+		dir, err := l.library.GraphDir(r.PathValue("graph"))
 		if err != nil {
 			writeError(w, http.StatusNotFound, err.Error())
 			return

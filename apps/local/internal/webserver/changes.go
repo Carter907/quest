@@ -22,9 +22,10 @@ type graphVersion struct {
 	Images string `json:"images"`
 }
 
-// watchGraph sends the graph's version now, then again each time its files change, until the page closes.
-func (s *server) watchGraph(w http.ResponseWriter, r *http.Request) {
-	dir, err := s.library.GraphDir(r.PathValue("graph"))
+// watchGraph sends the graph's version now, then again each time its files change, until the page or the
+// library closes.
+func (l *openLibrary) watchGraph(w http.ResponseWriter, r *http.Request) {
+	dir, err := l.library.GraphDir(r.PathValue("graph"))
 	if err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
@@ -53,6 +54,8 @@ func (s *server) watchGraph(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-l.closed:
+			return // the page is refused when it connects again
 		case <-ticker.C:
 		}
 		// Wait until two checks agree, so that several files saved together make one update.

@@ -78,7 +78,7 @@ func TestWatchGraph(t *testing.T) {
 		return res
 	}
 
-	missing := watch("/api/graphs/other/changes")
+	missing := watch("/api/libraries/open/graphs/other/changes")
 	_ = missing.Body.Close()
 	if missing.StatusCode != http.StatusNotFound {
 		t.Errorf("another graph: got %d", missing.StatusCode)

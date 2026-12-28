@@ -29,9 +29,9 @@ type licenseDTO struct {
 }
 
 // serveGraph answers with what load returns for the graph named in the address.
-func serveGraph[T any](s *server, load func(dir string, r *http.Request) (T, error)) http.HandlerFunc {
+func serveGraph[T any](l *openLibrary, load func(dir string, r *http.Request) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		dir, err := s.library.GraphDir(r.PathValue("graph"))
+		dir, err := l.library.GraphDir(r.PathValue("graph"))
 		if err != nil {
 			writeError(w, http.StatusNotFound, err.Error())
 			return

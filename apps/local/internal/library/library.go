@@ -40,6 +40,16 @@ func (l *Library) Name() string {
 	return filepath.Base(l.root)
 }
 
+// Root is the library's folder.
+func (l *Library) Root() string {
+	return l.root
+}
+
+// IsGraph reports whether the library is a single graph.
+func (l *Library) IsGraph() bool {
+	return graph.IsGraph(l.root)
+}
+
 // StylesDir is the folder of shared teaching styles, which may not exist. It returns an error if the folder is a link to
 // somewhere outside the library.
 func (l *Library) StylesDir() (string, error) {

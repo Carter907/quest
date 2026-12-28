@@ -8,8 +8,8 @@ import {
 import { ApiError, GraphApi } from './api';
 import { watchGraph } from './liveUpdates';
 
-function notYet(): Promise<never> {
-  return Promise.reject(new Error("The browser app can't do this yet, so use Quest Studio."));
+function onLibraryPage(): Promise<never> {
+  return Promise.reject(new Error('Open and create graphs from the library page.'));
 }
 
 function warnBeforeLeaving(event: BeforeUnloadEvent) {
@@ -28,8 +28,8 @@ export class ServerClient implements StudioClient {
   /** Makes the browser load images again after they change. */
   private imageVersion = '';
 
-  constructor(name: string) {
-    this.api = new GraphApi(name);
+  constructor(library: string, name: string) {
+    this.api = new GraphApi(library, name);
   }
 
   // --- Graphs ---
@@ -39,15 +39,15 @@ export class ServerClient implements StudioClient {
   }
 
   selectGraphDirectory(): Promise<string> {
-    return notYet();
+    return onLibraryPage();
   }
 
   selectParentDirectory(): Promise<string> {
-    return notYet();
+    return onLibraryPage();
   }
 
   createGraphWorkspace(): Promise<graph.GraphMutationResultDTO> {
-    return notYet();
+    return onLibraryPage();
   }
 
   loadGraph(): Promise<graph.GraphDTO> {

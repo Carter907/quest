@@ -320,7 +320,7 @@ func TestEditRefusals(t *testing.T) {
 		"no origin":       {"POST", demoURL + "/guides", guide, func(r *http.Request) { r.Header.Del("Origin") }, http.StatusForbidden},
 		"another site":    {"POST", demoURL + "/guides", guide, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
 		"no cookie":       {"POST", demoURL + "/guides", guide, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
-		"another graph":   {"POST", "/api/graphs/other/guides", guide, asIs, http.StatusNotFound},
+		"another graph":   {"POST", "/api/libraries/open/graphs/other/guides", guide, asIs, http.StatusNotFound},
 		"unknown field":   {"POST", demoURL + "/guides", `{"id":"New","text":"x"}`, asIs, http.StatusBadRequest},
 		"outside":         {"POST", demoURL + "/guides", `{"id":"New","folder_path":"../..","scope":"concept"}`, asIs, http.StatusInternalServerError},
 		"outside by name": {"POST", demoURL + "/guides", `{"id":"../../New","scope":"concept"}`, asIs, http.StatusInternalServerError},

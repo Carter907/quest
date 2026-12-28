@@ -11,8 +11,14 @@ import { graphPath, studioPath } from './routes';
 
 configure({ enforceActions: 'never' });
 
-function openGraph(name: string) {
-  const backend = new GraphBackend(name, (message) => store.notices.error(message));
+export interface GraphPageProps {
+  /** The ID of the library that holds the graph. */
+  library: string;
+  name: string;
+}
+
+function openGraph(library: string, name: string) {
+  const backend = new GraphBackend(library, name, (message) => store.notices.error(message));
   const store = new ViewerStore(backend, backend, {
     basePath: graphPath(name),
     libraryUrl: '/',
@@ -32,8 +38,8 @@ const EditSwitch = observer(function EditSwitch({ name, store }: { name: string;
 });
 
 /** Reads, practices and follows one graph. */
-export default function GraphPage({ name }: { name: string }) {
-  const [{ backend, store }] = useState(() => openGraph(name));
+export default function GraphPage({ library, name }: GraphPageProps) {
+  const [{ backend, store }] = useState(() => openGraph(library, name));
   useEffect(
     () =>
       watchGraph(backend.changesUrl, async (now, before) => {

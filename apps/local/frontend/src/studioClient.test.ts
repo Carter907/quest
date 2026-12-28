@@ -29,7 +29,7 @@ function serve() {
     const headers = options.versions ? { 'Quest-Edit': options.versions } : undefined;
     waiting.shift()!(new Response(JSON.stringify(body), { status: options.status, headers }));
   };
-  const client = new ServerClient('My graph');
+  const client = new ServerClient('lib1', 'My graph');
   const changed = vi.fn();
   client.onWorkspaceChanged(changed);
   return { client, requests, answer, changed };
@@ -44,7 +44,7 @@ describe('ServerClient', () => {
     answer({ saved: true }, { versions: 'v1 v2' });
     expect(await saved).toEqual({ saved: true });
     expect(requests).toEqual([
-      { url: '/api/graphs/My%20graph/guides/C%20%26%20C%2B%2B', method: 'PUT', body: GUIDE }
+      { url: '/api/libraries/lib1/graphs/My%20graph/guides/C%20%26%20C%2B%2B', method: 'PUT', body: GUIDE }
     ]);
   });
 
@@ -68,7 +68,7 @@ describe('ServerClient', () => {
     answer({ saved: true });
     expect(await saved).toEqual({ saved: true });
     expect(requests).toEqual([
-      { url: '/api/graphs/My%20graph/manifest', method: 'PUT', body: input }
+      { url: '/api/libraries/lib1/graphs/My%20graph/manifest', method: 'PUT', body: input }
     ]);
   });
 
@@ -85,7 +85,7 @@ describe('ServerClient', () => {
     answer({ error: 'changed' }, { status: 409 });
     await expect(deleted).rejects.toBeInstanceOf(ChangedError);
 
-    const url = '/api/graphs/My%20graph/questions';
+    const url = '/api/libraries/lib1/graphs/My%20graph/questions';
     expect(requests).toEqual([
       { url, method: 'POST', body: question },
       { url: `${url}/Q%201%2Fa`, method: 'PUT', body: { question, base_revision: 'r1' } },
@@ -107,7 +107,7 @@ describe('ServerClient', () => {
     ];
     calls.forEach(([, result]) => answer(result));
     expect((await Promise.all(calls.map(([call]) => call))).at(-1)).toBe(3);
-    const url = '/api/graphs/My%20graph/curriculums';
+    const url = '/api/libraries/lib1/graphs/My%20graph/curriculums';
     expect(requests).toEqual([
       { url, method: 'POST', body: { folder_path: 'f', curriculum: input } },
       { url: `${url}/a%20b`, method: 'PUT', body: input },
@@ -178,7 +178,7 @@ describe('ServerClient', () => {
 
   it('loads images again once they change', async () => {
     const { client } = serve();
-    const url = '/api/graphs/My%20graph/images/basics/a.png';
+    const url = '/api/libraries/lib1/graphs/My%20graph/images/basics/a.png';
     expect(client.resolveImageUrl('a.png', 'basics')).toBe(url);
     await report(version('v2', 'new'), version('v1', 'old'));
     expect(client.resolveImageUrl('a.png', 'basics')).toBe(`${url}?v=new`);

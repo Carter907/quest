@@ -34,7 +34,7 @@ func demoGraph(t *testing.T) (string, http.Handler) {
 	return dir, testHandler(t, filepath.Dir(dir))
 }
 
-const demoURL = "/api/graphs/My%20demo"
+const demoURL = "/api/libraries/open/graphs/My%20demo"
 
 func TestGraph(t *testing.T) {
 	_, h := demoGraph(t)
@@ -74,8 +74,8 @@ func TestGraph(t *testing.T) {
 	}
 
 	for _, target := range []string{
-		"/api/graphs/other", "/api/graphs/..", "/api/graphs/..%2Fother", demoURL + "/guides/Gone",
-		demoURL + "/quizzes/gone", demoURL + "/curriculums/gone", demoURL + "/nope", "/api/graphs/other/questions",
+		"/api/libraries/open/graphs/other", "/api/libraries/open/graphs/..", "/api/libraries/open/graphs/..%2Fother", demoURL + "/guides/Gone",
+		demoURL + "/quizzes/gone", demoURL + "/curriculums/gone", demoURL + "/nope", "/api/libraries/open/graphs/other/questions",
 	} {
 		// The router redirects a path with dots in it before it reaches a graph.
 		if w := send(h, "GET", target); w.Code == http.StatusOK || strings.Contains(w.Body.String(), "Demo") {
@@ -189,7 +189,7 @@ func TestProgressRefusals(t *testing.T) {
 		"no origin":      {demoURL, good, func(r *http.Request) { r.Header.Del("Origin") }, http.StatusForbidden},
 		"another site":   {demoURL, good, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
 		"no cookie":      {demoURL, good, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
-		"another graph":  {"/api/graphs/other", good, asIs, http.StatusNotFound},
+		"another graph":  {"/api/libraries/open/graphs/other", good, asIs, http.StatusNotFound},
 		"no question":    {demoURL, `{"guide_id":"What is a loop","correct":true}`, asIs, http.StatusBadRequest},
 		"unknown field":  {demoURL, `{"item_id":"q1","guide_id":"x","right":true}`, asIs, http.StatusBadRequest},
 		"not JSON":       {demoURL, `item_id=q1`, asIs, http.StatusBadRequest},

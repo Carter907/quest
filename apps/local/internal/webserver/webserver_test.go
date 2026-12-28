@@ -44,7 +44,7 @@ func writeFiles(t *testing.T, root string, files map[string]string) {
 	}
 }
 
-func openLibrary(t *testing.T, root string) *library.Library {
+func openTestLibrary(t *testing.T, root string) *library.Library {
 	t.Helper()
 	lib, err := library.Open(root)
 	if err != nil {
@@ -53,8 +53,17 @@ func openLibrary(t *testing.T, root string) *library.Library {
 	return lib
 }
 
+// testLibrary is the ID of the library in testHandler, so that tests don't depend on where their folders are.
+const testLibrary = "open"
+
 func testHandler(t *testing.T, root string) http.Handler {
-	return newHandler(openLibrary(t, root), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, root), testApp, 4180, testToken)
+	id := libraryID(root)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = strings.Replace(r.URL.Path, "/libraries/"+testLibrary+"/", "/libraries/"+id+"/", 1)
+		r.URL.RawPath = strings.Replace(r.URL.RawPath, "/libraries/"+testLibrary+"/", "/libraries/"+id+"/", 1)
+		h.ServeHTTP(w, r)
+	})
 }
 
 // send makes a request as the app's own page would. Each change alters it first.
@@ -110,7 +119,7 @@ func TestRefusesOtherSites(t *testing.T) {
 		if got := w.Header().Get("Access-Control-Allow-Origin"); got != "" {
 			t.Errorf("%s: lets %s read the answer", name, got)
 		}
-		if w.Code != http.StatusOK && strings.Contains(w.Body.String(), "graphs") {
+		if w.Code != http.StatusOK && strings.Contains(w.Body.String(), "path") {
 			t.Errorf("%s: refusal shows the library: %s", name, w.Body)
 		}
 	}
@@ -169,7 +178,10 @@ func TestServesApp(t *testing.T) {
 	}{
 		{"GET", "/secret.txt", http.StatusNotFound},
 		{"GET", "/api/nope", http.StatusNotFound},
-		{"POST", "/api/library", http.StatusNotFound},
+		{"POST", "/api/nope", http.StatusNotFound},
+		{"GET", "/api/libraries/open/nope", http.StatusNotFound},
+		{"GET", "/api/libraries/other/graphs", http.StatusGone},
+		{"GET", "/api/graphs/demo", http.StatusNotFound},
 		{"POST", "/", http.StatusMethodNotAllowed},
 	} {
 		if w := send(h, tt.method, tt.target); w.Code != tt.want {
@@ -188,12 +200,12 @@ func get[T any](t *testing.T, h http.Handler, target string) T {
 	return got
 }
 
-func getLibrary(t *testing.T, h http.Handler) libraryDTO {
+func getGraphs(t *testing.T, h http.Handler) []graphSummaryDTO {
 	t.Helper()
-	return get[libraryDTO](t, h, "/api/library")
+	return get[[]graphSummaryDTO](t, h, "/api/libraries/open/graphs")
 }
 
-func TestLibrary(t *testing.T) {
+func TestGraphs(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "My library")
 	writeFiles(t, root, map[string]string{
 		"demo/manifest.yaml":        "title: Demo\ndescription: A test\nscopes: [concept]\n",
@@ -207,26 +219,31 @@ func TestLibrary(t *testing.T) {
 		"not-a-graph/notes.md":      "# Notes",
 	})
 
-	got := getLibrary(t, testHandler(t, root))
-	if got.Name != "My library" || len(got.Graphs) != 3 {
+	h := testHandler(t, root)
+	if got, want := get[libraryDTO](t, h, "/api/library"), (libraryDTO{ID: libraryID(root), Name: "My library", Path: root}); got != want {
+		t.Errorf("library: got %+v, want %+v", got, want)
+	}
+	got := getGraphs(t, h)
+	if len(got) != 3 {
 		t.Fatalf("got %+v", got)
 	}
-	if bad := got.Graphs[0]; bad.Name != "bad" || bad.Title != "bad" || !strings.Contains(bad.Problem, "items.yaml") {
+	if bad := got[0]; bad.Name != "bad" || bad.Title != "bad" || !strings.Contains(bad.Problem, "items.yaml") {
 		t.Errorf("broken graph: %+v", bad)
 	}
 	want := []graphSummaryDTO{
 		{Name: "demo", Title: "Demo", Description: "A test", GuideCount: 1, QuestionCount: 2, QuizCount: 1, CurriculumCount: 1},
 		{Name: "empty", Title: "Empty"},
 	}
-	if !reflect.DeepEqual(got.Graphs[1:], want) {
-		t.Errorf("got %+v, want %+v", got.Graphs[1:], want)
+	if !reflect.DeepEqual(got[1:], want) {
+		t.Errorf("got %+v, want %+v", got[1:], want)
 	}
 
 	// A single graph is a library of one, and an empty folder a library of none.
-	if got := getLibrary(t, testHandler(t, filepath.Join(root, "demo"))); len(got.Graphs) != 1 || !reflect.DeepEqual(got.Graphs[0], want[0]) {
+	single := testHandler(t, filepath.Join(root, "demo"))
+	if got := getGraphs(t, single); !reflect.DeepEqual(got, want[:1]) || !get[libraryDTO](t, single, "/api/library").IsGraph {
 		t.Errorf("single graph: %+v", got)
 	}
-	if got := getLibrary(t, testHandler(t, t.TempDir())); got.Graphs == nil || len(got.Graphs) != 0 {
+	if got := getGraphs(t, testHandler(t, t.TempDir())); got == nil || len(got) != 0 {
 		t.Errorf("empty folder: %+v", got)
 	}
 }
@@ -240,8 +257,8 @@ func TestLibraryHidesFilesOutsideIt(t *testing.T) {
 	if err := os.Symlink(filepath.Join(parent, "secret.md"), filepath.Join(parent, "lib", "demo", "Linked.md")); err != nil {
 		t.Skip(err)
 	}
-	got := getLibrary(t, testHandler(t, filepath.Join(parent, "lib")))
-	if len(got.Graphs) != 1 || !strings.Contains(got.Graphs[0].Problem, "outside the library") || strings.Contains(got.Graphs[0].Problem, "private-detail") {
+	got := getGraphs(t, testHandler(t, filepath.Join(parent, "lib")))
+	if len(got) != 1 || !strings.Contains(got[0].Problem, "outside the library") || strings.Contains(got[0].Problem, "private-detail") {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -254,7 +271,7 @@ func TestRun(t *testing.T) {
 	out, in := io.Pipe()
 	stopped := make(chan error, 1)
 	go func() {
-		stopped <- Run(ctx, openLibrary(t, root), testApp, 0, in)
+		stopped <- Run(ctx, openTestLibrary(t, root), testApp, 0, in)
 		_ = in.Close()
 	}()
 
@@ -300,7 +317,7 @@ func TestRun(t *testing.T) {
 	}
 	defer func() { _ = spare.Close() }()
 	// A page that watches for changes mustn't either.
-	watching, err := client.Get("http://" + link.Host + "/api/graphs/demo/changes")
+	watching, err := client.Get("http://" + link.Host + "/api/libraries/" + libraryID(root) + "/graphs/demo/changes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +339,7 @@ func TestRun(t *testing.T) {
 }
 
 func TestRunWithoutApp(t *testing.T) {
-	err := Run(context.Background(), openLibrary(t, t.TempDir()), fstest.MapFS{".keep": {}}, 0, io.Discard)
+	err := Run(context.Background(), openTestLibrary(t, t.TempDir()), fstest.MapFS{".keep": {}}, 0, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "make build-local") {
 		t.Errorf("got %v", err)
 	}

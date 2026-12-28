@@ -41,9 +41,9 @@ const filePolicy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:
 // pdfPolicy lets the browser's PDF viewer open, which the other policies would block. A PDF can't run scripts as the app.
 const pdfPolicy = "frame-ancestors 'none'"
 
-func (s *server) getImage(w http.ResponseWriter, r *http.Request) {
+func (l *openLibrary) getImage(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("path")
-	dir, err := s.library.GraphDir(r.PathValue("graph"))
+	dir, err := l.library.GraphDir(r.PathValue("graph"))
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -51,9 +51,9 @@ func (s *server) getImage(w http.ResponseWriter, r *http.Request) {
 	serveFile(w, r, dir, name, imageTypes[strings.ToLower(path.Ext(name))])
 }
 
-func (s *server) getMaterial(w http.ResponseWriter, r *http.Request) {
+func (l *openLibrary) getMaterial(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("path")
-	dir, err := s.library.GraphDir(r.PathValue("graph"))
+	dir, err := l.library.GraphDir(r.PathValue("graph"))
 	if err != nil {
 		http.NotFound(w, r)
 		return
