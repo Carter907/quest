@@ -11,6 +11,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -71,6 +73,20 @@ func Path(rootDir string, folderPath string, id string) (string, error) {
 		return "", err
 	}
 	return filepath.Join(rootDir, filepath.FromSlash(folder), id+".yaml"), nil
+}
+
+// Rename moves a file and then replaces its contents. It refuses to replace another file. Names that differ only in case
+// are the same file on Windows and macOS, but not on Linux.
+func Rename(oldPath string, newPath string, data []byte) error {
+	if target, err := os.Stat(newPath); err == nil {
+		if source, err := os.Stat(oldPath); err != nil || !os.SameFile(source, target) {
+			return fmt.Errorf("file %s already exists", filepath.Base(newPath))
+		}
+	}
+	if err := os.Rename(oldPath, newPath); err != nil {
+		return err
+	}
+	return atomicfile.Write(newPath, data)
 }
 
 // Files lists the YAML and Markdown files under rootDir, skipping hidden files and folders. Both lists are empty if
@@ -143,6 +159,43 @@ func HasSecondDocument(data []byte) bool {
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	var doc yaml.Node
 	return decoder.Decode(&doc) == nil && decoder.Decode(&doc) != io.EOF
+}
+
+// SetID returns a quiz or curriculum file with a different ID. It calls edit, unless it is nil, to change more of the
+// file. Comments and everything else stay.
+func SetID(data []byte, id string, edit func(root *yaml.Node)) ([]byte, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("the file must be a list of named fields")
+	}
+	SetText(doc.Content[0], "id", id)
+	if edit != nil {
+		edit(doc.Content[0])
+	}
+	return Encode(&doc)
+}
+
+// SetText sets a text field, and puts it first if the mapping doesn't have it.
+func SetText(mapping *yaml.Node, name string, value string) {
+	text := &yaml.Node{}
+	text.SetString(value)
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		if mapping.Content[i].Value == name {
+			old := mapping.Content[i+1]
+			if old.Kind == yaml.ScalarNode && strings.TrimSpace(old.Value) == value {
+				return // leave it as its author wrote it
+			}
+			text.HeadComment, text.LineComment, text.FootComment = old.HeadComment, old.LineComment, old.FootComment
+			mapping.Content[i+1] = text
+			return
+		}
+	}
+	key := &yaml.Node{}
+	key.SetString(name)
+	mapping.Content = append([]*yaml.Node{key, text}, mapping.Content...)
 }
 
 // Encode writes a document as YAML with two-space indents.

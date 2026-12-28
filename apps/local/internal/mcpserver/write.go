@@ -32,6 +32,10 @@ func (s *server) addWritingTools(m *mcp.Server) {
 	addReadTool(m, "read_curriculum", "Read a curriculum", "Get a curriculum with all of its units.", s.readCurriculum)
 	addContentTool(m, "save_curriculum", "Save a curriculum",
 		"Create a curriculum, or edit one by passing its revision. An edit replaces the whole curriculum, so include every unit. Leave out anything about a learner.", s.saveCurriculum)
+	addReadTool(m, "preview_change", "Preview a rename or delete",
+		"See what renaming or deleting something would do, without doing it. Show the user every file and effect it lists, and ask if they agree.", s.previewChange)
+	addWriteTool(m, "confirm_change", "Rename or delete",
+		"Make a change from preview_change. Call it only after the user has seen the preview and clearly said yes. The token stops working if the graph or its saved progress changes.", s.confirmChange)
 	addReadTool(m, "check_graph", "Check a graph", "Find problems in a graph's guides, links, questions, quizzes and curriculums. It can't tell whether an answer is right.", s.checkGraph)
 }
 
@@ -502,6 +506,60 @@ func (s *server) saveCurriculum(in saveCurriculumInput) (savedFileOutput, error)
 		return savedFileOutput{}, err
 	}
 	return savedFileOutput{saved.ID, saved.Revision, append([]string{}, warnings...)}, nil
+}
+
+// --- Renaming and deleting ---
+
+type changeInput struct {
+	Graph   string   `json:"graph" jsonschema:"a graph from list_graphs"`
+	Action  string   `json:"action" jsonschema:"rename or delete"`
+	Kind    string   `json:"kind" jsonschema:"guide, question, quiz or curriculum. A question can only be deleted."`
+	Names   []string `json:"names" jsonschema:"the names or IDs to delete, or the one to rename"`
+	NewName string   `json:"new_name,omitempty" jsonschema:"for a rename"`
+}
+
+func (in changeInput) change() workspace.Change {
+	return workspace.Change{Action: in.Action, Kind: in.Kind, Names: in.Names, NewName: in.NewName}
+}
+
+type changeOutput struct {
+	Files       []string `json:"files" jsonschema:"every file that is renamed, changed or deleted"`
+	Effects     []string `json:"effects" jsonschema:"what happens to links, questions and saved progress, and what is left to edit"`
+	NewProblems []string `json:"new_problems" jsonschema:"problems that check_graph will report because of this"`
+	Token       string   `json:"token,omitempty" jsonschema:"pass this to confirm_change with the same change"`
+}
+
+func (s *server) previewChange(in changeInput) (changeOutput, error) {
+	dir, err := s.graphDir(in.Graph)
+	if err != nil {
+		return changeOutput{}, err
+	}
+	preview, err := workspace.PreviewChange(dir, in.change())
+	if err != nil {
+		return changeOutput{}, err
+	}
+	return changeOutput(*preview), nil
+}
+
+type confirmChangeInput struct {
+	changeInput
+	Token string `json:"token" jsonschema:"from preview_change"`
+}
+
+func (s *server) confirmChange(in confirmChangeInput) (changeOutput, error) {
+	dir, err := s.graphDir(in.Graph)
+	if err != nil {
+		return changeOutput{}, err
+	}
+	done, err := workspace.ApplyChange(dir, in.change(), in.Token)
+	if errors.Is(err, workspace.ErrOutdatedPreview) {
+		return changeOutput{}, fmt.Errorf("%w. Call preview_change again, and ask the user again if it says anything they have not agreed to", err)
+	} else if err != nil {
+		return changeOutput{}, err
+	}
+	out := changeOutput(*done)
+	out.Token = "" // it has been used
+	return out, nil
 }
 
 // --- Checking ---

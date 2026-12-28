@@ -756,29 +756,16 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 	if err != nil {
 		return nil, err
 	}
-	if newPath != existing.filePath {
-		if _, err := os.Stat(newPath); err == nil {
-			return nil, fmt.Errorf("target file %s already exists", filepath.Base(newPath))
-		}
-	}
-
-	input := rawToInput(*existing)
-	doc, err := buildYAMLDoc(cleanNewID, input)
+	data, err := os.ReadFile(existing.filePath)
 	if err != nil {
 		return nil, err
 	}
-	data, err := studyfile.Encode(doc)
-	if err != nil {
+	if data, err = studyfile.SetID(data, cleanNewID, nil); err != nil {
 		return nil, err
 	}
 
-	if err := atomicfile.Write(newPath, data); err != nil {
+	if err := studyfile.Rename(existing.filePath, newPath, data); err != nil {
 		return nil, err
-	}
-	if newPath != existing.filePath {
-		if err := os.Remove(existing.filePath); err != nil && !os.IsNotExist(err) {
-			return nil, err
-		}
 	}
 
 	migrated, err := practice.RenameCurriculumRefs(dirPath, oldID, cleanNewID)

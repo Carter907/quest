@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
+	"github.com/Carter907/quest/packages/qst-core/plans"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -337,4 +338,42 @@ func TestWritesDoNotFollowLinks(t *testing.T) {
 	if err != nil || len(entries) != 3 || readFile(t, outside, "items.yaml") != "items: []\n" || !strings.HasSuffix(readFile(t, outside, "Slope.md"), "secret") {
 		t.Errorf("files outside the graph changed: %v, %v", entries, err)
 	}
+}
+
+func TestRenameAndDelete(t *testing.T) {
+	session, dir := newGraph(t)
+	wantOK(t, call(t, session, "save_questions", args{"graph": "demo", "questions": []args{{"question": essay("q1", "Limit")}}}, nil))
+	rename := func(token string) args {
+		in := args{"graph": "demo", "action": "rename", "kind": "guide", "names": []string{"Limit"}, "new_name": "Limits"}
+		if token != "" {
+			in["token"] = token
+		}
+		return in
+	}
+	var preview, done changeOutput
+	wantError(t, call(t, session, "confirm_change", rename("guess"), nil), "Call preview_change again")
+	wantOK(t, call(t, session, "preview_change", rename(""), &preview))
+	if want := []string{"rename limits/Limit.md to limits/Limits.md", "change .plans/course.md", "change items.yaml"}; !reflect.DeepEqual(preview.Files, want) {
+		t.Errorf("files = %q", preview.Files)
+	}
+	readFile(t, dir, "limits", "Limit.md")
+
+	// An edit in between cancels it.
+	edited := essay("q2", "Limit")
+	wantOK(t, call(t, session, "save_questions", args{"graph": "demo", "questions": []args{{"question": edited}}}, nil))
+	wantError(t, call(t, session, "confirm_change", rename(preview.Token), nil), "Call preview_change again")
+	wantOK(t, call(t, session, "preview_change", rename(""), &preview))
+	wantOK(t, call(t, session, "confirm_change", rename(preview.Token), &done))
+	if done.Token != "" || !reflect.DeepEqual(done.Files, preview.Files) {
+		t.Errorf("done = %+v", done)
+	}
+	readFile(t, dir, "limits", "Limits.md")
+	var plan plans.Plan
+	wantOK(t, call(t, session, "read_plan", args{"graph": "demo", "plan": "course"}, &plan))
+	if len(plan.NeedsApproval) != 0 || plan.Guides[0] != "Limits" {
+		t.Errorf("plan = %+v", plan)
+	}
+
+	wantError(t, call(t, session, "preview_change", args{"graph": "../demo", "action": "delete", "kind": "guide", "names": []string{"Limits"}}, nil), "graph")
+	wantError(t, call(t, session, "confirm_change", args{"graph": "demo", "action": "delete", "kind": "guide", "names": []string{"Limits"}}, nil), "token")
 }

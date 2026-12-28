@@ -2,6 +2,7 @@ package practice
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -278,21 +279,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 		}
 	}
 
-	oldSuffix := "::guide::" + oldID
-	newSuffix := "::guide::" + newID
-	remapped := make(map[string]CurriculumCheckDTO, len(store.CurriculumProgress))
-	currChanged := false
-	for k, v := range store.CurriculumProgress {
-		if strings.HasSuffix(k, oldSuffix) {
-			remapped[strings.TrimSuffix(k, oldSuffix)+newSuffix] = v
-			currChanged = true
-		} else {
-			remapped[k] = v
-		}
-	}
-	if currChanged {
-		store.CurriculumProgress = remapped
-	}
+	currChanged := renameChecks(store, "guide", oldID, newID)
 
 	if updated == 0 && !currChanged {
 		return 0, nil
@@ -455,4 +442,76 @@ func DeleteCurriculumChecksLocked(dirPath string, curriculumID string) (int, err
 		return 0, err
 	}
 	return removed, nil
+}
+
+// renameChecks moves the curriculum checkmarks on a guide or quiz to its new name.
+func renameChecks(store *PracticeHistoryStore, kind string, oldID string, newID string) (changed bool) {
+	remapped := make(map[string]CurriculumCheckDTO, len(store.CurriculumProgress))
+	for key, check := range store.CurriculumProgress {
+		if start, ok := strings.CutSuffix(key, "::"+kind+"::"+oldID); ok {
+			key = start + "::" + kind + "::" + newID
+			changed = true
+		}
+		remapped[key] = check
+	}
+	store.CurriculumProgress = remapped
+	return changed
+}
+
+// edit saves the changes that change makes to the history, unless it returns false.
+func edit(dirPath string, change func(store *PracticeHistoryStore) (changed bool)) error {
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return err
+	}
+	if !change(store) {
+		return nil
+	}
+	data, err := json.MarshalIndent(store, "", "  ")
+	if err != nil {
+		return err
+	}
+	return atomicfile.Write(getPracticeHistoryPath(dirPath), data)
+}
+
+// DeleteRecord removes the progress on one question in items.yaml.
+// The caller must hold the graph's lock.
+func DeleteRecord(dirPath string, itemID string) error {
+	return edit(dirPath, func(store *PracticeHistoryStore) bool {
+		_, exists := store.Records[itemID]
+		delete(store.Records, itemID)
+		return exists
+	})
+}
+
+// RenameQuizRefs moves a standalone quiz's progress, and curriculum checkmarks on it, to its new ID.
+// The caller must hold the graph's lock.
+func RenameQuizRefs(dirPath string, oldID string, newID string) error {
+	return edit(dirPath, func(store *PracticeHistoryStore) bool {
+		changed := renameChecks(store, "quiz", oldID, newID)
+		remapped := make(map[string]QuizPracticeRecordDTO, len(store.QuizRecords))
+		for key, record := range store.QuizRecords {
+			if record.QuizID == oldID {
+				key = QuizRecordKey(newID, record.ItemID)
+				record.QuizID, record.Key = newID, key
+				changed = true
+			}
+			remapped[key] = record
+		}
+		store.QuizRecords = remapped
+		return changed
+	})
+}
+
+// DeleteQuizRecords removes a standalone quiz's progress, and curriculum checkmarks on it.
+// The caller must hold the graph's lock.
+func DeleteQuizRecords(dirPath string, quizID string) error {
+	return edit(dirPath, func(store *PracticeHistoryStore) bool {
+		before := len(store.QuizRecords) + len(store.CurriculumProgress)
+		maps.DeleteFunc(store.QuizRecords, func(_ string, record QuizPracticeRecordDTO) bool { return record.QuizID == quizID })
+		maps.DeleteFunc(store.CurriculumProgress, func(key string, _ CurriculumCheckDTO) bool {
+			return strings.HasSuffix(key, "::quiz::"+quizID)
+		})
+		return len(store.QuizRecords)+len(store.CurriculumProgress) != before
+	})
 }

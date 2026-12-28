@@ -192,6 +192,44 @@ func Approve(dirPath string, name string, planRevision string) (*Plan, error) {
 	return fromNote(note)
 }
 
+// RenameGuide renames a guide in every plan that lists it, along with its approval. The text of the plan stays.
+func RenameGuide(dirPath string, oldID string, newID string) error {
+	list, err := List(dirPath)
+	if err != nil {
+		return err
+	}
+	rename := func(names []string) []string {
+		var out []string
+		for _, name := range names {
+			if name == oldID {
+				name = newID
+			}
+			if !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+		return out
+	}
+	for _, summary := range list {
+		plan, err := Read(dirPath, summary.Name)
+		if err != nil || !slices.Contains(plan.Guides, oldID) {
+			continue // a plan that can't be read approves nothing
+		}
+		_, err = notes.SaveFields(dirPath, kind, notes.Input{
+			Name: plan.Name, Description: plan.Description, Text: plan.Text, BaseRevision: plan.Revision,
+		}, func(string) ([]notes.Field, error) {
+			return []notes.Field{
+				{Name: "guides", Value: listOrNil(rename(plan.Guides))},
+				{Name: "approved_guides", Value: listOrNil(rename(plan.Approved))},
+			}, nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CheckApproved returns ErrNotApproved unless one of the graph's plans has approval for a guide. Call it before creating
 // a guide on the user's behalf. Plans that can't be read don't count.
 func CheckApproved(dirPath string, guideID string) error {

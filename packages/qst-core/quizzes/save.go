@@ -92,6 +92,78 @@ func Save(dirPath string, quizID string, input QuizInputDTO) (*StandaloneQuizDet
 	return write(dirPath, existing.FilePath, existing.ID, input)
 }
 
+// Rename changes a quiz's ID and file name. Its questions keep their IDs, even ones numbered from the quiz's old ID.
+// The caller must hold the graph's lock, and update the quiz's progress and the curriculums that list it.
+func Rename(dirPath string, oldID string, newID string) error {
+	newID, err := studyfile.ValidateID("quiz", newID)
+	if err != nil {
+		return err
+	}
+	all, err := loadAll(dirPath)
+	if err != nil {
+		return err
+	}
+	index := slices.IndexFunc(all, func(q StandaloneQuizDetailDTO) bool { return q.ID == oldID })
+	if index < 0 {
+		return fmt.Errorf("quiz %q not found", oldID)
+	}
+	old := all[index]
+	if newID == oldID {
+		return fmt.Errorf("quiz %q already has that id", oldID)
+	}
+	for _, q := range all {
+		if q.ID != oldID && strings.EqualFold(q.ID, newID) {
+			return fmt.Errorf("a quiz with id %q already exists", q.ID)
+		}
+	}
+	path, err := studyfile.Path(quizzesDir(dirPath), old.FolderPath, newID)
+	if err != nil {
+		return err
+	}
+
+	data, err := os.ReadFile(old.FilePath)
+	if err != nil {
+		return err
+	}
+	data, err = studyfile.SetID(data, newID, func(root *yaml.Node) {
+		items := findMappingValue(root, "items")
+		if items == nil {
+			return
+		}
+		next := 0
+		for _, item := range items.Content {
+			if item.Tag == "!!null" || next == len(old.Items) {
+				continue // loading skips empty entries
+			}
+			if item.Kind == yaml.MappingNode {
+				studyfile.SetText(item, "id", old.Items[next].ID)
+			}
+			next++
+		}
+	})
+	if err != nil {
+		return err
+	}
+	renamed, err := parseQuiz(quizzesDir(dirPath), path, data)
+	if err != nil {
+		return err
+	}
+	if !slices.EqualFunc(renamed.Items, old.Items, func(a, b quiz.QuizItemDTO) bool { return a.ID == b.ID }) {
+		return fmt.Errorf("quiz %q has questions without an id, so give them one first", oldID)
+	}
+	return studyfile.Rename(old.FilePath, path, data)
+}
+
+// Delete deletes a quiz's file.
+// The caller must hold the graph's lock, and update the quiz's progress and the curriculums that list it.
+func Delete(dirPath string, quizID string) error {
+	existing, err := Get(dirPath, quizID)
+	if err != nil {
+		return err
+	}
+	return os.Remove(existing.FilePath)
+}
+
 func write(dirPath string, path string, id string, input QuizInputDTO) (*StandaloneQuizDetailDTO, error) {
 	doc, err := buildYAMLDoc(id, input)
 	if err != nil {

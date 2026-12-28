@@ -103,11 +103,11 @@ func TestToolHints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != 23 {
-		t.Errorf("got %d tools, want 23", len(res.Tools))
+	if len(res.Tools) != 25 {
+		t.Errorf("got %d tools, want 25", len(res.Tools))
 	}
 	for _, tool := range res.Tools {
-		writes := !regexp.MustCompile("^(read|list|get|check)_").MatchString(tool.Name)
+		writes := !regexp.MustCompile("^(read|list|get|check|preview)_").MatchString(tool.Name)
 		if tool.Description == "" || tool.Annotations == nil || tool.Annotations.ReadOnlyHint == writes {
 			t.Errorf("%s has the wrong hints: %+v", tool.Name, tool.Annotations)
 		}

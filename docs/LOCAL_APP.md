@@ -57,7 +57,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] **Learners and styles:** create and edit them.
 - [x] **Planning:** save a plan and mark it approved. Approval covers the guides the plan lists, and `plans.CheckApproved` refuses any others.
 - [x] **Writing:** create graphs, and create or edit guides, tours, questions, quizzes and curriculums. Content with mistakes is refused.
-- [ ] **Renames and deletes:** return a preview with a token. Confirming needs that token, which expires if the files change.
+- [x] **Renames and deletes:** return a preview with a token. Confirming needs that token, which expires if the files or saved progress change. Covers guides, questions, quizzes and curriculums.
 - [ ] **Limits:** touch only the library and the learner folder. Never publish or commit.
 
 ### 3. Trial on a real graph

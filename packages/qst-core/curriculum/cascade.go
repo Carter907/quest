@@ -57,6 +57,16 @@ func FindGuideRefs(dirPath string, guideID string) ([]GuideRefImpactDTO, error) 
 
 // PlanGuideRemoval returns the new contents, by path, of the curriculums whose units list guideID. It writes nothing.
 func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error) {
+	return planRemoval(dirPath, "guides", guideID)
+}
+
+// PlanQuizRemoval is PlanGuideRemoval for a quiz.
+func PlanQuizRemoval(dirPath string, quizID string) (map[string][]byte, error) {
+	return planRemoval(dirPath, "quizzes", quizID)
+}
+
+// planRemoval removes an ID from one of the lists in each unit, "guides" or "quizzes".
+func planRemoval(dirPath string, list string, id string) (map[string][]byte, error) {
 	all, err := loadAllParsed(dirPath)
 	if err != nil {
 		return nil, err
@@ -68,17 +78,17 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 		if err != nil {
 			return nil, err
 		}
-		updated, err := guiderefs.Remove(data, guideID, func(root *yaml.Node) []*yaml.Node {
+		updated, err := guiderefs.Remove(data, id, func(root *yaml.Node) []*yaml.Node {
 			var lists []*yaml.Node
 			if units := findMappingValue(root, "units"); units != nil && units.Kind == yaml.SequenceNode {
 				for _, unit := range units.Content {
-					lists = append(lists, findMappingValue(unit, "guides"))
+					lists = append(lists, findMappingValue(unit, list))
 				}
 			}
 			return lists
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to remove guide from curriculum %s: %w", p.filePath, err)
+			return nil, fmt.Errorf("failed to remove an entry from curriculum %s: %w", p.filePath, err)
 		}
 		if updated != nil {
 			files[p.filePath] = updated
@@ -90,6 +100,15 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 // RenameGuideRefs rewrites matching guide references in curriculums/*.yaml while preserving YAML comments and style.
 // The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
+	return renameRefs(dirPath, "guides", oldID, newID)
+}
+
+// RenameQuizRefs is RenameGuideRefs for a quiz.
+func RenameQuizRefs(dirPath string, oldID string, newID string) (int, error) {
+	return renameRefs(dirPath, "quizzes", oldID, newID)
+}
+
+func renameRefs(dirPath string, list string, oldID string, newID string) (int, error) {
 	all, err := loadAllParsed(dirPath)
 	if err != nil {
 		return 0, err
@@ -107,7 +126,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 			return totalUpdated, fmt.Errorf("failed to parse curriculum YAML %s: %w", p.filePath, err)
 		}
 
-		updatedInFile := renameGuideInYAMLDoc(&doc, oldID, newID)
+		updatedInFile := renameInYAMLDoc(&doc, list, oldID, newID)
 		if updatedInFile == 0 {
 			continue
 		}
@@ -132,7 +151,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	return totalUpdated, nil
 }
 
-func renameGuideInYAMLDoc(doc *yaml.Node, oldID string, newID string) int {
+func renameInYAMLDoc(doc *yaml.Node, list string, oldID string, newID string) int {
 	if doc == nil {
 		return 0
 	}
@@ -154,11 +173,11 @@ func renameGuideInYAMLDoc(doc *yaml.Node, oldID string, newID string) int {
 		if unitNode.Kind != yaml.MappingNode {
 			continue
 		}
-		guidesNode := findMappingValue(unitNode, "guides")
-		if guidesNode == nil || guidesNode.Kind != yaml.SequenceNode {
+		listNode := findMappingValue(unitNode, list)
+		if listNode == nil || listNode.Kind != yaml.SequenceNode {
 			continue
 		}
-		for _, entry := range guidesNode.Content {
+		for _, entry := range listNode.Content {
 			switch entry.Kind {
 			case yaml.ScalarNode:
 				if strings.TrimSpace(entry.Value) == oldID {

@@ -140,7 +140,9 @@ Put prerequisites and sub-guides before the guides that need them. Include one t
 ## Changing an existing graph
 
 - Read the graph first, and keep its scopes, names and folders.
-- Don't rename or delete anything by editing files, because questions, quizzes, curriculums and saved progress name each other. Ask the user to do it in Studio.
+- Don't rename or delete anything by editing files, because questions, quizzes, curriculums and saved progress name each other. Use `preview_change`, which lists every effect, then `confirm_change` once the user agrees.
+- A rename leaves text alone, so correct the guide's title and any plan that `preview_change` points out.
+- Deleting a guide deletes its questions and the progress on them. If the user wants to keep the questions, save them under another guide first.
 - Keep question, unit and criterion IDs as they are, because progress is saved under them.
 - After changing a parent's text, check that its segments still cover the right parts.
 
