@@ -60,6 +60,9 @@ func testHandler(t *testing.T, root string) http.Handler {
 // send makes a request as the app's own page would. Each change alters it first.
 func send(h http.Handler, method string, target string, changes ...func(*http.Request)) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, target, nil)
+	if method != "GET" {
+		r.Header.Set("Origin", "http://"+testHost)
+	}
 	r.Host = testHost
 	r.AddCookie(&http.Cookie{Name: "quest_4180", Value: testToken})
 	for _, change := range changes {
@@ -169,14 +172,19 @@ func TestServesApp(t *testing.T) {
 	}
 }
 
-func getLibrary(t *testing.T, h http.Handler) libraryDTO {
+func get[T any](t *testing.T, h http.Handler, target string) T {
 	t.Helper()
-	w := send(h, "GET", "/api/library")
-	var got libraryDTO
+	w := send(h, "GET", target)
+	var got T
 	if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != http.StatusOK || err != nil {
-		t.Fatalf("got %d %q, %v", w.Code, w.Body, err)
+		t.Fatalf("%s: got %d %q, %v", target, w.Code, w.Body, err)
 	}
 	return got
+}
+
+func getLibrary(t *testing.T, h http.Handler) libraryDTO {
+	t.Helper()
+	return get[libraryDTO](t, h, "/api/library")
 }
 
 func TestLibrary(t *testing.T) {

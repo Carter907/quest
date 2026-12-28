@@ -79,6 +79,17 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	}
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/library", s.getLibrary)
+	api.HandleFunc("GET /api/graphs/{graph}", serveGraph(s, loadGraph))
+	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}", serveGraph(s, loadGuide))
+	api.HandleFunc("GET /api/graphs/{graph}/questions", serveGraph(s, loadQuestions))
+	api.HandleFunc("GET /api/graphs/{graph}/quizzes/{quiz}", serveGraph(s, loadQuiz))
+	api.HandleFunc("GET /api/graphs/{graph}/curriculums/{curriculum}", serveGraph(s, loadCurriculum))
+	api.HandleFunc("GET /api/graphs/{graph}/images/{path...}", s.getImage)
+	api.HandleFunc("GET /api/graphs/{graph}/materials/{path...}", s.getMaterial)
+	api.HandleFunc("GET /api/graphs/{graph}/progress", serveGraph(s, loadProgress))
+	api.HandleFunc("POST /api/graphs/{graph}/progress/practice", saveProgress(s, savePracticeAttempt))
+	api.HandleFunc("POST /api/graphs/{graph}/progress/quizzes", saveProgress(s, saveQuizAttempt))
+	api.HandleFunc("POST /api/graphs/{graph}/progress/curriculums", saveProgress(s, saveCurriculumCheck))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
@@ -105,7 +116,11 @@ func (s *server) checkSource(next http.Handler) http.Handler {
 			http.Error(w, "quest doesn't answer to this address", http.StatusForbidden)
 			return
 		}
-		if origins := r.Header.Values("Origin"); len(origins) > 1 || len(origins) == 1 && origins[0] != "http://"+r.Host {
+		origins := r.Header.Values("Origin")
+		reading := r.Method == http.MethodGet || r.Method == http.MethodHead
+		// Browsers can leave the origin out only when reading.
+		trusted := len(origins) == 0 && reading || len(origins) == 1 && origins[0] == "http://"+r.Host
+		if !trusted {
 			http.Error(w, "quest doesn't answer other sites", http.StatusForbidden)
 			return
 		}
