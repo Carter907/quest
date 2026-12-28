@@ -49,6 +49,7 @@ export class CurriculumStore {
       replaceChecks: action.bound,
       resetChecks: action.bound,
       setSummaries: action.bound,
+      onCurriculumsRefreshed: action.bound,
       setRawDetail: action.bound,
       selectCurriculum: action,
       selectCurriculumUnit: action.bound,
@@ -79,6 +80,27 @@ export class CurriculumStore {
   setSummaries(list: curriculum.CurriculumSummaryDTO[]) {
     this.rawSummaries = list || [];
     this.rawDetailsById.clear();
+  }
+
+  /** Shows new versions of the curriculums, staying on the same unit if it still exists. */
+  onCurriculumsRefreshed(
+    list: curriculum.CurriculumSummaryDTO[],
+    selected: curriculum.CurriculumDetailDTO | null
+  ) {
+    const current = this.rawDetailsById.get(this.selectedCurriculumId);
+    this.setSummaries(list);
+    if (!list.some((c) => c.id === this.selectedCurriculumId)) {
+      this.selectedCurriculumId = '';
+      this.selectedUnitId = '';
+      return;
+    }
+    const detail = selected?.id === this.selectedCurriculumId ? selected : current;
+    if (detail) {
+      this.setRawDetail(detail);
+      if (!detail.units.some((u) => u.id === this.selectedUnitId)) {
+        this.selectedUnitId = detail.units[0]?.id || '';
+      }
+    }
   }
 
   protected setRawDetail(detail: curriculum.CurriculumDetailDTO) {

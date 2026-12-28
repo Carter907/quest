@@ -25,20 +25,22 @@ export class NoticeStore {
     this.add({ text, tone: 'info', sticky });
   }
 
-  error(text: string) {
-    this.add({ text, tone: 'error', sticky: true });
+  /** Returns the notice's id, for dismissing it once the problem is over. */
+  error(text: string): number {
+    return this.add({ text, tone: 'error', sticky: true });
   }
 
   dismiss(id: number) {
     this.notices = this.notices.filter((n) => n.id !== id);
   }
 
-  private add(notice: Omit<Notice, 'id'>) {
+  private add(notice: Omit<Notice, 'id'>): number {
     const id = this.nextId++;
     const kept = this.notices.filter((n) => n.sticky && n.text !== notice.text);
     this.notices = [...kept, { id, ...notice }];
     if (!notice.sticky) {
       setTimeout(() => this.dismiss(id), BRIEF_NOTICE_MS);
     }
+    return id;
   }
 }

@@ -101,8 +101,17 @@ export class PracticeStore {
     }
   }
 
-  pruneFilterScopes(validScopes: Set<string>) {
-    this.practiceFilterScopes = this.practiceFilterScopes.filter((sc) => validScopes.has(sc));
+  /** Keeps the choices that still exist after the open graph changes. */
+  onGraphRefreshed(activeGraph: graph.GraphDTO) {
+    const scopes = activeGraph.scopes || [];
+    this.practiceFilterScopes = this.practiceFilterScopes.filter((sc) => scopes.includes(sc));
+    const tours = activeGraph.tours || [];
+    if (this.practiceScope === 'tour' && tours.length === 0) {
+      this.practiceScope = 'guide';
+      this.practiceTourName = '';
+    } else if (tours.length > 0 && !tours.some((t) => t.name === this.practiceTourName)) {
+      this.practiceTourName = tours[0].name;
+    }
   }
 
   // --- Session Getters / Setters ---

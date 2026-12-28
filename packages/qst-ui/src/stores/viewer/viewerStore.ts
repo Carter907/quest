@@ -1,4 +1,4 @@
-import { makeAutoObservable, reaction, runInAction } from 'mobx';
+import { comparer, makeAutoObservable, reaction, runInAction } from 'mobx';
 import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
@@ -56,6 +56,7 @@ export class ViewerStore implements QstAppState {
   private allItems: quiz.QuizItemDTO[] = [];
   private applyingRoute = false;
   private initPromise: Promise<void> | null = null;
+  private refreshProblem = 0;
 
   // Loading & Manifest State
   loading: boolean = true;
@@ -230,6 +231,7 @@ export class ViewerStore implements QstAppState {
       | 'allItems'
       | 'applyingRoute'
       | 'initPromise'
+      | 'refreshProblem'
       | 'notices'
       | 'layout'
       | 'practice'
@@ -244,6 +246,7 @@ export class ViewerStore implements QstAppState {
         allItems: false,
         applyingRoute: false,
         initPromise: false,
+        refreshProblem: false,
         notices: false,
         layout: false,
         practice: false,
@@ -334,6 +337,108 @@ export class ViewerStore implements QstAppState {
     }
   }
 
+  /**
+   * Loads the graph again after its files change, keeping the reader's place and any questions in progress. Shows
+   * nothing new if a file has a mistake, since it may be half-edited.
+   */
+  async refresh() {
+    if (!this.graph) {
+      await this.loadBundle(true);
+      return;
+    }
+    this.provider.clearCache();
+    try {
+      const [manifest, items] = await Promise.all([
+        this.provider.loadManifest(),
+        this.provider.loadAllItems()
+      ]);
+      const guides = manifest.graph.guides || [];
+      const quizList = manifest.standalone_quizzes || [];
+      const curriculumList = manifest.curriculums || [];
+      const has = (list: { id: string }[], id: string) => list.some((entry) => entry.id === id);
+
+      const { selectedGuideId } = this;
+      const { selectedQuizId } = this.quiz;
+      const { selectedCurriculumId } = this.curriculum;
+      const [guide, quizDetail, curriculumDetail] = await Promise.all([
+        has(guides, selectedGuideId) ? this.provider.loadGuide(selectedGuideId) : null,
+        has(quizList, selectedQuizId) ? this.backend.loadStandaloneQuiz(selectedQuizId) : null,
+        has(curriculumList, selectedCurriculumId)
+          ? this.backend.loadCurriculum(selectedCurriculumId)
+          : null,
+        // Renaming a question or quiz renames its saved answers too.
+        this.practice.loadHistory(),
+        this.quiz.loadHistory(),
+        this.curriculum.loadHistory()
+      ]);
+
+      const guideWasOpen = this.guideOnScreen;
+      runInAction(() => {
+        this.notices.dismiss(this.refreshProblem);
+        this.allItems = items;
+        if (!comparer.structural(this.manifest, manifest)) {
+          this.manifest = manifest;
+          this.graph = manifest.graph;
+          this.practice.onGraphRefreshed(manifest.graph);
+          if (typeof document !== 'undefined' && manifest.graph.title) {
+            document.title = manifest.graph.title;
+          }
+        }
+        this.quiz.onQuizzesRefreshed(quizList, quizDetail);
+        this.curriculum.onCurriculumsRefreshed(curriculumList, curriculumDetail);
+
+        // The reader may have opened another guide in the meantime, which is already up to date.
+        if (guide && guide.id === this.selectedGuideId) {
+          if (!comparer.structural(this.selectedGuide, guide)) {
+            this.showGuide(guide);
+            this.selectedRanges = normalizeRanges(this.selectedRanges, this.guideBodyLines.length);
+          }
+          this.showGuideLinks(guide.id);
+        }
+        if (this.practice.practiceSession.stage !== 'running') {
+          this.practice.refreshPracticePool();
+        }
+      });
+
+      await this.replaceMissingSelection();
+      if (guideWasOpen && !has(guides, guideWasOpen)) {
+        this.notices.info(`"${guideWasOpen}" was renamed or deleted.`, { sticky: true });
+      }
+    } catch (err: any) {
+      this.refreshProblem = this.notices.error(
+        `Can't show the latest changes: ${err?.message || err}`
+      );
+    }
+  }
+
+  /** Opens something else if what was open has been deleted. */
+  private async replaceMissingSelection() {
+    const guides = this.graph?.guides || [];
+    if (guides.length === 0) {
+      runInAction(() => this.closeGuide());
+    } else if (!guides.some((g) => g.id === this.selectedGuideId)) {
+      await this.selectGuide(this.resumeGuideId || this.startGuideId, {
+        preservePractice: this.practice.practiceSession.stage === 'running',
+        skipUrlSync: true
+      });
+    }
+    const [firstQuiz] = this.quiz.standaloneQuizzes;
+    if (this.workspaceMode === 'quizzes' && !this.quiz.selectedQuizId && firstQuiz) {
+      await this.quiz.selectStandaloneQuiz(firstQuiz.id, { skipUrlSync: true });
+    }
+    if (this.workspaceMode === 'curriculums' && !this.curriculum.selectedCurriculumId) {
+      const [firstCurriculum] = this.curriculum.curriculums;
+      if (firstCurriculum) {
+        await this.curriculum.selectCurriculum(firstCurriculum.id, { skipUrlSync: true });
+      } else {
+        runInAction(() => {
+          this.workspaceMode = 'graph';
+        });
+      }
+    }
+    this.syncUrl(true);
+  }
+
   // --- URL Routing ---
 
   async handlePopState() {
@@ -412,15 +517,7 @@ export class ViewerStore implements QstAppState {
           });
         }
       } else {
-        runInAction(() => {
-          this.selectedGuideId = '';
-          this.selectedGuide = null;
-          this.guideBodyLines = [];
-          this.guideRenderedBlocks = [];
-          this.learningPath = [];
-          this.quizItems = [];
-          this.practice.practicePool = [];
-        });
+        runInAction(() => this.closeGuide());
       }
 
       if (replaceUrl) {
@@ -749,11 +846,8 @@ export class ViewerStore implements QstAppState {
     try {
       const guideDetail = await this.provider.loadGuide(id);
       runInAction(() => {
-        this.selectedGuide = guideDetail;
-        this.guideBodyLines = guideDetail?.body ? guideDetail.body.split('\n') : [];
-        this.guideRenderedBlocks = parseMarkdownBlocksWithLines(guideDetail?.body || '');
-        this.quizItems = this.allItems.filter((it) => it.guide_id === id);
-        this.learningPath = this.graph ? computeLearningPath(id, this.graph.guides) : [];
+        this.showGuide(guideDetail);
+        this.showGuideLinks(id);
 
         if (
           !preservePractice &&
@@ -774,6 +868,28 @@ export class ViewerStore implements QstAppState {
     } catch (err: any) {
       this.notices.error(`Failed to load guide: ${err?.message || err}`);
     }
+  }
+
+  private showGuide(detail: graph.GuideDetailDTO) {
+    this.selectedGuide = detail;
+    this.guideBodyLines = detail?.body ? detail.body.split('\n') : [];
+    this.guideRenderedBlocks = parseMarkdownBlocksWithLines(detail?.body || '');
+  }
+
+  /** Finds what the rest of the graph has for a guide. */
+  private showGuideLinks(id: string) {
+    this.quizItems = this.allItems.filter((it) => it.guide_id === id);
+    this.learningPath = this.graph ? computeLearningPath(id, this.graph.guides) : [];
+  }
+
+  private closeGuide() {
+    this.selectedGuideId = '';
+    this.selectedGuide = null;
+    this.guideBodyLines = [];
+    this.guideRenderedBlocks = [];
+    this.learningPath = [];
+    this.quizItems = [];
+    this.practice.practicePool = [];
   }
 
   doesBlockOverlapSelection(blk: RenderedGuideBlock): boolean {

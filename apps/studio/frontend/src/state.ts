@@ -583,18 +583,7 @@ class StudioState implements QstAppState {
         if (res.stats) {
           this.graphStats = res.stats;
         }
-        const validScopes = new Set(res.graph!.scopes || []);
-        this.practice.pruneFilterScopes(validScopes);
-        const tours = res.graph!.tours || [];
-        if (this.practice.practiceScope === 'tour' && tours.length === 0) {
-          this.practice.practiceScope = 'guide';
-          this.practice.practiceTourName = '';
-        } else if (
-          tours.length > 0 &&
-          !tours.some((t) => t.name === this.practice.practiceTourName)
-        ) {
-          this.practice.practiceTourName = tours[0].name;
-        }
+        this.practice.onGraphRefreshed(res.graph!);
         this.statusMessage = `Saved ${res.graph!.manifest_file || 'manifest.yaml'}`;
       });
       if (this.practice.practiceSession.stage !== 'running') {
@@ -1003,18 +992,7 @@ class StudioState implements QstAppState {
         this.graph = updatedGraph;
         this.allItems = await this.backend.loadAllItems();
 
-        const validScopes = new Set(updatedGraph.scopes || []);
-        this.practice.pruneFilterScopes(validScopes);
-        const tours = updatedGraph.tours || [];
-        if (this.practice.practiceScope === 'tour' && tours.length === 0) {
-          this.practice.practiceScope = 'guide';
-          this.practice.practiceTourName = '';
-        } else if (
-          tours.length > 0 &&
-          !tours.some((t) => t.name === this.practice.practiceTourName)
-        ) {
-          this.practice.practiceTourName = tours[0].name;
-        }
+        this.practice.onGraphRefreshed(updatedGraph);
 
         const guideStillExists = Boolean(
           this.selectedGuideId && updatedGraph.guides.some((g) => g.id === this.selectedGuideId)

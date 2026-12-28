@@ -10,7 +10,7 @@ import {
 } from '../../stores/curriculumHelpers';
 import { curriculumImageDir, useImageRewriter } from '../shared/ImageSourceDir';
 
-function InlineMarkdown({
+const InlineMarkdown = observer(function InlineMarkdown({
   text,
   className = '',
   imageDir
@@ -28,7 +28,7 @@ function InlineMarkdown({
       dangerouslySetInnerHTML={{ __html: imageDir === undefined ? html : rewriteImages(html) }}
     />
   );
-}
+});
 
 function CollapsibleSection({
   title,

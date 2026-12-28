@@ -16,17 +16,21 @@ export function curriculumImageDir(folderPath?: string): string {
   return folderPath ? `curriculums/${folderPath}` : 'curriculums';
 }
 
-/** Returns a function that makes image URLs in rendered HTML loadable by the current backend. */
+/**
+ * Returns a function that makes image URLs in rendered HTML loadable by the current backend. Use it only in a component
+ * wrapped in `observer`, so that edited images load again.
+ */
 export function useImageRewriter(imageDir?: string): (html: string) => string {
   const backend = useQstBackend();
   const inheritedDir = useContext(ImageSourceDirContext);
   const dir = imageDir ?? inheritedDir;
+  const { imageVersion } = backend;
 
   return useCallback(
     (html: string) =>
       backend.resolveImageUrl
         ? rewriteImageSources(html, (src) => backend.resolveImageUrl!(src, dir))
         : html,
-    [backend, dir]
+    [backend, dir, imageVersion]
   );
 }

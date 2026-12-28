@@ -61,6 +61,14 @@ export function GuideBlocksList({
     );
   }
 
+  // A block keeps its element while its content stays the same, so editing one part of a guide doesn't redraw the rest.
+  const repeats = new Map<string, number>();
+  const keys = blocks.map((blk) => {
+    const repeat = repeats.get(blk.html) ?? 0;
+    repeats.set(blk.html, repeat + 1);
+    return `${repeat}-${blk.html}`;
+  });
+
   const chipIndex = focused
     ? blocks.findIndex(
         (blk, idx) =>
@@ -111,7 +119,7 @@ export function GuideBlocksList({
         }
 
         return (
-          <div key={`${blk.startLine}-${blk.endLine}-${idx}`} className={rowClasses}>
+          <div key={keys[idx]} className={rowClasses}>
             <button
               type="button"
               className={`bg-transparent border-none text-[11px] font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${

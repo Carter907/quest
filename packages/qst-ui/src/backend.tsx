@@ -45,6 +45,8 @@ export interface QstBackend {
    * file that references it. Omit when content already has loadable URLs, as in web bundles.
    */
   resolveImageUrl?(src: string, sourceDir: string): string;
+  /** Changes when `resolveImageUrl` gives new URLs because an image was edited. Must be observable. */
+  readonly imageVersion?: string;
   openMaterial?(material: curriculum.CurriculumMaterialDTO): Promise<void> | void;
   openExternalUrl?(url: string): Promise<void> | void;
   setNativeTheme?(theme: ThemeMode): void;

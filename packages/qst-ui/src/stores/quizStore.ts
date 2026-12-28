@@ -77,6 +77,21 @@ export class QuizStore {
     this.standaloneQuizzesError = '';
   }
 
+  /** Shows new versions of the quizzes. A run in progress keeps the questions it started with. */
+  onQuizzesRefreshed(
+    list: quizzes.StandaloneQuizSummaryDTO[],
+    selected: quizzes.StandaloneQuizDetailDTO | null
+  ) {
+    this.setStandaloneQuizzes(list);
+    if (selected && selected.id === this.selectedQuizId) {
+      this.selectedQuiz = selected;
+    } else if (this.quizStage !== 'running' && !list.some((q) => q.id === this.selectedQuizId)) {
+      this.selectedQuizId = '';
+      this.selectedQuiz = null;
+      this.quizSession.resetToOverview();
+    }
+  }
+
   // --- Session Getters / Setters ---
 
   get quizStage(): QuizStage {
