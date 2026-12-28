@@ -23,6 +23,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 ### Graphs and Go
 
 - **The `qst` CLI defines graph syntax and validation.** Match its behavior here. If the CLI looks wrong, raise it and fix it there first, then align `quest`.
+- **Find guide files the way `qst` does.** [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#guide-files) defines the rule. `packages/qst-core/graph/testdata/guide_files.json` is a copy of the examples in `qst`, so change both together.
 - **Change the segment resolvers together.** `packages/qst-core/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `packages/qst-core/graph/testdata/segments.json`. Add a case there for every behavior change.
 - **Keep segments as the author wrote them.** Resolve `## Heading` and `@id` to lines only for display and links. Never save resolved lines over the original.
 - **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums and practice history. Deleting updates quizzes and curriculums, and can remove questions and their practice records. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).

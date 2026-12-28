@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -420,8 +421,16 @@ func parseGuideFile(dirPath string, filePath string) (*GuideDetailDTO, error) {
 	return g, nil
 }
 
-func shouldSkipGraphSubdir(name string) bool {
-	return strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" || name == "quizzes" || name == "curriculums"
+// isIgnoredFolder reports whether nothing in a folder can be a guide, given its slash-separated path in the graph.
+// qst's docs/format.md defines the rule, and testdata/guide_files.json has a case for each part of it.
+func isIgnoredFolder(relPath string) bool {
+	parts := strings.Split(relPath, "/")
+	if parts[0] == "quizzes" || parts[0] == "curriculums" {
+		return true
+	}
+	return slices.ContainsFunc(parts, func(name string) bool {
+		return strings.HasPrefix(name, ".") || name == "public" || name == "node_modules" || name == "assets" || name == "vendor"
+	})
 }
 
 // walkWorkspace is filepath.Walk for a workspace directory that may itself be a symlink.
@@ -466,19 +475,19 @@ func scanGraphDir(dirPath string) (*graphScanResult, error) {
 			if filepath.Clean(path) == cleanRoot {
 				return nil
 			}
-			if shouldSkipGraphSubdir(info.Name()) {
+			rel, err := filepath.Rel(cleanRoot, path)
+			if err != nil {
+				return err
+			}
+			slash := filepath.ToSlash(rel)
+			if isIgnoredFolder(slash) {
 				return filepath.SkipDir
 			}
-			if rel, relErr := filepath.Rel(cleanRoot, path); relErr == nil {
-				slash := filepath.ToSlash(rel)
-				if slash != "." && slash != "" {
-					folderSet[slash] = true
-				}
-			}
+			folderSet[slash] = true
 			return nil
 		}
 
-		if strings.HasSuffix(strings.ToLower(info.Name()), ".md") {
+		if filepath.Ext(path) == ".md" && !strings.HasPrefix(info.Name(), ".") {
 			relPath, _ := filepath.Rel(cleanRoot, path)
 			slashRel := filepath.ToSlash(relPath)
 			id := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))

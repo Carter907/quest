@@ -79,22 +79,23 @@ func ValidateFolderPath(folder string) (string, error) {
 
 	parts := strings.Split(normalized, "/")
 	cleanParts := make([]string, 0, len(parts))
-	for i, seg := range parts {
+	for _, seg := range parts {
 		if seg == "" || seg == "." || seg == ".." {
 			return "", fmt.Errorf("folder path %q contains invalid segment %q", folder, seg)
 		}
 		if strings.HasPrefix(seg, ".") {
 			return "", fmt.Errorf("folder path %q cannot contain hidden directory %q", folder, seg)
 		}
-		if i == 0 && shouldSkipGraphSubdir(seg) {
-			return "", fmt.Errorf("folder %q is reserved and cannot store graph guides", seg)
-		}
 		if err := ValidateGuideID(seg); err != nil {
 			return "", fmt.Errorf("invalid folder segment %q: %w", seg, err)
 		}
 		cleanParts = append(cleanParts, seg)
 	}
-	return strings.Join(cleanParts, "/"), nil
+	clean := strings.Join(cleanParts, "/")
+	if isIgnoredFolder(clean) {
+		return "", fmt.Errorf("folder %q cannot store guides, because graphs ignore folders such as public, assets and quizzes", clean)
+	}
+	return clean, nil
 }
 
 // Validate parses a workspace directory from disk and runs all qst validation rules.

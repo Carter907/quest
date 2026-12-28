@@ -87,6 +87,10 @@ func TestValidateFolderPath(t *testing.T) {
 		{"curriculums", "", true},
 		{"public", "", true},
 		{"node_modules", "", true},
+		{"assets", "", true},
+		{"algebra/public", "", true},
+		{"algebra/vendor/sub", "", true},
+		{"algebra/quizzes", "algebra/quizzes", false},
 		{"bad:dir", "", true},
 	}
 
