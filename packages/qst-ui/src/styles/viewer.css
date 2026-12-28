@@ -1,0 +1,66 @@
+/* The duration is set inline to match when the notice is removed. */
+.brief-notice {
+  animation: brief-notice linear forwards;
+}
+@keyframes brief-notice {
+  0% {
+    opacity: 0;
+  }
+  4%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Guide text sized for long reading: about 70 characters to a line. */
+.qst-reader {
+  --reader-measure: 576px;
+}
+.qst-reader .qst-prose {
+  font-size: 17px;
+}
+.qst-reader .qst-prose > * {
+  max-width: var(--reader-measure);
+}
+/* These line up with the text, and grow to the full column when their content needs the room. */
+.qst-reader .qst-prose > :is(pre, .qst-code-block, table, .qst-math-block) {
+  width: fit-content;
+  min-width: min(100%, var(--reader-measure));
+  max-width: 100%;
+}
+.qst-reader .qst-prose > :is(.qst-mermaid-block, p:has(> img)) {
+  max-width: 100%;
+}
+/* Tables can't scroll themselves, so a wide one would push the whole page sideways. */
+.qst-reader .qst-prose:has(> table) {
+  overflow-x: auto;
+}
+.qst-reader .qst-prose h1 {
+  font-size: 28px;
+}
+.qst-reader .qst-prose h2 {
+  font-size: 22px;
+}
+.qst-reader .qst-prose h3 {
+  font-size: 19px;
+}
+.qst-reader .qst-prose pre code {
+  font-size: 13.5px;
+}
+.qst-reader .qst-prose table {
+  font-size: 14.5px;
+}
+@media (max-width: 639px) {
+  .qst-reader .qst-prose {
+    font-size: 16px;
+  }
+  .qst-reader .qst-prose pre code {
+    font-size: 12.5px;
+  }
+  .qst-reader .qst-prose table {
+    font-size: 13.5px;
+  }
+}

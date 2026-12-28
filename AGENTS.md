@@ -7,7 +7,7 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 | Folder | What it is |
 |---|---|
 | `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners, teaching styles and plans |
-| `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer |
+| `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
 | `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
@@ -36,7 +36,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 
 ### Interface
 
-- **Check both apps after a `qst-ui` change.** Studio and the web viewer each have their own `state.ts`, so a shared change often needs an edit in both.
+- **Check both apps after a `qst-ui` change.** Studio has its own `state.ts` and the web viewer uses `stores/viewer/viewerStore.ts`, so a shared change often needs an edit in both.
 - **Resolve image paths the same way in both apps.** Studio's `apps/studio/frontend/src/backend/workspaceMedia.ts` follows `apps/web-cli/internal/bundle/media.go`, so an image that loads while editing also loads once published.
 - **Keep authoring out of `qst-ui`.** Studio's components wrap the shared ones and extend them through props such as `extraTabs`. Editor dependencies like CodeMirror stay in `apps/studio/frontend/package.json`.
 - **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** Studio subclasses them, and `makeAutoObservable` doesn't support subclassing.

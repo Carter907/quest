@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { graph } from '@qst/ui/models';
+import type { graph } from '../../models';
 import { describeGuides, joinNames } from './graphSummary';
 
 function makeGraph(guides: [id: string, scope: string][]): graph.GraphDTO {

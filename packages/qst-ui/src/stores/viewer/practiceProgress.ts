@@ -1,4 +1,4 @@
-import type { practice, quiz } from '@qst/ui/models';
+import type { practice, quiz } from '../../models';
 
 export interface PracticeProgress {
   total: number;

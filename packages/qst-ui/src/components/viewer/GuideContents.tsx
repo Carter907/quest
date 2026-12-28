@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { pluralize } from '../graphSummary';
-import type { GuideList, GuideSection } from '../guideLists';
-import { studio } from '../state';
+import { pluralize } from '../../stores/viewer/graphSummary';
+import type { GuideList, GuideSection } from '../../stores/viewer/guideLists';
+import { useViewer } from './useViewer';
 
 const GuideProgress = observer(function GuideProgress({ guideId }: { guideId: string }) {
+  const studio = useViewer();
   const progress = studio.practiceProgressByGuide.get(guideId);
   if (!progress) return null;
   const { correct, total } = progress;
@@ -19,6 +20,7 @@ const GuideProgress = observer(function GuideProgress({ guideId }: { guideId: st
 });
 
 function Section({ section, firstNumber }: { section: GuideSection; firstNumber?: number }) {
+  const studio = useViewer();
   return (
     <section className="mt-6">
       {section.heading && (
@@ -66,6 +68,7 @@ function Sections({ list }: { list: GuideList }) {
 
 /** Every guide in the graph, a tour at a time. */
 const GuideContents = observer(function GuideContents() {
+  const studio = useViewer();
   const { guideLists } = studio;
   const [selected, setSelected] = useState(0);
   const list = guideLists[selected] ?? guideLists[0];

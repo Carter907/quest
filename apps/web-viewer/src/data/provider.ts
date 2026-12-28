@@ -1,14 +1,5 @@
+import type { DataProvider } from '@qst/ui/stores/viewer/dataProvider';
 import type { BundleManifest, curriculum, graph, quiz, quizzes } from '@qst/ui/models';
-
-export interface DataProvider {
-  loadManifest(): Promise<BundleManifest>;
-  loadGuide(guideId: string): Promise<graph.GuideDetailDTO>;
-  loadAllItems(): Promise<quiz.QuizItemDTO[]>;
-  loadStandaloneQuiz(quizId: string): Promise<quizzes.StandaloneQuizDetailDTO>;
-  loadCurriculum(curriculumId: string): Promise<curriculum.CurriculumDetailDTO>;
-  resolveDataUrl(relPath: string): string;
-  clearCache(): void;
-}
 
 export class FetchDataProvider implements DataProvider {
   private readonly baseUrl: string;

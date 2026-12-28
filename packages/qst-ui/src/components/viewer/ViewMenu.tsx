@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
-import { studio } from '../state';
+import { useViewer } from './useViewer';
 import { useMenu } from './useMenu';
 
 function Choice({
@@ -34,6 +34,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const ViewMenu = observer(function ViewMenu() {
+  const studio = useViewer();
   const { open, setOpen, wrapRef, buttonRef } = useMenu();
   const { layout, welcomeOpen } = studio;
 

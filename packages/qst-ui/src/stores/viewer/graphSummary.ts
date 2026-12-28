@@ -1,4 +1,4 @@
-import type { graph } from '@qst/ui/models';
+import type { graph } from '../../models';
 
 export function pluralize(count: number, noun: string, plural = `${noun}s`): string {
   return `${count} ${count === 1 ? noun : plural}`;

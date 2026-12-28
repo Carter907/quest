@@ -1,4 +1,4 @@
-import type { graph } from '@qst/ui/models';
+import type { graph } from '../../models';
 
 type Guide = graph.GuideSummaryDTO;
 

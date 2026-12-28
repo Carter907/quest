@@ -1,9 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { observer } from 'mobx-react-lite';
-import { studio } from '../state';
+import { useViewer } from './useViewer';
 import { useMenu } from './useMenu';
 
 const ProgressMenu = observer(function ProgressMenu() {
+  const studio = useViewer();
   const { open, setOpen, wrapRef, buttonRef } = useMenu();
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);

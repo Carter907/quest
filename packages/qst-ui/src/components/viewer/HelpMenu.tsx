@@ -1,4 +1,4 @@
-import { KNOWLEDGE_GRAPH_HELP, VIEWER_HELP } from '../helpLinks';
+import { KNOWLEDGE_GRAPH_HELP, VIEWER_HELP } from '../../stores/viewer/helpLinks';
 import HelpAnchor from './HelpAnchor';
 import { useMenu } from './useMenu';
 

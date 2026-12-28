@@ -1,43 +1,45 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { observer } from 'mobx-react-lite';
-import { QstProvider } from '@qst/ui/backend';
-import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
-import CommandPalette, { type PaletteItem } from '@qst/ui/components/layout/CommandPalette';
-import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
-import GuideSidebar from '@qst/ui/components/guide/GuideSidebar';
-import GuideViewer from '@qst/ui/components/guide/GuideViewer';
-import MetroMapView from '@qst/ui/components/guide/MetroMapView';
-import NodeInspector from '@qst/ui/components/guide/NodeInspector';
-import QuizWorkspace from '@qst/ui/components/quizzes/QuizWorkspace';
-import CurriculumWorkspace from '@qst/ui/components/curriculums/CurriculumWorkspace';
-import GuideEnd from './components/GuideEnd';
-import Notices from './components/Notices';
-import ViewerTopBar from './components/ViewerTopBar';
-import Welcome from './components/Welcome';
-import { studio } from './state';
+import { QstProvider } from '../../backend';
+import { PANEL_WIDTH_CONFIGS } from '../../stores/panelWidths';
+import type { ViewerStore } from '../../stores/viewer/viewerStore';
+import CommandPalette, { type PaletteItem } from '../layout/CommandPalette';
+import PanelResizeHandle from '../layout/PanelResizeHandle';
+import GuideSidebar from '../guide/GuideSidebar';
+import GuideViewer from '../guide/GuideViewer';
+import MetroMapView from '../guide/MetroMapView';
+import NodeInspector from '../guide/NodeInspector';
+import QuizWorkspace from '../quizzes/QuizWorkspace';
+import CurriculumWorkspace from '../curriculums/CurriculumWorkspace';
+import GuideEnd from './GuideEnd';
+import Notices from './Notices';
+import ViewerTopBar from './ViewerTopBar';
+import Welcome from './Welcome';
 
-const EXTRA_PALETTE_ACTIONS: PaletteItem[] = [
-  {
-    id: 'act-about-graph',
-    label: 'About This Graph',
-    category: 'action',
-    action: () => studio.showWelcome()
-  },
-  {
-    id: 'act-copy-link',
-    label: 'Copy Shareable Link to Current View',
-    category: 'action',
-    action: () => {
-      void studio.copyCurrentLink();
+function buildPaletteActions(studio: ViewerStore): PaletteItem[] {
+  return [
+    {
+      id: 'act-about-graph',
+      label: 'About This Graph',
+      category: 'action',
+      action: () => studio.showWelcome()
+    },
+    {
+      id: 'act-copy-link',
+      label: 'Copy Shareable Link to Current View',
+      category: 'action',
+      action: () => {
+        void studio.copyCurrentLink();
+      }
+    },
+    {
+      id: 'act-export-progress',
+      label: 'Export Study Progress (JSON)',
+      category: 'action',
+      action: () => studio.exportProgressFile()
     }
-  },
-  {
-    id: 'act-export-progress',
-    label: 'Export Study Progress (JSON)',
-    category: 'action',
-    action: () => studio.exportProgressFile()
-  }
-];
+  ];
+}
 
 /** Panels the welcome page doesn't have. */
 const WELCOME_HIDDEN_ACTIONS = ['act-about-graph', 'act-sidebar', 'act-inspector'];
@@ -51,7 +53,10 @@ function closesSomethingElse(target: EventTarget | null): boolean {
   );
 }
 
-const App = observer(function App() {
+/** The whole viewer for one graph, filling its parent. */
+const Viewer = observer(function Viewer({ store: studio }: { store: ViewerStore }) {
+  const paletteActions = useMemo(() => buildPaletteActions(studio), [studio]);
+
   useEffect(() => {
     void studio.init();
 
@@ -145,7 +150,7 @@ const App = observer(function App() {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('popstate', handlePopState);
     };
-  }, []);
+  }, [studio]);
 
   const { leftWidth: graphLeftWidth, rightWidth: graphRightWidth } =
     studio.layout.graphPanelWidths;
@@ -165,7 +170,7 @@ const App = observer(function App() {
       <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
         <ViewerTopBar />
         <CommandPalette
-          extraActions={EXTRA_PALETTE_ACTIONS}
+          extraActions={paletteActions}
           hiddenActionIds={studio.welcomeOpen ? WELCOME_HIDDEN_ACTIONS : undefined}
         />
 
@@ -285,4 +290,4 @@ const App = observer(function App() {
   );
 });
 
-export default App;
+export default Viewer;

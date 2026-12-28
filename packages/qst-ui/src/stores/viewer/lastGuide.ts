@@ -1,4 +1,4 @@
-import { readStorage, removeStorage, writeStorage } from '@qst/ui/storage';
+import { readStorage, removeStorage, writeStorage } from '../../storage';
 
 const LAST_GUIDES_KEY = 'qst_last_guides';
 

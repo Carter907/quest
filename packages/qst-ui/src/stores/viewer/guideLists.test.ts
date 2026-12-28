@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { graph } from '@qst/ui/models';
+import type { graph } from '../../models';
 import { buildGuideLists } from './guideLists';
 
 interface GuideSpec {

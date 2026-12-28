@@ -8,16 +8,16 @@ import {
   recordQuizAttemptLocal,
   setCurriculumCheckLocal
 } from '@qst/ui/storage';
-import type { DataProvider } from '../data/provider';
+import type { FetchDataProvider } from '../data/provider';
 
 export class StaticWebBackend implements QstBackend {
   readonly capabilities: QstCapabilities = {
     mathliveFontsDir: '/assets/mathlive/fonts'
   };
 
-  private readonly provider: DataProvider;
+  private readonly provider: FetchDataProvider;
 
-  constructor(provider: DataProvider) {
+  constructor(provider: FetchDataProvider) {
     this.provider = provider;
   }
 

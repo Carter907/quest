@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { practice, quiz } from '@qst/ui/models';
+import type { practice, quiz } from '../../models';
 import { summarizePractice } from './practiceProgress';
 
 const items = ['a', 'b', 'c'].map((id) => ({ id })) as quiz.QuizItemDTO[];

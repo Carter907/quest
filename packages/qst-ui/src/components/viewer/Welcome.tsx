@@ -1,12 +1,13 @@
 import { observer } from 'mobx-react-lite';
-import { describeGuides, joinNames, pluralize } from '../graphSummary';
-import { KNOWLEDGE_GRAPH_HELP } from '../helpLinks';
-import { studio } from '../state';
+import { describeGuides, joinNames, pluralize } from '../../stores/viewer/graphSummary';
+import { KNOWLEDGE_GRAPH_HELP } from '../../stores/viewer/helpLinks';
+import { useViewer } from './useViewer';
 import GuideContents from './GuideContents';
 import HelpAnchor from './HelpAnchor';
 
 /** Introduces the graph: what it covers, how big it is and where to begin. */
 const Welcome = observer(function Welcome() {
+  const studio = useViewer();
   const { graph, practiceProgress, questionCount, resumeGuideId, startGuideId } = studio;
   if (!graph) return null;
 

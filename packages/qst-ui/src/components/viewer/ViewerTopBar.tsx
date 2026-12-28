@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { studio } from '../state';
+import { useViewer } from './useViewer';
 import HelpMenu from './HelpMenu';
 import ProgressMenu from './ProgressMenu';
 import ViewMenu from './ViewMenu';
@@ -30,6 +30,7 @@ function PanelIcon({ side }: { side: 'left' | 'right' }) {
 
 /** The bar measures itself, not the window, so it also adapts when the page is zoomed. */
 const ViewerTopBar = observer(function ViewerTopBar() {
+  const studio = useViewer();
   const { layout, welcomeOpen, workspaceMode } = studio;
   const quizRunning = workspaceMode === 'quizzes' && studio.quiz.quizStage === 'running';
   const showPanelButtons = Boolean(studio.graph) && !welcomeOpen && !quizRunning;

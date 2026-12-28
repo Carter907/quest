@@ -1,4 +1,4 @@
-import { formatRanges, parseLinesParam, type LineRange } from '@qst/ui/stores/segments';
+import { formatRanges, parseLinesParam, type LineRange } from '../segments';
 
 export type AppRoute =
   | {

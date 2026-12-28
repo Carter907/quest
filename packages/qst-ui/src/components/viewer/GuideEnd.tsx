@@ -1,9 +1,10 @@
 import { observer } from 'mobx-react-lite';
-import { summarizePractice } from '../practiceProgress';
-import { studio } from '../state';
+import { summarizePractice } from '../../stores/viewer/practiceProgress';
+import { useViewer } from './useViewer';
 
 /** What to do after reading a guide: practice it, or see where it fits. */
 const GuideEnd = observer(function GuideEnd() {
+  const studio = useViewer();
   const { layout, practice, quizItems, selectedGuideId } = studio;
   const { total, attempted, correct } = summarizePractice(quizItems, practice.practiceHistory);
   const running = practice.practiceStage === 'running';

@@ -1,8 +1,9 @@
 import { observer } from 'mobx-react-lite';
-import { BRIEF_NOTICE_MS } from '../noticeStore';
-import { studio } from '../state';
+import { BRIEF_NOTICE_MS } from '../../stores/viewer/noticeStore';
+import { useViewer } from './useViewer';
 
 const Notices = observer(function Notices() {
+  const studio = useViewer();
   return (
     <div
       className="fixed bottom-4 inset-x-4 z-[180] flex flex-col items-center gap-2 pointer-events-none"
