@@ -216,6 +216,24 @@ func TestQuestionRevisions(t *testing.T) {
 		t.Error("a rejected save changed items.yaml")
 	}
 
+	items, err := quiz.GetEditableItems(dir, "def_b")
+	if err != nil || len(items) != 1 || items[0].Revision == "" {
+		t.Fatalf("GetEditableItems: got %+v, %v", items, err)
+	}
+	// The returned revision must match the saved question, including what saving fills in.
+	edited := quiz.ItemEdit{Item: items[0].QuizItemDTO, BaseRevision: items[0].Revision}
+	edited.Item.Prompt = "  [b1], then [b2]  "
+	saved, err := quiz.SaveEditableItem(dir, edited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, want := load("q2"); saved != want || saved == edited.BaseRevision {
+		t.Errorf("saved revision: got %q, want %q", saved, want)
+	}
+	if _, err := quiz.SaveEditableItem(dir, edited); !errors.Is(err, revision.ErrChanged) {
+		t.Errorf("outdated question: got error %v, want ErrChanged", err)
+	}
+
 	_, current := load("q1")
 	if err := quiz.DeleteItem(dir, "q1"); err != nil {
 		t.Fatal(err)

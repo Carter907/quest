@@ -284,6 +284,52 @@ func ItemRevision(item QuizItemDTO) (string, error) {
 	return revision.Of(data), nil
 }
 
+// EditableItem is a question with the revision to pass back when saving it.
+type EditableItem struct {
+	QuizItemDTO
+	Revision string `json:"revision"`
+}
+
+// GetEditableItems returns the same items as GetItems, each with its revision.
+func GetEditableItems(dirPath string, guideID string) ([]EditableItem, error) {
+	items, err := GetItems(dirPath, guideID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]EditableItem, len(items))
+	for i, item := range items {
+		rev, err := ItemRevision(item)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = EditableItem{item, rev}
+	}
+	return out, nil
+}
+
+// SaveEditableItem saves one question with the same rules as SaveItems, and returns its new revision.
+func SaveEditableItem(dirPath string, edit ItemEdit) (string, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+
+	if err := saveItemsLocked(dirPath, []QuizItemDTO{edit.Item}, checkEdits([]ItemEdit{edit})); err != nil {
+		return "", err
+	}
+	// Read it back, because saving fills in defaults.
+	items, err := GetItems(dirPath, "")
+	if err != nil {
+		return "", err
+	}
+	index := slices.IndexFunc(items, func(it QuizItemDTO) bool { return it.ID == edit.Item.ID })
+	if index < 0 {
+		return "", fmt.Errorf("question %q wasn't saved", edit.Item.ID)
+	}
+	return ItemRevision(items[index])
+}
+
 // ItemEdit is a question to save. BaseRevision is its ItemRevision when it was read, or empty to create it.
 type ItemEdit struct {
 	Item         QuizItemDTO
@@ -297,12 +343,16 @@ func SaveItems(dirPath string, edits []ItemEdit) error {
 	for i, edit := range edits {
 		items[i] = edit.Item
 	}
-	return saveItems(dirPath, items, func(i int, existing *QuizItemDTO) error {
+	return saveItems(dirPath, items, checkEdits(edits))
+}
+
+func checkEdits(edits []ItemEdit) func(i int, existing *QuizItemDTO) error {
+	return func(i int, existing *QuizItemDTO) error {
 		if edits[i].BaseRevision == "" {
 			return checkNew(edits[i].Item.ID, existing)
 		}
 		return checkUnchanged(edits[i].Item.ID, existing, edits[i].BaseRevision)
-	})
+	}
 }
 
 func checkNew(id string, existing *QuizItemDTO) error {
@@ -333,7 +383,11 @@ func saveItems(dirPath string, items []QuizItemDTO, check func(i int, existing *
 		return err
 	}
 	defer unlock()
+	return saveItemsLocked(dirPath, items, check)
+}
 
+// saveItemsLocked is saveItems for a caller that holds the graph's lock.
+func saveItemsLocked(dirPath string, items []QuizItemDTO, check func(i int, existing *QuizItemDTO) error) error {
 	filePath := getItemsFilePath(dirPath)
 	var bank QuizBankFile
 
