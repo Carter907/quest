@@ -1,6 +1,6 @@
 # Plan: local app and MCP server
 
-- **Status:** design agreed 2026-12-28. Phase 1 is done.
+- **Status:** design agreed 2026-12-28. Phase 1 is done, and phase 2 is in progress.
 - **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Studio.
 
 ## Decisions
@@ -33,7 +33,7 @@ One new Go program, `quest`, has two commands. Both use `qst-core`:
 
 | Data | Location |
 |---|---|
-| Learners | The user's private config folder. Never written into a graph. |
+| Learners | `quest/learners/*.md` in the user's private config folder. Never written into a graph. |
 | Teaching styles | `<library>/.quest/styles/*.md`, tracked in Git |
 | A graph's own rules | `.plans/style-guide.md` in the graph |
 | Style choice, plan and approval | The graph's `.plans/` folder, so the graph format doesn't change |
@@ -53,7 +53,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 ### 2. MCP server
 
-- [ ] **Context:** list graphs, read guides, learners and styles, and get the authoring instructions.
+- [x] **Context:** list graphs, read guides, learners and styles, and get the authoring instructions.
 - [ ] **Learners and styles:** create and edit them.
 - [ ] **Planning:** save a plan and mark it approved. The server refuses new guides until then.
 - [ ] **Writing:** create graphs, and create or edit guides, tours, questions, quizzes and curriculums.

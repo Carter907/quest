@@ -247,6 +247,16 @@ func parseManifest(dirPath string) (*GraphDTO, error) {
 	return g, err
 }
 
+// IsGraph reports whether a folder has a manifest, even one that can't be read.
+func IsGraph(dirPath string) bool {
+	for _, name := range manifestCandidates {
+		if info, err := os.Stat(filepath.Join(dirPath, name)); err == nil && !info.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
 func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 	var data []byte
 	var foundName string

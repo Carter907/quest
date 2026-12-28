@@ -1,13 +1,13 @@
 WAILS_FLAGS ?=
 GO_STUDIO_TAGS ?= webkit2_41
 
-.PHONY: check test test-ts test-go test-go-core test-go-studio build build-ts build-cli \
+.PHONY: check test test-ts test-go test-go-core test-go-studio build build-ts build-cli build-local \
 	ensure-dist sync-brand check-brand studio-dev studio-linux studio-win studio-win-nsis studio-icon studio-bindings \
 	viewer-dev site-dev site-preview site-deploy
 
 check: check-brand
 	pnpm check
-	go vet ./packages/... ./apps/web-cli/...
+	go vet ./packages/... ./apps/web-cli/... ./apps/local/...
 	$(MAKE) ensure-dist
 	go vet -tags $(GO_STUDIO_TAGS) ./apps/studio/...
 
@@ -17,20 +17,23 @@ test-ts:
 	pnpm test
 
 test-go-core:
-	go test -count=1 ./packages/... ./apps/web-cli/...
+	go test -count=1 ./packages/... ./apps/web-cli/... ./apps/local/...
 
 test-go-studio: ensure-dist
 	go test -tags $(GO_STUDIO_TAGS) -count=1 ./apps/studio/...
 
 test-go: test-go-core test-go-studio
 
-build: build-ts build-cli
+build: build-ts build-cli build-local
 
 build-ts:
 	pnpm build
 
 build-cli:
 	go build -o apps/web-cli/bin/qst-web ./apps/web-cli/cmd/qst-web
+
+build-local:
+	go build -o apps/local/bin/quest ./apps/local/cmd/quest
 
 # Ensure apps/studio/frontend/dist is non-empty so go:embed succeeds during Wails bindings generation
 # and studio Go tests (Vite cleans dist before emitting production assets).

@@ -18,6 +18,7 @@ apps/studio/build/windows/installer/tmp/
 apps/studio/frontend/dist/
 apps/studio/frontend/package.json.md5
 apps/web-cli/bin/
+apps/local/bin/
 /qst-web
 *.exe
 *.out

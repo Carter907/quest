@@ -1,0 +1,325 @@
+// Package mcpserver lets an AI client such as Claude work with a library of graphs through the Model Context Protocol.
+package mcpserver
+
+import (
+	"context"
+	"embed"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/Carter907/quest/apps/local/internal/library"
+	"github.com/Carter907/quest/packages/qst-core/curriculum"
+	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/notes"
+	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/quizzes"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+//go:embed instructions/*.md
+var instructionFiles embed.FS
+
+// maxGuides keeps one read_guides result small enough for clients that limit the size of a tool result.
+const maxGuides = 5
+
+const serverInstructions = `Quest graphs are folders of short Markdown guides joined by prerequisites and sub-guides, with optional practice questions, quizzes and curriculums.
+
+- Before you plan or write any part of a graph, call get_authoring_instructions.
+- Before you change a graph, call read_graph. Its own style guide wins wherever it differs from a shared teaching style.
+- A learner is who is studying, and a teaching style is how to teach. If the user hasn't said which to use, list them and ask.
+- Learner details are private. Never write them into a graph, including its plans and curriculums.`
+
+type server struct {
+	library     *library.Library
+	learnersDir string
+}
+
+// New returns a server for one library. Learners are kept in learnersDir, which is private to the user.
+func New(lib *library.Library, learnersDir string, version string) *mcp.Server {
+	s := &server{library: lib, learnersDir: learnersDir}
+	m := mcp.NewServer(
+		&mcp.Implementation{Name: "quest", Title: "Quest", Version: version},
+		&mcp.ServerOptions{Instructions: serverInstructions},
+	)
+	addReadTool(m, "list_graphs", "List graphs", "List every graph in the library with its title and size.", s.listGraphs)
+	addReadTool(m, "read_graph", "Read a graph's outline",
+		"Get a graph's settings, style guide, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
+	addReadTool(m, "read_guides", "Read guides",
+		fmt.Sprintf("Get the full text of up to %d guides from one graph.", maxGuides), s.readGuides)
+	addReadTool(m, "list_learners", "List learners", "List the people who study with these graphs. Learners are private to the user.", s.listLearners)
+	addReadTool(m, "read_learner", "Read a learner",
+		"Get a learner's background, goals, time and preferences. Use these to plan, but never copy them into a graph.", s.readLearner)
+	addReadTool(m, "list_teaching_styles", "List teaching styles", "List the teaching styles shared by the graphs in the library.", s.listStyles)
+	addReadTool(m, "read_teaching_style", "Read a teaching style", "Get a shared teaching style: tone, guide structure and question mix.", s.readStyle)
+	addReadTool(m, "get_authoring_instructions", "Get authoring instructions",
+		"Get the rules for building graphs. Read the graphs topic before planning or writing guides, and the others before adding that kind of material.", s.instructions)
+	return m
+}
+
+func addReadTool[In, Out any](m *mcp.Server, name string, title string, description string, run func(In) (Out, error)) {
+	openWorld := false
+	hints := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld}
+	tool := &mcp.Tool{Name: name, Title: title, Description: description, Annotations: hints}
+	mcp.AddTool(m, tool, func(_ context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
+		out, err := run(in)
+		return nil, out, err
+	})
+}
+
+type noInput struct{}
+
+// --- Graphs ---
+
+type graphSummary struct {
+	Graph       string `json:"graph" jsonschema:"the folder name, which other tools take as their graph input"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
+	GuideCount  int    `json:"guide_count"`
+	Problem     string `json:"problem,omitempty" jsonschema:"why the graph can't be opened"`
+}
+
+type listGraphsOutput struct {
+	Graphs []graphSummary `json:"graphs"`
+}
+
+func (s *server) listGraphs(noInput) (listGraphsOutput, error) {
+	names, err := s.library.GraphNames()
+	if err != nil {
+		return listGraphsOutput{}, err
+	}
+	out := listGraphsOutput{Graphs: make([]graphSummary, 0, len(names))}
+	for _, name := range names {
+		summary := graphSummary{Graph: name}
+		if dir, err := s.library.GraphDir(name); err != nil {
+			summary.Problem = err.Error()
+		} else if g, err := graph.Load(dir); err != nil {
+			summary.Problem = err.Error()
+		} else {
+			summary.Title, summary.Description, summary.GuideCount = g.Title, g.Description, len(g.Guides)
+		}
+		out.Graphs = append(out.Graphs, summary)
+	}
+	return out, nil
+}
+
+type graphInput struct {
+	Graph string `json:"graph" jsonschema:"a graph from list_graphs"`
+}
+
+type guideOutline struct {
+	ID            string              `json:"id"`
+	Scope         string              `json:"scope"`
+	Folder        string              `json:"folder,omitempty"`
+	Prerequisites []string            `json:"prerequisites,omitempty"`
+	SubGuides     []graph.SubGuideDTO `json:"sub_guides,omitempty" jsonschema:"guides this one is built from, with the part of its text that covers each"`
+	QuestionCount int                 `json:"question_count,omitempty"`
+	ParseError    string              `json:"parse_error,omitempty"`
+}
+
+type studyFile struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+}
+
+type readGraphOutput struct {
+	Title            string          `json:"title"`
+	Description      string          `json:"description,omitempty"`
+	Scopes           []string        `json:"scopes" jsonschema:"smallest to largest"`
+	RelaxedSubguides bool            `json:"relaxed_subguides"`
+	RequireSubguides bool            `json:"require_subguides"`
+	StrictCoverage   bool            `json:"strict_coverage"`
+	Authors          []string        `json:"authors,omitempty"`
+	License          string          `json:"license,omitempty"`
+	ManifestRevision string          `json:"manifest_revision" jsonschema:"identifies this version of the settings and tours"`
+	StyleGuide       string          `json:"style_guide,omitempty" jsonschema:"the graph's own rules, which win over a shared teaching style"`
+	Guides           []guideOutline  `json:"guides"`
+	Tours            []graph.TourDTO `json:"tours"`
+	Quizzes          []studyFile     `json:"quizzes"`
+	Curriculums      []studyFile     `json:"curriculums"`
+	Problems         []string        `json:"problems,omitempty" jsonschema:"parts of the graph that couldn't be read"`
+}
+
+func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
+	dir, err := s.library.GraphDir(in.Graph)
+	if err != nil {
+		return readGraphOutput{}, err
+	}
+	g, err := graph.Load(dir)
+	if err != nil {
+		return readGraphOutput{}, err
+	}
+	out := readGraphOutput{
+		Title: g.Title, Description: g.Description, Scopes: g.Scopes,
+		RelaxedSubguides: g.RelaxedSubguides, RequireSubguides: g.RequireSubguides, StrictCoverage: g.StrictCoverage,
+		Authors: g.Authors, License: g.License, ManifestRevision: g.ManifestRevision,
+		Guides: make([]guideOutline, 0, len(g.Guides)), Tours: g.Tours,
+		Quizzes: []studyFile{}, Curriculums: []studyFile{},
+	}
+	questionCounts := make(map[string]int)
+	if items, err := quiz.GetItems(dir, ""); err != nil {
+		out.Problems = append(out.Problems, err.Error())
+	} else {
+		for _, item := range items {
+			questionCounts[item.GuideID]++
+		}
+	}
+	for _, guide := range g.Guides {
+		out.Guides = append(out.Guides, guideOutline{
+			QuestionCount: questionCounts[guide.ID],
+			ID:            guide.ID, Scope: guide.Scope, Folder: guide.FolderPath,
+			Prerequisites: guide.Prerequisites, SubGuides: guide.SubGuides, ParseError: guide.ParseError,
+		})
+	}
+
+	// A broken file shouldn't hide the rest of the graph.
+	styleGuide := filepath.Join(dir, ".plans", "style-guide.md")
+	if err := library.CheckInside(dir, styleGuide); err != nil {
+		out.Problems = append(out.Problems, fmt.Sprintf("style guide: %v the graph", err))
+	} else if data, err := os.ReadFile(styleGuide); err == nil {
+		out.StyleGuide = string(data)
+	} else if !os.IsNotExist(err) {
+		out.Problems = append(out.Problems, err.Error())
+	}
+	if list, err := quizzes.List(dir); err != nil {
+		out.Problems = append(out.Problems, err.Error())
+	} else {
+		for _, q := range list {
+			out.Quizzes = append(out.Quizzes, studyFile{q.ID, q.Title, q.Description})
+		}
+	}
+	if list, err := curriculum.List(dir); err != nil {
+		out.Problems = append(out.Problems, err.Error())
+	} else {
+		for _, c := range list {
+			out.Curriculums = append(out.Curriculums, studyFile{c.ID, c.Title, c.Description})
+		}
+	}
+	return out, nil
+}
+
+type readGuidesInput struct {
+	Graph  string   `json:"graph" jsonschema:"a graph from list_graphs"`
+	Guides []string `json:"guides" jsonschema:"guide IDs from read_graph"`
+}
+
+type guideText struct {
+	guideOutline
+	Tags     []string `json:"tags,omitempty"`
+	Body     string   `json:"body" jsonschema:"Markdown. Line 1 is the first line after the frontmatter."`
+	Revision string   `json:"revision" jsonschema:"identifies this version of the guide"`
+}
+
+type readGuidesOutput struct {
+	Guides []guideText `json:"guides"`
+}
+
+func (s *server) readGuides(in readGuidesInput) (readGuidesOutput, error) {
+	if len(in.Guides) == 0 || len(in.Guides) > maxGuides {
+		return readGuidesOutput{}, fmt.Errorf("ask for 1 to %d guides at a time, not %d", maxGuides, len(in.Guides))
+	}
+	dir, err := s.library.GraphDir(in.Graph)
+	if err != nil {
+		return readGuidesOutput{}, err
+	}
+	g, err := graph.LoadFull(dir)
+	if err != nil {
+		return readGuidesOutput{}, err
+	}
+	out := readGuidesOutput{Guides: make([]guideText, 0, len(in.Guides))}
+	var missing []string
+	for _, id := range in.Guides {
+		guide, ok := g.Guides[id]
+		if !ok {
+			missing = append(missing, fmt.Sprintf("%q", id))
+			continue
+		}
+		if err := library.CheckInside(dir, guide.Path); err != nil {
+			return readGuidesOutput{}, fmt.Errorf("guide %q: %w the graph", id, err)
+		}
+		out.Guides = append(out.Guides, guideText{
+			guideOutline: guideOutline{
+				ID: guide.ID, Scope: guide.Scope, Folder: guide.FolderPath,
+				Prerequisites: guide.Prerequisites, SubGuides: guide.SubGuides, ParseError: guide.ParseError,
+			},
+			Tags: guide.Tags, Body: guide.Body, Revision: guide.Revision,
+		})
+	}
+	if len(missing) > 0 {
+		return readGuidesOutput{}, fmt.Errorf("not in graph %q: %s", in.Graph, strings.Join(missing, ", "))
+	}
+	return out, nil
+}
+
+// --- Learners and teaching styles ---
+
+type listLearnersOutput struct {
+	Learners []notes.Summary `json:"learners"`
+}
+
+func (s *server) listLearners(noInput) (listLearnersOutput, error) {
+	list, err := notes.List(s.learnersDir)
+	return listLearnersOutput{list}, err
+}
+
+type learnerInput struct {
+	Learner string `json:"learner" jsonschema:"a name from list_learners"`
+}
+
+func (s *server) readLearner(in learnerInput) (*notes.Note, error) {
+	return notes.Read(s.learnersDir, "learner", in.Learner)
+}
+
+type listStylesOutput struct {
+	Styles []notes.Summary `json:"styles"`
+}
+
+func (s *server) listStyles(noInput) (listStylesOutput, error) {
+	dir, err := s.library.StylesDir()
+	if err != nil {
+		return listStylesOutput{}, err
+	}
+	list, err := notes.List(dir)
+	return listStylesOutput{list}, err
+}
+
+type styleInput struct {
+	Style string `json:"style" jsonschema:"a name from list_teaching_styles"`
+}
+
+func (s *server) readStyle(in styleInput) (*notes.Note, error) {
+	dir, err := s.library.StylesDir()
+	if err != nil {
+		return nil, err
+	}
+	return notes.Read(dir, "teaching style", in.Style)
+}
+
+// --- Authoring instructions ---
+
+var topics = []string{"graphs", "practice", "curriculums"}
+
+type instructionsInput struct {
+	Topic string `json:"topic,omitempty" jsonschema:"graphs (the default: planning, guides, links and tours), practice (questions and quizzes) or curriculums"`
+}
+
+type instructionsOutput struct {
+	Topic string `json:"topic"`
+	Text  string `json:"text" jsonschema:"Markdown"`
+}
+
+func (s *server) instructions(in instructionsInput) (instructionsOutput, error) {
+	topic := in.Topic
+	if topic == "" {
+		topic = topics[0]
+	}
+	if !slices.Contains(topics, topic) {
+		return instructionsOutput{}, fmt.Errorf("unknown topic %q: use %s", topic, strings.Join(topics, ", "))
+	}
+	data, err := instructionFiles.ReadFile("instructions/" + topic + ".md")
+	return instructionsOutput{topic, string(data)}, err
+}

@@ -1,0 +1,78 @@
+package main
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+// TestMain lets the test binary stand in for quest, so tests can start it as a separate process.
+func TestMain(m *testing.M) {
+	if os.Getenv("QUEST_TEST_MAIN") == "1" {
+		main()
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+func questCommand(t *testing.T, args ...string) *exec.Cmd {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe, args...)
+	config := t.TempDir()
+	// These set the user's config folder on Linux, macOS and Windows.
+	cmd.Env = append(os.Environ(), "QUEST_TEST_MAIN=1", "XDG_CONFIG_HOME="+config, "HOME="+config, "AppData="+config)
+	return cmd
+}
+
+func TestMCPOverStandardIO(t *testing.T) {
+	lib := t.TempDir()
+	graph := filepath.Join(lib, "demo")
+	if err := os.Mkdir(graph, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(graph, "manifest.yaml"), []byte("title: Demo\nscopes: [concept]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: questCommand(t, "mcp", lib)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "list_graphs"})
+	if err != nil || res.IsError || !strings.Contains(res.Content[0].(*mcp.TextContent).Text, `"Demo"`) {
+		t.Errorf("list_graphs returned %+v, %v", res, err)
+	}
+	// Closing the connection must end the program without an error.
+	if err := session.Close(); err != nil {
+		t.Errorf("quest didn't exit cleanly: %v", err)
+	}
+}
+
+func TestBadCommands(t *testing.T) {
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"mcp"}, "needs one library folder"},
+		{[]string{"mcp", filepath.Join(t.TempDir(), "gone")}, "can't open the library"},
+		{[]string{"nope"}, "unknown command"},
+	} {
+		cmd := questCommand(t, tt.args...)
+		var stderr strings.Builder
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err == nil || !strings.Contains(stderr.String(), tt.want) || len(out) != 0 {
+			t.Errorf("quest %v: err %v, stdout %q, stderr %q", tt.args, err, out, stderr.String())
+		}
+	}
+}

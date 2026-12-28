@@ -1,0 +1,139 @@
+# Building a graph
+
+A graph is a folder of Markdown files. Each file is a **guide** that teaches one concept, and links join the guides into a map with no cycles.
+
+These are the rules for every graph. A graph's own style guide decides how that graph teaches, and wins over a shared teaching style.
+
+## The model
+
+**Scopes** are layers, listed from smallest to largest in `manifest.yaml`. The defaults are:
+
+| Scope | Contains | Example |
+|---|---|---|
+| `definition` | One term | Exponent |
+| `description` | A few terms, with examples and comparisons | Graphs of Exponential Functions |
+| `explanation` | A mechanism built from descriptions | Real-Valued Functions |
+| `lesson` | A teaching unit built from explanations | Understanding Graphing in Algebra |
+
+Rename them if the subject has better words.
+
+**Links** come in two kinds:
+
+- **`prerequisites`:** "read that first". Both guides must have the same scope.
+- **`sub_guides`:** "this guide is built from that one". The child must be exactly one scope lower, or any lower scope if the manifest has `relaxed_subguides: true`.
+
+Each sub-guide link has a `segment`: the part of the **parent's** text that covers the child. It's a claim about the writing, so that part must really cover the child.
+
+## Plan first
+
+Settle the subject, audience, sources and rough size. Ask only about what you can't work out. Then draft a table of guides with their scope, prerequisites and sub-guides.
+
+Show the user the plan in chat, and wait for a clear yes before you write any guides. Keep it in the graph's `.plans/` folder. A plan is part of the graph, so keep learner details out of it.
+
+If the graph already has a plan, extend it instead of starting another.
+
+Check the plan:
+
+- Each guide covers one concept. If a title needs "and", consider splitting it.
+- Work down from the lessons to find the pieces, and up from the terms to find gaps.
+- Add a prerequisite only if the reader would be lost without it. "Related" isn't enough.
+- A dependency between scopes isn't a prerequisite. Use a sub-guide, or link the two guides of the same scope that contain the concepts.
+- If several guides share a set of sub-guides, move that set into a new guide of their scope and make it their prerequisite. Otherwise each one repeats the same summaries.
+- There are no cycles, counting both kinds of link together.
+- The largest scope is small and clearly named, because a graph of more than 24 guides opens on the map with everything else folded away.
+
+Work from the user's sources where there are any, and explain ideas in new words with new examples. Never invent facts, citations or URLs.
+
+## The manifest
+
+```yaml
+format: 1
+title: Calculus Foundations
+description: Limits and derivatives for first-year students.
+scopes: [definition, description, explanation, lesson]   # smallest to largest
+relaxed_subguides: false   # true lets a sub-guide skip scopes
+require_subguides: true    # every guide above the lowest scope needs a sub-guide
+strict_coverage: false     # true needs every line of a guide to be in a segment
+tours: []
+```
+
+- Name a new graph's file `manifest.yaml`.
+- Leave `strict_coverage` off unless the user wants it, because it counts headings and blank lines too.
+- `authors` (a list) and `license` are optional and need `format: 2`. Add them only when the user asks, because anyone who gets the graph can see them.
+- Raise `format` to 2 only for credits, and never lower it. Older tools can't open format 2.
+- Don't loosen these settings to make a check pass. A failure usually points to a real gap in the design.
+
+## Guides
+
+```markdown
+---
+scope: description
+prerequisites: [Slope]
+sub_guides:
+  - guide: Limit
+    segment: "## Limits"
+tags: [calculus]
+---
+
+# Derivative
+```
+
+Write from the lowest scope up, so that each parent can be written around finished children.
+
+**Names.** The file name without `.md` is the guide's ID, and every link uses it.
+
+- IDs are unique in the whole graph, ignoring case and folders.
+- Use title-case noun phrases of about 40 characters or less, because the map cuts off longer ones.
+- Don't use commas or any of `: ? * < > | / \ "`, and don't start or end with a period.
+
+**Text.**
+
+- Give each sub-guide its own `##` section, so that its segment can be the heading.
+- GitHub-flavored Markdown, `$inline$` and `$$display$$` math, fenced code with a language, and `mermaid` diagrams all work.
+- Don't hard-wrap paragraphs, because a single line break shows as one. Put a blank line between blocks.
+- Connect guides with graph links, not `[text](Other.md)`, which breaks in the web viewer.
+- Use relative paths for images, in a folder such as `images/`.
+
+**Folders.** Group guides by topic. Every visible `.md` file counts as a guide, so keep notes in a hidden folder. Files in `public/`, `node_modules/`, `assets/` and `vendor/`, and in the top-level `quizzes/` and `curriculums/`, are never read as guides.
+
+## Segments
+
+Join forms with commas, such as `"4-8, ## Limits, @tip"`.
+
+| Form | Covers |
+|---|---|
+| `"## Limits"` | That heading, up to the next heading of the same or a higher level. The number of `#` must match, but case doesn't matter. |
+| `"@tip"` | The lines between `<!-- @tip -->` and `<!-- /@tip -->`, each on its own line |
+| `6-9` or `6` | Lines, where line 1 is the first after the closing `---` |
+
+- Prefer headings, then markers for part of a section. Line numbers go wrong when the text changes.
+- A heading can't be used if another heading of that level has the same title, or if its title has a comma.
+- Every marker must be used by a sub-guide of the same guide.
+- Segments in one guide can't overlap. `# Title` usually covers the whole guide, so it overlaps everything.
+
+## Tours
+
+A tour is an ordered reading list, saved in the manifest:
+
+```yaml
+tours:
+  - name: Derivatives Track
+    guides: [Limit, Slope, Derivative]
+```
+
+Put prerequisites and sub-guides before the guides that need them. Include one tour that suits a newcomer.
+
+## Changing an existing graph
+
+- Read the graph first, and keep its scopes, names and folders.
+- Don't rename or delete anything by editing files, because questions, quizzes, curriculums and saved progress name each other. Ask the user to do it in Studio.
+- Keep question, unit and criterion IDs as they are, because progress is saved under them.
+- After changing a parent's text, check that its segments still cover the right parts.
+
+## Done when
+
+- `qst validate .` finds no problems, and every guide is linked or in a tour.
+- No placeholder text is left.
+- You have reread each parent beside its children, and checked that each prerequisite is really needed. No tool can check this.
+
+Report the number of guides in each scope, the tours, and anything you couldn't confirm.

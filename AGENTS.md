@@ -1,16 +1,17 @@
 # Agent guide
 
-Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), a command-line publisher, a web viewer, Cloudflare Workers and a landing site. Setup and everyday commands are in [README.md](./README.md).
+Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), a command-line publisher, a local MCP server, a web viewer, Cloudflare Workers and a landing site. Setup and everyday commands are in [README.md](./README.md).
 
 ## Map
 
 | Folder | What it is |
 |---|---|
-| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums and practice history |
+| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners and teaching styles |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer |
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
 | `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
+| `apps/local/` | `quest`: the MCP server, and later the local browser app planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/web-viewer/` | The learner app served for every published graph |
 | `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
 | `apps/site/` | Landing page at qstweb.org |
