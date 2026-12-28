@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGraph, loadFolder, loadLibrary, openLibrary } from './api';
+import { createGraph, loadFolder, loadLibrary, NoteApi, openLibrary } from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -52,6 +52,33 @@ describe('libraries', () => {
         '/api/libraries/lib1/graphs',
         '{"folder":"knots","settings":{"title":"Knots"}}'
       ]
+    ]);
+  });
+});
+
+describe('NoteApi', () => {
+  it('keeps learners out of the library, and names whole', async () => {
+    const requests: unknown[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push([init?.method ?? 'GET', url, init?.body]);
+      return new Response('{}');
+    });
+    const learners = new NoteApi('learners', 'lib1');
+    const styles = new NoteApi('styles', 'lib1');
+    await learners.list();
+    await learners.create({ name: 'Sam', description: 'd', text: 't' });
+    await learners.save('50% #1', { description: 'd', text: 't' }, 'r1');
+    await styles.read('Calm');
+    await styles.uses('Calm');
+    await styles.delete('Calm', 'r2');
+    const style = '/api/libraries/lib1/styles/Calm';
+    expect(requests).toEqual([
+      ['GET', '/api/learners', undefined],
+      ['POST', '/api/learners', '{"name":"Sam","description":"d","text":"t"}'],
+      ['PUT', '/api/learners/50%25%20%231', '{"description":"d","text":"t","base_revision":"r1"}'],
+      ['GET', style, undefined],
+      ['GET', `${style}/uses`, undefined],
+      ['POST', `${style}/delete`, '{"base_revision":"r2"}']
     ]);
   });
 });

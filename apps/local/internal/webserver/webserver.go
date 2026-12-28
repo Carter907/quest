@@ -25,8 +25,8 @@ import (
 const contentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; " +
 	"img-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
 
-// Run serves the library until ctx ends. It prints the link that opens the app to out. A port of 0 picks a free one.
-func Run(ctx context.Context, lib *library.Library, app fs.FS, port int, out io.Writer) error {
+// Run serves the library, and the learners in learnersDir, until ctx ends. It prints the link that opens the app to out. A port of 0 picks a free one.
+func Run(ctx context.Context, lib *library.Library, learnersDir string, app fs.FS, port int, out io.Writer) error {
 	if _, err := fs.Stat(app, "index.html"); err != nil {
 		return errors.New(`this quest was built without the browser app: run "make build-local" in the quest repository`)
 	}
@@ -38,7 +38,7 @@ func Run(ctx context.Context, lib *library.Library, app fs.FS, port int, out io.
 	port = listener.Addr().(*net.TCPAddr).Port
 	token := rand.Text()
 	server := &http.Server{
-		Handler:           newHandler(lib, app, port, token),
+		Handler:           newHandler(lib, learnersDir, app, port, token),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Pages that watch for changes keep a request open, which has to end when quest stops.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -72,7 +72,7 @@ type server struct {
 	current atomic.Pointer[openLibrary]
 }
 
-func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Handler {
+func newHandler(lib *library.Library, learnersDir string, app fs.FS, port int, token string) http.Handler {
 	s := &server{
 		app:   app,
 		hosts: []string{fmt.Sprintf("127.0.0.1:%d", port), fmt.Sprintf("localhost:%d", port)},
@@ -86,6 +86,8 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	api.HandleFunc("POST /api/library", s.switchLibrary)
 	api.HandleFunc("GET /api/folders", s.getFolder)
 	api.HandleFunc("/api/libraries/{library}/", s.serveLibrary)
+	// Learners belong to the user, not to a library. Only the user can open their folder.
+	noteFolder{"learner", 0o700, func() (string, error) { return learnersDir, nil }}.addRoutes(api, "/api/learners")
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
@@ -93,8 +95,9 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /open", s.open)
 	mux.Handle("/api/", s.requireToken(api))
-	mux.HandleFunc("GET /graphs/", s.servePage)
-	mux.HandleFunc("GET /studio/", s.servePage)
+	for _, page := range []string{"/graphs/", "/studio/", "/styles", "/styles/", "/learners", "/learners/"} {
+		mux.HandleFunc("GET "+page, s.servePage)
+	}
 	mux.HandleFunc("/", s.serveApp)
 	return s.checkSource(mux)
 }
@@ -160,7 +163,7 @@ func (s *server) serveApp(w http.ResponseWriter, r *http.Request) {
 	http.FileServerFS(s.app).ServeHTTP(w, r)
 }
 
-// servePage answers for every address of a graph with the app's only page, which works out what to show.
+// servePage answers for every address of a graph, teaching style or learner with the app's only page, which works out what to show.
 func (s *server) servePage(w http.ResponseWriter, _ *http.Request) {
 	page, err := fs.ReadFile(s.app, "index.html")
 	if err != nil {

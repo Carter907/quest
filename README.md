@@ -65,7 +65,7 @@ Edits in `apps/web-viewer` and `packages/qst-ui` appear immediately. Reload the 
 
 ### Work on the local app
 
-`quest serve` opens a folder of graphs in your browser, where you can also create graphs or open another folder. Read and Edit at the top of a graph switch between studying it and changing it. It's unfinished, so Quest Studio still has features that it lacks. Run two terminals:
+`quest serve` opens a folder of graphs in your browser, where you can also create graphs, open another folder, and write the learners and teaching styles that Claude uses. Read and Edit at the top of a graph switch between studying it and changing it. It's unfinished, so Quest Studio still has features that it lacks. Run two terminals:
 
 ```bash
 make build-local && ./apps/local/bin/quest serve ./examples   # prints a link

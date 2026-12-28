@@ -57,7 +57,7 @@ func openTestLibrary(t *testing.T, root string) *library.Library {
 const testLibrary = "open"
 
 func testHandler(t *testing.T, root string) http.Handler {
-	h := newHandler(openTestLibrary(t, root), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, root), filepath.Join(t.TempDir(), "learners"), testApp, 4180, testToken)
 	id := libraryID(root)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = strings.Replace(r.URL.Path, "/libraries/"+testLibrary+"/", "/libraries/"+id+"/", 1)
@@ -271,7 +271,7 @@ func TestRun(t *testing.T) {
 	out, in := io.Pipe()
 	stopped := make(chan error, 1)
 	go func() {
-		stopped <- Run(ctx, openTestLibrary(t, root), testApp, 0, in)
+		stopped <- Run(ctx, openTestLibrary(t, root), t.TempDir(), testApp, 0, in)
 		_ = in.Close()
 	}()
 
@@ -339,7 +339,7 @@ func TestRun(t *testing.T) {
 }
 
 func TestRunWithoutApp(t *testing.T) {
-	err := Run(context.Background(), openTestLibrary(t, t.TempDir()), fstest.MapFS{".keep": {}}, 0, io.Discard)
+	err := Run(context.Background(), openTestLibrary(t, t.TempDir()), t.TempDir(), fstest.MapFS{".keep": {}}, 0, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "make build-local") {
 		t.Errorf("got %v", err)
 	}

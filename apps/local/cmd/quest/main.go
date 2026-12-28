@@ -118,14 +118,14 @@ func runMCP(args []string) error {
 	if err != nil {
 		return err
 	}
-	configDir, err := os.UserConfigDir()
+	learners, err := learnersDir()
 	if err != nil {
 		return err
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	server := mcpserver.New(lib, filepath.Join(configDir, "quest", "learners"), version())
+	server := mcpserver.New(lib, learners, version())
 	// Standard output carries the protocol, so nothing else may print to it.
 	if err := server.Run(ctx, &mcp.StdioTransport{}); err != nil && ctx.Err() == nil {
 		return err
@@ -157,9 +157,19 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
+	learners, err := learnersDir()
+	if err != nil {
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return webserver.Run(ctx, lib, frontend.Files(), *port, os.Stdout)
+	return webserver.Run(ctx, lib, learners, frontend.Files(), *port, os.Stdout)
+}
+
+// learnersDir is the private folder of learners, which every library shares.
+func learnersDir() (string, error) {
+	configDir, err := os.UserConfigDir()
+	return filepath.Join(configDir, "quest", "learners"), err
 }
 
 func version() string {

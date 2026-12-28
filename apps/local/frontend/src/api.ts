@@ -1,3 +1,4 @@
+import type { NoteKind } from './routes';
 import type { graph as graphEdits } from '@qst/editor/models';
 import type { curriculum, graph, GraphOverview, practice, quiz, quizzes } from '@qst/ui/models';
 
@@ -33,6 +34,29 @@ export interface Folder {
   is_graph: boolean;
   graph_count: number;
   folders: { name: string; path: string; is_graph: boolean }[];
+}
+
+/** Matches Summary in packages/qst-core/notes. */
+export interface NoteSummary {
+  name: string;
+  description?: string;
+  /** Why the note can't be read. */
+  problem?: string;
+}
+
+/** Matches Note in packages/qst-core/notes. */
+export interface Note {
+  name: string;
+  description?: string;
+  text: string;
+  revision: string;
+}
+
+/** Matches apps/local/internal/webserver/notes.go. */
+export interface StyleUses {
+  graphs: string[];
+  /** Graphs with a plan that can't be read, which may use the style too. */
+  unread: string[];
 }
 
 /** Matches apps/local/internal/webserver/progress.go. */
@@ -109,6 +133,44 @@ export function createGraph(
   settings: object
 ): Promise<graphEdits.GraphMutationResultDTO> {
   return request(graphsUrl(library), jsonBody('POST', { folder, settings }));
+}
+
+/** The API for the learners, or for one library's teaching styles. */
+export class NoteApi {
+  private readonly root: string;
+
+  constructor(kind: NoteKind, library: string) {
+    this.root = kind === 'learners' ? '/api/learners' : `/api/libraries/${library}/styles`;
+  }
+
+  private url(name: string): string {
+    return `${this.root}/${encodeURIComponent(name)}`;
+  }
+
+  list(): Promise<NoteSummary[]> {
+    return request(this.root);
+  }
+
+  read(name: string): Promise<Note> {
+    return request(this.url(name));
+  }
+
+  create(note: { name: string; description: string; text: string }): Promise<Note> {
+    return request(this.root, jsonBody('POST', note));
+  }
+
+  save(name: string, note: { description: string; text: string }, revision: string): Promise<Note> {
+    return request(this.url(name), jsonBody('PUT', { ...note, base_revision: revision }));
+  }
+
+  async delete(name: string, revision: string): Promise<void> {
+    await request(`${this.url(name)}/delete`, jsonBody('POST', { base_revision: revision }));
+  }
+
+  /** Only teaching styles have uses. */
+  uses(name: string): Promise<StyleUses> {
+    return request(`${this.url(name)}/uses`);
+  }
 }
 
 /** The API for one graph. */

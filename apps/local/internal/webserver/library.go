@@ -12,7 +12,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 )
 
-// openLibrary answers requests about one library's graphs. Another one replaces it when the user opens another folder, so
+// openLibrary answers requests about one library's graphs and teaching styles. Another one replaces it when the user opens another folder, so
 // a request that has started always finishes in the library it was meant for.
 type openLibrary struct {
 	library *library.Library
@@ -72,6 +72,8 @@ func newOpenLibrary(lib *library.Library) *openLibrary {
 	api.HandleFunc("POST /graphs/{graph}/curriculums/{curriculum}/duplicate", editGraph(l, duplicateCurriculum))
 	api.HandleFunc("POST /graphs/{graph}/curriculums/{curriculum}/delete", editGraph(l, deleteCurriculum))
 	api.HandleFunc("POST /graphs/{graph}/curriculums/{curriculum}/reset", editGraph(l, resetCurriculum))
+	noteFolder{"teaching style", 0o755, lib.StylesDir}.addRoutes(api, "/styles")
+	api.HandleFunc("GET /styles/{note}/uses", l.getStyleUses)
 	api.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})

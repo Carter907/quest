@@ -100,7 +100,7 @@ func TestSwitchLibrary(t *testing.T) {
 		"second/demo/One.md":        guide,
 	})
 	first, second := filepath.Join(root, "first"), filepath.Join(root, "second")
-	h := newHandler(openTestLibrary(t, first), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, first), t.TempDir(), testApp, 4180, testToken)
 	graphsURL := func(library string) string { return "/api/libraries/" + libraryID(library) + "/graphs" }
 	switchTo := func(path string) *httptest.ResponseRecorder {
 		return send(h, "POST", "/api/library", body(toJSON(t, switchLibraryRequest{Path: path})))
