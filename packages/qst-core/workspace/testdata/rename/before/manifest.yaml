@@ -1,0 +1,14 @@
+title: Water
+description: A small graph that names one guide in every place a graph can.
+scopes:
+    - definition
+    - description
+relaxed_subguides: false
+strict_coverage: false
+require_subguides: true
+tours:
+    - name: Everything
+      guides:
+        - Boiling
+        - Steam
+        - Heating Water

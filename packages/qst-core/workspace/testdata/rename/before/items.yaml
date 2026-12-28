@@ -1,0 +1,17 @@
+# The title and prompt mention the guide's name, but only guide_id refers to the guide.
+items:
+  - id: boiling-01
+    guide_id: Boiling
+    type: true_false
+    title: Boiling
+    prompt: Boiling turns water into gas.
+    choices:
+      - {text: "True", correct: true}
+      - {text: "False", correct: false}
+  - id: steam-01
+    guide_id: Steam
+    type: true_false
+    prompt: Steam is a liquid.
+    choices:
+      - {text: "True", correct: false}
+      - {text: "False", correct: true}

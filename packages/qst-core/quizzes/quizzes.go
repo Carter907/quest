@@ -123,24 +123,17 @@ func loadQuizFile(rootDir string, filePath string) (*StandaloneQuizDetailDTO, er
 	}, nil
 }
 
-// LoadAll loads all standalone quiz definitions from <dirPath>/quizzes/.
-func LoadAll(dirPath string) ([]StandaloneQuizDetailDTO, error) {
-	return loadAll(dirPath)
-}
-
-func loadAll(dirPath string) ([]StandaloneQuizDetailDTO, error) {
+// walkQuizFiles calls fn with the path of every quiz file in <dirPath>/quizzes/, if there are any.
+func walkQuizFiles(dirPath string, fn func(path string) error) error {
 	qDir := quizzesDir(dirPath)
 	info, err := os.Stat(qDir)
 	if os.IsNotExist(err) || (err == nil && !info.IsDir()) {
-		return []StandaloneQuizDetailDTO{}, nil
+		return nil
 	} else if err != nil {
-		return nil, err
+		return err
 	}
 
-	results := make([]StandaloneQuizDetailDTO, 0)
-	seenIDs := make(map[string]string)
-
-	err = filepath.WalkDir(qDir, func(path string, d fs.DirEntry, walkErr error) error {
+	return filepath.WalkDir(qDir, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -158,8 +151,21 @@ func loadAll(dirPath string) ([]StandaloneQuizDetailDTO, error) {
 		if ext != ".yaml" && ext != ".yml" {
 			return nil
 		}
+		return fn(path)
+	})
+}
 
-		detail, loadErr := loadQuizFile(qDir, path)
+// LoadAll loads all standalone quiz definitions from <dirPath>/quizzes/.
+func LoadAll(dirPath string) ([]StandaloneQuizDetailDTO, error) {
+	return loadAll(dirPath)
+}
+
+func loadAll(dirPath string) ([]StandaloneQuizDetailDTO, error) {
+	results := make([]StandaloneQuizDetailDTO, 0)
+	seenIDs := make(map[string]string)
+
+	err := walkQuizFiles(dirPath, func(path string) error {
+		detail, loadErr := loadQuizFile(quizzesDir(dirPath), path)
 		if loadErr != nil {
 			return loadErr
 		}

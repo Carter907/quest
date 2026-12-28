@@ -8,6 +8,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/quizzes"
 )
 
 type ImpactPreviewDTO struct {
@@ -88,7 +89,7 @@ func PreviewRenameGuide(dirPath string, oldID string, newID string) (*ImpactPrev
 }
 
 // RenameGuide validates and atomically renames a guide across the graph, manifest tours,
-// items.yaml, curriculums/*.yaml, and .practice_history.json.
+// items.yaml, curriculums/*.yaml, .practice_history.json, and quizzes/*.yaml.
 func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutationResultDTO, error) {
 	snap, err := graph.LoadSnapshot(dirPath)
 	if err != nil {
@@ -121,6 +122,9 @@ func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutati
 	}
 	if _, err := practice.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
 		return nil, fmt.Errorf("renamed guide in graph, but failed updating practice history: %w", err)
+	}
+	if _, err := quizzes.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
+		return nil, fmt.Errorf("renamed guide in graph, but failed updating quizzes: %w", err)
 	}
 
 	res.Validation = graph.AddQuestionIssues(dirPath, plan.UpdatedGuides, res.Validation)

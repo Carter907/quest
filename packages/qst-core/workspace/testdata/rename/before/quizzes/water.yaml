@@ -1,0 +1,10 @@
+title: Boiling
+related_guides: [Boiling, Steam]
+items:
+  - id: quiz-boiling
+    guide_id: Boiling
+    type: true_false
+    prompt: Water boils at a lower temperature on a high mountain.
+    choices:
+      - {text: "True", correct: true}
+      - {text: "False", correct: false}
