@@ -1,0 +1,104 @@
+# Plan: local app and MCP server
+
+- **Status:** design agreed 2026-12-28. No phase has started.
+- **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Studio.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Desktop or browser | Browser only. Studio stays until the new app matches it, then is retired. |
+| Repository | This one, in `apps/local/`, so the app can reuse `qst-core`, `qst-ui` and Studio's editors |
+| First users | The maintainer, from a terminal. Keep machine-specific assumptions out, and add installers later. |
+| Modes | One app with a switch. Reader hides the editing tools, and Studio adds them around the same page. |
+| What it opens | A library folder that holds several graphs. Opening a single graph also works. |
+| Where Claude runs | Claude Code or Claude Desktop, through MCP. The app has no chat of its own. |
+| MCP process | A separate command, so it works with the app closed |
+| Learners and teaching styles | Two separate things. A learner is who is studying: background, goals, time and preferences. A teaching style is how to teach: tone, guide structure and question mix. |
+| Style rules | A graph names a shared style. Its own style guide wins where they differ. |
+| Claude's changes | The user approves a plan in chat, then Claude writes real files through validated tools |
+| Renames and deletes | Preview first, then confirm |
+| Tailored curriculums | Saved in the graph in today's format, with no personal details |
+| Progress | One file per graph, as today, and not split by learner |
+| Authoring instructions | Supplied by the MCP server. The `quest-knowledge-graph` skill becomes a pointer to it. |
+
+## How it fits together
+
+One new Go program, `quest`, has two commands. Both use `qst-core`:
+
+- **`quest mcp`** is started by Claude Code or Claude Desktop.
+- **`quest serve <library>`** serves the browser app and its API, and sends file changes to the page as they happen.
+
+`qst` and `qst-web` stay. The published viewer and its data contracts don't change.
+
+| Data | Location |
+|---|---|
+| Learners | The user's private config folder. Never written into a graph. |
+| Teaching styles | `<library>/.quest/styles/*.md`, tracked in Git |
+| A graph's own rules | `.plans/style-guide.md` in the graph |
+| Style choice, plan and approval | The graph's `.plans/` folder, so the graph format doesn't change |
+| Progress | `.practice_history.json` in the graph |
+
+## Phases
+
+### 1. Safe writes in `qst-core`
+
+The MCP server and an app can write to the same graph at once. Today there is no locking, and questions and progress are overwritten in place.
+
+- [ ] Use atomic writes for questions, progress, quizzes and curriculums.
+- [ ] Add a lock per graph that works across processes.
+- [ ] Reject a save if the file changed after it was read.
+- [ ] Add functions to create and save standalone quizzes. `qst-core` can only read them today.
+- [ ] Bring over any checks that only the skill's Python validators do.
+
+### 2. MCP server
+
+- [ ] **Context:** list graphs, read guides, learners and styles, and get the authoring instructions.
+- [ ] **Learners and styles:** create and edit them.
+- [ ] **Planning:** save a plan and mark it approved. The server refuses new guides until then.
+- [ ] **Writing:** create graphs, and create or edit guides, tours, questions, quizzes and curriculums.
+- [ ] **Renames and deletes:** return a preview with a token. Confirming needs that token, which expires if the files change.
+- [ ] **Limits:** touch only the library and the learner folder. Never publish or commit.
+
+### 3. Trial on a real graph
+
+- [ ] Build a graph with Claude from start to finish, and view it in Studio.
+- [ ] Reduce the skill to a pointer, and remove the Python validators once the checks match.
+
+### 4. Browser reader
+
+- [ ] Library page, reading, map, practice, quizzes and curriculums.
+- [ ] Live updates when files change.
+
+### 5. Studio mode
+
+- [ ] Replace the generated Wails calls and types with a typed client, then move the editors over.
+- [ ] Move the file watcher and image server out of `apps/studio/internal/`, where Go doesn't let another app import them.
+- [ ] Add a server-side folder browser, because a web page can't read a folder's real path.
+- [ ] Add screens for learners and teaching styles.
+- [ ] Record dictation in the browser and pass the audio to Whisper.
+
+### 6. Retire Studio
+
+- [ ] Check the new app against a list of Studio's features.
+- [ ] Remove Studio and its build and release steps, after the maintainer agrees.
+
+## Edge cases
+
+- **Claude changes a guide with unsaved edits:** show the conflict. Never overwrite either version silently.
+- **Other websites calling the local server:** listen on `127.0.0.1` only, check the `Host` and `Origin` headers, and require a session token. Don't copy the open CORS setting from `qst-web dev`.
+- **Graphs without an approved plan:** edits work, but new guides need a short plan first.
+- **Older Studio builds:** they don't use the new lock, so release an updated Studio after phase 1.
+- **Reused question IDs:** refuse an ID that exists. Catching deleted ones needs a record of retired IDs.
+
+## Checks
+
+Every phase must pass `make check`, `make test` and `make build`. Also confirm:
+
+- **Phase 1:** two processes can write at once without losing data, and an interrupted write leaves the old file intact.
+- **Phase 2:** an MCP client completes the full flow on a copy of a graph, including refused and outdated edits. The result passes `qst validate` and `qst-web inspect`.
+- **Phases 4 and 5:** the app works in a real browser, including a Windows browser with the server in WSL.
+
+## Known limit
+
+The server can't prove that the user approved a plan. It relies on Claude to mark approval honestly.
