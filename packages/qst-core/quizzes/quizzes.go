@@ -2,12 +2,12 @@ package quizzes
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/studyfile"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 
@@ -132,34 +132,16 @@ func parseQuiz(rootDir string, filePath string, data []byte) (*StandaloneQuizDet
 
 // walkQuizFiles calls fn with the path of every quiz file in <dirPath>/quizzes/, if there are any.
 func walkQuizFiles(dirPath string, fn func(path string) error) error {
-	qDir := quizzesDir(dirPath)
-	info, err := os.Stat(qDir)
-	if os.IsNotExist(err) || (err == nil && !info.IsDir()) {
-		return nil
-	} else if err != nil {
+	files, _, err := studyfile.Files(quizzesDir(dirPath))
+	if err != nil {
 		return err
 	}
-
-	return filepath.WalkDir(qDir, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	for _, path := range files {
+		if err := fn(path); err != nil {
+			return err
 		}
-		name := d.Name()
-		if d.IsDir() {
-			if path != qDir && strings.HasPrefix(name, ".") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if strings.HasPrefix(name, ".") {
-			return nil
-		}
-		ext := strings.ToLower(filepath.Ext(name))
-		if ext != ".yaml" && ext != ".yml" {
-			return nil
-		}
-		return fn(path)
-	})
+	}
+	return nil
 }
 
 // LoadAll loads all standalone quiz definitions from <dirPath>/quizzes/.

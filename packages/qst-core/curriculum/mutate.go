@@ -511,7 +511,7 @@ func rawToInput(p parsedCurriculum) CurriculumInputDTO {
 				ID:               rq.ID,
 				Title:            rq.Title,
 				SuggestedPath:    rq.SuggestedPath,
-				MasteryThreshold: rq.MasteryThreshold,
+				MasteryThreshold: rq.threshold(),
 				Optional:         rq.Optional,
 			})
 		}

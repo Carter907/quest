@@ -703,6 +703,11 @@ func filterBlockingErrors(before ValidationResultDTO, after ValidationResultDTO,
 	return blocking
 }
 
+// AddIssues returns res with more issues, sorted and counted.
+func AddIssues(res ValidationResultDTO, issues []ValidationIssueDTO) ValidationResultDTO {
+	return finalizeValidation(append(append([]ValidationIssueDTO(nil), res.Issues...), issues...))
+}
+
 func finalizeValidation(issues []ValidationIssueDTO) ValidationResultDTO {
 	if issues == nil {
 		issues = []ValidationIssueDTO{}

@@ -4,6 +4,9 @@ package studyfile
 import (
 	"bytes"
 	"fmt"
+	"io"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"unicode"
@@ -68,6 +71,78 @@ func Path(rootDir string, folderPath string, id string) (string, error) {
 		return "", err
 	}
 	return filepath.Join(rootDir, filepath.FromSlash(folder), id+".yaml"), nil
+}
+
+// Files lists the YAML and Markdown files under rootDir, skipping hidden files and folders. Both lists are empty if
+// rootDir isn't a folder.
+func Files(rootDir string) (yamlFiles []string, markdown []string, err error) {
+	info, err := os.Stat(rootDir)
+	if os.IsNotExist(err) || (err == nil && !info.IsDir()) {
+		return nil, nil, nil
+	} else if err != nil {
+		return nil, nil, err
+	}
+	err = filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		hidden := path != rootDir && strings.HasPrefix(d.Name(), ".")
+		if d.IsDir() {
+			if hidden {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if hidden {
+			return nil
+		}
+		switch strings.ToLower(filepath.Ext(path)) {
+		case ".yaml", ".yml":
+			yamlFiles = append(yamlFiles, path)
+		case ".md":
+			markdown = append(markdown, path)
+		}
+		return nil
+	})
+	return yamlFiles, markdown, err
+}
+
+// DefaultID is the ID of a file that doesn't set one: its path under rootDir, without the extension.
+func DefaultID(rootDir string, path string) string {
+	rel, err := filepath.Rel(rootDir, path)
+	if err != nil {
+		rel = filepath.Base(path)
+	}
+	return filepath.ToSlash(strings.TrimSuffix(rel, filepath.Ext(rel)))
+}
+
+// EmptyEntries returns the line of every list entry without a value, such as a stray "-". Decoding skips them, so nothing
+// else would show that something is missing.
+func EmptyEntries(data []byte) []int {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil
+	}
+	var lines []int
+	var walk func(n *yaml.Node)
+	walk = func(n *yaml.Node) {
+		for _, child := range n.Content {
+			if n.Kind == yaml.SequenceNode && child.Tag == "!!null" {
+				lines = append(lines, child.Line)
+			}
+			walk(child)
+		}
+	}
+	walk(&doc)
+	return lines
+}
+
+// HasSecondDocument reports whether a file holds more than one YAML document. Decoding reads the first one and ignores
+// the rest.
+func HasSecondDocument(data []byte) bool {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	var doc yaml.Node
+	return decoder.Decode(&doc) == nil && decoder.Decode(&doc) != io.EOF
 }
 
 // Encode writes a document as YAML with two-space indents.

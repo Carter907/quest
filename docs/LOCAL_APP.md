@@ -1,6 +1,6 @@
 # Plan: local app and MCP server
 
-- **Status:** design agreed 2026-12-28. Phase 1 is in progress.
+- **Status:** design agreed 2026-12-28. Phase 1 is done.
 - **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Studio.
 
 ## Decisions
@@ -49,7 +49,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Add a lock per graph that works across processes.
 - [x] Reject a save if the file changed after it was read.
 - [x] Add functions to create and save standalone quizzes.
-- [ ] Bring over any checks that only the skill's Python validators do.
+- [x] Bring over any checks that only the skill's Python validators do.
 
 ### 2. MCP server
 

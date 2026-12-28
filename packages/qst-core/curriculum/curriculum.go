@@ -2,13 +2,13 @@ package curriculum
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/internal/studyfile"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
@@ -216,11 +216,19 @@ func (r *rawGuideRef) UnmarshalYAML(value *yaml.Node) error {
 }
 
 type rawQuizRef struct {
-	ID               string  `yaml:"id"`
-	Title            string  `yaml:"title"`
-	SuggestedPath    string  `yaml:"suggested_path"`
-	MasteryThreshold float64 `yaml:"mastery_threshold"`
-	Optional         bool    `yaml:"optional"`
+	ID               string   `yaml:"id"`
+	Title            string   `yaml:"title"`
+	SuggestedPath    string   `yaml:"suggested_path"`
+	MasteryThreshold *float64 `yaml:"mastery_threshold"`
+	Optional         bool     `yaml:"optional"`
+}
+
+// threshold returns the mastery threshold, or 0 if it isn't set.
+func (r rawQuizRef) threshold() float64 {
+	if r.MasteryThreshold == nil {
+		return 0
+	}
+	return *r.MasteryThreshold
 }
 
 func (r *rawQuizRef) UnmarshalYAML(value *yaml.Node) error {
@@ -407,48 +415,24 @@ func loadCurriculumFile(rootDir string, filePath string) (*parsedCurriculum, err
 
 func loadAllParsed(dirPath string) ([]parsedCurriculum, error) {
 	cDir := curriculumsDir(dirPath)
-	info, err := os.Stat(cDir)
-	if os.IsNotExist(err) || (err == nil && !info.IsDir()) {
-		return []parsedCurriculum{}, nil
-	} else if err != nil {
+	files, _, err := studyfile.Files(cDir)
+	if err != nil {
 		return nil, err
 	}
 
 	results := make([]parsedCurriculum, 0)
 	seenIDs := make(map[string]string)
 
-	err = filepath.WalkDir(cDir, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		name := d.Name()
-		if d.IsDir() {
-			if path != cDir && strings.HasPrefix(name, ".") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if strings.HasPrefix(name, ".") {
-			return nil
-		}
-		ext := strings.ToLower(filepath.Ext(name))
-		if ext != ".yaml" && ext != ".yml" {
-			return nil
-		}
-
-		parsed, loadErr := loadCurriculumFile(cDir, path)
-		if loadErr != nil {
-			return loadErr
+	for _, path := range files {
+		parsed, err := loadCurriculumFile(cDir, path)
+		if err != nil {
+			return nil, err
 		}
 		if prevPath, exists := seenIDs[parsed.id]; exists {
-			return fmt.Errorf("duplicate curriculum id %q in %s and %s", parsed.id, prevPath, path)
+			return nil, fmt.Errorf("duplicate curriculum id %q in %s and %s", parsed.id, prevPath, path)
 		}
 		seenIDs[parsed.id] = path
 		results = append(results, *parsed)
-		return nil
-	})
-	if err != nil {
-		return nil, err
 	}
 
 	sort.Slice(results, func(i, j int) bool {
@@ -544,7 +528,7 @@ func resolveStatic(dirPath string, p parsedCurriculum, snap *staticWorkspaceSnap
 			if qid == "" {
 				continue
 			}
-			threshold := rq.MasteryThreshold
+			threshold := rq.threshold()
 			if threshold <= 0 || threshold > 1 {
 				threshold = DefaultQuizMasteryThreshold
 			}
