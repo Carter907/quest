@@ -68,4 +68,35 @@ describe('GraphBackend', () => {
     );
     expect(backend.resolveMaterialUrl('')).toBe('');
   });
+
+  it('gives images a new address after one changes', () => {
+    const { backend } = serve();
+    backend.imageVersion = 'v2';
+    expect(backend.resolveImageUrl('a.svg#part', '')).toBe(
+      '/api/graphs/My%20graph/images/a.svg?v=v2#part'
+    );
+    expect(backend.resolveImageUrl('https://example.com/a.png', '')).toBe('https://example.com/a.png');
+  });
+
+  it('asks for progress once, and never replaces it with an older copy', async () => {
+    const { backend, requests } = serve([200, PROGRESS], [200, PROGRESS]);
+    await Promise.all([
+      backend.loadPracticeHistory(),
+      backend.loadQuizHistory(),
+      backend.loadCurriculumChecks()
+    ]);
+    expect(requests).toHaveLength(1);
+
+    const saved = { ...PROGRESS, practice: { q9: { item_id: 'q9', attempts: 1 } } };
+    let answerOld = (_: Response) => {};
+    vi.stubGlobal('fetch', (_: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? Promise.resolve(new Response(JSON.stringify(saved)))
+        : new Promise<Response>((resolve) => (answerOld = resolve))
+    );
+    const loading = backend.loadPracticeHistory();
+    await backend.recordPracticeAttempt('q9', 'Loops', true);
+    answerOld(new Response(JSON.stringify(PROGRESS)));
+    expect(await loading).toEqual(saved.practice);
+  });
 });

@@ -249,10 +249,12 @@ func TestLibraryHidesFilesOutsideIt(t *testing.T) {
 func TestRun(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"demo/manifest.yaml": "title: Demo\n"})
 	out, in := io.Pipe()
 	stopped := make(chan error, 1)
 	go func() {
-		stopped <- Run(ctx, openLibrary(t, t.TempDir()), testApp, 0, in)
+		stopped <- Run(ctx, openLibrary(t, root), testApp, 0, in)
 		_ = in.Close()
 	}()
 
@@ -297,8 +299,18 @@ func TestRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = spare.Close() }()
+	// A page that watches for changes mustn't either.
+	watching, err := client.Get("http://" + link.Host + "/api/graphs/demo/changes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = watching.Body.Close() }()
 
 	stop()
+	start := time.Now()
+	if _, err := io.Copy(io.Discard, watching.Body); err != nil || time.Since(start) > time.Second {
+		t.Errorf("the watching page was cut off after %v: %v", time.Since(start), err)
+	}
 	select {
 	case err := <-stopped:
 		if err != nil {

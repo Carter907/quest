@@ -39,6 +39,8 @@ func Run(ctx context.Context, lib *library.Library, app fs.FS, port int, out io.
 	server := &http.Server{
 		Handler:           newHandler(lib, app, port, token),
 		ReadHeaderTimeout: 10 * time.Second,
+		// Pages that watch for changes keep a request open, which has to end when quest stops.
+		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	if _, err := fmt.Fprintf(out, "Open this link to use the app. It works until you stop quest with Ctrl+C.\n\n  http://127.0.0.1:%d/open?token=%s\n\n", port, token); err != nil {
 		return errors.Join(err, listener.Close())
@@ -86,6 +88,7 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	api.HandleFunc("GET /api/graphs/{graph}/curriculums/{curriculum}", serveGraph(s, loadCurriculum))
 	api.HandleFunc("GET /api/graphs/{graph}/images/{path...}", s.getImage)
 	api.HandleFunc("GET /api/graphs/{graph}/materials/{path...}", s.getMaterial)
+	api.HandleFunc("GET /api/graphs/{graph}/changes", s.watchGraph)
 	api.HandleFunc("GET /api/graphs/{graph}/progress", serveGraph(s, loadProgress))
 	api.HandleFunc("POST /api/graphs/{graph}/progress/practice", saveProgress(s, savePracticeAttempt))
 	api.HandleFunc("POST /api/graphs/{graph}/progress/quizzes", saveProgress(s, saveQuizAttempt))

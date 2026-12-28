@@ -49,7 +49,24 @@ export default function LibraryPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    loadLibrary().then(setLibrary, (err: Error) => setError(err.message));
+    const load = () => {
+      if (document.hidden) return;
+      loadLibrary().then(
+        (latest) => {
+          setLibrary(latest);
+          setError('');
+        },
+        (err: Error) => setError(err.message)
+      );
+    };
+    load();
+    // Graphs may have changed while the reader was in another tab or window.
+    document.addEventListener('visibilitychange', load);
+    window.addEventListener('focus', load);
+    return () => {
+      document.removeEventListener('visibilitychange', load);
+      window.removeEventListener('focus', load);
+    };
   }, []);
 
   return (

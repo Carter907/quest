@@ -71,12 +71,11 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] **Library page:** `quest serve` lists the graphs. The browser app is built into the program, so it runs from any folder.
 - [x] **Graph data:** `quest serve` sends guides, questions, images and course files, and saves progress to the graph.
 - [x] Reading, map, practice, quizzes and curriculums.
-- [ ] Live updates when files change.
+- [x] Live updates when files change.
 
 ### 5. Studio mode
 
 - [ ] Replace the generated Wails calls and types with a typed client, then move the editors over.
-- [ ] Move the file watcher out of `apps/studio/internal/`, where Go doesn't let another app import it. `quest serve` has its own image server, because Studio's holds one graph at a time.
 - [ ] Add a server-side folder browser, because a web page can't read a folder's real path.
 - [ ] Add screens for learners and teaching styles.
 - [ ] Record dictation in the browser and pass the audio to Whisper.

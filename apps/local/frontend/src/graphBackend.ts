@@ -1,3 +1,4 @@
+import { makeObservable, observable } from 'mobx';
 import type { QstBackend, QstCapabilities } from '@qst/ui/backend';
 import { encodePath, resolveImagePath } from '@qst/ui/imagePaths';
 import type { GraphOverview, practice, quiz } from '@qst/ui/models';
@@ -10,13 +11,24 @@ export class GraphBackend implements DataProvider, QstBackend {
     mathliveFontsDir: '/assets/mathlive/fonts'
   };
 
+  /** Set to a new value when an image changes, or the browser would keep showing the one it has. */
+  imageVersion = '';
+
   private readonly api: GraphApi;
   private readonly onProblem: (message: string) => void;
   private progress: Progress = { practice: {}, quizzes: {}, curriculum_checks: {} };
+  /** Counts saves as they start and finish. */
+  private saves = 0;
+  private loadingProgress: Promise<Progress> | null = null;
 
   constructor(name: string, onProblem: (message: string) => void) {
     this.api = new GraphApi(name);
     this.onProblem = onProblem;
+    makeObservable(this, { imageVersion: observable });
+  }
+
+  get changesUrl(): string {
+    return this.api.changesUrl();
   }
 
   loadManifest(): Promise<GraphOverview> {
@@ -73,14 +85,26 @@ export class GraphBackend implements DataProvider, QstBackend {
   }
 
   resolveImageUrl(src: string, sourceDir: string): string {
-    return resolveImagePath(src, sourceDir, (path) => this.api.imageUrl(path));
+    const query = this.imageVersion && `?v=${encodeURIComponent(this.imageVersion)}`;
+    return resolveImagePath(src, sourceDir, (path) => this.api.imageUrl(path) + query);
   }
 
   // The stores don't handle a failure here, so report it and carry on with the progress already known.
 
-  private async loadProgress(): Promise<Progress> {
+  /** Shares one request, because the stores ask for each part of the progress at the same time. */
+  private loadProgress(): Promise<Progress> {
+    this.loadingProgress ??= this.fetchProgress().finally(() => {
+      this.loadingProgress = null;
+    });
+    return this.loadingProgress;
+  }
+
+  private async fetchProgress(): Promise<Progress> {
+    const { saves } = this;
     try {
-      this.progress = await this.api.progress();
+      const progress = await this.api.progress();
+      // An answer saved in the meantime may be missing from this, and saving it returned everything.
+      if (saves === this.saves) this.progress = progress;
     } catch (err) {
       this.onProblem(`Your saved progress couldn't be loaded: ${(err as Error).message}`);
     }
@@ -91,8 +115,10 @@ export class GraphBackend implements DataProvider, QstBackend {
     kind: 'practice' | 'quizzes' | 'curriculums',
     change: object
   ): Promise<Progress> {
+    this.saves++;
     try {
       this.progress = await this.api.saveProgress(kind, change);
+      this.saves++;
     } catch (err) {
       this.onProblem(`This wasn't saved: ${(err as Error).message}`);
     }

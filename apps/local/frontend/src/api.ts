@@ -86,6 +86,11 @@ export class GraphApi {
     });
   }
 
+  /** Where to listen for changes to the graph's files. */
+  changesUrl(): string {
+    return `${this.root}/changes`;
+  }
+
   /** Takes a path that is already encoded. */
   imageUrl(path: string): string {
     return `${this.root}/images/${path}`;
