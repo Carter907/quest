@@ -137,6 +137,14 @@ export class SessionRunner {
     this.result = null;
   }
 
+  /** Updates a renamed guide in the cards of this run, which keep their order and answers. */
+  renameGuide(oldId: string, newId: string) {
+    const rename = (card: quiz.QuizItemDTO) =>
+      card.guide_id === oldId ? { ...card, guide_id: newId } : card;
+    this.deck = this.deck.map(rename);
+    this.lastRunItems = this.lastRunItems.map(rename);
+  }
+
   saveCurrentSnapshot() {
     if (this.deck.length === 0) return;
     this.snapshots = {

@@ -807,6 +807,7 @@ class StudioState implements QstAppState {
         if (this.practice.practiceAnchorGuideId === oldId) {
           this.practice.practiceAnchorGuideId = newId;
         }
+        this.practice.practiceSession.renameGuide(oldId, newId);
         // Update the open quiz in place, because reloading it would reset a run in progress.
         const quiz = this.quiz.selectedQuiz;
         if (quiz) {
@@ -824,6 +825,7 @@ class StudioState implements QstAppState {
         });
       });
       await this.practice.loadHistory();
+      await this.reloadPracticeQuestions();
       await this.curriculum.refreshInPlace();
       if (wasSelected) {
         await this.selectGuide(newId, { force: true });
@@ -832,6 +834,16 @@ class StudioState implements QstAppState {
       }
     }
     return res;
+  }
+
+  private async reloadPracticeQuestions() {
+    const all = await this.backend.loadAllItems();
+    runInAction(() => {
+      this.allItems = all;
+      if (this.practice.practiceSession.stage !== 'running') {
+        this.practice.refreshPracticePool();
+      }
+    });
   }
 
   async previewDeleteGuide(
@@ -870,6 +882,7 @@ class StudioState implements QstAppState {
         }
       });
       await this.practice.loadHistory();
+      await this.reloadPracticeQuestions();
       await this.curriculum.refreshInPlace();
       if (wasSelected) {
         if (res.graph.guides.length > 0) {

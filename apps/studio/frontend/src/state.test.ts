@@ -9,7 +9,7 @@ const GUIDE = {
   sub_guides: [],
   tags: []
 };
-const GRAPH = { title: 'Open Graph', scopes: ['concept'], tours: [], guides: [GUIDE] };
+const GRAPH = { title: 'Open Graph', scopes: ['concept'], tours: [], guides: [GUIDE, { ...GUIDE, id: 'Maps' }] };
 const QUESTION = { id: 'q1', guide_id: 'Loops', type: 'essay', prompt: 'Why?', segment: 'ALL' };
 const QUIZ = {
   id: 'drills',
@@ -21,21 +21,28 @@ const QUIZ = {
 
 /** Opens Studio on /open, with a backend that can't load /unreadable. */
 async function openStudio() {
+  let questions = [QUESTION, { ...QUESTION, id: 'q2' }, { ...QUESTION, id: 'q3', guide_id: 'Maps' }];
   const responses: Record<string, (...args: any[]) => unknown> = {
     LoadGraph: (dir: string) => {
       if (dir === '/unreadable') throw new Error('this graph uses format 2');
       return { ...GRAPH, title: dir };
     },
     GetGuide: () => GUIDE,
-    GetQuizItems: () => [QUESTION],
+    GetQuizItems: (_dir: string, guideId: string) =>
+      questions.filter((q) => !guideId || q.guide_id === guideId),
     GetPracticeHistory: () => ({}),
     GetQuizPracticeHistory: () => ({}),
     ListStandaloneQuizzes: () => [QUIZ],
     GetStandaloneQuiz: () => QUIZ,
-    RenameGuide: (_dir: string, _oldId: string, newId: string) => ({
-      saved: true,
-      graph: { ...GRAPH, guides: [{ ...GUIDE, id: newId }] }
-    })
+    RenameGuide: (_dir: string, oldId: string, newId: string) => {
+      questions = questions.map((q) => (q.guide_id === oldId ? { ...q, guide_id: newId } : q));
+      const guides = GRAPH.guides.map((g) => (g.id === oldId ? { ...g, id: newId } : g));
+      return { saved: true, graph: { ...GRAPH, guides } };
+    },
+    DeleteGuide: (_dir: string, id: string) => {
+      questions = questions.filter((q) => q.guide_id !== id);
+      return { saved: true, graph: { ...GRAPH, guides: GRAPH.guides.filter((g) => g.id !== id) } };
+    }
   };
   const calls: { method: string; args: any[] }[] = [];
   const App = new Proxy(
@@ -108,5 +115,38 @@ describe('renaming a guide', () => {
     expect(studio.quiz.selectedQuiz?.related_guides).toEqual(['Variables', 'For Loops']);
     expect(studio.quiz.quizStage).toBe('running');
     expect(studio.quiz.quizIndex).toBe(1);
+  });
+
+  it('keeps its questions in Practice', async () => {
+    const { studio } = await openStudio();
+
+    await studio.renameGuide('Loops', 'For Loops');
+    expect(studio.practice.practicePool.map((q) => q.id)).toEqual(['q1', 'q2']);
+  });
+
+  it('updates the cards of a practice run without resetting it', async () => {
+    const { studio, calls } = await openStudio();
+    await studio.practice.startPracticeRun();
+    await studio.practice.nextPracticeCard();
+
+    await studio.renameGuide('Loops', 'For Loops');
+    expect(studio.practice.practiceSession.index).toBe(1);
+    await studio.practice.selfGradeEssay(true);
+    const attempt = calls.find((call) => call.method === 'RecordPracticeAttempt');
+    expect(attempt?.args).toEqual(['/open', 'q2', 'For Loops', true]);
+    expect(studio.selectedGuideId).toBe('For Loops');
+  });
+});
+
+describe('deleting a guide', () => {
+  beforeEach(() => vi.resetModules());
+
+  it('removes its deleted questions from Practice', async () => {
+    const { studio } = await openStudio();
+    await studio.practice.setPracticeScope('graph');
+    expect(studio.practice.practicePool.map((q) => q.id)).toEqual(['q1', 'q2', 'q3']);
+
+    await studio.deleteGuide('Loops', { unlink_references: true, item_action: 'delete' });
+    expect(studio.practice.practicePool.map((q) => q.id)).toEqual(['q3']);
   });
 });
