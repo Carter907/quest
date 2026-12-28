@@ -165,6 +165,25 @@ const App = observer(function App() {
       studio.handleStudyKeydown(e);
     };
 
+    const handleFocusOut = (e: FocusEvent) => {
+      // Moving to the editor's own search panel isn't leaving it.
+      const editor = e.target instanceof Element ? e.target.closest('.cm-editor') : null;
+      if (editor && e.relatedTarget instanceof Node && editor.contains(e.relatedTarget)) return;
+      studio.editor.autoSaveGuideDraft();
+    };
+
+    const handleClick = () => {
+      // Removing a tag or link removes its button too, so no focus change follows the edit.
+      if (!document.activeElement?.closest('input, textarea, select, .cm-editor')) {
+        studio.editor.autoSaveGuideDraft();
+      }
+    };
+
+    const handleWindowBlur = () => studio.editor.autoSaveGuideDraft();
+
+    window.addEventListener('focusout', handleFocusOut);
+    window.addEventListener('click', handleClick);
+    window.addEventListener('blur', handleWindowBlur);
     window.addEventListener('keydown', handleGlobalKeydown);
     window.addEventListener('wheel', handleGlobalWheel, { passive: false });
     window.addEventListener('resize', handleResize);
@@ -198,6 +217,9 @@ const App = observer(function App() {
     );
 
     return () => {
+      window.removeEventListener('focusout', handleFocusOut);
+      window.removeEventListener('click', handleClick);
+      window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('keydown', handleGlobalKeydown);
       window.removeEventListener('wheel', handleGlobalWheel);
       window.removeEventListener('resize', handleResize);

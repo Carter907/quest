@@ -169,7 +169,7 @@ const GuideSidebar = observer(function GuideSidebar() {
     };
 
     if (studio.editor.isGuideDraftDirty && studio.editor.guideDraft?.guideId === moving.id) {
-      studio.editor.runWithUnsavedGuard(`move "${moving.id}"`, performMove);
+      void studio.editor.runWithUnsavedGuard(`move "${moving.id}"`, performMove);
     } else {
       void performMove();
     }

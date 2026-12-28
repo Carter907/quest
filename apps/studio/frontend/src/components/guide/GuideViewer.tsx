@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { observer } from 'mobx-react-lite';
 import BaseGuideViewer, { GuideBlocksList } from '@qst/ui/components/guide/GuideViewer';
 import { parseMarkdownBlocksWithLines } from '@qst/ui/markdown';
@@ -9,6 +9,9 @@ import {
 } from '../../stores/guideEditorHelpers';
 
 const GuideEditor = lazy(() => import('./GuideEditor'));
+
+/** Stops a button from taking focus, which would save automatically before its click. */
+const keepEditorFocus = (e: MouseEvent) => e.preventDefault();
 
 const GuideViewer = observer(function GuideViewer() {
   const overflowRef = useRef<HTMLDivElement | null>(null);
@@ -22,7 +25,7 @@ const GuideViewer = observer(function GuideViewer() {
 
   useEffect(() => {
     if (!showOverflow) return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: globalThis.MouseEvent) => {
       if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
         setShowOverflow(false);
       }
@@ -91,7 +94,7 @@ const GuideViewer = observer(function GuideViewer() {
         {draft.externalConflict && (
           <div className="px-4 py-2 bg-status-warn/10 border-b border-status-warn/30 flex flex-wrap justify-between items-center gap-2 text-xs shrink-0">
             <span className="text-status-warn font-medium">
-              This guide was modified externally on disk while you have unsaved edits.
+              This guide was modified externally on disk. Your edits won’t be saved until you choose a version.
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -315,15 +318,25 @@ const GuideViewer = observer(function GuideViewer() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => studio.editor.exitGuideEditMode(false)}
-                disabled={draft.saving}
-                title={isDirty ? 'Discard or save changes' : 'Return to Read mode'}
+                onMouseDown={keepEditorFocus}
+                onClick={() => void studio.editor.revertGuideDraft()}
+                disabled={!studio.editor.canRevertGuideDraft}
+                title="Restore the version from when you started editing"
               >
-                {isDirty ? 'Cancel' : 'Done'}
+                Revert
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => studio.editor.exitGuideEditMode(false)}
+                title="Return to Read mode (Ctrl+E)"
+              >
+                Done
               </button>
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
+                onMouseDown={keepEditorFocus}
                 onClick={() => void studio.editor.saveGuideDraft()}
                 disabled={!isDirty || draft.saving}
                 title="Save guide (Ctrl+S)"

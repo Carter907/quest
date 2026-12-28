@@ -52,6 +52,13 @@ export function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n/g, '\n');
 }
 
+/** Reports whether saving `body` would leave `savedBody` unchanged. Saving drops a final newline. */
+export function isSameSavedBody(body: string, savedBody: string | undefined): boolean {
+  const next = normalizeLineEndings(body);
+  const saved = normalizeLineEndings(savedBody || '');
+  return next === saved || next.replace(/\n$/, '') === saved;
+}
+
 /** Returns the smallest single edit that turns `current` into `next`, or null if they match. */
 export function findTextChange(
   current: string,
@@ -87,7 +94,7 @@ export function isGuideDraftDirty(
     return normalizeLineEndings(draft.rawContent) !== normalizeLineEndings(baseline.raw_content || '');
   }
   if ((draft.scope || '') !== (baseline.scope || '')) return true;
-  if (normalizeLineEndings(draft.body) !== normalizeLineEndings(baseline.body || '')) return true;
+  if (!isSameSavedBody(draft.body, baseline.body)) return true;
 
   const baseTags = baseline.tags || [];
   if (draft.tags.length !== baseTags.length) return true;

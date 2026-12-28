@@ -11,6 +11,7 @@ import {
   createGuideDraftSnapshot,
   formatGuideSaveIssuesToast,
   isGuideDraftDirty as computeGuideDraftDirty,
+  isSameSavedBody,
   normalizeLineEndings,
   serializeStructuredToRaw,
   type EditableSubGuide,
@@ -25,6 +26,8 @@ export interface GuideDraftState extends GuideDraftSnapshot {
   splitPreview: boolean;
   loadedModifiedAt: number;
   baselineGuide: graph.GuideDetailDTO;
+  /** The guide as it was when editing started, or when it was last reloaded from disk. */
+  originalGuide: graph.GuideDetailDTO;
   externalConflict: boolean;
   externalDiskGuide: graph.GuideDetailDTO | null;
   saving: boolean;
@@ -34,7 +37,8 @@ export interface GuideDraftState extends GuideDraftSnapshot {
 
 export interface PendingUnsavedGuard {
   actionLabel: string;
-  confirmLabel?: string;
+  reason: 'save-failed' | 'disk-conflict';
+  message: string;
   onContinue: () => Promise<void> | void;
 }
 
@@ -55,6 +59,10 @@ export interface EditorStoreHost {
     learningPath: string[];
     result: graph.GraphMutationResultDTO;
   }): Promise<void>;
+}
+
+function hasSameFileContent(a: graph.GuideDetailDTO, b: graph.GuideDetailDTO): boolean {
+  return normalizeLineEndings(a.raw_content || '') === normalizeLineEndings(b.raw_content || '');
 }
 
 export class EditorStore {
@@ -86,13 +94,19 @@ export class EditorStore {
     return computeGuideDraftDirty(this.guideDraft, this.guideDraft.baselineGuide);
   }
 
+  get canRevertGuideDraft(): boolean {
+    if (!this.isGuideEditing || !this.guideDraft || this.guideDraft.externalConflict) return false;
+    const { baselineGuide, originalGuide } = this.guideDraft;
+    return this.isGuideDraftDirty || !hasSameFileContent(baselineGuide, originalGuide);
+  }
+
   clearDraft() {
     this.guideDraft = null;
   }
 
   private buildDraftFromDetail(
     detail: graph.GuideDetailDTO,
-    opts: { splitPreview: boolean; rawMode: boolean }
+    opts: { splitPreview: boolean; rawMode: boolean; originalGuide?: graph.GuideDetailDTO }
   ): GuideDraftState {
     const snap = createGuideDraftSnapshot(detail);
     return {
@@ -103,6 +117,7 @@ export class EditorStore {
       rawMode: opts.rawMode,
       loadedModifiedAt: detail.modified_at || 0,
       baselineGuide: detail,
+      originalGuide: opts.originalGuide ?? detail,
       externalConflict: false,
       externalDiskGuide: null,
       saving: false,
@@ -138,7 +153,7 @@ export class EditorStore {
   exitGuideEditMode(force = false) {
     if (!this.guideDraft) return;
     if (!force && this.isGuideDraftDirty) {
-      this.runWithUnsavedGuard('exit Edit mode', () => {
+      void this.runWithUnsavedGuard('exit Edit mode', () => {
         this.guideDraft = null;
       });
       return;
@@ -146,16 +161,50 @@ export class EditorStore {
     this.guideDraft = null;
   }
 
-  runWithUnsavedGuard(
-    actionLabel: string,
-    onContinue: () => Promise<void> | void,
-    confirmLabel?: string
-  ) {
-    if (!this.isGuideDraftDirty) {
-      void onContinue();
+  /**
+   * Saves any edits, then continues. Asks what to do only if continuing would lose edits.
+   */
+  async runWithUnsavedGuard(actionLabel: string, onContinue: () => Promise<void> | void) {
+    if ((this.isGuideDraftDirty || this.activeSave) && !(await this.flushGuideDraft())) {
+      this.promptUnsavedChanges(actionLabel, onContinue);
       return;
     }
-    this.pendingUnsavedGuard = { actionLabel, confirmLabel, onContinue };
+    await onContinue();
+  }
+
+  private promptUnsavedChanges(actionLabel: string, onContinue: () => Promise<void> | void) {
+    this.pendingUnsavedGuard = {
+      actionLabel,
+      onContinue,
+      reason: this.guideDraft?.externalConflict ? 'disk-conflict' : 'save-failed',
+      message:
+        this.guideDraft?.errorMessage || this.guideDraft?.blockingIssues[0]?.message || ''
+    };
+  }
+
+  /** Saves until no edits remain. Returns false if some edits couldn't be saved. */
+  async flushGuideDraft(): Promise<boolean> {
+    while (this.isGuideDraftDirty || this.activeSave) {
+      if (this.guideDraft?.externalConflict) return false;
+      const saved = await this.saveGuideDraft({ automatic: true });
+      if (!saved) return !this.isGuideDraftDirty;
+    }
+    return true;
+  }
+
+  /** Saves after focus leaves the editor, unless the user has to make a choice first. */
+  autoSaveGuideDraft() {
+    if (!this.isGuideDraftDirty || this.guideDraft?.externalConflict || this.pendingUnsavedGuard) {
+      return;
+    }
+    if (this.activeSave) {
+      // Pick up edits made during that save, but don't retry right away if it failed.
+      void this.activeSave.then((saved) => {
+        if (saved) this.autoSaveGuideDraft();
+      });
+      return;
+    }
+    void this.saveGuideDraft({ automatic: true });
   }
 
   syncUnsavedChangesToHost(dirty: boolean) {
@@ -167,15 +216,11 @@ export class EditorStore {
   }
 
   handleWindowCloseRequested() {
-    this.runWithUnsavedGuard(
-      'close Quest Studio',
-      async () => {
-        if (typeof window !== 'undefined' && (window as any).go?.main?.App?.ConfirmClose) {
-          await ConfirmClose();
-        }
-      },
-      'Save & Quit'
-    );
+    void this.runWithUnsavedGuard('close Quest Studio', async () => {
+      if (typeof window !== 'undefined' && (window as any).go?.main?.App?.ConfirmClose) {
+        await ConfirmClose();
+      }
+    });
   }
 
   async resolveUnsavedGuard(choice: 'cancel' | 'discard' | 'save') {
@@ -188,8 +233,10 @@ export class EditorStore {
     }
 
     if (choice === 'discard') {
+      const diskGuide = this.guideDraft?.externalDiskGuide;
       this.pendingUnsavedGuard = null;
       this.guideDraft = null;
+      if (diskGuide) this.host.applySelectedGuideDetail(diskGuide);
       await pending.onContinue();
       return;
     }
@@ -198,8 +245,9 @@ export class EditorStore {
     this.pendingUnsavedGuard = null;
     const ok = await this.saveGuideDraft();
     if (ok) {
-      this.guideDraft = null;
       await pending.onContinue();
+    } else {
+      this.promptUnsavedChanges(pending.actionLabel, pending.onContinue);
     }
   }
 
@@ -301,36 +349,29 @@ export class EditorStore {
       return;
     }
 
-    if (draft.baselineGuide.parse_error) {
-      this.host.setStatusMessage(
-        'Fix YAML frontmatter syntax and save before switching to Structured Editor'
-      );
-      return;
-    }
-
-    if (this.isGuideDraftDirty) {
-      this.runWithUnsavedGuard('switch back to structured mode', () => {
-        if (this.host.selectedGuide) {
-          this.startEditingGuide({ rawMode: false, splitPreview: false });
-        }
-      });
-      return;
-    }
-
-    const fresh = createGuideDraftSnapshot(draft.baselineGuide);
-    this.guideDraft = {
-      ...draft,
-      ...fresh,
-      rawMode: false
-    };
-    this.clearDraftErrors();
+    void this.runWithUnsavedGuard('switch back to structured mode', () => {
+      const saved = this.guideDraft;
+      if (!saved) {
+        this.startEditingGuide({ rawMode: false, splitPreview: false });
+        return;
+      }
+      if (saved.baselineGuide.parse_error) {
+        this.host.setStatusMessage(
+          'Fix YAML frontmatter syntax before switching to Structured Editor'
+        );
+        return;
+      }
+      this.guideDraft = { ...saved, ...createGuideDraftSnapshot(saved.baselineGuide) };
+      this.clearDraftErrors();
+    });
   }
 
   syncCleanDraftIfMatching(updatedGuide: graph.GuideDetailDTO) {
     if (this.guideDraft && this.guideDraft.guideId === updatedGuide.id && !this.isGuideDraftDirty) {
       this.guideDraft = this.buildDraftFromDetail(updatedGuide, {
         splitPreview: this.guideDraft.splitPreview,
-        rawMode: this.guideDraft.rawMode
+        rawMode: this.guideDraft.rawMode,
+        originalGuide: this.guideDraft.originalGuide
       });
     }
   }
@@ -343,9 +384,7 @@ export class EditorStore {
     if (!this.isGuideEditing || !this.guideDraft) {
       return false;
     }
-    const diskChanged =
-      normalizeLineEndings(diskGuide.raw_content || '') !==
-      normalizeLineEndings(this.guideDraft.baselineGuide.raw_content || '');
+    const diskChanged = !hasSameFileContent(diskGuide, this.guideDraft.baselineGuide);
 
     if (this.isGuideDraftDirty) {
       if (diskChanged) {
@@ -359,7 +398,8 @@ export class EditorStore {
     this.host.applySelectedGuideDetail(diskGuide);
     this.guideDraft = this.buildDraftFromDetail(diskGuide, {
       splitPreview: this.guideDraft.splitPreview,
-      rawMode: this.guideDraft.rawMode
+      rawMode: this.guideDraft.rawMode,
+      originalGuide: diskChanged ? diskGuide : this.guideDraft.originalGuide
     });
     return true;
   }
@@ -379,14 +419,24 @@ export class EditorStore {
 
   /**
    * Saves the open draft. If a save is already running, waits for it and then saves again
-   * only if edits remain.
+   * only if edits remain. Automatic saves show no pop-ups and never replace an outside change.
    */
-  async saveGuideDraft(): Promise<boolean> {
+  async saveGuideDraft(options?: { automatic?: boolean }): Promise<boolean> {
     if (this.activeSave) {
       const saved = await this.activeSave;
-      return this.isGuideDraftDirty ? this.saveGuideDraft() : saved;
+      return this.isGuideDraftDirty ? this.saveGuideDraft(options) : saved;
     }
-    const save = this.writeGuideDraft();
+    return this.trackSave(this.writeGuideDraft({ automatic: options?.automatic }));
+  }
+
+  /** Restores and saves the guide as it was when editing started. */
+  async revertGuideDraft(): Promise<boolean> {
+    while (this.activeSave) await this.activeSave;
+    if (!this.canRevertGuideDraft) return false;
+    return this.trackSave(this.writeGuideDraft({ revert: true }));
+  }
+
+  private async trackSave(save: Promise<boolean>): Promise<boolean> {
     this.activeSave = save;
     try {
       return await save;
@@ -395,17 +445,44 @@ export class EditorStore {
     }
   }
 
-  private async writeGuideDraft(): Promise<boolean> {
-    if (!this.host.graphDir || !this.guideDraft) return false;
+  /** Checks the file itself, because the watcher reports outside changes late or not at all. */
+  private async changedOnDisk(graphDir: string, draft: GuideDraftState): Promise<boolean> {
+    const diskGuide = await GetGuide(graphDir, draft.guideId);
+    if (this.guideDraft?.guideId !== draft.guideId) return false;
+    if (hasSameFileContent(diskGuide, this.guideDraft.baselineGuide)) return false;
+    this.handleExternalDiskChange(diskGuide);
+    return true;
+  }
+
+  private async writeGuideDraft(options: {
+    automatic?: boolean;
+    revert?: boolean;
+  }): Promise<boolean> {
+    const graphDir = this.host.graphDir;
+    if (!graphDir || !this.guideDraft) return false;
     const draft = this.guideDraft;
     draft.saving = true;
     draft.blockingIssues = [];
     draft.errorMessage = '';
 
     try {
+      if ((options.automatic || options.revert) && (await this.changedOnDisk(graphDir, draft))) {
+        return false;
+      }
+      if (options.revert) {
+        runInAction(() => {
+          const { rawMode, originalGuide } = draft;
+          Object.assign(draft, createGuideDraftSnapshot(originalGuide), { rawMode });
+        });
+      }
       const payload = this.buildSaveRequest(draft);
       const submitted = JSON.stringify(payload);
-      const res = await SaveGuide(this.host.graphDir, payload);
+      if (options.revert) {
+        // Write the original file as it was, rather than rebuilding its frontmatter.
+        payload.raw_mode = true;
+        payload.raw_content = draft.originalGuide.raw_content || '';
+      }
+      const res = await SaveGuide(graphDir, payload);
 
       if (!res.saved) {
         const errs = (res.validation?.issues || []).filter((iss) => iss.severity === 'error');
@@ -423,8 +500,9 @@ export class EditorStore {
         return false;
       }
 
-      const savedGuide = res.guide || (await GetGuide(this.host.graphDir, draft.guideId));
-      const lp = await GetLearningPath(this.host.graphDir, draft.guideId);
+      const savedGuide = res.guide || (await GetGuide(graphDir, draft.guideId));
+      const lp = await GetLearningPath(graphDir, draft.guideId);
+      if (this.host.graphDir !== graphDir) return true;
 
       runInAction(() => {
         const current = this.guideDraft;
@@ -432,8 +510,11 @@ export class EditorStore {
           if (JSON.stringify(this.buildSaveRequest(current)) === submitted) {
             this.guideDraft = this.buildDraftFromDetail(savedGuide, {
               splitPreview: current.splitPreview,
-              rawMode: current.rawMode
+              rawMode: current.rawMode,
+              originalGuide: current.originalGuide
             });
+            // Keep a final newline that saving drops, or it would vanish under the cursor.
+            if (isSameSavedBody(current.body, savedGuide.body)) this.guideDraft.body = current.body;
           } else {
             // Edited during the save, so keep the newer edits and compare them with what was saved.
             current.baselineGuide = savedGuide;
@@ -442,7 +523,10 @@ export class EditorStore {
             current.externalDiskGuide = null;
           }
         }
-        this.host.setStatusMessage(`Saved "${savedGuide.id}"`);
+        this.host.setStatusMessage(
+          options.revert ? `Reverted "${savedGuide.id}"` : `Saved "${savedGuide.id}"`
+        );
+        if (options.automatic) return;
         const issueToast = formatGuideSaveIssuesToast('Saved', savedGuide.id, res.validation);
         if (issueToast) {
           this.host.showToast(issueToast.message, { detail: issueToast.detail, tone: 'warning' });
@@ -489,9 +573,14 @@ export class EditorStore {
 
   keepLocalGuideDraft() {
     if (!this.guideDraft) return;
+    const diskGuide = this.guideDraft.externalDiskGuide;
+    if (diskGuide) {
+      this.guideDraft.baselineGuide = diskGuide;
+      this.guideDraft.originalGuide = diskGuide;
+    }
     this.guideDraft.externalConflict = false;
     this.guideDraft.externalDiskGuide = null;
-    this.host.setStatusMessage('Keeping local edits — press Ctrl+S to save');
+    this.host.setStatusMessage('Keeping local edits');
   }
 }
 

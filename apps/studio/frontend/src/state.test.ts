@@ -241,3 +241,179 @@ describe('editing a guide while it saves', () => {
     expect(studio.editor.isGuideDraftDirty).toBe(true);
   });
 });
+
+describe('saving a guide automatically', () => {
+  beforeEach(() => vi.resetModules());
+
+  /** Opens a guide for editing, backed by files that tests can change or make unwritable. */
+  async function openOnDisk() {
+    const disk = { files: { Loops: '# Loops', Maps: '# Maps' } as Record<string, string>, full: false };
+    const read = (id: string) => ({ ...GUIDE, id, body: disk.files[id], raw_content: disk.files[id] });
+    const validation = {
+      issues: [{ severity: 'error', guide_id: 'Loops', code: 'x', message: 'Missing prerequisite' }]
+    };
+    const { studio, calls } = await openStudio({
+      GetGuide: (_dir: string, id: string) => read(id),
+      SaveGuide: (_dir: string, req: any) => {
+        if (disk.full) throw new Error('disk full');
+        disk.files[req.id] = (req.raw_mode ? req.raw_content : req.body).replace(/\n$/, '');
+        return { saved: true, graph: GRAPH, guide: read(req.id), validation };
+      }
+    });
+    studio.editor.startEditingGuide();
+    return { studio, calls, disk, editor: studio.editor };
+  }
+
+  it('saves before opening the New Guide dialog, without a prompt', async () => {
+    const { studio, disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('edited');
+    studio.openNewGuideModal();
+
+    await vi.waitFor(() => expect(studio.showNewGuideModal).toBe(true));
+    expect(disk.files.Loops).toBe('edited');
+    expect(editor.pendingUnsavedGuard).toBeNull();
+    expect(editor.isGuideEditing).toBe(true);
+  });
+
+  it('saves before switching guides, including during practice', async () => {
+    const { studio, disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('edited');
+    await studio.selectGuide('Maps', { preservePractice: true });
+
+    expect(disk.files).toEqual({ Loops: 'edited', Maps: '# Maps' });
+    expect(studio.selectedGuide?.id).toBe('Maps');
+  });
+
+  it('shows validation pop-ups only for manual saves', async () => {
+    const { studio, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('one');
+    editor.autoSaveGuideDraft();
+    await vi.waitFor(() => expect(editor.isGuideDraftDirty).toBe(false));
+    expect(studio.statusMessage).toBe('Saved "Loops"');
+    expect(studio.layout.toasts).toHaveLength(0);
+
+    editor.updateGuideDraftBody('two');
+    await editor.saveGuideDraft();
+    expect(studio.layout.toasts).toHaveLength(1);
+  });
+
+  it('writes nothing when there are no edits', async () => {
+    const { calls, editor } = await openOnDisk();
+    editor.autoSaveGuideDraft();
+    expect(calls.filter((call) => call.method === 'SaveGuide')).toHaveLength(0);
+  });
+
+  it('keeps a final newline in the editor after saving', async () => {
+    const { editor } = await openOnDisk();
+    editor.updateGuideDraftBody('text\n');
+    await editor.flushGuideDraft();
+    expect(editor.guideDraft?.body).toBe('text\n');
+    expect(editor.isGuideDraftDirty).toBe(false);
+  });
+
+  it('prompts when a save fails, then continues once it works', async () => {
+    const { studio, disk, editor } = await openOnDisk();
+    disk.full = true;
+    editor.updateGuideDraftBody('edited');
+    await studio.selectGuide('Maps');
+    expect(studio.selectedGuideId).toBe('Loops');
+    expect(editor.pendingUnsavedGuard).toMatchObject({ reason: 'save-failed', message: 'disk full' });
+
+    await editor.resolveUnsavedGuard('save');
+    expect(editor.pendingUnsavedGuard?.reason).toBe('save-failed');
+    expect(editor.guideDraft?.body).toBe('edited');
+
+    disk.full = false;
+    await editor.resolveUnsavedGuard('save');
+    expect(disk.files.Loops).toBe('edited');
+    expect(studio.selectedGuideId).toBe('Maps');
+  });
+
+  it('keeps the reason for the prompt when focus changes also try to save', async () => {
+    const { studio, calls, disk, editor } = await openOnDisk();
+    disk.full = true;
+    editor.updateGuideDraftBody('edited');
+    // Clicking another guide moves focus, switches guides, and then counts as a click.
+    editor.autoSaveGuideDraft();
+    const switching = studio.selectGuide('Maps');
+    editor.autoSaveGuideDraft();
+    await switching;
+
+    expect(editor.pendingUnsavedGuard?.message).toBe('disk full');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(calls.filter((call) => call.method === 'SaveGuide')).toHaveLength(2);
+  });
+
+  it('never replaces an outside change until the user chooses', async () => {
+    const { studio, disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('mine');
+    disk.files.Loops = 'theirs';
+    editor.autoSaveGuideDraft();
+    await vi.waitFor(() => expect(editor.guideDraft?.externalConflict).toBe(true));
+    expect(disk.files.Loops).toBe('theirs');
+
+    await studio.selectGuide('Maps');
+    expect(editor.pendingUnsavedGuard?.reason).toBe('disk-conflict');
+    await editor.resolveUnsavedGuard('cancel');
+
+    editor.keepLocalGuideDraft();
+    expect(await editor.flushGuideDraft()).toBe(true);
+    expect(disk.files.Loops).toBe('mine');
+  });
+
+  it('shows the disk version when the user picks it while leaving', async () => {
+    const { studio, disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('mine');
+    disk.files.Loops = 'theirs';
+    editor.exitGuideEditMode();
+    await vi.waitFor(() => expect(editor.pendingUnsavedGuard?.reason).toBe('disk-conflict'));
+
+    await editor.resolveUnsavedGuard('discard');
+    expect(studio.selectedGuide?.body).toBe('theirs');
+    expect(disk.files.Loops).toBe('theirs');
+    expect(editor.isGuideEditing).toBe(false);
+  });
+
+  it('reverts to the version from when editing started', async () => {
+    const { disk, editor } = await openOnDisk();
+    expect(editor.canRevertGuideDraft).toBe(false);
+    for (const body of ['one', 'two']) {
+      editor.updateGuideDraftBody(body);
+      await editor.flushGuideDraft();
+    }
+    editor.updateGuideDraftBody('three');
+
+    expect(await editor.revertGuideDraft()).toBe(true);
+    expect(disk.files.Loops).toBe('# Loops');
+    expect(editor.guideDraft?.body).toBe('# Loops');
+    expect(editor.canRevertGuideDraft).toBe(false);
+  });
+
+  it('does not revert over an outside change', async () => {
+    const { disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('mine');
+    disk.files.Loops = 'theirs';
+    expect(await editor.revertGuideDraft()).toBe(false);
+    expect(disk.files.Loops).toBe('theirs');
+    expect(editor.guideDraft?.body).toBe('mine');
+  });
+
+  it('saves before quitting', async () => {
+    const { calls, disk, editor } = await openOnDisk();
+    editor.updateGuideDraftBody('edited');
+    editor.handleWindowCloseRequested();
+    await vi.waitFor(() => expect(calls.at(-1)?.method).toBe('ConfirmClose'));
+    expect(disk.files.Loops).toBe('edited');
+  });
+
+  it('saves raw edits when switching back to the structured editor', async () => {
+    const { disk, editor } = await openOnDisk();
+    editor.toggleGuideRawMode();
+    editor.updateGuideDraftRawContent('raw edit');
+    editor.toggleGuideRawMode();
+    await vi.waitFor(() => expect(editor.guideDraft?.rawMode).toBe(false));
+    expect(disk.files.Loops).toBe('raw edit');
+    expect(editor.guideDraft?.body).toBe('raw edit');
+    expect(editor.canRevertGuideDraft).toBe(true);
+  });
+});

@@ -19,6 +19,7 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
   }, [pending]);
 
   if (!pending) return null;
+  const conflict = pending.reason === 'disk-conflict';
 
   return (
     <div
@@ -35,13 +36,26 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
       <div className="w-[420px] max-w-full bg-surface border border-border rounded-[2px] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
         <div className="px-4 py-3 border-b border-border bg-card">
           <h2 id="unsaved-changes-title" className="m-0 font-serif text-[15px] font-semibold text-main">
-            Unsaved changes in {guideId}
+            {conflict ? `${guideId} changed on disk` : `Couldn’t save ${guideId}`}
           </h2>
         </div>
 
         <div className="p-4 text-xs text-body leading-[1.55]">
-          You have unsaved edits in <span className="font-mono text-main">{guideId}</span>. Save
-          or discard them before you {pending.actionLabel}?
+          {conflict ? (
+            <>
+              Another program changed <span className="font-mono text-main">{guideId}</span> while
+              you had unsaved edits. Which version do you want to keep before you{' '}
+              {pending.actionLabel}?
+            </>
+          ) : (
+            <>
+              Your latest edits to <span className="font-mono text-main">{guideId}</span> aren’t
+              saved. Try again, or discard them before you {pending.actionLabel}?
+              {pending.message && (
+                <div className="mt-2 text-status-error break-words">{pending.message}</div>
+              )}
+            </>
+          )}
         </div>
 
         <div className="px-4 py-2.5 border-t border-border bg-card flex justify-between items-center gap-2">
@@ -50,7 +64,7 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
             className="btn btn-danger"
             onClick={() => void studio.editor.resolveUnsavedGuard('discard')}
           >
-            Discard
+            {conflict ? 'Use Disk Version' : 'Discard'}
           </button>
           <div className="flex items-center gap-2">
             <button
@@ -65,7 +79,7 @@ const UnsavedChangesModal = observer(function UnsavedChangesModal() {
               className="btn btn-primary"
               onClick={() => void studio.editor.resolveUnsavedGuard('save')}
             >
-              {pending.confirmLabel || 'Save & Continue'}
+              {conflict ? 'Keep My Edits' : 'Try Again'}
             </button>
           </div>
         </div>

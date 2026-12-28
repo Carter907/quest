@@ -205,8 +205,10 @@ class StudioState implements QstAppState {
           if (result.stats) {
             this.graphStats = result.stats;
           }
-          this.applySelectedGuideDetail(savedGuide);
-          this.learningPath = learningPath;
+          if (this.selectedGuideId === savedGuide.id) {
+            this.applySelectedGuideDetail(savedGuide);
+            this.learningPath = learningPath;
+          }
         });
         if (this.practice.practiceSession.stage !== 'running') {
           this.practice.refreshPracticePool();
@@ -479,7 +481,7 @@ class StudioState implements QstAppState {
   // --- Global Modal & Drawer Triggers ---
 
   openNewGraphModal() {
-    this.editor.runWithUnsavedGuard('create a new knowledge graph', () => {
+    void this.editor.runWithUnsavedGuard('create a new knowledge graph', () => {
       this.showSettingsModal = false;
       this.showHealthDrawer = false;
       this.showNewGraphModal = true;
@@ -602,8 +604,11 @@ class StudioState implements QstAppState {
       await this.selectGuide(issue.guide_id, {
         preservePractice: this.practice.practiceSession.stage === 'running'
       });
+      if (this.selectedGuideId !== issue.guide_id) return;
       if (issue.code === 'guide_frontmatter_parse') {
-        this.editor.startEditingGuide({ rawMode: true });
+        await this.editor.runWithUnsavedGuard('open the raw editor', () =>
+          this.editor.startEditingGuide({ rawMode: true })
+        );
       } else if (issue.line && issue.line > 0) {
         const clamped = Math.min(issue.line, Math.max(1, this.guideBodyLines.length));
         this.selectedRanges = [{ start: clamped, end: clamped }];
@@ -638,6 +643,9 @@ class StudioState implements QstAppState {
     }
   ): Promise<graph.GraphMutationResultDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
+    if (this.selectedGuideId === guideId && !(await this.editor.flushGuideDraft())) {
+      throw new Error(`Save or discard your edits to "${guideId}" first`);
+    }
     const detail = await GetGuide(this.graphDir, guideId);
     const next = mutator(detail);
 
@@ -687,7 +695,7 @@ class StudioState implements QstAppState {
 
   openNewGuideModal(defaultFolder = '', defaultId = '') {
     if (!this.graph) return;
-    this.editor.runWithUnsavedGuard('create a new guide', () => {
+    void this.editor.runWithUnsavedGuard('create a new guide', () => {
       this.newGuideDefaultFolder = defaultFolder;
       this.newGuideDefaultId = defaultId;
       this.showNewGuideModal = true;
@@ -701,21 +709,21 @@ class StudioState implements QstAppState {
 
   openRenameGuideModal(guideId: string) {
     if (!this.graph || !guideId) return;
-    this.editor.runWithUnsavedGuard(`rename "${guideId}"`, () => {
+    void this.editor.runWithUnsavedGuard(`rename "${guideId}"`, () => {
       this.lifecycleModal = { type: 'rename', guideId };
     });
   }
 
   openMoveGuideModal(guideId: string) {
     if (!this.graph || !guideId) return;
-    this.editor.runWithUnsavedGuard(`move "${guideId}"`, () => {
+    void this.editor.runWithUnsavedGuard(`move "${guideId}"`, () => {
       this.lifecycleModal = { type: 'move', guideId };
     });
   }
 
   openDeleteGuideModal(guideId: string) {
     if (!this.graph || !guideId) return;
-    this.editor.runWithUnsavedGuard(`delete "${guideId}"`, () => {
+    void this.editor.runWithUnsavedGuard(`delete "${guideId}"`, () => {
       this.lifecycleModal = { type: 'delete', guideId };
     });
   }
@@ -910,7 +918,7 @@ class StudioState implements QstAppState {
   async handleLoadGraph(dir: string, options?: { force?: boolean }) {
     if (!dir) return;
     if (!options?.force && this.editor.isGuideDraftDirty) {
-      this.editor.runWithUnsavedGuard('open another workspace', async () => {
+      await this.editor.runWithUnsavedGuard('open another workspace', async () => {
         await this.handleLoadGraph(dir, { force: true });
       });
       return;
@@ -1134,8 +1142,8 @@ class StudioState implements QstAppState {
     const force = options?.force ?? false;
 
     const guideChanged = this.selectedGuideId !== id;
-    if (guideChanged && !force && !preservePractice && this.editor.isGuideDraftDirty) {
-      this.editor.runWithUnsavedGuard(`switch to "${id}"`, async () => {
+    if (guideChanged && !force && this.editor.isGuideDraftDirty) {
+      await this.editor.runWithUnsavedGuard(`switch to "${id}"`, async () => {
         await this.selectGuide(id, { ...options, force: true });
       });
       return;
