@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useViewer } from './useViewer';
 import HelpMenu from './HelpMenu';
@@ -29,7 +30,7 @@ function PanelIcon({ side }: { side: 'left' | 'right' }) {
 }
 
 /** The bar measures itself, not the window, so it also adapts when the page is zoomed. */
-const ViewerTopBar = observer(function ViewerTopBar() {
+const ViewerTopBar = observer(function ViewerTopBar({ modeSwitch }: { modeSwitch?: ReactNode }) {
   const studio = useViewer();
   const { layout, welcomeOpen, workspaceMode } = studio;
   const quizRunning = workspaceMode === 'quizzes' && studio.quiz.quizStage === 'running';
@@ -66,6 +67,7 @@ const ViewerTopBar = observer(function ViewerTopBar() {
         )}
 
         <ProgressMenu />
+        {modeSwitch}
 
         {studio.graph && (
           <div

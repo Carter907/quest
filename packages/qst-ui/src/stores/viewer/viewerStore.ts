@@ -535,62 +535,34 @@ export class ViewerStore implements QstAppState {
     }
   }
 
-  private syncUrl(replace = false) {
-    if (this.applyingRoute) return;
-    if (this.welcomeOpen) {
-      syncBrowserUrl({ mode: 'welcome' }, replace, this.options.basePath);
-      return;
-    }
+  /** What the viewer shows, as an address inside the graph. */
+  get currentRoute(): AppRoute {
+    if (this.welcomeOpen) return { mode: 'welcome' };
     if (this.workspaceMode === 'curriculums') {
-      syncBrowserUrl(
-        {
-          mode: 'curriculums',
-          curriculumId: this.curriculum.selectedCurriculumId || undefined,
-          unitId: this.curriculum.selectedUnitId || undefined
-        },
-        replace,
-        this.options.basePath
-      );
-      return;
+      return {
+        mode: 'curriculums',
+        curriculumId: this.curriculum.selectedCurriculumId || undefined,
+        unitId: this.curriculum.selectedUnitId || undefined
+      };
     }
     if (this.workspaceMode === 'quizzes') {
-      syncBrowserUrl(
-        { mode: 'quizzes', quizId: this.quiz.selectedQuizId || undefined },
-        replace,
-        this.options.basePath
-      );
-      return;
+      return { mode: 'quizzes', quizId: this.quiz.selectedQuizId || undefined };
     }
-    syncBrowserUrl(
-      {
-        mode: 'graph',
-        guideId: this.selectedGuideId || undefined,
-        lines: this.selectedRanges.length > 0 ? this.selectedRanges : undefined,
-        view: this.layout.graphCenterView === 'map' ? 'map' : undefined
-      },
-      replace,
-      this.options.basePath
-    );
+    return {
+      mode: 'graph',
+      guideId: this.selectedGuideId || undefined,
+      lines: this.selectedRanges.length > 0 ? this.selectedRanges : undefined,
+      view: this.layout.graphCenterView === 'map' ? 'map' : undefined
+    };
+  }
+
+  private syncUrl(replace = false) {
+    if (this.applyingRoute) return;
+    syncBrowserUrl(this.currentRoute, replace, this.options.basePath);
   }
 
   getShareableUrl(): string {
-    const route: AppRoute = this.welcomeOpen
-      ? { mode: 'welcome' }
-      : this.workspaceMode === 'curriculums'
-        ? {
-            mode: 'curriculums',
-            curriculumId: this.curriculum.selectedCurriculumId || undefined,
-            unitId: this.curriculum.selectedUnitId || undefined
-          }
-        : this.workspaceMode === 'quizzes'
-          ? { mode: 'quizzes', quizId: this.quiz.selectedQuizId || undefined }
-          : {
-              mode: 'graph',
-              guideId: this.selectedGuideId || undefined,
-              lines: this.selectedRanges.length > 0 ? this.selectedRanges : undefined,
-              view: this.layout.graphCenterView === 'map' ? 'map' : undefined
-            };
-    const path = addBasePath(buildRouteUrl(route), this.options.basePath ?? '');
+    const path = addBasePath(buildRouteUrl(this.currentRoute), this.options.basePath ?? '');
     if (typeof window !== 'undefined' && window.location) {
       return `${window.location.origin}${path}`;
     }

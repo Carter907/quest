@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { QstProvider } from '../../backend';
 import { PANEL_WIDTH_CONFIGS } from '../../stores/panelWidths';
@@ -53,8 +53,14 @@ function closesSomethingElse(target: EventTarget | null): boolean {
   );
 }
 
+export interface ViewerProps {
+  store: ViewerStore;
+  /** Shown after the graph's title, for an app that has more than one mode. */
+  modeSwitch?: ReactNode;
+}
+
 /** The whole viewer for one graph, filling its parent. */
-const Viewer = observer(function Viewer({ store: studio }: { store: ViewerStore }) {
+const Viewer = observer(function Viewer({ store: studio, modeSwitch }: ViewerProps) {
   const paletteActions = useMemo(() => buildPaletteActions(studio), [studio]);
 
   useEffect(() => {
@@ -168,7 +174,7 @@ const Viewer = observer(function Viewer({ store: studio }: { store: ViewerStore 
   return (
     <QstProvider backend={studio.backend} store={studio}>
       <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
-        <ViewerTopBar />
+        <ViewerTopBar modeSwitch={modeSwitch} />
         <CommandPalette
           extraActions={paletteActions}
           hiddenActionIds={studio.welcomeOpen ? WELCOME_HIDDEN_ACTIONS : undefined}
