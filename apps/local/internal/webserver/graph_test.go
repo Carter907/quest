@@ -25,10 +25,11 @@ func demoGraph(t *testing.T) (string, http.Handler) {
 		"quizzes/first.yaml":       "title: First\nitems: [{id: a, type: essay, prompt: Why}]\n",
 		"curriculums/one.yaml": "title: One\nunits:\n  - id: u1\n    title: Start\n    materials:\n" +
 			"      - {title: Sheet, path: .materials/sheet.pdf}\n      - {title: Lost, path: .materials/lost.pdf}\n",
-		".materials/sheet.pdf":  "%PDF",
-		".materials/page.html":  "<script>alert(1)</script>",
-		".materials/data.csv":   "private",
-		".plans/style-guide.md": "private",
+		".materials/sheet.pdf":   "%PDF",
+		".materials/page.html":   "<script>alert(1)</script>",
+		".materials/data.csv":    "private",
+		".materials/media/a.gif": "GIF89a",
+		".plans/style-guide.md":  "private",
 	})
 	writeFiles(t, root, map[string]string{"secret.svg": "private", "secret.pdf": "private"})
 	return dir, testHandler(t, filepath.Dir(dir))
@@ -97,7 +98,8 @@ func TestFiles(t *testing.T) {
 	for _, tt := range []struct{ target, contentType, policy string }{
 		{"/images/basics/images/loop.svg", "image/svg+xml", filePolicy},
 		{"/materials/.materials/sheet.pdf", "application/pdf", pdfPolicy},
-		{"/materials/.materials/page.html", "text/html; charset=utf-8", filePolicy},
+		{"/materials/.materials/page.html", "text/html; charset=utf-8", htmlPolicy},
+		{"/materials/.materials/media/a.gif", "image/gif", filePolicy},
 	} {
 		w := send(h, "GET", demoURL+tt.target)
 		if w.Code != http.StatusOK || w.Body.Len() == 0 {

@@ -22,7 +22,8 @@ var imageTypes = map[string]string{
 	".webp": "image/webp",
 }
 
-// materialTypes are the course files that curriculum.ValidateMaterialPath allows.
+// materialTypes are the course files that curriculum.ValidateMaterialPath allows. A page can also show any of
+// imageTypes from the same folders.
 var materialTypes = map[string]string{
 	".htm":  "text/html; charset=utf-8",
 	".html": "text/html; charset=utf-8",
@@ -37,6 +38,10 @@ var materialTypes = map[string]string{
 
 // filePolicy stops scripts in a graph's own SVG and HTML files, which could otherwise use the API as the app does.
 const filePolicy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; sandbox"
+
+// htmlPolicy also lets a page show the pictures beside it. They need the app's cookie, which the browser sends only if
+// the page has the app's origin. That is safe because the page still can't run scripts, send forms or load anything else.
+const htmlPolicy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; frame-ancestors 'none'; sandbox allow-same-origin"
 
 // pdfPolicy lets the browser's PDF viewer open, which the other policies would block. A PDF can't run scripts as the app.
 const pdfPolicy = "frame-ancestors 'none'"
@@ -58,11 +63,16 @@ func (l *openLibrary) getMaterial(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if _, err := curriculum.ValidateMaterialPath(dir, name); err != nil {
+	ext := strings.ToLower(path.Ext(name))
+	contentType := materialTypes[ext]
+	if contentType == "" {
+		contentType = imageTypes[ext]
+	}
+	if _, err := curriculum.ValidateMaterialPathWithExts(dir, name, map[string]bool{ext: contentType != ""}); err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	serveFile(w, r, dir, name, materialTypes[strings.ToLower(path.Ext(name))])
+	serveFile(w, r, dir, name, contentType)
 }
 
 // serveFile sends a file from a graph's folder. An empty content type means the file isn't allowed.
@@ -94,8 +104,11 @@ func serveFile(w http.ResponseWriter, r *http.Request, dir string, name string, 
 
 	w.Header().Set("Content-Type", contentType)
 	policy := filePolicy
-	if contentType == "application/pdf" {
+	switch contentType {
+	case "application/pdf":
 		policy = pdfPolicy
+	case materialTypes[".html"]:
+		policy = htmlPolicy
 	}
 	w.Header().Set("Content-Security-Policy", policy)
 	http.ServeContent(w, r, info.Name(), info.ModTime(), file)
