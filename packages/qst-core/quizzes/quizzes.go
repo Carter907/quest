@@ -55,7 +55,11 @@ func loadQuizFile(rootDir string, filePath string) (*StandaloneQuizDetailDTO, er
 	if err != nil {
 		return nil, err
 	}
+	return parseQuiz(rootDir, filePath, data)
+}
 
+// parseQuiz reads and validates the contents of the quiz file at filePath.
+func parseQuiz(rootDir string, filePath string, data []byte) (*StandaloneQuizDetailDTO, error) {
 	var raw standaloneQuizFile
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return nil, fmt.Errorf("failed to parse quiz %s: %w", filePath, err)

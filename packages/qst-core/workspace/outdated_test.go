@@ -10,6 +10,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
+	"github.com/Carter907/quest/packages/qst-core/quizzes"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 )
 
@@ -93,11 +94,31 @@ func TestOutdatedSavesAreRejected(t *testing.T) {
 				return c.Revision, nil
 			},
 		},
+		{
+			name: "quiz", file: "quizzes/beta.yaml",
+			read: func(dir string) (string, error) {
+				q, err := quizzes.Get(dir, "beta")
+				if err != nil {
+					return "", err
+				}
+				return q.Revision, nil
+			},
+			save: func(dir string, base string, text string) (string, error) {
+				q, err := quizzes.Save(dir, "beta", quizzes.QuizInputDTO{
+					Title: text, Items: []quiz.QuizItemDTO{{ID: "q1", Type: "essay", Prompt: "Why?"}}, BaseRevision: base,
+				})
+				if err != nil {
+					return "", err
+				}
+				return q.Revision, nil
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := setupCascadeWorkspace(t)
+			writeFile(t, dir, "quizzes/beta.yaml", deleteQuizYAML)
 			path := filepath.Join(dir, filepath.FromSlash(tt.file))
 			first, err := tt.read(dir)
 			if err != nil || first == "" {

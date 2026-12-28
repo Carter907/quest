@@ -1,19 +1,16 @@
 package curriculum
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
-	"unicode"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/internal/studyfile"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/revision"
-
-	"gopkg.in/yaml.v3"
 )
 
 // --- Mutation Input & Result DTOs ---
@@ -221,78 +218,7 @@ type yamlCurriculumDoc struct {
 	SignoffChecklist []yamlCriterion `yaml:"signoff_checklist,omitempty"`
 }
 
-// --- Validation & Path Helpers ---
-
-func validateCurriculumID(raw string) (string, error) {
-	id := strings.TrimSpace(raw)
-	if id == "" {
-		return "", fmt.Errorf("curriculum id cannot be empty")
-	}
-	if strings.Contains(id, "::") {
-		return "", fmt.Errorf("curriculum id cannot contain '::'")
-	}
-	if strings.ContainsAny(id, `/\:*?"<>|`) {
-		return "", fmt.Errorf("curriculum id contains invalid filename characters")
-	}
-	if id == "." || id == ".." || strings.HasPrefix(id, ".") {
-		return "", fmt.Errorf("curriculum id cannot start with '.'")
-	}
-	for _, r := range id {
-		if unicode.IsControl(r) {
-			return "", fmt.Errorf("curriculum id contains control characters")
-		}
-	}
-	return id, nil
-}
-
-func normalizeFolderPath(raw string) (string, error) {
-	trimmed := strings.TrimSpace(strings.ReplaceAll(raw, `\`, `/`))
-	trimmed = strings.Trim(trimmed, "/")
-	if trimmed == "" {
-		return "", nil
-	}
-	parts := strings.Split(trimmed, "/")
-	cleanParts := make([]string, 0, len(parts))
-	for _, seg := range parts {
-		s := strings.TrimSpace(seg)
-		if s == "" {
-			continue
-		}
-		if s == "." || s == ".." || strings.HasPrefix(s, ".") {
-			return "", fmt.Errorf("invalid folder segment %q", seg)
-		}
-		if strings.ContainsAny(s, `:*?"<>|`) {
-			return "", fmt.Errorf("folder segment %q contains invalid characters", seg)
-		}
-		cleanParts = append(cleanParts, s)
-	}
-	return strings.Join(cleanParts, "/"), nil
-}
-
-func targetCurriculumPath(dirPath string, folderPath string, id string) (string, error) {
-	cleanID, err := validateCurriculumID(id)
-	if err != nil {
-		return "", err
-	}
-	cleanFolder, err := normalizeFolderPath(folderPath)
-	if err != nil {
-		return "", err
-	}
-
-	cDir := filepath.Clean(curriculumsDir(dirPath))
-	var full string
-	if cleanFolder == "" {
-		full = filepath.Join(cDir, cleanID+".yaml")
-	} else {
-		full = filepath.Join(cDir, filepath.FromSlash(cleanFolder), cleanID+".yaml")
-	}
-	cleanFull := filepath.Clean(full)
-	rel, err := filepath.Rel(cDir, cleanFull)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("target path escapes curriculums directory")
-	}
-	return cleanFull, nil
-}
+// --- Path Helpers ---
 
 func pruneEmptyDirs(dirPath string, stopAt string) {
 	stopClean := filepath.Clean(stopAt)
@@ -562,20 +488,6 @@ func buildYAMLDoc(id string, input CurriculumInputDTO) (*yamlCurriculumDoc, erro
 	}, nil
 }
 
-func encodeCurriculumDoc(doc *yamlCurriculumDoc) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		_ = enc.Close()
-		return nil, err
-	}
-	if err := enc.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
-}
-
 func rawToInput(p parsedCurriculum) CurriculumInputDTO {
 	raw := p.raw
 	units := make([]UnitInputDTO, 0, len(raw.Units))
@@ -693,7 +605,7 @@ func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, 
 	}
 	defer unlock()
 
-	cleanID, err := validateCurriculumID(req.Curriculum.ID)
+	cleanID, err := studyfile.ValidateID("curriculum", req.Curriculum.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -708,7 +620,7 @@ func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, 
 		}
 	}
 
-	targetPath, err := targetCurriculumPath(dirPath, req.FolderPath, cleanID)
+	targetPath, err := studyfile.Path(curriculumsDir(dirPath), req.FolderPath, cleanID)
 	if err != nil {
 		return nil, err
 	}
@@ -720,7 +632,7 @@ func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, 
 	if err != nil {
 		return nil, err
 	}
-	data, err := encodeCurriculumDoc(doc)
+	data, err := studyfile.Encode(doc)
 	if err != nil {
 		return nil, err
 	}
@@ -759,7 +671,7 @@ func Save(dirPath string, curriculumID string, input CurriculumInputDTO) (*Curri
 	if err != nil {
 		return nil, err
 	}
-	data, err := encodeCurriculumDoc(doc)
+	data, err := studyfile.Encode(doc)
 	if err != nil {
 		return nil, err
 	}
@@ -778,7 +690,7 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 	}
 	defer unlock()
 
-	cleanNewID, err := validateCurriculumID(newID)
+	cleanNewID, err := studyfile.ValidateID("curriculum", newID)
 	if err != nil {
 		return nil, err
 	}
@@ -800,7 +712,7 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 		}
 	}
 
-	newPath, err := targetCurriculumPath(dirPath, existing.folderPath, cleanNewID)
+	newPath, err := studyfile.Path(curriculumsDir(dirPath), existing.folderPath, cleanNewID)
 	if err != nil {
 		return nil, err
 	}
@@ -815,7 +727,7 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 	if err != nil {
 		return nil, err
 	}
-	data, err := encodeCurriculumDoc(doc)
+	data, err := studyfile.Encode(doc)
 	if err != nil {
 		return nil, err
 	}
@@ -859,7 +771,7 @@ func Move(dirPath string, curriculumID string, targetFolder string) (*Curriculum
 		return nil, err
 	}
 
-	cleanFolder, err := normalizeFolderPath(targetFolder)
+	cleanFolder, err := studyfile.CleanFolder(targetFolder)
 	if err != nil {
 		return nil, err
 	}
