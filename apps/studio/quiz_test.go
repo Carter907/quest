@@ -5,7 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
+
+	"github.com/Carter907/quest/packages/qst-core/quiz"
 )
 
 func TestMultipleQuestionTypesPersistence(t *testing.T) {
@@ -131,7 +134,11 @@ func TestMultipleQuestionTypesPersistence(t *testing.T) {
 	}
 
 	// Verify delete
-	if err := app.DeleteQuizItem(tmpDir, "Q_ESSAY_1"); err != nil {
+	essayAt := slices.IndexFunc(items, func(it quiz.EditableItem) bool { return it.ID == "Q_ESSAY_1" })
+	if essayAt < 0 {
+		t.Fatalf("Q_ESSAY_1 is missing from %+v", items)
+	}
+	if err := app.DeleteQuizItem(tmpDir, "Q_ESSAY_1", items[essayAt].Revision); err != nil {
 		t.Fatalf("DeleteQuizItem failed: %v", err)
 	}
 	itemsAfter, _ := app.GetQuizItems(tmpDir, "pointers")
@@ -665,6 +672,9 @@ func TestOutdatedSaveIsMarkedForTheFrontend(t *testing.T) {
 	}
 	if got := formatError(err); got != "[changed] "+err.Error() {
 		t.Errorf("got %q", got)
+	}
+	if err := app.DeleteQuizItem(dir, "q", opened); err == nil || formatError(err) != "[changed] "+err.Error() {
+		t.Errorf("outdated delete: got %v", err)
 	}
 	if got := formatError(errors.New("disk full")); got != "disk full" {
 		t.Errorf("got %q", got)

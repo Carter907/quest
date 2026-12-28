@@ -15,6 +15,10 @@ function openOnDisk() {
       if ((disk.get(item.id)?.revision ?? '') !== baseRevision) throw new ChangedError('it changed');
       disk.set(item.id, { ...item, revision: item.prompt });
       return item.prompt;
+    },
+    deleteQuizItem: async (_dir: string, itemId: string, baseRevision: string) => {
+      if (disk.get(itemId)?.revision !== baseRevision) throw new ChangedError('it changed');
+      disk.delete(itemId);
     }
   };
   const builder = new BuilderStore({
@@ -109,5 +113,32 @@ describe('saving a question that changed on disk', () => {
     expect(disk.get('q1')?.prompt).toBe('Mine?');
     expect(disk.get('q2')?.prompt).toBe('Mine?');
     expect(builder.conflict).toBeNull();
+  });
+});
+
+describe('deleting a question that changed on disk', () => {
+  it('refuses until the user has seen the new version', async () => {
+    const { builder, disk, edit } = openOnDisk();
+    const seen = disk.get('q1')!;
+    edit('q1');
+    disk.set('q1', essay('q1', 'Theirs?'));
+    await builder.deleteBankItem(seen);
+    expect(disk.get('q1')?.prompt).toBe('Theirs?');
+    expect(builder.builderNotice?.text).toContain('changed on disk');
+    expect(builder.itemPrompt).toBe('Mine?');
+
+    await builder.deleteBankItem(disk.get('q1')!);
+    expect([...disk.keys()]).toEqual(['q2']);
+    expect(builder.editingItemId).toBeNull();
+  });
+
+  it('accepts that a question is already gone', async () => {
+    const { builder, disk, edit } = openOnDisk();
+    const seen = disk.get('q1')!;
+    edit('q1');
+    await Promise.all([builder.deleteBankItem(seen), builder.deleteBankItem(seen)]);
+    expect(disk.has('q1')).toBe(false);
+    expect(builder.editingItemId).toBeNull();
+    expect(builder.builderNotice?.type).not.toBe('error');
   });
 });

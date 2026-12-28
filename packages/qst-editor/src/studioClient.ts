@@ -30,8 +30,8 @@ export class ChangedError extends Error {}
  * Everything Studio's interface asks of the program that runs it. Only an implementation of this may use that
  * program's own API. `dir` is the graph's folder.
  *
- * Saving a guide, curriculum, question or graph's settings takes the revision of the version being edited, and throws
- * `ChangedError` if that is no longer the version on disk.
+ * Saving a guide, curriculum, question or graph's settings, or deleting a question, takes the revision that the user saw,
+ * and throws `ChangedError` if that is no longer the version on disk.
  */
 export interface StudioClient {
   // Graphs
@@ -88,7 +88,7 @@ export interface StudioClient {
   getQuizItems(dir: string, guideId: string): Promise<quiz.EditableItem[]>;
   /** Returns the question's new revision. An empty `baseRevision` creates a question. */
   saveQuizItem(dir: string, item: quiz.QuizItemDTO, baseRevision: string): Promise<string>;
-  deleteQuizItem(dir: string, itemId: string): Promise<void>;
+  deleteQuizItem(dir: string, itemId: string, baseRevision: string): Promise<void>;
   listStandaloneQuizzes(dir: string): Promise<quizzes.StandaloneQuizSummaryDTO[]>;
   getStandaloneQuiz(dir: string, quizId: string): Promise<quizzes.StandaloneQuizDetailDTO>;
 

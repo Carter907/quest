@@ -177,8 +177,8 @@ export class WailsClient implements StudioClient {
     return save(app.SaveQuizItem(dir, item as wails.quiz.QuizItemDTO, baseRevision));
   }
 
-  deleteQuizItem(dir: string, itemId: string): Promise<void> {
-    return app.DeleteQuizItem(dir, itemId);
+  deleteQuizItem(dir: string, itemId: string, baseRevision: string): Promise<void> {
+    return save(app.DeleteQuizItem(dir, itemId, baseRevision));
   }
 
   listStandaloneQuizzes(dir: string): Promise<quizzes.StandaloneQuizSummaryDTO[]> {

@@ -376,11 +376,11 @@ func (a *App) SaveQuizItem(dirPath string, item QuizItemDTO, baseRevision string
 	return quiz.SaveEditableItem(dirPath, quiz.ItemEdit{Item: item, BaseRevision: baseRevision})
 }
 
-// DeleteQuizItem removes a saved quiz item by ID from items.yaml.
-func (a *App) DeleteQuizItem(dirPath string, itemID string) error {
+// DeleteQuizItem removes a quiz item from items.yaml, if it still has the revision it had when it was read.
+func (a *App) DeleteQuizItem(dirPath string, itemID string, baseRevision string) error {
 	a.suppressWatcher()
 	defer a.suppressWatcher()
-	return quiz.DeleteItem(dirPath, itemID)
+	return quiz.DeleteUnchangedItem(dirPath, itemID, baseRevision)
 }
 
 // GetPracticeHistory returns all saved question practice records.

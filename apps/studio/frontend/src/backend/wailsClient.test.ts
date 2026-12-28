@@ -102,7 +102,7 @@ const ARGS: { [K in keyof StudioClient]?: StudioClient[K] extends (...args: infe
     { id: 'q', guide_id: 'A', segment: 'ALL', scope: 'concept', type: 'essay', prompt: 'Why?' },
     'r1'
   ],
-  deleteQuizItem: ['/graph', 'q'],
+  deleteQuizItem: ['/graph', 'q', 'r1'],
   listStandaloneQuizzes: ['/graph'],
   getStandaloneQuiz: ['/graph', 'quiz'],
   listCurriculums: ['/graph'],
@@ -153,8 +153,8 @@ describe('WailsClient', () => {
     );
   });
 
-  it.each(['updateManifest', 'saveGuide', 'saveQuizItem', 'saveCurriculum'] as const)(
-    '%s says when a save was refused because the file changed',
+  it.each(['updateManifest', 'saveGuide', 'saveQuizItem', 'deleteQuizItem', 'saveCurriculum'] as const)(
+    '%s says when it was refused because the file changed',
     async (name) => {
       const App = Object.fromEntries(
         Object.keys(app).map((method) => [method, vi.fn()])

@@ -22,7 +22,7 @@ export function DeleteCurriculum(arg1:string,arg2:string):Promise<curriculum.Del
 
 export function DeleteGuide(arg1:string,arg2:string,arg3:workspace.DeleteGuideOptions):Promise<graph.GraphMutationResultDTO>;
 
-export function DeleteQuizItem(arg1:string,arg2:string):Promise<void>;
+export function DeleteQuizItem(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function DuplicateCurriculum(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<curriculum.CurriculumDetailDTO>;
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -235,8 +236,21 @@ func TestQuestionRevisions(t *testing.T) {
 	}
 
 	_, current := load("q1")
-	if err := quiz.DeleteItem(dir, "q1"); err != nil {
+	before = readFile(t, filepath.Join(dir, "items.yaml"))
+	if err := quiz.DeleteUnchangedItem(dir, "q1", rev1); !errors.Is(err, revision.ErrChanged) {
+		t.Errorf("outdated delete: got error %v, want ErrChanged", err)
+	}
+	if readFile(t, filepath.Join(dir, "items.yaml")) != before {
+		t.Error("a rejected delete changed items.yaml")
+	}
+	if err := quiz.DeleteUnchangedItem(dir, "q1", current); err != nil {
 		t.Fatal(err)
+	}
+	if err := quiz.DeleteUnchangedItem(dir, "q1", current); !errors.Is(err, revision.ErrChanged) {
+		t.Errorf("deleting twice: got error %v, want ErrChanged", err)
+	}
+	if items, err := quiz.GetItems(dir, ""); err != nil || slices.ContainsFunc(items, func(q quiz.QuizItemDTO) bool { return q.ID == "q1" }) || len(items) == 0 {
+		t.Errorf("after the delete: got %+v, %v", items, err)
 	}
 	if err := quiz.UpdateItem(dir, q1, current); !errors.Is(err, revision.ErrChanged) {
 		t.Errorf("deleted question: got error %v, want ErrChanged", err)

@@ -827,8 +827,19 @@ func validateChoices(choices []QuizChoiceDTO, singleCorrect bool) ([]QuizChoiceD
 	return validChoices, nil
 }
 
-// DeleteItem removes a saved quiz item by ID from items.yaml.
+// DeleteItem removes a saved quiz item by ID from items.yaml, whichever version is there.
 func DeleteItem(dirPath string, itemID string) error {
+	return deleteItem(dirPath, itemID, func(*QuizItemDTO) error { return nil })
+}
+
+// DeleteUnchangedItem removes a quiz item that was read earlier, where baseRevision is its ItemRevision at that time. It
+// returns revision.ErrChanged if that item has been changed or deleted since.
+func DeleteUnchangedItem(dirPath string, itemID string, baseRevision string) error {
+	return deleteItem(dirPath, itemID, func(existing *QuizItemDTO) error { return checkUnchanged(itemID, existing, baseRevision) })
+}
+
+// deleteItem calls check with the saved item, or nil if there is none, and deletes it only if that returns no error.
+func deleteItem(dirPath string, itemID string, check func(existing *QuizItemDTO) error) error {
 	unlock, err := graphlock.Lock(dirPath)
 	if err != nil {
 		return err
@@ -838,7 +849,7 @@ func DeleteItem(dirPath string, itemID string) error {
 	filePath := getItemsFilePath(dirPath)
 	data, err := os.ReadFile(filePath)
 	if os.IsNotExist(err) {
-		return nil
+		return check(nil)
 	} else if err != nil {
 		return err
 	}
@@ -848,11 +859,19 @@ func DeleteItem(dirPath string, itemID string) error {
 		return fmt.Errorf("failed to parse items.yaml: %w", err)
 	}
 
+	var existing *QuizItemDTO
 	filtered := make([]QuizItemDTO, 0, len(bank.Items))
-	for _, it := range bank.Items {
+	for i, it := range bank.Items {
 		if it.ID != itemID {
 			filtered = append(filtered, it)
+		} else if existing == nil {
+			// Fill in the same defaults as GetItems, so that both see the same revision.
+			NormalizeLoadedItems(bank.Items[i : i+1])
+			existing = &bank.Items[i]
 		}
+	}
+	if err := check(existing); err != nil {
+		return err
 	}
 	bank.Items = filtered
 

@@ -436,13 +436,19 @@ export class BuilderStore {
     }
   }
 
+  /** Returns a question as it is on disk now, or null if it's gone. */
+  private async readItem(itemId: string): Promise<quiz.EditableItem | null> {
+    const items = await this.host.client.getQuizItems(this.host.graphDir, '');
+    return items.find((item) => item.id === itemId) ?? null;
+  }
+
   /** Finds the newer version of a question, so the user can choose. Returns whether that worked. */
   private async showConflict(itemId: string, guideId: string): Promise<boolean> {
     try {
-      const items = await this.host.client.getQuizItems(this.host.graphDir, '');
+      const current = await this.readItem(itemId);
       runInAction(() => {
         if (this.editingItemId !== itemId) return;
-        this.conflict = { current: items.find((item) => item.id === itemId) ?? null };
+        this.conflict = { current };
         this.builderNotice = null;
       });
       this.host.setStatusMessage(`"${itemId}" was modified externally on disk`);
@@ -473,11 +479,24 @@ export class BuilderStore {
     this.host.setStatusMessage('Keeping local edits');
   }
 
-  async deleteBankItem(itemId: string) {
+  /** Deletes a question, unless it's no longer the version the user saw. */
+  async deleteBankItem({ id: itemId, revision }: Pick<quiz.EditableItem, 'id' | 'revision'>) {
     const selectedGuide = this.host.selectedGuide;
     if (!selectedGuide || !itemId) return;
     try {
-      await this.host.client.deleteQuizItem(this.host.graphDir, itemId);
+      try {
+        await this.host.client.deleteQuizItem(this.host.graphDir, itemId, revision);
+      } catch (err) {
+        if (!(err instanceof ChangedError)) throw err;
+        // If it's already gone, there is nothing left to refuse.
+        if (await this.readItem(itemId)) {
+          await this.host.onQuizItemsMutated(selectedGuide.id);
+          const msg = `${itemId} wasn't deleted, because it changed on disk. Check the new version first.`;
+          this.host.setStatusMessage(msg);
+          this.builderNotice = { type: 'error', text: msg };
+          return;
+        }
+      }
       if (this.editingItemId === itemId) {
         this.resetBuilderForm(true);
       }

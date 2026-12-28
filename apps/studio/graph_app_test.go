@@ -173,7 +173,7 @@ func TestQuizItemMutationsSuppressWatcher(t *testing.T) {
 	}
 	defer app.watcher.Stop()
 
-	_, err = app.SaveQuizItem(dir, QuizItemDTO{
+	saved, err := app.SaveQuizItem(dir, QuizItemDTO{
 		ID:       "q-1",
 		GuideID:  "basics",
 		Segment:  "1-2",
@@ -192,7 +192,7 @@ func TestQuizItemMutationsSuppressWatcher(t *testing.T) {
 	case <-time.After(150 * time.Millisecond):
 	}
 
-	if err := app.DeleteQuizItem(dir, "q-1"); err != nil {
+	if err := app.DeleteQuizItem(dir, "q-1", saved); err != nil {
 		t.Fatalf("DeleteQuizItem failed: %v", err)
 	}
 

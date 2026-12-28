@@ -30,8 +30,8 @@ export function DeleteGuide(arg1, arg2, arg3) {
   return window['go']['main']['App']['DeleteGuide'](arg1, arg2, arg3);
 }
 
-export function DeleteQuizItem(arg1, arg2) {
-  return window['go']['main']['App']['DeleteQuizItem'](arg1, arg2);
+export function DeleteQuizItem(arg1, arg2, arg3) {
+  return window['go']['main']['App']['DeleteQuizItem'](arg1, arg2, arg3);
 }
 
 export function DuplicateCurriculum(arg1, arg2, arg3, arg4, arg5) {
