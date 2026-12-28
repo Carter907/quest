@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import type { PaletteItem } from '@qst/ui/components/layout/CommandPalette';
+import NewGraphModal from '@qst/editor/components/graph/NewGraphModal';
 import Studio from '@qst/editor/components/Studio';
-import { getDirectoryName } from '@qst/editor/stores/types';
+import { getDirectoryName, getParentDirectory } from '@qst/editor/stores/types';
 import { studio } from './state';
-import NewGraphModal from './components/graph/NewGraphModal';
 import TopBar from './components/layout/TopBar';
 import EssayDictationSlot from './components/practice/EssayDictationSlot';
 
@@ -124,6 +124,20 @@ const Start = observer(function Start() {
   );
 });
 
+const NewGraph = observer(function NewGraph() {
+  if (!studio.showNewGraphModal) return null;
+  return (
+    <NewGraphModal
+      parentDir={getParentDirectory(studio.graphDir)}
+      onBrowse={() => studio.selectParentDirectory()}
+      onCreate={(parentDir, folderName, input) =>
+        studio.createGraphWorkspace(parentDir, folderName, input)
+      }
+      onClose={() => studio.closeNewGraphModal()}
+    />
+  );
+});
+
 /** Studio's window. The shortcuts here would get in the way of a browser's own. */
 export default function App() {
   useEffect(() => {
@@ -167,7 +181,7 @@ export default function App() {
       store={studio}
       topBar={<TopBar />}
       start={<Start />}
-      dialogs={<NewGraphModal />}
+      dialogs={<NewGraph />}
       paletteActions={PALETTE_ACTIONS}
       renderEssayDictationSlot={(props) => <EssayDictationSlot {...props} />}
     />

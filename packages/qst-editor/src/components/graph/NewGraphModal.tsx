@@ -1,17 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
-import { observer } from 'mobx-react-lite';
-import { studio } from '../../state';
+import type { graph } from '../../models';
 import {
   defaultManifestDraft,
   moveArrayItem,
   slugifyFolderName,
   type ManifestDraft
-} from '@qst/editor/stores/graphHelpers';
+} from '../../stores/graphHelpers';
 
-const NewGraphModal = observer(function NewGraphModal() {
-  const isOpen = studio.showNewGraphModal;
+export interface NewGraphModalProps {
+  /** The folder that the graph goes in, or the one to suggest if `onBrowse` is set. */
+  parentDir: string;
+  /** Asks for another parent folder. Returns an empty string if the user cancels. */
+  onBrowse?: () => Promise<string>;
+  /** Creates the graph, then opens it if it was saved. */
+  onCreate: (
+    parentDir: string,
+    folderName: string,
+    input: ManifestDraft
+  ) => Promise<graph.GraphMutationResultDTO>;
+  onClose: () => void;
+}
 
-  const [parentDir, setParentDir] = useState('');
+/** Asks for a new graph's folder and settings. It starts empty each time it is mounted. */
+export default function NewGraphModal({
+  parentDir: initialParentDir,
+  onBrowse,
+  onCreate,
+  onClose
+}: NewGraphModalProps) {
+  const [parentDir, setParentDir] = useState(initialParentDir);
   const [folderName, setFolderName] = useState('');
   const [folderTouched, setFolderTouched] = useState(false);
   const [draft, setDraft] = useState<ManifestDraft>(() => defaultManifestDraft());
@@ -23,43 +40,22 @@ const NewGraphModal = observer(function NewGraphModal() {
   const titleInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-    setFolderName('');
-    setFolderTouched(false);
-    setDraft(defaultManifestDraft());
-    setShowAdvanced(false);
-    setNewScope('');
-    setErrors([]);
-    setSubmitting(false);
-
-    // Pre-fill parent directory from currently open workspace's parent if available
-    if (studio.graphDir) {
-      const normalized = studio.graphDir.replace(/[\\/]+$/, '');
-      const lastSep = Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\'));
-      if (lastSep > 0) {
-        setParentDir(normalized.slice(0, lastSep));
-      }
-    }
-
     const timer = setTimeout(() => {
       titleInputRef.current?.focus();
     }, 20);
     return () => clearTimeout(timer);
-  }, [isOpen]);
+  }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        studio.closeNewGraphModal();
+        onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+  }, [onClose]);
 
   function handleTitleChange(val: string) {
     setDraft((prev) => ({ ...prev, title: val }));
@@ -70,7 +66,7 @@ const NewGraphModal = observer(function NewGraphModal() {
   }
 
   async function handleBrowseParent() {
-    const picked = await studio.selectParentDirectory();
+    const picked = await onBrowse?.();
     if (picked) {
       setParentDir(picked);
       if (errors.length > 0) setErrors([]);
@@ -98,7 +94,7 @@ const NewGraphModal = observer(function NewGraphModal() {
     setSubmitting(true);
     setErrors([]);
     try {
-      const res = await studio.createGraphWorkspace(parentDir.trim(), folderName.trim(), {
+      const res = await onCreate(parentDir.trim(), folderName.trim(), {
         title: draft.title.trim(),
         description: draft.description.trim(),
         authors: draft.authors,
@@ -137,7 +133,7 @@ const NewGraphModal = observer(function NewGraphModal() {
       aria-labelledby="new-graph-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) {
-          studio.closeNewGraphModal();
+          onClose();
         }
       }}
     >
@@ -158,7 +154,7 @@ const NewGraphModal = observer(function NewGraphModal() {
           <button
             type="button"
             className="bg-transparent border-none text-dim text-xs px-1.5 py-0.5 rounded hover:text-main hover:bg-tint-hover"
-            onClick={() => studio.closeNewGraphModal()}
+            onClick={onClose}
             disabled={submitting}
             aria-label="Close"
           >
@@ -183,32 +179,34 @@ const NewGraphModal = observer(function NewGraphModal() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_180px] gap-2.5">
-            <div className="flex flex-col gap-1 min-w-0">
-              <label htmlFor="new-graph-parent" className="field-label">
-                Parent Directory
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  id="new-graph-parent"
-                  type="text"
-                  value={parentDir}
-                  onChange={(e) => {
-                    setParentDir(e.target.value);
-                    if (errors.length > 0) setErrors([]);
-                  }}
-                  placeholder="Choose folder..."
-                  className="input-field font-mono text-xs min-w-0"
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary shrink-0 px-2.5"
-                  onClick={() => void handleBrowseParent()}
-                >
-                  Browse…
-                </button>
+          <div className={`grid grid-cols-1 gap-2.5 ${onBrowse ? 'sm:grid-cols-[1fr_180px]' : ''}`}>
+            {onBrowse && (
+              <div className="flex flex-col gap-1 min-w-0">
+                <label htmlFor="new-graph-parent" className="field-label">
+                  Parent Directory
+                </label>
+                <div className="flex gap-1.5">
+                  <input
+                    id="new-graph-parent"
+                    type="text"
+                    value={parentDir}
+                    onChange={(e) => {
+                      setParentDir(e.target.value);
+                      if (errors.length > 0) setErrors([]);
+                    }}
+                    placeholder="Choose folder..."
+                    className="input-field font-mono text-xs min-w-0"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary shrink-0 px-2.5"
+                    onClick={() => void handleBrowseParent()}
+                  >
+                    Browse…
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex flex-col gap-1">
               <label htmlFor="new-graph-folder" className="field-label">
@@ -426,7 +424,7 @@ const NewGraphModal = observer(function NewGraphModal() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => studio.closeNewGraphModal()}
+            onClick={onClose}
             disabled={submitting}
           >
             Cancel
@@ -442,6 +440,4 @@ const NewGraphModal = observer(function NewGraphModal() {
       </form>
     </div>
   );
-});
-
-export default NewGraphModal;
+}
