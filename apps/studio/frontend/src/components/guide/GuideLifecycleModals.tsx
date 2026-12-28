@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { studio } from '../../state';
-import type { graph, workspace } from '../../../wailsjs/go/models';
+import type { graph, workspace } from '../../backend/models';
 import { segmentLabel } from '@qst/ui/stores/segments';
 
 const NEW_FOLDER_SENTINEL = '__NEW_FOLDER__';

@@ -53,7 +53,8 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 1. Write and test the logic in `packages/qst-core/`, or in `apps/studio/internal/` if it's desktop-only.
 2. Expose it on `App` in `apps/studio/app.go`.
 3. Run `make studio-bindings`.
-4. Call it from `apps/studio/frontend/src/backend/wailsBackend.ts` or `src/state.ts`.
+4. In `apps/studio/frontend/src/backend/`, add it to `StudioClient` with its types in `models.ts`, then to `WailsClient`.
+5. Call it from a store as `client.yourMethod()`. Only `wailsClient.ts` may import `wailsjs/`, because the local app will give the editors a different client.
 
 ## Checks
 

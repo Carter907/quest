@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { QstBackend } from '@qst/ui/backend';
+import type { StudioClient } from '../backend/studioClient';
 import { StudioLayoutStore } from './layoutStore';
 import { StudioCurriculumStore, type StudioCurriculumStoreHost } from './curriculumStore';
 
@@ -74,6 +75,7 @@ function makeStubBackend(): QstBackend {
 
 function makeCurriculumStore(backend: QstBackend, host: Partial<StudioCurriculumStoreHost> = {}) {
   return new StudioCurriculumStore({
+    client: {} as StudioClient,
     backend,
     allItems: [],
     practiceHistory: {},
@@ -129,18 +131,17 @@ describe('editing a curriculum while it saves', () => {
     const backend = makeStubBackend();
     const original = await backend.loadCurriculum('sprint-1');
     const pending: { title: string; finish: () => void }[] = [];
-    const App = {
-      SaveCurriculum: (_dir: string, _id: string, input: any) =>
+    const client = {
+      saveCurriculum: (_dir: string, _id: string, input: any) =>
         new Promise((resolve) => {
           pending.push({
             title: input.title,
             finish: () => resolve({ ...original, title: input.title })
           });
         }),
-      ListCurriculums: async () => []
+      listCurriculums: async () => []
     };
-    vi.stubGlobal('window', { go: { main: { App } } });
-    const store = makeCurriculumStore(backend);
+    const store = makeCurriculumStore(backend, { client: client as unknown as StudioClient });
     await store.selectCurriculum('sprint-1', { skipUrlSync: true });
     store.startEditing();
     const setTitle = (title: string) =>
@@ -149,8 +150,6 @@ describe('editing a curriculum while it saves', () => {
       });
     return { store, pending, setTitle };
   }
-
-  afterEach(() => vi.unstubAllGlobals());
 
   it('keeps edits made during the save', async () => {
     const { store, pending, setTitle } = await openWithPendingSaves();
@@ -184,8 +183,6 @@ describe('editing a curriculum while it saves', () => {
 });
 
 describe('saving a curriculum automatically', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   /** Opens a curriculum for editing, backed by files that tests can change or make unwritable. */
   async function openOnDisk() {
     const backend = makeStubBackend();
@@ -195,18 +192,20 @@ describe('saving a curriculum automatically', () => {
     };
     const disk = { files, full: false, writes: 0 };
     backend.loadCurriculum = async (id) => structuredClone(files[id]);
-    const App = {
-      SaveCurriculum: async (_dir: string, id: string, input: any) => {
+    const client = {
+      saveCurriculum: async (_dir: string, id: string, input: any) => {
         if (disk.full) throw new Error('disk full');
         disk.writes++;
         files[id] = { ...files[id], title: input.title };
         return structuredClone(files[id]);
       },
-      ListCurriculums: async () => Object.values(files).map(({ id, title }) => ({ id, title }))
+      listCurriculums: async () => Object.values(files).map(({ id, title }) => ({ id, title }))
     };
-    vi.stubGlobal('window', { go: { main: { App } } });
     const showToast = vi.fn();
-    const store = makeCurriculumStore(backend, { showToast });
+    const store = makeCurriculumStore(backend, {
+      client: client as unknown as StudioClient,
+      showToast
+    });
     await store.selectCurriculum('one', { skipUrlSync: true });
     store.startEditing();
     const setTitle = (title: string) =>

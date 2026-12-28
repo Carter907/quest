@@ -4,9 +4,8 @@ import { observer } from 'mobx-react-lite';
 import { QstProvider } from '@qst/ui/backend';
 import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
 import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
-import { studio, type WorkspaceChangeFlags } from './state';
+import { studio } from './state';
 import { getDirectoryName } from './stores/types';
-import { EventsOn } from '../wailsjs/runtime/runtime.js';
 import TopBar from './components/layout/TopBar';
 import StatusBar from './components/layout/StatusBar';
 import ToastViewport from './components/layout/ToastViewport';
@@ -189,21 +188,17 @@ const App = observer(function App() {
     window.addEventListener('wheel', handleGlobalWheel, { passive: false });
     window.addEventListener('resize', handleResize);
 
-    let offWorkspaceChanged: (() => void) | null = null;
-    let offCloseRequested: (() => void) | null = null;
-    if (typeof window !== 'undefined' && (window as any).runtime) {
-      offWorkspaceChanged = EventsOn('workspace:changed', (payload: WorkspaceChangeFlags) => {
-        void studio.refreshWorkspace(
-          payload || { graph: true, items: true, quizzes: true, curriculums: true },
-          true
-        );
+    const offWorkspaceChanged = studio.client.onWorkspaceChanged((changes) => {
+      void studio.refreshWorkspace(
+        changes || { graph: true, items: true, quizzes: true, curriculums: true },
+        true
+      );
+    });
+    const offCloseRequested = studio.client.onCloseRequested(() => {
+      void studio.curriculum.runWithUnsavedGuard('close Quest Studio', () => {
+        studio.editor.handleWindowCloseRequested();
       });
-      offCloseRequested = EventsOn('app:close-requested', () => {
-        void studio.curriculum.runWithUnsavedGuard('close Quest Studio', () => {
-          studio.editor.handleWindowCloseRequested();
-        });
-      });
-    }
+    });
 
     const disposeDirtyReaction = reaction(
       () => studio.editor.isGuideDraftDirty || studio.curriculum.isDraftDirty,
@@ -220,8 +215,8 @@ const App = observer(function App() {
       window.removeEventListener('keydown', handleGlobalKeydown);
       window.removeEventListener('wheel', handleGlobalWheel);
       window.removeEventListener('resize', handleResize);
-      if (offWorkspaceChanged) offWorkspaceChanged();
-      if (offCloseRequested) offCloseRequested();
+      offWorkspaceChanged();
+      offCloseRequested();
       disposeDirtyReaction();
     };
   }, []);

@@ -12,7 +12,7 @@ import {
   moveArrayItem,
   slugifyFolderName
 } from './graphHelpers';
-import type { graph, workspace } from '../../wailsjs/go/models';
+import type { graph, workspace } from '../backend/models';
 
 describe('graphHelpers', () => {
   it('creates standard 4-tier manifest defaults', () => {

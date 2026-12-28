@@ -7,7 +7,7 @@ import {
   type EditableSubGuide
 } from '../../stores/guideEditorHelpers';
 import { formatGuideTitleFromId } from '@qst/ui/stores/guideTree';
-import type { graph } from '../../../wailsjs/go/models';
+import type { graph } from '../../backend/models';
 import { segmentLabel } from '@qst/ui/stores/segments';
 
 const NEW_FOLDER_SENTINEL = '__NEW_FOLDER__';

@@ -5,7 +5,7 @@ import {
   getEligiblePrerequisites,
   getEligibleSubGuides
 } from '../../stores/guideEditorHelpers';
-import type { graph } from '../../../wailsjs/go/models';
+import type { graph } from '../../backend/models';
 import { segmentLabel } from '@qst/ui/stores/segments';
 import { SEGMENT_PLACEHOLDER } from './SegmentHint';
 

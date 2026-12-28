@@ -13,7 +13,7 @@ import {
   validateCurriculumDraft,
   validateCurriculumIdInput
 } from './curriculumEditorHelpers';
-import type { curriculum, graph } from '../../wailsjs/go/models';
+import type { curriculum, graph } from '../backend/models';
 
 describe('curriculumEditorHelpers', () => {
   it('slugifies titles and generates unique IDs', () => {

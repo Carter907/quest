@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { graph, quiz } from '../../wailsjs/go/models';
-import { SaveQuizItem } from '../../wailsjs/go/main/App.js';
+import type { graph, quiz } from '../backend/models';
+import type { StudioClient } from '../backend/studioClient';
 import { BuilderStore } from './builderStore';
 
-vi.mock('../../wailsjs/go/main/App.js', () => ({
-  SaveQuizItem: vi.fn(async () => {}),
-  DeleteQuizItem: vi.fn(async () => {})
-}));
+const saveQuizItem = vi.fn<StudioClient['saveQuizItem']>(async () => {});
 
 function makeBuilder() {
   const applySegmentRange = vi.fn();
   const builder = new BuilderStore({
+    client: { saveQuizItem } as unknown as StudioClient,
     graphDir: '/graph',
     selectedGuide: { id: 'g', scope: 'definition' } as graph.GuideDetailDTO,
     getActiveSegment: () => '2-3',
@@ -27,11 +25,11 @@ const essay = (segment: string) =>
 
 async function savedSegment(builder: BuilderStore) {
   await builder.saveItem();
-  return vi.mocked(SaveQuizItem).mock.lastCall?.[1].segment;
+  return saveQuizItem.mock.lastCall?.[1].segment;
 }
 
 describe('BuilderStore target segment', () => {
-  beforeEach(() => vi.mocked(SaveQuizItem).mockClear());
+  beforeEach(() => saveQuizItem.mockClear());
 
   it.each(['## Limits, @tip', '4-8, 12', 'ALL', '## Not in this guide'])(
     'saves an opened question without changing its segment %s',

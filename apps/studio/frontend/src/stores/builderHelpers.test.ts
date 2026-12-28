@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { graph } from '../../wailsjs/go/models';
+import type { graph } from '../backend/models';
 import {
   buildMathSpecPayload,
   buildNumericSpecPayload,
@@ -15,14 +15,14 @@ import {
   defaultSpellingSpec
 } from './types';
 
-const SAMPLE_GUIDE: graph.GuideDetailDTO = graph.GuideDetailDTO.createFrom({
+const SAMPLE_GUIDE = {
   id: 'derivatives',
   scope: 'definition',
   line_count: 42,
   body: '',
   prerequisites: [],
   sub_guides: []
-});
+} as unknown as graph.GuideDetailDTO;
 
 function makeBaseForm(overrides: Partial<BuilderFormSnapshot> = {}): BuilderFormSnapshot {
   return {

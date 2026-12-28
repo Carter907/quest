@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
-import { DeleteQuizItem, SaveQuizItem } from '../../wailsjs/go/main/App.js';
-import type { graph, quiz } from '../../wailsjs/go/models';
+import type { graph, quiz } from '../backend/models';
+import type { StudioClient } from '../backend/studioClient';
 import { buildQuizItemPayload } from './builderHelpers';
 import { getExpectedMathAnswers, type MathSpecLike } from '@qst/ui/stores/mathGrading';
 import type { NumericSpecLike } from '@qst/ui/stores/numericGrading';
@@ -57,6 +57,7 @@ function spellingSpecToEditable(spec?: quiz.SpellingSpecDTO | null): EditableSpe
 }
 
 export interface BuilderStoreHost {
+  readonly client: StudioClient;
   readonly graphDir: string;
   readonly selectedGuide: graph.GuideDetailDTO | null;
   getActiveSegment(): string;
@@ -394,7 +395,7 @@ export class BuilderStore {
 
     const newItem = built.item;
     try {
-      await SaveQuizItem(this.host.graphDir, newItem);
+      await this.host.client.saveQuizItem(this.host.graphDir, newItem);
       this.editingItemId = newItem.id;
       await this.host.onQuizItemsMutated(selectedGuide.id);
       const msg = `Saved ${newItem.type} question (${newItem.id}) to items.yaml`;
@@ -411,7 +412,7 @@ export class BuilderStore {
     const selectedGuide = this.host.selectedGuide;
     if (!selectedGuide || !itemId) return;
     try {
-      await DeleteQuizItem(this.host.graphDir, itemId);
+      await this.host.client.deleteQuizItem(this.host.graphDir, itemId);
       if (this.editingItemId === itemId) {
         this.resetBuilderForm(true);
       }

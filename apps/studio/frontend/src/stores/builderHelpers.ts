@@ -1,4 +1,4 @@
-import type { graph, quiz } from '../../wailsjs/go/models';
+import type { graph, quiz } from '../backend/models';
 import type {
   EditableBlank,
   EditableChoice,

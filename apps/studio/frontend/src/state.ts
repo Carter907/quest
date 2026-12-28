@@ -1,7 +1,6 @@
 import { configure, makeAutoObservable, runInAction } from 'mobx';
 import { parseMarkdownBlocksWithLines, type RenderedGuideBlock } from '@qst/ui/markdown';
 import type { QstAppState, QstBackend } from '@qst/ui/backend';
-import type { graph as uiGraph, quiz as uiQuiz, quizzes as uiQuizzes } from '@qst/ui/models';
 import type { ResizablePanelId } from '@qst/ui/stores/panelWidths';
 import {
   extendRanges,
@@ -14,30 +13,10 @@ import {
 } from '@qst/ui/stores/segments';
 import { PracticeStore } from '@qst/ui/stores/practiceStore';
 import { QuizStore } from '@qst/ui/stores/quizStore';
-import {
-  CreateGraphWorkspace,
-  CreateGuide,
-  DeleteGuide,
-  GetGraphStats,
-  GetGuide,
-  GetLearningPath,
-  GetQuizItems,
-  GetRecentGraphs,
-  ListGuideFolders,
-  ListStandaloneQuizzes,
-  LoadGraph,
-  MoveGuide,
-  PreviewDeleteGuide,
-  PreviewRenameGuide,
-  RenameGuide,
-  SaveGuide,
-  SelectGraphDirectory,
-  SelectParentDirectory,
-  UpdateManifest,
-  ValidateGraph
-} from '../wailsjs/go/main/App.js';
-import { graph, quiz, workspace } from '../wailsjs/go/models';
-import { WailsBackend } from './backend/wailsBackend';
+import type { graph, quiz, workspace } from './backend/models';
+import { StudioBackend } from './backend/studioBackend';
+import type { StudioClient, WorkspaceChangeFlags } from './backend/studioClient';
+import { WailsClient } from './backend/wailsClient';
 import { BuilderStore } from './stores/builderStore';
 import { StudioCurriculumStore } from './stores/curriculumStore';
 import {
@@ -102,13 +81,6 @@ export type {
   WorkspaceMode
 };
 
-export interface WorkspaceChangeFlags {
-  graph?: boolean;
-  items?: boolean;
-  quizzes?: boolean;
-  curriculums?: boolean;
-}
-
 export interface GuideLifecycleModalState {
   type: 'rename' | 'move' | 'delete';
   guideId: string;
@@ -118,9 +90,10 @@ class StudioState implements QstAppState {
   private refreshInFlight = false;
   private pendingRefresh: WorkspaceChangeFlags | null = null;
   private initPromise: Promise<void> | null = null;
-  private allItems: uiQuiz.QuizItemDTO[] = [];
+  private allItems: quiz.QuizItemDTO[] = [];
 
-  readonly backend: QstBackend = new WailsBackend(() => this.graphDir);
+  readonly client: StudioClient;
+  readonly backend: QstBackend;
 
   // Workspace & Top-Level Navigation State
   graphDir: string = '';
@@ -163,8 +136,10 @@ class StudioState implements QstAppState {
   readonly quiz: QuizStore;
   readonly practice: PracticeStore;
 
-  constructor() {
+  constructor(client: StudioClient) {
     const self = this;
+    this.client = client;
+    this.backend = new StudioBackend(client, () => this.graphDir);
 
     this.layout = new StudioLayoutStore({
       get storageNamespace() {
@@ -179,6 +154,7 @@ class StudioState implements QstAppState {
     });
 
     this.editor = new EditorStore({
+      client,
       get graphDir() {
         return self.graphDir;
       },
@@ -217,6 +193,7 @@ class StudioState implements QstAppState {
     });
 
     this.builder = new BuilderStore({
+      client,
       get graphDir() {
         return self.graphDir;
       },
@@ -237,7 +214,7 @@ class StudioState implements QstAppState {
       },
       onQuizItemsMutated: async (guideId) => {
         const [guideItems, all] = await Promise.all([
-          GetQuizItems(this.graphDir, guideId),
+          this.client.getQuizItems(this.graphDir, guideId),
           this.backend.loadAllItems()
         ]);
         runInAction(() => {
@@ -252,6 +229,7 @@ class StudioState implements QstAppState {
     });
 
     this.curriculum = new StudioCurriculumStore({
+      client,
       get backend() {
         return self.backend;
       },
@@ -337,7 +315,7 @@ class StudioState implements QstAppState {
         return self.backend;
       },
       get graph() {
-        return self.graph as unknown as uiGraph.GraphDTO | null;
+        return self.graph;
       },
       get allItems() {
         return self.allItems;
@@ -386,6 +364,7 @@ class StudioState implements QstAppState {
       | 'pendingRefresh'
       | 'initPromise'
       | 'allItems'
+      | 'client'
       | 'backend'
       | 'layout'
       | 'editor'
@@ -400,6 +379,7 @@ class StudioState implements QstAppState {
         pendingRefresh: false,
         initPromise: false,
         allItems: false,
+        client: false,
         backend: false,
         layout: false,
         editor: false,
@@ -430,9 +410,7 @@ class StudioState implements QstAppState {
       return;
     }
     try {
-      const list = (await ListStandaloneQuizzes(
-        this.graphDir
-      )) as unknown as uiQuizzes.StandaloneQuizSummaryDTO[];
+      const list = await this.client.listStandaloneQuizzes(this.graphDir);
       this.quiz.setStandaloneQuizzes(list || []);
       if (
         list &&
@@ -472,7 +450,7 @@ class StudioState implements QstAppState {
 
   async loadRecents() {
     try {
-      this.recentGraphs = await GetRecentGraphs();
+      this.recentGraphs = await this.client.getRecentGraphs();
     } catch {
       this.recentGraphs = [];
     }
@@ -532,9 +510,9 @@ class StudioState implements QstAppState {
     }
     try {
       const [val, stats, folders] = await Promise.all([
-        ValidateGraph(this.graphDir),
-        GetGraphStats(this.graphDir),
-        ListGuideFolders(this.graphDir)
+        this.client.validateGraph(this.graphDir),
+        this.client.getGraphStats(this.graphDir),
+        this.client.listGuideFolders(this.graphDir)
       ]);
       runInAction(() => {
         this.validationResult = val;
@@ -548,7 +526,7 @@ class StudioState implements QstAppState {
 
   async selectParentDirectory(): Promise<string> {
     try {
-      return (await SelectParentDirectory()) || '';
+      return (await this.client.selectParentDirectory()) || '';
     } catch (err: any) {
       this.statusMessage = `Folder dialog error: ${err}`;
       return '';
@@ -560,8 +538,7 @@ class StudioState implements QstAppState {
     folderName: string,
     input: ManifestDraft
   ): Promise<graph.GraphMutationResultDTO> {
-    const payload = graph.ManifestInputDTO.createFrom(input);
-    const res = await CreateGraphWorkspace(parentDir, folderName, payload);
+    const res = await this.client.createGraphWorkspace(parentDir, folderName, input);
     if (res.saved && res.dir_path) {
       this.showNewGraphModal = false;
       await this.handleLoadGraph(res.dir_path);
@@ -574,8 +551,7 @@ class StudioState implements QstAppState {
     if (!this.graphDir) {
       throw new Error('No workspace loaded');
     }
-    const payload = graph.ManifestInputDTO.createFrom(input);
-    const res = await UpdateManifest(this.graphDir, payload);
+    const res = await this.client.updateManifest(this.graphDir, input);
     if (res.saved && res.graph) {
       runInAction(() => {
         this.graph = res.graph!;
@@ -642,10 +618,10 @@ class StudioState implements QstAppState {
     if (this.selectedGuideId === guideId && !(await this.editor.flushGuideDraft())) {
       throw new Error(`Save or discard your edits to "${guideId}" first`);
     }
-    const detail = await GetGuide(this.graphDir, guideId);
+    const detail = await this.client.getGuide(this.graphDir, guideId);
     const next = mutator(detail);
 
-    const payload = graph.SaveGuideRequest.createFrom({
+    const res = await this.client.saveGuide(this.graphDir, {
       id: detail.id,
       raw_mode: false,
       raw_content: '',
@@ -655,13 +631,11 @@ class StudioState implements QstAppState {
       sub_guides: next.sub_guides,
       tags: detail.tags || []
     });
-
-    const res = await SaveGuide(this.graphDir, payload);
     if (res.saved && res.graph) {
-      const updatedGuide = res.guide || (await GetGuide(this.graphDir, guideId));
+      const updatedGuide = res.guide || (await this.client.getGuide(this.graphDir, guideId));
       const lp =
         this.selectedGuideId === guideId
-          ? await GetLearningPath(this.graphDir, guideId)
+          ? await this.client.getLearningPath(this.graphDir, guideId)
           : this.learningPath;
 
       runInAction(() => {
@@ -738,10 +712,9 @@ class StudioState implements QstAppState {
     tags: string[];
   }): Promise<graph.GraphMutationResultDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
-    const payload = graph.CreateGuideRequest.createFrom(input);
-    const res = await CreateGuide(this.graphDir, payload);
+    const res = await this.client.createGuide(this.graphDir, input);
     if (res.saved && res.graph && res.guide) {
-      const folders = (await ListGuideFolders(this.graphDir)) || [];
+      const folders = (await this.client.listGuideFolders(this.graphDir)) || [];
       runInAction(() => {
         this.graph = res.graph!;
         this.validationResult = res.validation;
@@ -765,9 +738,9 @@ class StudioState implements QstAppState {
 
   async moveGuide(guideId: string, targetFolder: string): Promise<graph.GraphMutationResultDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
-    const res = await MoveGuide(this.graphDir, guideId, targetFolder);
+    const res = await this.client.moveGuide(this.graphDir, guideId, targetFolder);
     if (res.saved && res.graph) {
-      const folders = (await ListGuideFolders(this.graphDir)) || [];
+      const folders = (await this.client.listGuideFolders(this.graphDir)) || [];
       runInAction(() => {
         this.graph = res.graph!;
         this.validationResult = res.validation;
@@ -787,18 +760,18 @@ class StudioState implements QstAppState {
 
   async previewRenameGuide(oldId: string, newId: string): Promise<workspace.ImpactPreviewDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
-    return await PreviewRenameGuide(this.graphDir, oldId, newId);
+    return await this.client.previewRenameGuide(this.graphDir, oldId, newId);
   }
 
   async renameGuide(oldId: string, newId: string): Promise<graph.GraphMutationResultDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
     let impactPreview: workspace.ImpactPreviewDTO | null = null;
     try {
-      impactPreview = await PreviewRenameGuide(this.graphDir, oldId, newId);
+      impactPreview = await this.client.previewRenameGuide(this.graphDir, oldId, newId);
     } catch {
       impactPreview = null;
     }
-    const res = await RenameGuide(this.graphDir, oldId, newId);
+    const res = await this.client.renameGuide(this.graphDir, oldId, newId);
     if (res.saved && res.graph) {
       const wasSelected = this.selectedGuideId === oldId;
       const impactDetail = formatRenameImpactDetail(impactPreview);
@@ -855,7 +828,7 @@ class StudioState implements QstAppState {
     unlinkReferences: boolean
   ): Promise<workspace.ImpactPreviewDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
-    return await PreviewDeleteGuide(this.graphDir, guideId, unlinkReferences);
+    return await this.client.previewDeleteGuide(this.graphDir, guideId, unlinkReferences);
   }
 
   async deleteGuide(
@@ -863,11 +836,10 @@ class StudioState implements QstAppState {
     opts: { unlink_references: boolean; item_action: 'delete' | 'orphan' }
   ): Promise<graph.GraphMutationResultDTO> {
     if (!this.graphDir) throw new Error('No workspace loaded');
-    const payload = workspace.DeleteGuideOptions.createFrom(opts);
-    const res = await DeleteGuide(this.graphDir, guideId, payload);
+    const res = await this.client.deleteGuide(this.graphDir, guideId, opts);
     if (res.saved && res.graph) {
       const wasSelected = this.selectedGuideId === guideId;
-      const folders = (await ListGuideFolders(this.graphDir)) || [];
+      const folders = (await this.client.listGuideFolders(this.graphDir)) || [];
       runInAction(() => {
         this.graph = res.graph!;
         this.validationResult = res.validation;
@@ -922,12 +894,12 @@ class StudioState implements QstAppState {
     try {
       this.statusMessage = 'Loading graph...';
       // Switch only once the graph loads, or the one still on screen would save into this folder.
-      const loadedGraph = await LoadGraph(dir);
+      const loadedGraph = await this.client.loadGraph(dir);
       this.editor.clearDraft();
       this.graphDir = dir;
       this.graph = loadedGraph;
       this.allItems = await this.backend.loadAllItems();
-      this.practice.onGraphLoaded(this.graph as unknown as uiGraph.GraphDTO);
+      this.practice.onGraphLoaded(this.graph);
       await this.loadRecents();
       await this.refreshGraphHealth();
       await this.practice.loadHistory();
@@ -988,7 +960,7 @@ class StudioState implements QstAppState {
       const updatedParts: string[] = [];
 
       if (changes.graph) {
-        const updatedGraph = await LoadGraph(this.graphDir);
+        const updatedGraph = await this.client.loadGraph(this.graphDir);
         this.graph = updatedGraph;
         this.allItems = await this.backend.loadAllItems();
 
@@ -998,13 +970,13 @@ class StudioState implements QstAppState {
           this.selectedGuideId && updatedGraph.guides.some((g) => g.id === this.selectedGuideId)
         );
         if (guideStillExists) {
-          const diskGuide = await GetGuide(this.graphDir, this.selectedGuideId);
+          const diskGuide = await this.client.getGuide(this.graphDir, this.selectedGuideId);
           const handledByEditor = this.editor.handleExternalDiskChange(diskGuide);
           if (!handledByEditor) {
             this.applySelectedGuideDetail(diskGuide);
           }
-          this.learningPath = await GetLearningPath(this.graphDir, this.selectedGuideId);
-          this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
+          this.learningPath = await this.client.getLearningPath(this.graphDir, this.selectedGuideId);
+          this.quizItems = await this.client.getQuizItems(this.graphDir, this.selectedGuideId);
 
           if (!this.editor.isGuideDraftDirty) {
             const maxLine = this.guideBodyLines.length;
@@ -1033,7 +1005,7 @@ class StudioState implements QstAppState {
       } else if (changes.items) {
         this.allItems = await this.backend.loadAllItems();
         if (this.selectedGuideId) {
-          this.quizItems = await GetQuizItems(this.graphDir, this.selectedGuideId);
+          this.quizItems = await this.client.getQuizItems(this.graphDir, this.selectedGuideId);
         }
         if (this.practice.practiceSession.stage !== 'running') {
           this.practice.refreshPracticePool();
@@ -1101,7 +1073,7 @@ class StudioState implements QstAppState {
 
   async handleNativeFolderPick() {
     try {
-      const selected = await SelectGraphDirectory();
+      const selected = await this.client.selectGraphDirectory();
       if (selected) {
         await this.handleLoadGraph(selected);
       }
@@ -1155,10 +1127,10 @@ class StudioState implements QstAppState {
     }
 
     try {
-      const detail = await GetGuide(this.graphDir, id);
+      const detail = await this.client.getGuide(this.graphDir, id);
       this.applySelectedGuideDetail(detail);
-      this.quizItems = await GetQuizItems(this.graphDir, id);
-      this.learningPath = await GetLearningPath(this.graphDir, id);
+      this.quizItems = await this.client.getQuizItems(this.graphDir, id);
+      this.learningPath = await this.client.getLearningPath(this.graphDir, id);
 
       if (
         !preservePractice &&
@@ -1257,4 +1229,4 @@ class StudioState implements QstAppState {
   }
 }
 
-export const studio = new StudioState();
+export const studio = new StudioState(new WailsClient());

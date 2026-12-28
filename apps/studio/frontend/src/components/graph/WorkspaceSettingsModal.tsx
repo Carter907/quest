@@ -7,7 +7,7 @@ import {
   moveArrayItem,
   type ManifestDraft
 } from '../../stores/graphHelpers';
-import type { graph } from '../../../wailsjs/go/models';
+import type { graph } from '../../backend/models';
 
 const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
   const isOpen = studio.showSettingsModal;

@@ -1,4 +1,4 @@
-import type { graph } from '../../wailsjs/go/models';
+import type { graph } from '../backend/models';
 
 export interface EditableSubGuide {
   guide: string;

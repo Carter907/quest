@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { stt } from '../../../wailsjs/go/models';
-import {
-  CancelSTTRecording,
-  GetSTTStatus,
-  StartSTTRecording,
-  StopAndTranscribeSTT
-} from '../../../wailsjs/go/main/App.js';
-import { EventsOn } from '../../../wailsjs/runtime/runtime.js';
+import type { stt } from '../../backend/models';
+import { studio } from '../../state';
 
 type DictationPhase = 'idle' | 'recording' | 'transcribing';
 
@@ -14,13 +8,6 @@ function formatElapsed(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-function hasWailsSTT(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean((window as any).go?.main?.App?.GetSTTStatus)
-  );
 }
 
 export default function EssayDictationSlot({
@@ -32,6 +19,7 @@ export default function EssayDictationSlot({
   disabled: boolean;
   onTranscript: (text: string) => void;
 }) {
+  const dictation = studio.client.dictation;
   const [sttStatus, setSttStatus] = useState<stt.Status | null>(null);
   const [phase, setPhase] = useState<DictationPhase>('idle');
   const [micLevel, setMicLevel] = useState(0);
@@ -61,16 +49,14 @@ export default function EssayDictationSlot({
     if (phaseRef.current === 'recording') {
       phaseRef.current = 'idle';
       setPhase('idle');
-      if (hasWailsSTT()) {
-        void CancelSTTRecording();
-      }
+      void dictation?.cancel();
     }
   };
 
   const refreshStatus = async () => {
-    if (!hasWailsSTT()) return;
+    if (!dictation) return;
     try {
-      const next = await GetSTTStatus();
+      const next = await dictation.getStatus();
       if (mountedRef.current) {
         setSttStatus(next);
         if (next.ready) setShowSetupHint(false);
@@ -84,22 +70,17 @@ export default function EssayDictationSlot({
     mountedRef.current = true;
     void refreshStatus();
 
-    let offMicLevel: (() => void) | null = null;
-    if (typeof window !== 'undefined' && (window as any).runtime) {
-      offMicLevel = EventsOn('stt:mic_level', (level: number) => {
-        if (mountedRef.current && phaseRef.current === 'recording') {
-          setMicLevel(Math.max(0, Math.min(1, Number(level) || 0)));
-        }
-      });
-    }
+    const offMicLevel = dictation?.onMicLevel((level) => {
+      if (mountedRef.current && phaseRef.current === 'recording') {
+        setMicLevel(Math.max(0, Math.min(1, Number(level) || 0)));
+      }
+    });
 
     return () => {
       mountedRef.current = false;
-      if (offMicLevel) offMicLevel();
+      offMicLevel?.();
       stopTimer();
-      if (phaseRef.current === 'recording' && hasWailsSTT()) {
-        void CancelSTTRecording();
-      }
+      if (phaseRef.current === 'recording') void dictation?.cancel();
     };
   }, []);
 
@@ -112,7 +93,7 @@ export default function EssayDictationSlot({
     };
   }, [cardId]);
 
-  if (!hasWailsSTT()) return null;
+  if (!dictation) return null;
 
   const handleToggleDictation = async () => {
     setSttError(null);
@@ -121,7 +102,7 @@ export default function EssayDictationSlot({
       let currentStatus = sttStatus;
       if (!currentStatus) {
         try {
-          currentStatus = await GetSTTStatus();
+          currentStatus = await dictation.getStatus();
           if (mountedRef.current) setSttStatus(currentStatus);
         } catch (err) {
           setSttError(String(err));
@@ -134,7 +115,7 @@ export default function EssayDictationSlot({
       }
 
       try {
-        await StartSTTRecording();
+        await dictation.start();
         if (!mountedRef.current) return;
         setShowSetupHint(false);
         setElapsedSec(0);
@@ -163,7 +144,7 @@ export default function EssayDictationSlot({
       setPhase('transcribing');
 
       try {
-        const res = await StopAndTranscribeSTT();
+        const res = await dictation.stopAndTranscribe();
         if (!mountedRef.current) return;
         if (activeCardIdRef.current === targetCardId && res?.text) {
           onTranscript(res.text);

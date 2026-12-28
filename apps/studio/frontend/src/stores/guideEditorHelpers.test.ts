@@ -11,7 +11,7 @@ import {
   isGuideDraftDirty,
   serializeStructuredToRaw
 } from './guideEditorHelpers';
-import type { graph } from '../../wailsjs/go/models';
+import type { graph } from '../backend/models';
 
 const sampleGraph = {
   title: 'Test',

@@ -1,4 +1,4 @@
-import { curriculum, type graph } from '../../wailsjs/go/models';
+import type { curriculum, graph } from '../backend/models';
 
 export interface EditableGuideRef {
   id: string;
@@ -272,10 +272,10 @@ export function validateCurriculumDraft(draft: CurriculumDraft): string[] {
 }
 
 /**
- * Converts an editable CurriculumDraft into a Wails CurriculumInputDTO.
+ * Converts an editable CurriculumDraft into the input that saving takes.
  */
 export function draftToCurriculumInput(draft: CurriculumDraft): curriculum.CurriculumInputDTO {
-  return curriculum.CurriculumInputDTO.createFrom({
+  return {
     id: draft.id,
     title: draft.title.trim(),
     subtitle: draft.subtitle.trim(),
@@ -375,7 +375,7 @@ export function draftToCurriculumInput(draft: CurriculumDraft): curriculum.Curri
         id: s.id.trim(),
         text: s.text.trim()
       }))
-  });
+  };
 }
 
 export function createEmptyUnitDraft(existingUnitIds: string[], index: number): UnitDraft {

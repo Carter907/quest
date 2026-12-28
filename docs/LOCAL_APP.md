@@ -75,7 +75,11 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 ### 5. Studio mode
 
-- [ ] Replace the generated Wails calls and types with a typed client, then move the editors over.
+- [x] Put Studio's calls to the desktop app behind one typed client.
+- [ ] Refuse a save if the file changed after the editor opened it.
+- [ ] Move the editors into a package that Studio and the local app share.
+- [ ] Add editing to `quest serve`: guides, questions, curriculums, then graph settings.
+- [ ] Add the switch between Reader and Studio.
 - [ ] Add a server-side folder browser, because a web page can't read a folder's real path.
 - [ ] Add screens for learners and teaching styles.
 - [ ] Record dictation in the browser and pass the audio to Whisper.

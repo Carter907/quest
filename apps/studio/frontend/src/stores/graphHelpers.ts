@@ -1,4 +1,4 @@
-import type { graph, workspace } from '../../wailsjs/go/models';
+import type { graph, workspace } from '../backend/models';
 
 export interface ManifestDraft {
   title: string;

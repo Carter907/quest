@@ -1,12 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
-import {
-  ConfirmClose,
-  GetGuide,
-  GetLearningPath,
-  SaveGuide,
-  SetHasUnsavedChanges
-} from '../../wailsjs/go/main/App.js';
-import { graph } from '../../wailsjs/go/models';
+import type { graph } from '../backend/models';
+import type { StudioClient } from '../backend/studioClient';
 import {
   createGuideDraftSnapshot,
   formatGuideSaveIssuesToast,
@@ -43,6 +37,7 @@ export interface PendingUnsavedGuard {
 }
 
 export interface EditorStoreHost {
+  readonly client: StudioClient;
   readonly graphDir: string;
   readonly selectedGuide: graph.GuideDetailDTO | null;
   setWorkspaceMode(mode: WorkspaceMode): void;
@@ -208,19 +203,13 @@ export class EditorStore {
   }
 
   syncUnsavedChangesToHost(dirty: boolean) {
-    if (typeof window !== 'undefined' && (window as any).go?.main?.App?.SetHasUnsavedChanges) {
-      void SetHasUnsavedChanges(dirty).catch(() => {
-        // Ignore when running outside the Wails desktop host.
-      });
-    }
+    void this.host.client.setHasUnsavedChanges(dirty).catch(() => {
+      // The host only uses this to warn before closing, so editing can go on without it.
+    });
   }
 
   handleWindowCloseRequested() {
-    void this.runWithUnsavedGuard('close Quest Studio', async () => {
-      if (typeof window !== 'undefined' && (window as any).go?.main?.App?.ConfirmClose) {
-        await ConfirmClose();
-      }
-    });
+    void this.runWithUnsavedGuard('close Quest Studio', () => this.host.client.confirmClose());
   }
 
   async resolveUnsavedGuard(choice: 'cancel' | 'discard' | 'save') {
@@ -405,7 +394,7 @@ export class EditorStore {
   }
 
   private buildSaveRequest(draft: GuideDraftState): graph.SaveGuideRequest {
-    return graph.SaveGuideRequest.createFrom({
+    return {
       id: draft.guideId,
       raw_mode: draft.rawMode,
       raw_content: draft.rawContent,
@@ -414,7 +403,7 @@ export class EditorStore {
       prerequisites: draft.prerequisites,
       sub_guides: draft.sub_guides,
       tags: draft.tags
-    });
+    };
   }
 
   /**
@@ -447,7 +436,7 @@ export class EditorStore {
 
   /** Checks the file itself, because the watcher reports outside changes late or not at all. */
   private async changedOnDisk(graphDir: string, draft: GuideDraftState): Promise<boolean> {
-    const diskGuide = await GetGuide(graphDir, draft.guideId);
+    const diskGuide = await this.host.client.getGuide(graphDir, draft.guideId);
     if (this.guideDraft?.guideId !== draft.guideId) return false;
     if (hasSameFileContent(diskGuide, this.guideDraft.baselineGuide)) return false;
     this.handleExternalDiskChange(diskGuide);
@@ -482,7 +471,7 @@ export class EditorStore {
         payload.raw_mode = true;
         payload.raw_content = draft.originalGuide.raw_content || '';
       }
-      const res = await SaveGuide(graphDir, payload);
+      const res = await this.host.client.saveGuide(graphDir, payload);
 
       if (!res.saved) {
         const errs = (res.validation?.issues || []).filter((iss) => iss.severity === 'error');
@@ -500,8 +489,8 @@ export class EditorStore {
         return false;
       }
 
-      const savedGuide = res.guide || (await GetGuide(graphDir, draft.guideId));
-      const lp = await GetLearningPath(graphDir, draft.guideId);
+      const savedGuide = res.guide || (await this.host.client.getGuide(graphDir, draft.guideId));
+      const lp = await this.host.client.getLearningPath(graphDir, draft.guideId);
       if (this.host.graphDir !== graphDir) return true;
 
       runInAction(() => {
@@ -557,7 +546,7 @@ export class EditorStore {
     const draft = this.guideDraft;
     try {
       const diskGuide =
-        draft.externalDiskGuide || (await GetGuide(this.host.graphDir, draft.guideId));
+        draft.externalDiskGuide || (await this.host.client.getGuide(this.host.graphDir, draft.guideId));
       runInAction(() => {
         this.host.applySelectedGuideDetail(diskGuide);
         this.guideDraft = this.buildDraftFromDetail(diskGuide, {

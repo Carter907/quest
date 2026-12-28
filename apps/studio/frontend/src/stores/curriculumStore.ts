@@ -10,19 +10,8 @@ import {
   CurriculumStore,
   type CurriculumStoreHost
 } from '@qst/ui/stores/curriculumStore';
-import type { curriculum as uiCurriculum } from '@qst/ui/models';
-import {
-  CreateCurriculum,
-  DeleteCurriculum,
-  DuplicateCurriculum,
-  GetCurriculumCheckCount,
-  ListCurriculums,
-  MoveCurriculum,
-  RenameCurriculum,
-  ResetCurriculumProgress,
-  SaveCurriculum
-} from '../../wailsjs/go/main/App.js';
-import { curriculum } from '../../wailsjs/go/models';
+import type { curriculum } from '../backend/models';
+import type { StudioClient } from '../backend/studioClient';
 import {
   createCurriculumDraft,
   createEmptyUnitDraft,
@@ -50,6 +39,7 @@ export interface CurriculumUnsavedGuard {
 }
 
 export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
+  readonly client: StudioClient;
   readonly graphDir: string;
   curriculumInspectorOpen: boolean;
   showToast(
@@ -60,8 +50,8 @@ export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
 }
 
 /** Serializes the editable content of a curriculum, so two versions can be compared. */
-function serializeDetail(detail: uiCurriculum.CurriculumDetailDTO): string {
-  return serializeCurriculumDraft(createCurriculumDraft(detail as any));
+function serializeDetail(detail: curriculum.CurriculumDetailDTO): string {
+  return serializeCurriculumDraft(createCurriculumDraft(detail));
 }
 
 export class StudioCurriculumStore extends CurriculumStore {
@@ -151,7 +141,7 @@ export class StudioCurriculumStore extends CurriculumStore {
   }
 
   get curriculumFolders(): string[] {
-    return getCurriculumFolders(this.curriculums as any);
+    return getCurriculumFolders(this.curriculums);
   }
 
   get activeDraftUnit(): UnitDraft | null {
@@ -174,7 +164,7 @@ export class StudioCurriculumStore extends CurriculumStore {
   /** Starts a fresh draft from the selected curriculum, which must match the file on disk. */
   private loadDraft() {
     if (!this.selectedCurriculum) return;
-    const fresh = createCurriculumDraft(this.selectedCurriculum as any);
+    const fresh = createCurriculumDraft(this.selectedCurriculum);
     this.draft = fresh;
     this.draftBaseline = serializeCurriculumDraft(fresh);
     this.diskContent = this.draftBaseline;
@@ -294,7 +284,7 @@ export class StudioCurriculumStore extends CurriculumStore {
    * Compares the version just read from disk with the one being edited. Loads it if there are
    * no edits, or flags a conflict if there are. Returns whether the file had changed.
    */
-  private handleDiskVersion(detail: uiCurriculum.CurriculumDetailDTO): boolean {
+  private handleDiskVersion(detail: curriculum.CurriculumDetailDTO): boolean {
     if (!this.isEditing || serializeDetail(detail) === this.diskContent) return false;
     runInAction(() => {
       this.setRawDetail(detail);
@@ -407,21 +397,15 @@ export class StudioCurriculumStore extends CurriculumStore {
 
       const payload = draftToCurriculumInput(this.draft);
       const submitted = serializeCurriculumDraft(this.draft);
-      const updated = (await SaveCurriculum(
-        graphDir,
-        curriculumId,
-        payload
-      )) as unknown as uiCurriculum.CurriculumDetailDTO;
-      const list = (await ListCurriculums(
-        graphDir
-      )) as unknown as uiCurriculum.CurriculumSummaryDTO[];
+      const updated = await this.studioHost.client.saveCurriculum(graphDir, curriculumId, payload);
+      const list = await this.studioHost.client.listCurriculums(graphDir);
       if (this.studioHost.graphDir !== graphDir) return true;
 
       runInAction(() => {
         this.setSummaries(list);
         this.setRawDetail(updated);
         if (this.draft && isCurrent()) {
-          const fresh = createCurriculumDraft(updated as any);
+          const fresh = createCurriculumDraft(updated);
           this.diskContent = serializeCurriculumDraft(fresh);
           this.externalConflict = false;
           if (serializeCurriculumDraft(this.draft) !== submitted) {
@@ -496,7 +480,10 @@ export class StudioCurriculumStore extends CurriculumStore {
   async getCheckCount(curriculumId: string): Promise<number> {
     if (!this.studioHost.graphDir || !curriculumId) return 0;
     try {
-      return await GetCurriculumCheckCount(this.studioHost.graphDir, curriculumId);
+      return await this.studioHost.client.getCurriculumCheckCount(
+        this.studioHost.graphDir,
+        curriculumId
+      );
     } catch {
       return 0;
     }
@@ -507,18 +494,14 @@ export class StudioCurriculumStore extends CurriculumStore {
     input: curriculum.CurriculumInputDTO
   ): Promise<curriculum.CurriculumDetailDTO> {
     if (!this.studioHost.graphDir) throw new Error('No workspace loaded');
-    const req = curriculum.CreateCurriculumRequest.createFrom({
+    const created = await this.studioHost.client.createCurriculum(this.studioHost.graphDir, {
       folder_path: folderPath,
       curriculum: input
     });
-    const created = await CreateCurriculum(this.studioHost.graphDir, req);
-    const createdUI = created as unknown as uiCurriculum.CurriculumDetailDTO;
-    const list = (await ListCurriculums(
-      this.studioHost.graphDir
-    )) as unknown as uiCurriculum.CurriculumSummaryDTO[];
+    const list = await this.studioHost.client.listCurriculums(this.studioHost.graphDir);
     runInAction(() => {
       this.setSummaries(list);
-      this.setRawDetail(createdUI);
+      this.setRawDetail(created);
       this.curriculumsError = '';
       this.showNewCurriculumModal = false;
       this.selectedCurriculumId = created.id;
@@ -533,7 +516,11 @@ export class StudioCurriculumStore extends CurriculumStore {
 
   async renameCurriculum(oldId: string, newId: string) {
     if (!this.studioHost.graphDir) throw new Error('No workspace loaded');
-    const res = await RenameCurriculum(this.studioHost.graphDir, oldId, newId);
+    const res = await this.studioHost.client.renameCurriculum(
+      this.studioHost.graphDir,
+      oldId,
+      newId
+    );
     await this.loadHistory();
     await this.refreshInPlace(res.new_id, this.selectedCurriculumId === oldId);
     runInAction(() => {
@@ -553,7 +540,11 @@ export class StudioCurriculumStore extends CurriculumStore {
 
   async moveCurriculum(curriculumId: string, targetFolder: string) {
     if (!this.studioHost.graphDir) throw new Error('No workspace loaded');
-    const moved = await MoveCurriculum(this.studioHost.graphDir, curriculumId, targetFolder);
+    const moved = await this.studioHost.client.moveCurriculum(
+      this.studioHost.graphDir,
+      curriculumId,
+      targetFolder
+    );
     await this.refreshInPlace();
     runInAction(() => {
       this.lifecycleModal = null;
@@ -571,7 +562,7 @@ export class StudioCurriculumStore extends CurriculumStore {
     targetFolder: string
   ) {
     if (!this.studioHost.graphDir) throw new Error('No workspace loaded');
-    const dup = await DuplicateCurriculum(
+    const dup = await this.studioHost.client.duplicateCurriculum(
       this.studioHost.graphDir,
       sourceId,
       newId,
@@ -590,7 +581,10 @@ export class StudioCurriculumStore extends CurriculumStore {
 
   async resetCurriculumProgress(curriculumId: string) {
     if (!this.studioHost.graphDir) throw new Error('No workspace loaded');
-    const cleared = await ResetCurriculumProgress(this.studioHost.graphDir, curriculumId);
+    const cleared = await this.studioHost.client.resetCurriculumProgress(
+      this.studioHost.graphDir,
+      curriculumId
+    );
     await this.loadHistory();
     runInAction(() => {
       this.lifecycleModal = null;
@@ -603,7 +597,7 @@ export class StudioCurriculumStore extends CurriculumStore {
 
   async deleteCurriculum(curriculumId: string) {
     if (!this.studioHost.graphDir) throw new Error('No workspace loaded');
-    const res = await DeleteCurriculum(this.studioHost.graphDir, curriculumId);
+    const res = await this.studioHost.client.deleteCurriculum(this.studioHost.graphDir, curriculumId);
     await this.loadHistory();
     const wasSelected = this.selectedCurriculumId === curriculumId;
     await this.refreshInPlace(undefined, wasSelected);
@@ -632,9 +626,7 @@ export class StudioCurriculumStore extends CurriculumStore {
     }
     try {
       this.curriculumsError = '';
-      const list = (await ListCurriculums(
-        this.studioHost.graphDir
-      )) as unknown as uiCurriculum.CurriculumSummaryDTO[];
+      const list = await this.studioHost.client.listCurriculums(this.studioHost.graphDir);
       await this.loadHistory();
       runInAction(() => {
         this.setSummaries(list);
@@ -663,9 +655,7 @@ export class StudioCurriculumStore extends CurriculumStore {
     if (!this.studioHost.graphDir) return;
     try {
       this.curriculumsError = '';
-      const list = (await ListCurriculums(
-        this.studioHost.graphDir
-      )) as unknown as uiCurriculum.CurriculumSummaryDTO[];
+      const list = await this.studioHost.client.listCurriculums(this.studioHost.graphDir);
       this.setSummaries(list);
       if (list.length === 0) {
         this.clearEditState();
