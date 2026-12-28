@@ -90,8 +90,21 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 ### 6. Retire Studio
 
-- [ ] Check the new app against a list of Studio's features.
+- [x] Check the new app against a list of Studio's features. Reading, practice, quizzes, curriculums, dictation, live updates and every editor match, because both apps share that code. The rest is below.
+- [ ] Close the gaps:
+  - [ ] **Downloads:** `quest` has to be built from source. Studio has downloads for Windows, macOS and Linux.
+  - [ ] **Recent folders:** `quest serve` needs a folder each time it starts. Studio reopens the last graph and lists the last ten.
+  - [ ] **Graphs with a broken file:** if a questions, quiz or curriculum file can't be read, the library page gives no link to the graph. Studio opens it, so its guides can still be read and edited.
+  - [ ] **Graph settings:** in Edit, only the search box opens them. Studio also has them in a menu.
+  - [ ] **HTML course files:** pictures beside the file don't load. Scripts are blocked on purpose.
+- [ ] Try it on Windows without WSL, and on macOS.
 - [ ] Remove Studio and its build and release steps, after the maintainer agrees.
+
+These differences are expected to stay:
+
+- **Links to files outside the library:** a graph that has one is refused, and linked graph folders aren't listed, because a downloaded library could use them to show private files.
+- **Closing with unsaved edits:** the browser shows its own warning, which can't offer to save.
+- **Shortcuts:** Ctrl+O, Ctrl+R and, in Edit, Ctrl+scroll do what the browser does.
 
 ## Edge cases
 
