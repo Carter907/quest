@@ -50,6 +50,14 @@ Check the plan:
 
 Work from the user's sources where there are any, and explain ideas in new words with new examples. Never invent facts, citations or URLs.
 
+## Saving your work
+
+The save tools write the files described in these topics, so pass them the same fields. They refuse content with mistakes and say what is wrong.
+
+- To create something, leave out `revision`. To edit it, read it first and pass the `revision` you got.
+- In `save_guide`, pass the frontmatter fields on their own, and only the text as `body`.
+- Save guides from the lowest scope up, a few questions at a time, and tours last.
+
 ## The manifest
 
 ```yaml
@@ -138,7 +146,7 @@ Put prerequisites and sub-guides before the guides that need them. Include one t
 
 ## Done when
 
-- `qst validate .` finds no problems, and every guide is linked or in a tour.
+- `check_graph` finds no problems, and every guide is linked or in a tour.
 - No placeholder text is left.
 - You have reread each parent beside its children, and checked that each prerequisite is really needed. No tool can check this.
 

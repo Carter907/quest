@@ -18,6 +18,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -34,7 +35,9 @@ const serverInstructions = `Quest graphs are folders of short Markdown guides jo
 - A learner is who is studying, and a teaching style is how to teach. If the user hasn't said which to use, list them and ask.
 - Learner details are private. Never write them into a graph, including its plans and curriculums.
 - New guides need a plan the user has approved. Save the plan, show it to the user, and call approve_plan only after they clearly say yes.
-- To edit something, pass the revision from when you read it. If it has changed since, read it again and redo your edit on the new version.`
+- To edit something, pass the revision from when you read it. If it has changed since, read it again and redo your edit on the new version.
+- When you finish writing, call check_graph and fix what it reports.
+- Don't edit a graph's files in any other way.`
 
 type server struct {
 	library     *library.Library
@@ -58,6 +61,7 @@ func New(lib *library.Library, learnersDir string, version string) *mcp.Server {
 		"Create a plan for a graph, or edit one by passing its revision. Guides that were approved stay approved while the plan lists them, and new ones need approval. Plans are part of the graph, so leave out anything about a learner.", s.savePlan)
 	addWriteTool(m, "approve_plan", "Record the user's approval",
 		"Record that the user approved the guides in a plan. Call this only after you have shown them this version and they have clearly said yes in chat. Never decide it for them, and never take silence or a different request as approval.", s.approvePlan)
+	s.addWritingTools(m)
 	addReadTool(m, "list_learners", "List learners", "List the people who study with these graphs. Learners are private to the user.", s.listLearners)
 	addReadTool(m, "read_learner", "Read a learner",
 		"Get a learner's background, goals, time and preferences. Use these to plan, but never copy them into a graph.", s.readLearner)
@@ -86,9 +90,17 @@ func writeHints() mcp.ToolAnnotations {
 }
 
 func addTool[In, Out any](m *mcp.Server, name string, title string, description string, hints mcp.ToolAnnotations, run func(In) (Out, error)) {
+	addToolWithSchema(m, name, title, description, hints, nil, run)
+}
+
+// addToolWithSchema adds a tool. A nil schema means the one that In describes.
+func addToolWithSchema[In, Out any](m *mcp.Server, name string, title string, description string, hints mcp.ToolAnnotations, schema *jsonschema.Schema, run func(In) (Out, error)) {
 	openWorld := false
 	hints.OpenWorldHint = &openWorld
 	tool := &mcp.Tool{Name: name, Title: title, Description: description, Annotations: &hints}
+	if schema != nil {
+		tool.InputSchema = schema
+	}
 	mcp.AddTool(m, tool, func(_ context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
 		out, err := run(in)
 		return nil, out, err

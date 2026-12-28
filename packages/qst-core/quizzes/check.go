@@ -70,6 +70,18 @@ func Check(dirPath string, guides map[string]graph.GuideDetailDTO) (map[string]b
 	return ids, issues, nil
 }
 
+// CheckInput looks for the same problems in a quiz that isn't saved yet.
+func CheckInput(input QuizInputDTO, guides map[string]graph.GuideDetailDTO) []graph.ValidationIssueDTO {
+	var issues []graph.ValidationIssueDTO
+	checkContent(standaloneQuizFile{RelatedGuides: input.RelatedGuides, Items: input.Items}, guides,
+		func(severity string, code string, format string, args ...any) {
+			issues = append(issues, graph.ValidationIssueDTO{
+				Severity: severity, Code: code, Field: "quizzes", Message: fmt.Sprintf(format, args...),
+			})
+		})
+	return issues
+}
+
 func checkContent(raw standaloneQuizFile, guides map[string]graph.GuideDetailDTO, add func(severity string, code string, format string, args ...any)) {
 	for _, guideID := range raw.RelatedGuides {
 		if _, ok := guides[guideID]; !ok {

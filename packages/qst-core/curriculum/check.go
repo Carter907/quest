@@ -1,6 +1,7 @@
 package curriculum
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -231,4 +232,28 @@ func pathProblem(err error) string {
 		return "can't be read: " + pathErr.Err.Error()
 	}
 	return "can't be used: " + err.Error()
+}
+
+// CheckInput looks for the same problems in a curriculum that isn't saved yet. Saving would leave out entries without a
+// title or text, and make up missing IDs, so check first.
+func CheckInput(dirPath string, input CurriculumInputDTO, guides map[string]graph.GuideDetailDTO, quizIDs map[string]bool) ([]graph.ValidationIssueDTO, error) {
+	// The input has the same field names as the file, and JSON is also YAML.
+	data, err := json.Marshal(input)
+	if err != nil {
+		return nil, err
+	}
+	var raw rawCurriculumFile
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	for _, unit := range raw.Units {
+		for i, q := range unit.Quizzes {
+			if q.threshold() == 0 {
+				unit.Quizzes[i].MasteryThreshold = nil // the input can't tell 0 from unset
+			}
+		}
+	}
+	c := &checker{dirPath: dirPath, rel: fmt.Sprintf("curriculum %q", input.ID), guides: guides, quizIDs: quizIDs}
+	c.checkFile(raw)
+	return c.issues, nil
 }

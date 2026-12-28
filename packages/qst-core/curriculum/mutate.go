@@ -586,6 +586,46 @@ func rawToInput(p parsedCurriculum) CurriculumInputDTO {
 	}
 }
 
+// GetInput loads a curriculum in the form that Save takes, with BaseRevision set. Entries without an ID get the one that
+// their progress is saved under, and quizzes without a threshold get the default.
+func GetInput(dirPath string, curriculumID string) (*CurriculumInputDTO, error) {
+	all, err := loadAllParsed(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := findParsedByID(all, curriculumID)
+	if err != nil {
+		return nil, err
+	}
+	input := rawToInput(*parsed)
+	input.BaseRevision = parsed.revision
+	fill := func(id *string, format string, i int) {
+		if strings.TrimSpace(*id) == "" {
+			*id = fmt.Sprintf(format, i+1)
+		}
+	}
+	for _, unit := range input.Units {
+		for i := range unit.Quizzes {
+			if unit.Quizzes[i].MasteryThreshold == 0 {
+				unit.Quizzes[i].MasteryThreshold = DefaultQuizMasteryThreshold
+			}
+		}
+		for i := range unit.Readings {
+			fill(&unit.Readings[i].ID, "reading_%d", i)
+		}
+		for i := range unit.Projects {
+			fill(&unit.Projects[i].ID, "project_%d", i)
+		}
+		for i := range unit.DoneCriteria {
+			fill(&unit.DoneCriteria[i].ID, "item_%d", i)
+		}
+	}
+	for i := range input.SignoffChecklist {
+		fill(&input.SignoffChecklist[i].ID, "item_%d", i)
+	}
+	return &input, nil
+}
+
 func findParsedByID(all []parsedCurriculum, id string) (*parsedCurriculum, error) {
 	for i := range all {
 		if all[i].id == id {

@@ -25,7 +25,7 @@ signoff_checklist:
   - {id: final-set, text: Finished the final problem set}
 ```
 
-- **Guides and quizzes:** list just an ID, or an object with more fields, as above.
+- **Guides and quizzes:** a file can list just an ID, as above. In `save_curriculum`, write each one as an object, such as `{"id": "Limit"}`.
 - **IDs:** give every unit, reading, project and criterion its own. Progress is saved under them, so don't change them later.
 - **Order:** a guide's prerequisites belong in the same unit or an earlier one.
 - **Planned material:** a guide or quiz that doesn't exist shows as planned, not as an error. Check for typos.

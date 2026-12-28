@@ -70,7 +70,7 @@ items:
 
 ## Standalone quizzes
 
-Each file in `quizzes/` is one quiz. Its questions have the same form, but don't need `guide_id` or `segment`.
+Each file in `quizzes/` is one quiz. Its questions have the same form, but don't need `guide_id` or `segment`. In `save_quiz`, the list is called `questions` instead of `items`.
 
 ```yaml
 id: limits-drill

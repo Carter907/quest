@@ -2,6 +2,7 @@
 package library
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -78,6 +79,24 @@ func CheckInside(root string, path string) error {
 		}
 		return nil
 	}
+}
+
+// CreateGraph makes a new graph in the library.
+func (l *Library) CreateGraph(name string, settings graph.ManifestInputDTO) (*graph.GraphMutationResultDTO, error) {
+	if graph.IsGraph(l.root) {
+		return nil, errors.New("the library is a single graph, so it can't hold another")
+	}
+	entries, err := os.ReadDir(l.root)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		// Names that differ only in case are the same folder on Windows and macOS.
+		if strings.EqualFold(entry.Name(), strings.TrimSpace(name)) {
+			return nil, fmt.Errorf("%q already exists in the library", entry.Name())
+		}
+	}
+	return graph.CreateWorkspace(l.root, name, settings)
 }
 
 // GraphNames returns the folder name of every graph directly inside the library, or only the library's own if it is a
