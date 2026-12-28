@@ -1267,6 +1267,25 @@ export namespace graph {
 
 }
 
+export namespace main {
+	
+	export class STTTranscribeResultDTO {
+	    text: string;
+	    duration_sec: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new STTTranscribeResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.text = source["text"];
+	        this.duration_sec = source["duration_sec"];
+	    }
+	}
+
+}
+
 export namespace practice {
 	
 	export class PracticeRecordDTO {
@@ -1716,7 +1735,7 @@ export namespace quizzes {
 
 }
 
-export namespace stt {
+export namespace whisper {
 	
 	export class Status {
 	    ready: boolean;
@@ -1738,20 +1757,6 @@ export namespace stt {
 	        this.model_name = source["model_name"];
 	        this.setup_dir = source["setup_dir"];
 	        this.missing = source["missing"];
-	    }
-	}
-	export class TranscribeResult {
-	    text: string;
-	    duration_sec: number;
-	
-	    static createFrom(source: any = {}) {
-	        return new TranscribeResult(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.text = source["text"];
-	        this.duration_sec = source["duration_sec"];
 	    }
 	}
 

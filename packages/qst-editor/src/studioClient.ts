@@ -1,5 +1,6 @@
+import type { DictationClient } from '@qst/ui/stores/dictationStore';
 import type { ThemeMode } from '@qst/ui/stores/types';
-import type { curriculum, graph, practice, quiz, quizzes, stt, workspace } from './models';
+import type { curriculum, graph, practice, quiz, quizzes, workspace } from './models';
 
 /** The parts of an open graph that changed outside Studio. */
 export interface WorkspaceChangeFlags {
@@ -7,15 +8,6 @@ export interface WorkspaceChangeFlags {
   items?: boolean;
   quizzes?: boolean;
   curriculums?: boolean;
-}
-
-export interface DictationClient {
-  getStatus(): Promise<stt.Status>;
-  start(): Promise<void>;
-  stopAndTranscribe(): Promise<stt.TranscribeResult>;
-  cancel(): Promise<void>;
-  /** Reports the microphone level, from 0 to 1, while recording. Returns a function that stops it. */
-  onMicLevel(listener: (level: number) => void): () => void;
 }
 
 /** What went wrong, ready to show. Studio's Go methods fail with plain text, not an `Error`. */

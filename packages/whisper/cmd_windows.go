@@ -1,6 +1,6 @@
 //go:build windows
 
-package stt
+package whisper
 
 import (
 	"os/exec"

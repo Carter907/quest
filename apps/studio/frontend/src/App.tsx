@@ -4,9 +4,9 @@ import type { PaletteItem } from '@qst/ui/components/layout/CommandPalette';
 import NewGraphModal from '@qst/editor/components/graph/NewGraphModal';
 import Studio from '@qst/editor/components/Studio';
 import { getDirectoryName, getParentDirectory } from '@qst/editor/stores/types';
+import EssayDictation from '@qst/ui/components/practice/EssayDictation';
 import { studio } from './state';
 import TopBar from './components/layout/TopBar';
-import EssayDictationSlot from './components/practice/EssayDictationSlot';
 
 const EVERYTHING = { graph: true, items: true, quizzes: true, curriculums: true };
 
@@ -183,7 +183,9 @@ export default function App() {
       start={<Start />}
       dialogs={<NewGraph />}
       paletteActions={PALETTE_ACTIONS}
-      renderEssayDictationSlot={(props) => <EssayDictationSlot {...props} />}
+      renderEssayDictationSlot={(props) =>
+        studio.client.dictation && <EssayDictation client={studio.client.dictation} {...props} />
+      }
     />
   );
 }

@@ -7,10 +7,10 @@ import {
   WindowSetDarkTheme,
   WindowSetLightTheme
 } from '../../wailsjs/runtime/runtime.js';
+import type { DictationClient } from '@qst/ui/stores/dictationStore';
 import type { curriculum, graph, practice, quiz, quizzes, workspace } from '@qst/editor/models';
 import {
   ChangedError,
-  type DictationClient,
   type StudioClient,
   type WorkspaceChangeFlags
 } from '@qst/editor/studioClient';

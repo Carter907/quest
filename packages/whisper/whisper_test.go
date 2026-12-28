@@ -1,8 +1,11 @@
-package stt
+package whisper
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -80,5 +83,61 @@ func TestTranscriberEnvOverride(t *testing.T) {
 	}
 	if status.BinaryPath != binPath || status.ModelPath != modelPath {
 		t.Fatalf("env overrides not respected: bin=%q model=%q", status.BinaryPath, status.ModelPath)
+	}
+}
+
+func TestFindsWhisperOnlyWhereToldTo(t *testing.T) {
+	name := whisperBinaryName()
+	shared, cwd := t.TempDir(), t.TempDir()
+	for _, dir := range []string{shared, cwd} {
+		for _, file := range []string{name, "ggml-base.en.bin"} {
+			if err := os.WriteFile(filepath.Join(dir, file), []byte("#!/bin/sh\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	t.Setenv("WHISPER_BIN", "")
+	t.Setenv("WHISPER_MODEL", "")
+	t.Setenv("PATH", "")
+	// Quest often runs from a folder of graphs, which may have come from someone else.
+	t.Chdir(cwd)
+
+	tr := &Transcriber{setupDir: t.TempDir()}
+	if status := tr.Status(); status.Ready || status.BinaryPath != "" || status.ModelPath != "" {
+		t.Errorf("used files from the current folder: %+v", status)
+	}
+	tr.extraDirs = []string{"", shared}
+	if status := tr.Status(); status.BinaryPath != filepath.Join(shared, name) {
+		t.Errorf("binary = %q, want the one in %q", status.BinaryPath, shared)
+	}
+}
+
+func TestTranscribe(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in for whisper-cli is a shell script")
+	}
+	dir := t.TempDir()
+	bin, model := filepath.Join(dir, "whisper"), filepath.Join(dir, "model.bin")
+	if err := os.WriteFile(model, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WHISPER_BIN", bin)
+	t.Setenv("WHISPER_MODEL", model)
+	run := func(script string) (string, error) {
+		t.Helper()
+		if err := os.WriteFile(bin, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return NewTranscriber().Transcribe(t.Context(), "talk.wav")
+	}
+
+	if text, err := run(`echo " $2 $4 "`); err != nil || text != model+" talk.wav" {
+		t.Errorf("got %q, %v", text, err)
+	}
+	if _, err := run("echo '[BLANK_AUDIO]'"); !errors.Is(err, ErrNoSpeech) {
+		t.Errorf("silence: %v, want ErrNoSpeech", err)
+	}
+	if _, err := run("echo 'bad model' >&2; exit 3"); err == nil || !strings.Contains(err.Error(), "bad model") {
+		t.Errorf("failure: %v, want whisper's own message", err)
 	}
 }

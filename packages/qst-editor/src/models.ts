@@ -269,19 +269,3 @@ export namespace workspace {
     can_proceed: boolean;
   }
 }
-
-export namespace stt {
-  export interface Status {
-    ready: boolean;
-    binary_path: string;
-    model_path: string;
-    model_name: string;
-    setup_dir: string;
-    missing: string[];
-  }
-
-  export interface TranscribeResult {
-    text: string;
-    duration_sec: number;
-  }
-}

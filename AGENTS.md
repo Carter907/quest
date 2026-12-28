@@ -9,8 +9,9 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 | `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners, teaching styles and plans |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
+| `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for Studio and `quest serve` |
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
-| `apps/studio/frontend/` | Studio's window: its start screen, folder dialogs, shortcuts, dictation and `WailsClient`, around the `qst-editor` components |
+| `apps/studio/frontend/` | Studio's window: its start screen, folder dialogs, shortcuts and `WailsClient`, around the `qst-editor` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
 | `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
@@ -30,7 +31,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 - **Change the segment resolvers together.** `packages/qst-core/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `packages/qst-core/graph/testdata/segments.json`. Add a case there for every behavior change.
 - **Keep segments as the author wrote them.** Resolve `## Heading` and `@id` to lines only for display and links. Never save resolved lines over the original.
 - **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums and practice history. Deleting updates quizzes and curriculums, and can remove questions and their practice records. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
-- **Keep desktop code out of `qst-core`.** Dialogs, the file watcher, audio and dictation belong in `apps/studio/internal/`.
+- **Keep desktop code out of `qst-core`.** Dialogs, the file watcher and audio belong in `apps/studio/internal/`, and dictation in `packages/whisper`.
 - **Pause the watcher before Studio writes.** Any `app.go` method that changes visible workspace files calls `a.suppressWatcher()` first, or Studio treats its own save as an outside edit. Hidden files like `.practice_history.json` are already ignored.
 
 - **Keep other sites out of `quest serve`.** Every `/api/` route goes through the checks in `apps/local/internal/webserver/webserver.go`: this computer only, no other host or origin, and the session cookie. Never add CORS headers. Routes for a graph go in `newOpenLibrary` in `library.go`, which also refuses pages left open from another library.

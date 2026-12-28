@@ -1,4 +1,5 @@
-package stt
+// Package whisper turns recordings into text with whisper.cpp, which runs offline and is installed separately.
+package whisper
 
 import (
 	"bytes"
@@ -22,55 +23,39 @@ type Status struct {
 	Missing    []string `json:"missing"`
 }
 
-// TranscribeResult is returned after stopping a recording and transcribing it.
-type TranscribeResult struct {
-	Text        string  `json:"text"`
-	DurationSec float64 `json:"duration_sec"`
-}
+// ErrNoSpeech means that Whisper found no words in a recording.
+var ErrNoSpeech = errors.New("no speech detected in recording")
 
-// Transcriber runs whisper.cpp's whisper-cli binary on WAV files.
+// Transcriber runs whisper.cpp's whisper-cli binary on WAV files. It's safe to use from several goroutines.
 type Transcriber struct {
-	binaryPath string
-	modelPath  string
-	setupDir   string
+	setupDir  string
+	extraDirs []string
 }
 
-// NewTranscriber locates whisper-cli and a GGML model automatically.
-func NewTranscriber() *Transcriber {
-	t := &Transcriber{
-		setupDir: defaultSetupDir(),
-	}
-	t.Refresh()
-	return t
+// NewTranscriber looks for whisper-cli and a model in the user's config folder, and in extraDirs. It runs the
+// whisper-cli it finds, so never pass a folder that someone else may have filled, such as a downloaded graph.
+func NewTranscriber(extraDirs ...string) *Transcriber {
+	return &Transcriber{setupDir: defaultSetupDir(), extraDirs: extraDirs}
 }
 
-// Refresh re-scans standard locations, user config dir, and env vars for whisper-cli and a model.
-func (t *Transcriber) Refresh() {
-	if t.setupDir == "" {
-		t.setupDir = defaultSetupDir()
-	}
-	t.binaryPath = findBinary(t.setupDir)
-	t.modelPath = findModel(t.setupDir)
-}
-
-// Status reports the current availability of whisper-cli and the model.
+// Status looks again each time, so it notices a Whisper that was installed since.
 func (t *Transcriber) Status() Status {
-	t.Refresh()
+	dirs := t.dirs()
+	binaryPath, modelPath := findBinary(dirs), findModel(dirs)
 	missing := []string{}
-	if t.binaryPath == "" {
+	if binaryPath == "" {
 		missing = append(missing, whisperBinaryName()+" binary")
 	}
-	if t.modelPath == "" {
-		missing = append(missing, "whisper GGML model (e.g. ggml-base.en.bin)")
-	}
 	modelName := ""
-	if t.modelPath != "" {
-		modelName = filepath.Base(t.modelPath)
+	if modelPath == "" {
+		missing = append(missing, "whisper GGML model (e.g. ggml-base.en.bin)")
+	} else {
+		modelName = filepath.Base(modelPath)
 	}
 	return Status{
 		Ready:      len(missing) == 0,
-		BinaryPath: t.binaryPath,
-		ModelPath:  t.modelPath,
+		BinaryPath: binaryPath,
+		ModelPath:  modelPath,
 		ModelName:  modelName,
 		SetupDir:   t.setupDir,
 		Missing:    missing,
@@ -84,14 +69,10 @@ func (t *Transcriber) Transcribe(ctx context.Context, wavPath string) (string, e
 		return "", fmt.Errorf("whisper is not ready; missing: %s", strings.Join(status.Missing, ", "))
 	}
 
-	if ctx == nil {
-		ctx = context.Background()
-	}
-
 	cmd := exec.CommandContext(
 		ctx,
-		t.binaryPath,
-		"-m", t.modelPath,
+		status.BinaryPath,
+		"-m", status.ModelPath,
 		"-f", wavPath,
 		"--no-timestamps",
 		"-np",
@@ -112,7 +93,7 @@ func (t *Transcriber) Transcribe(ctx context.Context, wavPath string) (string, e
 
 	text := cleanTranscript(stdout.String())
 	if text == "" {
-		return "", errors.New("no speech detected in recording")
+		return "", ErrNoSpeech
 	}
 	return text, nil
 }
@@ -147,34 +128,17 @@ func defaultSetupDir() string {
 	return ""
 }
 
-func candidateDirs(setupDir string) []string {
+func (t *Transcriber) dirs() []string {
 	var dirs []string
-	seen := map[string]bool{}
-	add := func(d string) {
-		if d == "" {
-			return
+	for _, dir := range append([]string{t.setupDir}, t.extraDirs...) {
+		if dir != "" {
+			dirs = append(dirs, dir)
 		}
-		clean := filepath.Clean(d)
-		if !seen[clean] {
-			seen[clean] = true
-			dirs = append(dirs, clean)
-		}
-	}
-
-	add(setupDir)
-	if cwd, err := os.Getwd(); err == nil {
-		add(cwd)
-	}
-	if exe, err := os.Executable(); err == nil {
-		exeDir := filepath.Dir(exe)
-		add(exeDir)
-		// Handle Wails dev/build output inside build/bin/
-		add(filepath.Join(exeDir, "..", ".."))
 	}
 	return dirs
 }
 
-func findBinary(setupDir string) string {
+func findBinary(dirs []string) string {
 	if envBin := strings.TrimSpace(os.Getenv("WHISPER_BIN")); envBin != "" {
 		if isExecutableFile(envBin) {
 			return envBin
@@ -187,7 +151,7 @@ func findBinary(setupDir string) string {
 		filepath.Join("bin", binName),
 		filepath.Join("third_party", "whisper.cpp", "build", "bin", binName),
 	}
-	for _, base := range candidateDirs(setupDir) {
+	for _, base := range dirs {
 		for _, rel := range relCandidates {
 			full := filepath.Join(base, rel)
 			if isExecutableFile(full) {
@@ -202,7 +166,7 @@ func findBinary(setupDir string) string {
 	return ""
 }
 
-func findModel(setupDir string) string {
+func findModel(dirs []string) string {
 	if envModel := strings.TrimSpace(os.Getenv("WHISPER_MODEL")); envModel != "" {
 		if isRegularFile(envModel) {
 			return envModel
@@ -221,7 +185,7 @@ func findModel(setupDir string) string {
 		"ggml-tiny.en.bin",
 	}
 
-	for _, base := range candidateDirs(setupDir) {
+	for _, base := range dirs {
 		for _, relDir := range modelDirs {
 			dir := filepath.Join(base, relDir)
 			for _, name := range preferred {

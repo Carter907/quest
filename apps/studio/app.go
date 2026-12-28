@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -12,7 +13,6 @@ import (
 	"github.com/Carter907/quest/apps/studio/internal/audio"
 	"github.com/Carter907/quest/apps/studio/internal/desktop"
 	"github.com/Carter907/quest/apps/studio/internal/media"
-	"github.com/Carter907/quest/apps/studio/internal/stt"
 	"github.com/Carter907/quest/apps/studio/internal/watcher"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
@@ -20,6 +20,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
+	"github.com/Carter907/quest/packages/whisper"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -81,8 +82,7 @@ type (
 	CreateCurriculumRequest      = curriculum.CreateCurriculumRequest
 	RenameCurriculumResultDTO    = curriculum.RenameCurriculumResultDTO
 	DeleteCurriculumResultDTO    = curriculum.DeleteCurriculumResultDTO
-	STTStatusDTO                 = stt.Status
-	STTTranscribeResultDTO       = stt.TranscribeResult
+	STTStatusDTO                 = whisper.Status
 )
 
 // App struct bound to the Wails frontend.
@@ -90,18 +90,38 @@ type App struct {
 	ctx               context.Context
 	watcher           *watcher.WorkspaceWatcher
 	recorder          *audio.Recorder
-	transcriber       *stt.Transcriber
+	transcriber       *whisper.Transcriber
 	media             *media.Server
 	closeMu           sync.Mutex
 	hasUnsavedChanges bool
 	forceClose        bool
 }
 
+// STTTranscribeResultDTO is returned after stopping a recording and transcribing it.
+type STTTranscribeResultDTO struct {
+	Text        string  `json:"text"`
+	DurationSec float64 `json:"duration_sec"`
+}
+
+// newTranscriber also looks for Whisper in the folder Studio was started from, and beside Studio itself.
+func newTranscriber() *whisper.Transcriber {
+	var dirs []string
+	if cwd, err := os.Getwd(); err == nil {
+		dirs = append(dirs, cwd)
+	}
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Dir(exe)
+		// Wails puts its builds in build/bin/.
+		dirs = append(dirs, exeDir, filepath.Join(exeDir, "..", ".."))
+	}
+	return whisper.NewTranscriber(dirs...)
+}
+
 // NewApp creates a new App application struct.
 func NewApp() *App {
 	return &App{
 		recorder:    audio.NewRecorder(),
-		transcriber: stt.NewTranscriber(),
+		transcriber: newTranscriber(),
 		media:       &media.Server{},
 	}
 }
@@ -520,7 +540,7 @@ func (a *App) OpenExternalURL(rawURL string) error {
 // GetSTTStatus returns whether whisper-cli and a GGML model are available for offline dictation.
 func (a *App) GetSTTStatus() STTStatusDTO {
 	if a.transcriber == nil {
-		a.transcriber = stt.NewTranscriber()
+		a.transcriber = newTranscriber()
 	}
 	return a.transcriber.Status()
 }
@@ -528,7 +548,7 @@ func (a *App) GetSTTStatus() STTStatusDTO {
 // StartSTTRecording begins capturing microphone audio and emits "stt:mic_level" events.
 func (a *App) StartSTTRecording() error {
 	if a.transcriber == nil {
-		a.transcriber = stt.NewTranscriber()
+		a.transcriber = newTranscriber()
 	}
 	if a.recorder == nil {
 		a.recorder = audio.NewRecorder()
@@ -549,7 +569,7 @@ func (a *App) StopAndTranscribeSTT() (STTTranscribeResultDTO, error) {
 		return STTTranscribeResultDTO{}, fmt.Errorf("recorder not initialized")
 	}
 	if a.transcriber == nil {
-		a.transcriber = stt.NewTranscriber()
+		a.transcriber = newTranscriber()
 	}
 	wavPath, durationSec, err := a.recorder.StopToWAV()
 	if err != nil {

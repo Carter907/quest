@@ -5,8 +5,9 @@ import {graph} from '../models';
 import {workspace} from '../models';
 import {practice} from '../models';
 import {quiz} from '../models';
-import {stt} from '../models';
+import {whisper} from '../models';
 import {quizzes} from '../models';
+import {main} from '../models';
 
 export function CancelSTTRecording():Promise<void>;
 
@@ -52,7 +53,7 @@ export function GetQuizPracticeRecord(arg1:string,arg2:string,arg3:string):Promi
 
 export function GetRecentGraphs():Promise<Array<string>>;
 
-export function GetSTTStatus():Promise<stt.Status>;
+export function GetSTTStatus():Promise<whisper.Status>;
 
 export function GetStandaloneQuiz(arg1:string,arg2:string):Promise<quizzes.StandaloneQuizDetailDTO>;
 
@@ -108,7 +109,7 @@ export function SetHasUnsavedChanges(arg1:boolean):Promise<void>;
 
 export function StartSTTRecording():Promise<void>;
 
-export function StopAndTranscribeSTT():Promise<stt.TranscribeResult>;
+export function StopAndTranscribeSTT():Promise<main.STTTranscribeResultDTO>;
 
 export function UpdateManifest(arg1:string,arg2:graph.ManifestInputDTO):Promise<graph.GraphMutationResultDTO>;
 
