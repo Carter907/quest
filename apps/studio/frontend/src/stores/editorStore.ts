@@ -59,13 +59,18 @@ export interface EditorStoreHost {
 
 export class EditorStore {
   private readonly host: EditorStoreHost;
+  private activeSave: Promise<boolean> | null = null;
 
   guideDraft: GuideDraftState | null = null;
   pendingUnsavedGuard: PendingUnsavedGuard | null = null;
 
   constructor(host: EditorStoreHost) {
     this.host = host;
-    makeAutoObservable<EditorStore, 'host'>(this, { host: false }, { autoBind: true });
+    makeAutoObservable<EditorStore, 'host' | 'activeSave'>(
+      this,
+      { host: false, activeSave: false },
+      { autoBind: true }
+    );
   }
 
   get isGuideEditing(): boolean {
@@ -359,24 +364,47 @@ export class EditorStore {
     return true;
   }
 
+  private buildSaveRequest(draft: GuideDraftState): graph.SaveGuideRequest {
+    return graph.SaveGuideRequest.createFrom({
+      id: draft.guideId,
+      raw_mode: draft.rawMode,
+      raw_content: draft.rawContent,
+      scope: draft.scope,
+      body: draft.body,
+      prerequisites: draft.prerequisites,
+      sub_guides: draft.sub_guides,
+      tags: draft.tags
+    });
+  }
+
+  /**
+   * Saves the open draft. If a save is already running, waits for it and then saves again
+   * only if edits remain.
+   */
   async saveGuideDraft(): Promise<boolean> {
-    if (!this.host.graphDir || !this.guideDraft || this.guideDraft.saving) return false;
+    if (this.activeSave) {
+      const saved = await this.activeSave;
+      return this.isGuideDraftDirty ? this.saveGuideDraft() : saved;
+    }
+    const save = this.writeGuideDraft();
+    this.activeSave = save;
+    try {
+      return await save;
+    } finally {
+      if (this.activeSave === save) this.activeSave = null;
+    }
+  }
+
+  private async writeGuideDraft(): Promise<boolean> {
+    if (!this.host.graphDir || !this.guideDraft) return false;
     const draft = this.guideDraft;
     draft.saving = true;
     draft.blockingIssues = [];
     draft.errorMessage = '';
 
     try {
-      const payload = graph.SaveGuideRequest.createFrom({
-        id: draft.guideId,
-        raw_mode: draft.rawMode,
-        raw_content: draft.rawContent,
-        scope: draft.scope,
-        body: draft.body,
-        prerequisites: draft.prerequisites,
-        sub_guides: draft.sub_guides,
-        tags: draft.tags
-      });
+      const payload = this.buildSaveRequest(draft);
+      const submitted = JSON.stringify(payload);
       const res = await SaveGuide(this.host.graphDir, payload);
 
       if (!res.saved) {
@@ -399,11 +427,20 @@ export class EditorStore {
       const lp = await GetLearningPath(this.host.graphDir, draft.guideId);
 
       runInAction(() => {
-        if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
-          this.guideDraft = this.buildDraftFromDetail(savedGuide, {
-            splitPreview: this.guideDraft.splitPreview,
-            rawMode: this.guideDraft.rawMode
-          });
+        const current = this.guideDraft;
+        if (current && current.guideId === draft.guideId) {
+          if (JSON.stringify(this.buildSaveRequest(current)) === submitted) {
+            this.guideDraft = this.buildDraftFromDetail(savedGuide, {
+              splitPreview: current.splitPreview,
+              rawMode: current.rawMode
+            });
+          } else {
+            // Edited during the save, so keep the newer edits and compare them with what was saved.
+            current.baselineGuide = savedGuide;
+            current.loadedModifiedAt = savedGuide.modified_at || 0;
+            current.externalConflict = false;
+            current.externalDiskGuide = null;
+          }
         }
         this.host.setStatusMessage(`Saved "${savedGuide.id}"`);
         const issueToast = formatGuideSaveIssuesToast('Saved', savedGuide.id, res.validation);

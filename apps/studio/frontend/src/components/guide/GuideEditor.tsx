@@ -15,6 +15,7 @@ import { markdown } from '@codemirror/lang-markdown';
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
 import { tags } from '@lezer/highlight';
+import { findTextChange, normalizeLineEndings } from '../../stores/guideEditorHelpers';
 import type { ThemeMode } from '../../stores/types';
 
 export interface GuideEditorProps {
@@ -25,7 +26,6 @@ export interface GuideEditorProps {
   activeStartLine?: number | null;
   activeEndLine?: number | null;
   onLineRangeSelect?: (startLine: number, endLine: number) => void;
-  onSaveShortcut?: () => void;
   scrollToLine?: number | null;
 }
 
@@ -175,7 +175,6 @@ export default function GuideEditor({
   activeStartLine = null,
   activeEndLine = null,
   onLineRangeSelect,
-  onSaveShortcut,
   scrollToLine = null
 }: GuideEditorProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -185,7 +184,6 @@ export default function GuideEditor({
   const callbacksRef = useRef({
     onChange,
     onLineRangeSelect,
-    onSaveShortcut,
     enableLineAnchor,
     activeStartLine,
     activeEndLine
@@ -193,7 +191,6 @@ export default function GuideEditor({
   callbacksRef.current = {
     onChange,
     onLineRangeSelect,
-    onSaveShortcut,
     enableLineAnchor,
     activeStartLine,
     activeEndLine
@@ -244,13 +241,6 @@ export default function GuideEditor({
         EditorView.lineWrapping,
         themeComp.of([buildEditorTheme(theme), syntaxHighlighting(buildHighlightStyle(theme))]),
         keymap.of([
-          {
-            key: 'Mod-s',
-            run: () => {
-              callbacksRef.current.onSaveShortcut?.();
-              return true;
-            }
-          },
           indentWithTab,
           ...searchKeymap,
           ...defaultKeymap,
@@ -297,16 +287,13 @@ export default function GuideEditor({
     });
   }, [theme]);
 
-  // Sync external document updates (guide switch, raw toggle, reload from disk)
+  // Sync external document updates (guide switch, raw toggle, reload from disk, save).
+  // Change only the text that differs, so the cursor and scroll position stay put.
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    const current = view.state.doc.toString();
-    if (value !== current) {
-      view.dispatch({
-        changes: { from: 0, to: current.length, insert: value }
-      });
-    }
+    const change = findTextChange(view.state.doc.toString(), normalizeLineEndings(value));
+    if (change) view.dispatch({ changes: change });
   }, [value]);
 
   // Scroll to a target 1-based line when requested

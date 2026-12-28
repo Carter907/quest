@@ -58,6 +58,7 @@ export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
 
 export class StudioCurriculumStore extends CurriculumStore {
   private readonly studioHost: StudioCurriculumStoreHost;
+  private activeSave: Promise<boolean> | null = null;
 
   curriculumsError: string = '';
   isEditing: boolean = false;
@@ -243,8 +244,27 @@ export class StudioCurriculumStore extends CurriculumStore {
     this.draft.units.splice(target, 0, item);
   }
 
+  /**
+   * Saves the open draft. If a save is already running, waits for it and then saves again
+   * only if edits remain.
+   */
   async saveDraft(): Promise<boolean> {
+    if (this.activeSave) {
+      const saved = await this.activeSave;
+      return this.isDraftDirty ? this.saveDraft() : saved;
+    }
+    const save = this.writeDraft();
+    this.activeSave = save;
+    try {
+      return await save;
+    } finally {
+      if (this.activeSave === save) this.activeSave = null;
+    }
+  }
+
+  private async writeDraft(): Promise<boolean> {
     if (!this.studioHost.graphDir || !this.draft || !this.selectedCurriculumId) return false;
+    const curriculumId = this.selectedCurriculumId;
     const errors = validateCurriculumDraft(this.draft);
     if (errors.length > 0) {
       this.saveError = errors[0];
@@ -255,9 +275,10 @@ export class StudioCurriculumStore extends CurriculumStore {
     this.saveError = '';
     try {
       const payload = draftToCurriculumInput(this.draft);
+      const submitted = serializeCurriculumDraft(this.draft);
       const updated = (await SaveCurriculum(
         this.studioHost.graphDir,
-        this.selectedCurriculumId,
+        curriculumId,
         payload
       )) as unknown as uiCurriculum.CurriculumDetailDTO;
       const list = (await ListCurriculums(
@@ -267,9 +288,12 @@ export class StudioCurriculumStore extends CurriculumStore {
       runInAction(() => {
         this.setSummaries(list);
         this.setRawDetail(updated);
-        const fresh = createCurriculumDraft((this.selectedCurriculum || updated) as any);
-        this.draft = fresh;
-        this.draftBaseline = serializeCurriculumDraft(fresh);
+        if (this.draft && this.selectedCurriculumId === curriculumId) {
+          const fresh = createCurriculumDraft((this.selectedCurriculum || updated) as any);
+          // Keep edits made during the save, and compare them with what was saved.
+          if (serializeCurriculumDraft(this.draft) === submitted) this.draft = fresh;
+          this.draftBaseline = serializeCurriculumDraft(fresh);
+        }
         this.saving = false;
         this.studioHost.setStatusMessage(`Saved curriculum "${updated.title}"`);
         this.studioHost.showToast(`Saved "${updated.title}"`, { tone: 'success' });

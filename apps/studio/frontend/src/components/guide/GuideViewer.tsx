@@ -179,7 +179,6 @@ const GuideViewer = observer(function GuideViewer() {
                   activeStartLine={studio.selectedRanges[0]?.start ?? null}
                   activeEndLine={studio.selectedRanges.at(-1)?.end ?? null}
                   onLineRangeSelect={setActiveLineRange}
-                  onSaveShortcut={() => void studio.editor.saveGuideDraft()}
                   scrollToLine={editorScrollLine}
                 />
               </Suspense>
@@ -212,7 +211,6 @@ const GuideViewer = observer(function GuideViewer() {
                 activeStartLine={studio.selectedRanges[0]?.start ?? null}
                 activeEndLine={studio.selectedRanges.at(-1)?.end ?? null}
                 onLineRangeSelect={setActiveLineRange}
-                onSaveShortcut={() => void studio.editor.saveGuideDraft()}
                 scrollToLine={editorScrollLine}
               />
             </Suspense>

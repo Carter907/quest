@@ -52,6 +52,25 @@ export function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n/g, '\n');
 }
 
+/** Returns the smallest single edit that turns `current` into `next`, or null if they match. */
+export function findTextChange(
+  current: string,
+  next: string
+): { from: number; to: number; insert: string } | null {
+  if (current === next) return null;
+  const shorter = Math.min(current.length, next.length);
+  let start = 0;
+  while (start < shorter && current[start] === next[start]) start++;
+  let end = 0;
+  while (
+    end < shorter - start &&
+    current[current.length - 1 - end] === next[next.length - 1 - end]
+  ) {
+    end++;
+  }
+  return { from: start, to: current.length - end, insert: next.slice(start, next.length - end) };
+}
+
 export function countDraftBodyLines(body: string): number {
   if (!body) return 0;
   const normalized = normalizeLineEndings(body).replace(/\n$/, '');

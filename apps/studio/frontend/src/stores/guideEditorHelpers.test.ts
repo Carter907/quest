@@ -7,6 +7,7 @@ import {
   getEligibleSubGuides,
   getGuideFrontmatterStatus,
   getGuideValidationErrors,
+  findTextChange,
   isGuideDraftDirty,
   serializeStructuredToRaw
 } from './guideEditorHelpers';
@@ -177,5 +178,25 @@ describe('guideEditorHelpers', () => {
       message: 'Saved "target" with 2 validation issues',
       detail: 'Needs a sub_guide (+1 more in Graph Health)'
     });
+  });
+});
+
+describe('findTextChange', () => {
+  it.each([
+    ['', 'abc'],
+    ['abc', ''],
+    ['one two three', 'one 2 three'],
+    ['text\n', 'text'],
+    ['aaa', 'aa'],
+    ['aa', 'aaa'],
+    ['same start', 'other']
+  ])('turns %j into %j', (current, next) => {
+    const change = findTextChange(current, next)!;
+    expect(current.slice(0, change.from) + change.insert + current.slice(change.to)).toBe(next);
+  });
+
+  it('leaves matching text alone and changes only what differs', () => {
+    expect(findTextChange('same', 'same')).toBeNull();
+    expect(findTextChange('text\n', 'text')).toEqual({ from: 4, to: 5, insert: '' });
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QstBackend } from '@qst/ui/backend';
 import { StudioLayoutStore } from './layoutStore';
 import { StudioCurriculumStore } from './curriculumStore';
@@ -72,6 +72,27 @@ function makeStubBackend(): QstBackend {
   };
 }
 
+function makeCurriculumStore(backend: QstBackend) {
+  return new StudioCurriculumStore({
+    backend,
+    allItems: [],
+    practiceHistory: {},
+    quizHistory: {},
+    isCompactViewport: false,
+    workspaceMode: 'curriculums',
+    curriculumSidebarOpen: true,
+    curriculumInspectorOpen: true,
+    activeCurriculumTab: 'overview',
+    graphDir: '/tmp/test',
+    setStatusMessage: () => {},
+    syncUrl: () => {},
+    selectGuide: async () => {},
+    selectStandaloneQuiz: async () => {},
+    showToast: () => {},
+    openNewGuideModal: () => {}
+  });
+}
+
 describe('Studio MobX store subclasses', () => {
   it('instantiates StudioLayoutStore without MobX makeAutoObservable subclass errors', () => {
     const layout = new StudioLayoutStore({
@@ -92,28 +113,71 @@ describe('Studio MobX store subclasses', () => {
 
   it('instantiates StudioCurriculumStore and executes overridden selectCurriculum cleanly', async () => {
     const backend = makeStubBackend();
-    const store = new StudioCurriculumStore({
-      backend,
-      allItems: [],
-      practiceHistory: {},
-      quizHistory: {},
-      isCompactViewport: false,
-      workspaceMode: 'curriculums',
-      curriculumSidebarOpen: true,
-      curriculumInspectorOpen: true,
-      activeCurriculumTab: 'overview',
-      graphDir: '/tmp/test',
-      setStatusMessage: () => {},
-      syncUrl: () => {},
-      selectGuide: async () => {},
-      selectStandaloneQuiz: async () => {},
-      showToast: () => {},
-      openNewGuideModal: () => {}
-    });
+    const store = makeCurriculumStore(backend);
 
     await store.selectCurriculum('sprint-1', { skipUrlSync: true });
     expect(store.selectedCurriculumId).toBe('sprint-1');
     expect(store.selectedCurriculum?.title).toBe('Track sprint-1');
     expect(store.selectedUnitId).toBe('u1');
+  });
+});
+
+describe('editing a curriculum while it saves', () => {
+  /** Opens a curriculum for editing with saves that wait until the test finishes them. */
+  async function openWithPendingSaves() {
+    const backend = makeStubBackend();
+    const original = await backend.loadCurriculum('sprint-1');
+    const pending: { title: string; finish: () => void }[] = [];
+    const App = {
+      SaveCurriculum: (_dir: string, _id: string, input: any) =>
+        new Promise((resolve) => {
+          pending.push({
+            title: input.title,
+            finish: () => resolve({ ...original, title: input.title })
+          });
+        }),
+      ListCurriculums: async () => []
+    };
+    vi.stubGlobal('window', { go: { main: { App } } });
+    const store = makeCurriculumStore(backend);
+    await store.selectCurriculum('sprint-1', { skipUrlSync: true });
+    store.startEditing();
+    const setTitle = (title: string) =>
+      store.updateDraft((draft) => {
+        draft.title = title;
+      });
+    return { store, pending, setTitle };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps edits made during the save', async () => {
+    const { store, pending, setTitle } = await openWithPendingSaves();
+    setTitle('First');
+    const save = store.saveDraft();
+    setTitle('First and more');
+    pending[0].finish();
+
+    expect(await save).toBe(true);
+    expect(store.draft?.title).toBe('First and more');
+    expect(store.saving).toBe(false);
+    expect(store.isDraftDirty).toBe(true);
+  });
+
+  it('saves the newer edits when asked to save again', async () => {
+    const { store, pending, setTitle } = await openWithPendingSaves();
+    setTitle('First');
+    const first = store.saveDraft();
+    setTitle('Second');
+    const second = store.saveDraft();
+    expect(pending).toHaveLength(1);
+
+    pending[0].finish();
+    expect(await first).toBe(true);
+    await vi.waitFor(() => expect(pending).toHaveLength(2));
+    expect(pending[1].title).toBe('Second');
+    pending[1].finish();
+    expect(await second).toBe(true);
+    expect(store.isDraftDirty).toBe(false);
   });
 });

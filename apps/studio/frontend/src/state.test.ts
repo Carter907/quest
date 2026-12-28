@@ -20,7 +20,7 @@ const QUIZ = {
 };
 
 /** Opens Studio on /open, with a backend that can't load /unreadable. */
-async function openStudio() {
+async function openStudio(overrides: Record<string, (...args: any[]) => unknown> = {}) {
   let questions = [QUESTION, { ...QUESTION, id: 'q2' }, { ...QUESTION, id: 'q3', guide_id: 'Maps' }];
   const responses: Record<string, (...args: any[]) => unknown> = {
     LoadGraph: (dir: string) => {
@@ -42,7 +42,8 @@ async function openStudio() {
     DeleteGuide: (_dir: string, id: string) => {
       questions = questions.filter((q) => q.guide_id !== id);
       return { saved: true, graph: { ...GRAPH, guides: GRAPH.guides.filter((g) => g.id !== id) } };
-    }
+    },
+    ...overrides
   };
   const calls: { method: string; args: any[] }[] = [];
   const App = new Proxy(
@@ -148,5 +149,95 @@ describe('deleting a guide', () => {
 
     await studio.deleteGuide('Loops', { unlink_references: true, item_action: 'delete' });
     expect(studio.practice.practicePool.map((q) => q.id)).toEqual(['q3']);
+  });
+});
+
+describe('editing a guide while it saves', () => {
+  beforeEach(() => vi.resetModules());
+
+  /** Opens a guide for editing with saves that wait until the test finishes them. */
+  async function openWithPendingSaves() {
+    const pending: { body: string; finish: () => void; fail: () => void }[] = [];
+    const { studio } = await openStudio({
+      SaveGuide: (_dir: string, req: any) =>
+        new Promise((resolve, reject) => {
+          // The backend drops the final newline when it reads a guide back.
+          const body = req.body.replace(/\n$/, '');
+          const guide = { ...GUIDE, body, raw_content: body, tags: req.tags };
+          pending.push({
+            body: req.body,
+            finish: () => resolve({ saved: true, graph: GRAPH, guide, validation: { issues: [] } }),
+            fail: () => reject(new Error('disk full'))
+          });
+        })
+    });
+    studio.editor.startEditingGuide();
+    return { studio, pending };
+  }
+
+  it('keeps text and tags added during the save', async () => {
+    const { studio, pending } = await openWithPendingSaves();
+    studio.editor.updateGuideDraftBody('first');
+    const save = studio.editor.saveGuideDraft();
+    studio.editor.updateGuideDraftBody('first and more');
+    studio.editor.addGuideDraftTag('new');
+    pending[0].finish();
+
+    expect(await save).toBe(true);
+    expect(studio.editor.guideDraft?.body).toBe('first and more');
+    expect(studio.editor.guideDraft?.tags).toEqual(['new']);
+    expect(studio.editor.guideDraft?.baselineGuide.body).toBe('first');
+    expect(studio.editor.guideDraft?.saving).toBe(false);
+    expect(studio.editor.isGuideDraftDirty).toBe(true);
+  });
+
+  it('is clean after a save that nothing interrupted', async () => {
+    const { studio, pending } = await openWithPendingSaves();
+    studio.editor.updateGuideDraftBody('first\n');
+    const save = studio.editor.saveGuideDraft();
+    pending[0].finish();
+
+    expect(await save).toBe(true);
+    expect(studio.editor.isGuideDraftDirty).toBe(false);
+  });
+
+  it('saves the newer edits when asked to save again', async () => {
+    const { studio, pending } = await openWithPendingSaves();
+    studio.editor.updateGuideDraftBody('first');
+    const first = studio.editor.saveGuideDraft();
+    studio.editor.updateGuideDraftBody('second');
+    const second = studio.editor.saveGuideDraft();
+    expect(pending).toHaveLength(1);
+
+    pending[0].finish();
+    expect(await first).toBe(true);
+    await vi.waitFor(() => expect(pending).toHaveLength(2));
+    expect(pending[1].body).toBe('second');
+    pending[1].finish();
+    expect(await second).toBe(true);
+    expect(studio.editor.isGuideDraftDirty).toBe(false);
+  });
+
+  it('shares one save when nothing changed in between', async () => {
+    const { studio, pending } = await openWithPendingSaves();
+    studio.editor.updateGuideDraftBody('first');
+    const saves = [studio.editor.saveGuideDraft(), studio.editor.saveGuideDraft()];
+    pending[0].finish();
+
+    expect(await Promise.all(saves)).toEqual([true, true]);
+    expect(pending).toHaveLength(1);
+  });
+
+  it('keeps every edit when the save fails', async () => {
+    const { studio, pending } = await openWithPendingSaves();
+    studio.editor.updateGuideDraftBody('first');
+    const save = studio.editor.saveGuideDraft();
+    studio.editor.updateGuideDraftBody('second');
+    pending[0].fail();
+
+    expect(await save).toBe(false);
+    expect(studio.editor.guideDraft?.body).toBe('second');
+    expect(studio.editor.guideDraft?.errorMessage).toContain('disk full');
+    expect(studio.editor.isGuideDraftDirty).toBe(true);
   });
 });
