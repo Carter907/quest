@@ -118,11 +118,11 @@ const GuideViewer = observer(function GuideViewer() {
           <div className="px-4 py-2 bg-status-error/10 border-b border-status-error/30 text-xs text-status-error max-h-32 overflow-y-auto shrink-0">
             <div className="flex justify-between items-center mb-1">
               <span className="font-semibold">
-                Save blocked by {draft.blockingIssues.length || 1} validation error
-                {draft.blockingIssues.length === 1 ||
-                (!draft.blockingIssues.length && draft.errorMessage)
-                  ? ''
-                  : 's'}
+                {draft.blockingIssues.length === 0
+                  ? "Couldn't save"
+                  : `Save blocked by ${draft.blockingIssues.length} validation error${
+                      draft.blockingIssues.length === 1 ? '' : 's'
+                    }`}
               </span>
               <button
                 type="button"

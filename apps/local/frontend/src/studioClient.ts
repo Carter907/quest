@@ -1,0 +1,299 @@
+import { encodePath, resolveImagePath } from '@qst/ui/imagePaths';
+import type { curriculum, graph, practice, quiz, quizzes, workspace } from '@qst/editor/models';
+import {
+  ChangedError,
+  type StudioClient,
+  type WorkspaceChangeFlags
+} from '@qst/editor/studioClient';
+import { ApiError, GraphApi } from './api';
+import { watchGraph } from './liveUpdates';
+
+function notYet(): Promise<never> {
+  return Promise.reject(new Error("The browser app can't do this yet, so use Quest Studio."));
+}
+
+function warnBeforeLeaving(event: BeforeUnloadEvent) {
+  event.preventDefault();
+}
+
+/** Reads and edits one graph through `quest serve`. The graph's name stands in for its folder. */
+export class ServerClient implements StudioClient {
+  readonly mathliveFontsDir = '/assets/mathlive/fonts';
+  readonly dictation = null;
+
+  private readonly api: GraphApi;
+  private readonly editing = new Set<Promise<unknown>>();
+  /** For each version of the graph that this page edited, the version its edit made. */
+  private readonly ownEdits = new Map<string, string>();
+  /** Makes the browser load images again after they change. */
+  private imageVersion = '';
+
+  constructor(name: string) {
+    this.api = new GraphApi(name);
+  }
+
+  // --- Graphs ---
+
+  getRecentGraphs(): Promise<string[]> {
+    return Promise.resolve([]); // the library page lists every graph
+  }
+
+  selectGraphDirectory(): Promise<string> {
+    return notYet();
+  }
+
+  selectParentDirectory(): Promise<string> {
+    return notYet();
+  }
+
+  createGraphWorkspace(): Promise<graph.GraphMutationResultDTO> {
+    return notYet();
+  }
+
+  loadGraph(): Promise<graph.GraphDTO> {
+    return this.api.get('/manifest');
+  }
+
+  updateManifest(): Promise<graph.GraphMutationResultDTO> {
+    return notYet();
+  }
+
+  validateGraph(): Promise<graph.ValidationResultDTO> {
+    return this.api.get('/problems');
+  }
+
+  getGraphStats(): Promise<graph.GraphStatsDTO> {
+    return this.api.get('/stats');
+  }
+
+  onWorkspaceChanged(listener: (changes?: WorkspaceChangeFlags) => void): () => void {
+    return watchGraph(this.api.changesUrl(), async (now, before) => {
+      // The page already shows its own edits. Wait for any that are being saved, to know their versions.
+      await Promise.allSettled(this.editing);
+      if (this.isOwnEdit(before.files, now.files)) return;
+      if (now.images !== before.images) this.imageVersion = now.images;
+      listener();
+    });
+  }
+
+  /** Whether this page's edits alone lead from one version to the other. */
+  private isOwnEdit(before: string, now: string): boolean {
+    let version: string | undefined = before;
+    while (version && version !== now) version = this.ownEdits.get(version);
+    return version === now;
+  }
+
+  // --- Guides ---
+
+  getGuide(_dir: string, guideId: string): Promise<graph.GuideDetailDTO> {
+    return this.api.get(guidePath(guideId));
+  }
+
+  getLearningPath(_dir: string, guideId: string): Promise<string[]> {
+    return this.api.get(`${guidePath(guideId)}/learning-path`);
+  }
+
+  listGuideFolders(): Promise<string[]> {
+    return this.api.get('/folders');
+  }
+
+  createGuide(_dir: string, req: graph.CreateGuideRequest): Promise<graph.GraphMutationResultDTO> {
+    return this.edit('POST', '/guides', req);
+  }
+
+  saveGuide(_dir: string, req: graph.SaveGuideRequest): Promise<graph.GraphMutationResultDTO> {
+    return this.edit('PUT', guidePath(req.id), req);
+  }
+
+  moveGuide(
+    _dir: string,
+    guideId: string,
+    folder: string
+  ): Promise<graph.GraphMutationResultDTO> {
+    return this.edit('POST', `${guidePath(guideId)}/move`, { folder });
+  }
+
+  previewRenameGuide(
+    _dir: string,
+    oldId: string,
+    newId: string
+  ): Promise<workspace.ImpactPreviewDTO> {
+    return this.api.get(`${guidePath(oldId)}/rename?to=${encodeURIComponent(newId)}`);
+  }
+
+  renameGuide(_dir: string, oldId: string, to: string): Promise<graph.GraphMutationResultDTO> {
+    return this.edit('POST', `${guidePath(oldId)}/rename`, { to });
+  }
+
+  previewDeleteGuide(
+    _dir: string,
+    guideId: string,
+    unlinkReferences: boolean
+  ): Promise<workspace.ImpactPreviewDTO> {
+    return this.api.get(`${guidePath(guideId)}/delete?unlink=${unlinkReferences}`);
+  }
+
+  deleteGuide(
+    _dir: string,
+    guideId: string,
+    opts: workspace.DeleteGuideOptions
+  ): Promise<graph.GraphMutationResultDTO> {
+    return this.edit('POST', `${guidePath(guideId)}/delete`, opts);
+  }
+
+  // --- Questions and quizzes ---
+
+  getQuizItems(_dir: string, guideId: string): Promise<quiz.EditableItem[]> {
+    return this.api.get(guideId ? `/questions?guide=${encodeURIComponent(guideId)}` : '/questions');
+  }
+
+  saveQuizItem(): Promise<string> {
+    return notYet();
+  }
+
+  deleteQuizItem(): Promise<void> {
+    return notYet();
+  }
+
+  listStandaloneQuizzes(): Promise<quizzes.StandaloneQuizSummaryDTO[]> {
+    return this.api.get('/quizzes');
+  }
+
+  getStandaloneQuiz(_dir: string, quizId: string): Promise<quizzes.StandaloneQuizDetailDTO> {
+    return this.api.quiz(quizId);
+  }
+
+  // --- Curriculums ---
+
+  listCurriculums(): Promise<curriculum.CurriculumSummaryDTO[]> {
+    return this.api.get('/curriculums');
+  }
+
+  getCurriculum(_dir: string, curriculumId: string): Promise<curriculum.CurriculumDetailDTO> {
+    return this.api.get(`/curriculums/${encodeURIComponent(curriculumId)}`);
+  }
+
+  createCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
+    return notYet();
+  }
+
+  saveCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
+    return notYet();
+  }
+
+  renameCurriculum(): Promise<curriculum.RenameCurriculumResultDTO> {
+    return notYet();
+  }
+
+  moveCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
+    return notYet();
+  }
+
+  duplicateCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
+    return notYet();
+  }
+
+  deleteCurriculum(): Promise<curriculum.DeleteCurriculumResultDTO> {
+    return notYet();
+  }
+
+  // --- Progress ---
+
+  async getPracticeHistory(): Promise<Record<string, practice.PracticeRecordDTO>> {
+    return (await this.api.progress()).practice;
+  }
+
+  async recordPracticeAttempt(
+    _dir: string,
+    itemId: string,
+    guideId: string,
+    correct: boolean
+  ): Promise<void> {
+    await this.api.saveProgress('practice', { item_id: itemId, guide_id: guideId, correct });
+  }
+
+  async getQuizPracticeHistory(): Promise<Record<string, practice.QuizPracticeRecordDTO>> {
+    return (await this.api.progress()).quizzes;
+  }
+
+  async recordQuizAttempt(
+    _dir: string,
+    quizId: string,
+    itemId: string,
+    correct: boolean
+  ): Promise<void> {
+    await this.api.saveProgress('quizzes', { quiz_id: quizId, item_id: itemId, correct });
+  }
+
+  async getCurriculumChecks(): Promise<Record<string, boolean>> {
+    return (await this.api.progress()).curriculum_checks;
+  }
+
+  async setCurriculumCheck(
+    _dir: string,
+    key: string,
+    completed: boolean
+  ): Promise<Record<string, boolean>> {
+    const change = { check_key: key, completed };
+    return (await this.api.saveProgress('curriculums', change)).curriculum_checks;
+  }
+
+  getCurriculumCheckCount(): Promise<number> {
+    return notYet();
+  }
+
+  resetCurriculumProgress(): Promise<number> {
+    return notYet();
+  }
+
+  // --- Files, links and the window ---
+
+  resolveImageUrl(src: string, sourceDir: string): string {
+    const query = this.imageVersion && `?v=${encodeURIComponent(this.imageVersion)}`;
+    return resolveImagePath(src, sourceDir, (path) => this.api.imageUrl(path) + query);
+  }
+
+  async openWorkspaceMaterial(_dir: string, path: string): Promise<void> {
+    window.open(this.api.materialUrl(encodePath(path)), '_blank', 'noopener');
+  }
+
+  async openExternalUrl(url: string): Promise<void> {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  setNativeTheme() {}
+
+  async setHasUnsavedChanges(dirty: boolean): Promise<void> {
+    if (dirty) window.addEventListener('beforeunload', warnBeforeLeaving);
+    else window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }
+
+  // The browser closes the page itself, after the warning above.
+
+  onCloseRequested(): () => void {
+    return () => {};
+  }
+
+  confirmClose(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  private async edit<T>(method: 'POST' | 'PUT', path: string, body: object): Promise<T> {
+    const sent = this.api.edit<T>(method, path, body);
+    this.editing.add(sent);
+    try {
+      const { result, before, after } = await sent;
+      if (before !== after) this.ownEdits.set(before, after);
+      return result;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) throw new ChangedError(err.message);
+      throw err;
+    } finally {
+      this.editing.delete(sent);
+    }
+  }
+}
+
+function guidePath(id: string): string {
+  return `/guides/${encodeURIComponent(id)}`;
+}

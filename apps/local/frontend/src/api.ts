@@ -27,7 +27,27 @@ export interface Progress {
   curriculum_checks: Record<string, boolean>;
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+/** An edit's result, with the graph's versions before and after it. */
+export interface Edited<T> {
+  result: T;
+  before: string;
+  after: string;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await send<T>(path, init)).body;
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<{ body: T; headers: Headers }> {
   let res: Response;
   try {
     res = await fetch(path, init);
@@ -36,9 +56,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const body = await res.json().catch(() => null);
   if (!res.ok || body === null) {
-    throw new Error(body?.error || `quest answered with an error (${res.status})`);
+    throw new ApiError(body?.error || `quest answered with an error (${res.status})`, res.status);
   }
-  return body as T;
+  return { body: body as T, headers: res.headers };
+}
+
+function jsonBody(method: string, body: object): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 export function loadLibrary(): Promise<Library> {
@@ -79,11 +103,19 @@ export class GraphApi {
 
   /** Saves one answer or tick, and returns all of the graph's progress. */
   saveProgress(kind: 'practice' | 'quizzes' | 'curriculums', change: object): Promise<Progress> {
-    return request(`${this.root}/progress/${kind}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(change)
-    });
+    return request(`${this.root}/progress/${kind}`, jsonBody('POST', change));
+  }
+
+  /** Gets what the editors need beyond the reader's data. */
+  get<T>(path: string): Promise<T> {
+    return request(this.root + path);
+  }
+
+  async edit<T>(method: 'POST' | 'PUT', path: string, change: object): Promise<Edited<T>> {
+    const { body, headers } = await send<T>(this.root + path, jsonBody(method, change));
+    // Matches editHeader in apps/local/internal/webserver/edit.go.
+    const [before = '', after = ''] = headers.get('Quest-Edit')?.split(' ') ?? [];
+    return { result: body, before, after };
   }
 
   /** Where to listen for changes to the graph's files. */

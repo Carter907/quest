@@ -93,6 +93,20 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	api.HandleFunc("POST /api/graphs/{graph}/progress/practice", saveProgress(s, savePracticeAttempt))
 	api.HandleFunc("POST /api/graphs/{graph}/progress/quizzes", saveProgress(s, saveQuizAttempt))
 	api.HandleFunc("POST /api/graphs/{graph}/progress/curriculums", saveProgress(s, saveCurriculumCheck))
+	api.HandleFunc("GET /api/graphs/{graph}/manifest", serveGraph(s, loadManifest))
+	api.HandleFunc("GET /api/graphs/{graph}/problems", serveGraph(s, loadProblems))
+	api.HandleFunc("GET /api/graphs/{graph}/stats", serveGraph(s, loadStats))
+	api.HandleFunc("GET /api/graphs/{graph}/folders", serveGraph(s, loadFolders))
+	api.HandleFunc("GET /api/graphs/{graph}/quizzes", serveGraph(s, loadQuizList))
+	api.HandleFunc("GET /api/graphs/{graph}/curriculums", serveGraph(s, loadCurriculumList))
+	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/learning-path", serveGraph(s, loadLearningPath))
+	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/rename", serveGraph(s, previewGuideRename))
+	api.HandleFunc("GET /api/graphs/{graph}/guides/{guide}/delete", serveGraph(s, previewGuideDelete))
+	api.HandleFunc("POST /api/graphs/{graph}/guides", editGraph(s, createGuide))
+	api.HandleFunc("PUT /api/graphs/{graph}/guides/{guide}", editGraph(s, saveGuide))
+	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/move", editGraph(s, moveGuide))
+	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/rename", editGraph(s, renameGuide))
+	api.HandleFunc("POST /api/graphs/{graph}/guides/{guide}/delete", editGraph(s, deleteGuide))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
@@ -101,6 +115,7 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	mux.HandleFunc("GET /open", s.open)
 	mux.Handle("/api/", s.requireToken(api))
 	mux.HandleFunc("GET /graphs/", s.servePage)
+	mux.HandleFunc("GET /studio/", s.servePage)
 	mux.HandleFunc("/", s.serveApp)
 	return s.checkSource(mux)
 }
@@ -166,7 +181,7 @@ func (s *server) serveApp(w http.ResponseWriter, r *http.Request) {
 	http.FileServerFS(s.app).ServeHTTP(w, r)
 }
 
-// servePage answers for every address inside a graph with the app's only page, which works out what to show.
+// servePage answers for every address of a graph with the app's only page, which works out what to show.
 func (s *server) servePage(w http.ResponseWriter, _ *http.Request) {
 	page, err := fs.ReadFile(s.app, "index.html")
 	if err != nil {

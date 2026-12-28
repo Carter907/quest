@@ -1,15 +1,13 @@
 package webserver
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/Carter907/quest/packages/qst-core/practice"
 )
 
-const maxBodyBytes = 64 << 10
+const maxProgressBytes = 64 << 10
 
 // progressDTO uses the names in packages/qst-ui/src/models.ts, which differ from those in .practice_history.json.
 type progressDTO struct {
@@ -84,10 +82,7 @@ func saveProgress[T any](s *server, save func(dir string, in T) error) http.Hand
 			return
 		}
 		var in T
-		body := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-		body.DisallowUnknownFields()
-		if err := body.Decode(&in); err != nil {
-			writeError(w, http.StatusBadRequest, "can't read the request: "+err.Error())
+		if !readBody(w, r, maxProgressBytes, &in) {
 			return
 		}
 		if err := save(dir, in); errors.Is(err, errMissing) {
@@ -104,18 +99,6 @@ func saveProgress[T any](s *server, save func(dir string, in T) error) http.Hand
 		}
 		writeJSON(w, http.StatusOK, progress)
 	}
-}
-
-var errMissing = errors.New("missing from the request")
-
-// need returns an error if any of the values is empty. They come as pairs of name and value.
-func need(pairs ...string) error {
-	for i := 0; i < len(pairs); i += 2 {
-		if pairs[i+1] == "" {
-			return fmt.Errorf("%s: %w", pairs[i], errMissing)
-		}
-	}
-	return nil
 }
 
 type practiceAttempt struct {

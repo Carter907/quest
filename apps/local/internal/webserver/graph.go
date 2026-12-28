@@ -77,8 +77,9 @@ func loadGuide(dir string, r *http.Request) (*graph.GuideDetailDTO, error) {
 	return graph.GetGuide(dir, r.PathValue("guide"))
 }
 
-func loadQuestions(dir string, _ *http.Request) ([]quiz.QuizItemDTO, error) {
-	return quiz.GetItems(dir, "")
+// loadQuestions returns one guide's questions, or every question if the address names no guide.
+func loadQuestions(dir string, r *http.Request) ([]quiz.EditableItem, error) {
+	return quiz.GetEditableItems(dir, r.URL.Query().Get("guide"))
 }
 
 func loadQuiz(dir string, r *http.Request) (*quizzes.StandaloneQuizDetailDTO, error) {

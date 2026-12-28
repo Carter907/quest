@@ -78,7 +78,11 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Put Studio's calls to the desktop app behind one typed client.
 - [x] Refuse a save if the file changed after the editor opened it.
 - [x] Move the editors into a package that Studio and the local app share: `packages/qst-editor`.
-- [ ] Add editing to `quest serve`: guides, questions, curriculums, then graph settings.
+- [ ] Add editing to `quest serve`, at `/studio/<graph>` until the switch below exists:
+  - [x] Guides
+  - [ ] Questions
+  - [ ] Curriculums
+  - [ ] Graph settings
 - [ ] Add the switch between Reader and Studio.
 - [ ] Add a server-side folder browser, because a web page can't read a folder's real path.
 - [ ] Add screens for learners and teaching styles.
@@ -93,7 +97,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 - **Claude changes a guide with unsaved edits:** show the conflict. Never overwrite either version silently.
 - **Other websites calling the local server:** listen on `127.0.0.1` only, check the `Host` and `Origin` headers, and require a session token. Don't copy the open CORS setting from `qst-web dev`.
-- **Graphs without an approved plan:** edits work, but new guides need a short plan first.
+- **Graphs without an approved plan:** Claude can edit guides, but needs a short plan before it adds any. The user can add guides in Studio mode without one.
 - **Older Studio builds:** they don't use the new lock, so release an updated Studio after phase 1.
 - **Reused question IDs:** refuse an ID that exists. Catching deleted ones needs a record of retired IDs.
 

@@ -193,7 +193,7 @@ func TestProgressRefusals(t *testing.T) {
 		"no question":    {demoURL, `{"guide_id":"What is a loop","correct":true}`, asIs, http.StatusBadRequest},
 		"unknown field":  {demoURL, `{"item_id":"q1","guide_id":"x","right":true}`, asIs, http.StatusBadRequest},
 		"not JSON":       {demoURL, `item_id=q1`, asIs, http.StatusBadRequest},
-		"far too long":   {demoURL, `{"item_id":"` + strings.Repeat("x", maxBodyBytes) + `"}`, asIs, http.StatusBadRequest},
+		"far too long":   {demoURL, `{"item_id":"` + strings.Repeat("x", maxProgressBytes) + `"}`, asIs, http.StatusBadRequest},
 		"nothing at all": {demoURL, "", asIs, http.StatusBadRequest},
 	} {
 		if w := send(h, "POST", tt.target+"/progress/practice", body(tt.body), tt.change); w.Code != tt.want {

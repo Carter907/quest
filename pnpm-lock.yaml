@@ -168,6 +168,9 @@ importers:
 
   apps/local/frontend:
     dependencies:
+      '@qst/editor':
+        specifier: workspace:*
+        version: link:../../../packages/qst-editor
       '@qst/ui':
         specifier: workspace:*
         version: link:../../../packages/qst-ui

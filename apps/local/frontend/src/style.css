@@ -1,4 +1,6 @@
 @import "tailwindcss";
 @source "../../../../packages/qst-ui/src";
+@source "../../../../packages/qst-editor/src";
 @import "@qst/ui/styles/index.css";
 @import "@qst/ui/styles/viewer.css";
+@import "@qst/editor/styles/editor.css";

@@ -3,13 +3,26 @@ export function graphPath(name: string): string {
   return `/graphs/${encodeURIComponent(name)}`;
 }
 
-/** The graph that an address is in, and the rest of the address after it. Null outside any graph. */
-export function parseGraphPath(pathname: string): { name: string; rest: string } | null {
-  const [, encoded, rest] = /^\/graphs\/([^/]+)(.*)$/.exec(pathname) ?? [];
+/** Address where a graph is edited. */
+export function studioPath(name: string): string {
+  return `/studio/${encodeURIComponent(name)}`;
+}
+
+export interface GraphRoute {
+  studio: boolean;
+  name: string;
+  /** What follows the name in the address. */
+  rest: string;
+}
+
+/** The graph that an address is for. Null for any other address. */
+export function parseGraphPath(pathname: string): GraphRoute | null {
+  const [, mode, encoded, rest] = /^\/(graphs|studio)\/([^/]+)(.*)$/.exec(pathname) ?? [];
   if (!encoded) return null;
+  const studio = mode === 'studio';
   try {
-    return { name: decodeURIComponent(encoded), rest };
+    return { studio, name: decodeURIComponent(encoded), rest };
   } catch {
-    return { name: encoded, rest };
+    return { studio, name: encoded, rest };
   }
 }
