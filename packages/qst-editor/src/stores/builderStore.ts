@@ -73,6 +73,8 @@ export class BuilderStore {
   editingItemId: string | null = null;
   /** The version of the question being edited, or an empty string for a new one. */
   editingRevision: string = '';
+  /** The question being edited, as last read or saved. A save keeps its fields that the form doesn't show. */
+  private original: quiz.QuizItemDTO | null = null;
   /** Set when a save was refused. `current` is the question on disk, or null if it was deleted. */
   conflict: { current: quiz.EditableItem | null } | null = null;
   saving: boolean = false;
@@ -162,6 +164,7 @@ export class BuilderStore {
   loadBankItemIntoBuilder(item: quiz.EditableItem) {
     this.editingItemId = item.id;
     this.editingRevision = item.revision;
+    this.original = item;
     this.conflict = null;
     this.itemTitle = item.title || item.id;
     this.itemPrompt = item.prompt;
@@ -244,6 +247,7 @@ export class BuilderStore {
   resetBuilderForm(silent = false) {
     this.editingItemId = null;
     this.editingRevision = '';
+    this.original = null;
     this.conflict = null;
     this.itemTitle = '';
     this.itemPrompt = '';
@@ -412,23 +416,28 @@ export class BuilderStore {
     // A second click would send the old revision again, and look like an outside change.
     if (!selectedGuide || this.conflict || this.saving) return;
 
-    const built = buildQuizItemPayload(selectedGuide, this.targetSegment.trim(), {
-      editingItemId: this.editingItemId,
-      itemTitle: this.itemTitle,
-      itemPrompt: this.itemPrompt,
-      itemType: this.itemType,
-      itemChoices: this.itemChoices,
-      itemBlanks: this.itemBlanks,
-      itemNumeric: this.itemNumeric,
-      itemMath: this.itemMath,
-      itemSpelling: this.itemSpelling,
-      itemPairs: this.itemPairs,
-      itemDistractors: this.itemDistractors,
-      itemOrderItems: this.itemOrderItems,
-      itemTopLabel: this.itemTopLabel,
-      itemBottomLabel: this.itemBottomLabel,
-      itemSolution: this.itemSolution
-    });
+    const built = buildQuizItemPayload(
+      selectedGuide,
+      this.targetSegment.trim(),
+      {
+        editingItemId: this.editingItemId,
+        itemTitle: this.itemTitle,
+        itemPrompt: this.itemPrompt,
+        itemType: this.itemType,
+        itemChoices: this.itemChoices,
+        itemBlanks: this.itemBlanks,
+        itemNumeric: this.itemNumeric,
+        itemMath: this.itemMath,
+        itemSpelling: this.itemSpelling,
+        itemPairs: this.itemPairs,
+        itemDistractors: this.itemDistractors,
+        itemOrderItems: this.itemOrderItems,
+        itemTopLabel: this.itemTopLabel,
+        itemBottomLabel: this.itemBottomLabel,
+        itemSolution: this.itemSolution
+      },
+      this.original
+    );
 
     if (!built.ok) {
       this.host.setStatusMessage(built.error);
@@ -451,6 +460,7 @@ export class BuilderStore {
         if (this.editingItemId !== openedId) return;
         this.editingItemId = newItem.id;
         this.editingRevision = revision;
+        this.original = newItem;
         this.cleanForm = submitted;
       });
       await this.host.onQuizItemsMutated(selectedGuide.id);
@@ -510,6 +520,7 @@ export class BuilderStore {
   keepLocalItem() {
     if (!this.conflict) return;
     this.editingRevision = this.conflict.current?.revision ?? '';
+    this.original = this.conflict.current ?? this.original;
     this.conflict = null;
     this.host.setStatusMessage('Keeping local edits');
   }

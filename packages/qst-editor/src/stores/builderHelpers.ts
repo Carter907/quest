@@ -198,13 +198,18 @@ export function buildSpellingSpecPayload(
   return { ok: true, spec };
 }
 
+/** Question types whose form has a box for the solution. */
+const TYPES_WITH_SOLUTION_BOX = ['numerical', 'math_expression', 'spelling', 'essay'];
+
 /**
- * Validates the question builder form state and constructs a QuizItemDTO payload.
+ * Validates the question builder form state and constructs a QuizItemDTO payload. Fields that the form doesn't show
+ * are kept from `original`, the question being edited, or null for a new one.
  */
 export function buildQuizItemPayload(
   guide: graph.GuideDetailDTO,
   segment: string,
-  form: BuilderFormSnapshot
+  form: BuilderFormSnapshot,
+  original: quiz.QuizItemDTO | null = null
 ): BuildQuizItemResult {
   const trimmedPrompt = form.itemPrompt.trim();
   if (!trimmedPrompt) {
@@ -219,11 +224,16 @@ export function buildQuizItemPayload(
     title: form.itemTitle.trim() || `${guide.id} (${segment})`,
     guide_id: guide.id,
     segment,
-    scope: guide.scope,
+    scope: original ? original.scope : guide.scope,
     type: form.itemType,
+    points: original?.points,
     prompt: trimmedPrompt,
-    created_at: new Date().toISOString()
-  } as quiz.QuizItemDTO;
+    feedback: original?.feedback,
+    solution: TYPES_WITH_SOLUTION_BOX.includes(form.itemType)
+      ? form.itemSolution.trim() || undefined
+      : original?.solution,
+    created_at: original ? original.created_at : new Date().toISOString()
+  };
 
   if (
     form.itemType === 'multiple_choice' ||
@@ -287,20 +297,12 @@ export function buildQuizItemPayload(
       return { ok: false, error: builtSpec.error };
     }
     newItem.numeric = builtSpec.spec as quiz.NumericSpecDTO;
-    const sol = form.itemSolution.trim();
-    if (sol) {
-      newItem.solution = sol;
-    }
   } else if (form.itemType === 'math_expression') {
     const builtSpec = buildMathSpecPayload(form.itemMath, 'Math expression');
     if (!builtSpec.ok) {
       return { ok: false, error: builtSpec.error };
     }
     newItem.math = builtSpec.spec as quiz.MathSpecDTO;
-    const sol = form.itemSolution.trim();
-    if (sol) {
-      newItem.solution = sol;
-    }
   } else if (form.itemType === 'spelling') {
     if (!form.itemSpelling) {
       return { ok: false, error: 'Spelling question requires a target word or phrase.' };
@@ -309,11 +311,10 @@ export function buildQuizItemPayload(
     if (!builtSpec.ok) {
       return { ok: false, error: builtSpec.error };
     }
-    newItem.spelling = builtSpec.spec as quiz.SpellingSpecDTO;
-    const sol = form.itemSolution.trim();
-    if (sol) {
-      newItem.solution = sol;
-    }
+    newItem.spelling = {
+      ...(builtSpec.spec as quiz.SpellingSpecDTO),
+      hint: original?.spelling?.hint
+    };
   } else if (form.itemType === 'matching') {
     const cleanPairs = form.itemPairs
       .map(p => ({ prompt: p.prompt.trim(), target: p.target.trim() }))
@@ -331,8 +332,6 @@ export function buildQuizItemPayload(
     newItem.items = cleanItems;
     newItem.top_label = form.itemTopLabel.trim();
     newItem.bottom_label = form.itemBottomLabel.trim();
-  } else if (form.itemType === 'essay') {
-    newItem.solution = form.itemSolution.trim();
   }
 
   return { ok: true, item: newItem };
