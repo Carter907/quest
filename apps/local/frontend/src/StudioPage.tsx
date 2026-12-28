@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { configure, reaction } from 'mobx';
 import { observer } from 'mobx-react-lite';
+import EssayDictation from '@qst/ui/components/practice/EssayDictation';
 import TopBar from '@qst/ui/components/layout/TopBar';
 import {
   addBasePath,
@@ -11,6 +12,7 @@ import {
 } from '@qst/ui/stores/viewer/router';
 import Studio from '@qst/editor/components/Studio';
 import { StudioStore } from '@qst/editor/stores/studioStore';
+import { dictation } from './dictation';
 import type { GraphPageProps } from './GraphPage';
 import ModeSwitch from './ModeSwitch';
 import { graphPath, studioPath } from './routes';
@@ -111,6 +113,7 @@ const StudioPage = observer(function StudioPage({ library, name }: GraphPageProp
             </p>
           </div>
         }
+        renderEssayDictationSlot={(props) => <EssayDictation client={dictation} {...props} />}
       />
     </div>
   );

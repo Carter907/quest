@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { configure } from 'mobx';
 import { observer } from 'mobx-react-lite';
+import EssayDictation from '@qst/ui/components/practice/EssayDictation';
 import Viewer from '@qst/ui/components/viewer/Viewer';
 import { addBasePath, buildRouteUrl } from '@qst/ui/stores/viewer/router';
 import { ViewerStore } from '@qst/ui/stores/viewer/viewerStore';
+import { dictation } from './dictation';
 import { GraphBackend } from './graphBackend';
 import { watchGraph } from './liveUpdates';
 import ModeSwitch from './ModeSwitch';
@@ -49,5 +51,11 @@ export default function GraphPage({ library, name }: GraphPageProps) {
       }),
     [backend, store]
   );
-  return <Viewer store={store} modeSwitch={<EditSwitch name={name} store={store} />} />;
+  return (
+    <Viewer
+      store={store}
+      modeSwitch={<EditSwitch name={name} store={store} />}
+      renderEssayDictationSlot={(props) => <EssayDictation client={dictation} {...props} />}
+    />
+  );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { QstProvider } from '../../backend';
 import { PANEL_WIDTH_CONFIGS } from '../../stores/panelWidths';
@@ -57,10 +57,15 @@ export interface ViewerProps {
   store: ViewerStore;
   /** Shown after the graph's title, for an app that has more than one mode. */
   modeSwitch?: ReactNode;
+  renderEssayDictationSlot?: ComponentProps<typeof QstProvider>['renderEssayDictationSlot'];
 }
 
 /** The whole viewer for one graph, filling its parent. */
-const Viewer = observer(function Viewer({ store: studio, modeSwitch }: ViewerProps) {
+const Viewer = observer(function Viewer({
+  store: studio,
+  modeSwitch,
+  renderEssayDictationSlot
+}: ViewerProps) {
   const paletteActions = useMemo(() => buildPaletteActions(studio), [studio]);
 
   useEffect(() => {
@@ -172,7 +177,11 @@ const Viewer = observer(function Viewer({ store: studio, modeSwitch }: ViewerPro
   }
 
   return (
-    <QstProvider backend={studio.backend} store={studio}>
+    <QstProvider
+      backend={studio.backend}
+      store={studio}
+      renderEssayDictationSlot={renderEssayDictationSlot}
+    >
       <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
         <ViewerTopBar modeSwitch={modeSwitch} />
         <CommandPalette

@@ -6,6 +6,7 @@ import {
   type WorkspaceChangeFlags
 } from '@qst/editor/studioClient';
 import { ApiError, GraphApi } from './api';
+import { dictation } from './dictation';
 import { watchGraph } from './liveUpdates';
 
 function onLibraryPage(): Promise<never> {
@@ -19,7 +20,7 @@ function warnBeforeLeaving(event: BeforeUnloadEvent) {
 /** Reads and edits one graph through `quest serve`. The graph's name stands in for its folder. */
 export class ServerClient implements StudioClient {
   readonly mathliveFontsDir = '/assets/mathlive/fonts';
-  readonly dictation = null;
+  readonly dictation = dictation;
 
   private readonly api: GraphApi;
   private readonly editing = new Set<Promise<unknown>>();

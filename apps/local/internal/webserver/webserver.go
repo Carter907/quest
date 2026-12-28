@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Carter907/quest/apps/local/internal/library"
+	"github.com/Carter907/quest/packages/whisper"
 )
 
 const contentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; " +
@@ -64,10 +65,11 @@ func Run(ctx context.Context, lib *library.Library, learnersDir string, app fs.F
 }
 
 type server struct {
-	app    fs.FS
-	hosts  []string
-	cookie string
-	token  string
+	app     fs.FS
+	hosts   []string
+	cookie  string
+	token   string
+	whisper *whisper.Transcriber
 	// current is the library that the app shows now.
 	current atomic.Pointer[openLibrary]
 }
@@ -77,14 +79,17 @@ func newHandler(lib *library.Library, learnersDir string, app fs.FS, port int, t
 		app:   app,
 		hosts: []string{fmt.Sprintf("127.0.0.1:%d", port), fmt.Sprintf("localhost:%d", port)},
 		// Browsers share cookies between ports, so the name keeps two running copies apart.
-		cookie: fmt.Sprintf("quest_%d", port),
-		token:  token,
+		cookie:  fmt.Sprintf("quest_%d", port),
+		token:   token,
+		whisper: whisper.NewTranscriber(),
 	}
 	s.current.Store(newOpenLibrary(lib))
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/library", s.getLibrary)
 	api.HandleFunc("POST /api/library", s.switchLibrary)
 	api.HandleFunc("GET /api/folders", s.getFolder)
+	api.HandleFunc("GET /api/dictation", s.getDictation)
+	api.HandleFunc("POST /api/dictation", s.transcribe)
 	api.HandleFunc("/api/libraries/{library}/", s.serveLibrary)
 	// Learners belong to the user, not to a library. Only the user can open their folder.
 	noteFolder{"learner", 0o700, func() (string, error) { return learnersDir, nil }}.addRoutes(api, "/api/learners")

@@ -86,7 +86,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Add the switch between Reader and Studio. It keeps the open guide, quiz or curriculum.
 - [x] Add a server-side folder browser, because a web page can't read a folder's real path. Create graphs from the library page.
 - [x] Add screens for learners and teaching styles, as tabs of the library page. Each one is edited as Markdown. Only the app can delete one, after asking.
-- [ ] Record dictation in the browser and pass the audio to Whisper.
+- [x] Record dictation in the browser and pass the audio to Whisper, which `quest serve` runs from the user's own folder, never from the library's.
 
 ### 6. Retire Studio
 

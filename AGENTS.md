@@ -34,7 +34,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 - **Keep desktop code out of `qst-core`.** Dialogs, the file watcher and audio belong in `apps/studio/internal/`, and dictation in `packages/whisper`.
 - **Pause the watcher before Studio writes.** Any `app.go` method that changes visible workspace files calls `a.suppressWatcher()` first, or Studio treats its own save as an outside edit. Hidden files like `.practice_history.json` are already ignored.
 
-- **Keep other sites out of `quest serve`.** Every `/api/` route goes through the checks in `apps/local/internal/webserver/webserver.go`: this computer only, no other host or origin, and the session cookie. Never add CORS headers. Routes for a graph go in `newOpenLibrary` in `library.go`, which also refuses pages left open from another library.
+- **Keep other sites out of `quest serve`.** Every `/api/` route goes through the checks in `apps/local/internal/webserver/webserver.go`: this computer only, no other host or origin, and the session cookie. Never add CORS headers. Whisper is the only program it may start, through `packages/whisper`, and never one found in a library. Routes for a graph go in `newOpenLibrary` in `library.go`, which also refuses pages left open from another library.
 
 ### Interface
 

@@ -1,3 +1,4 @@
+import type { DictationStatus } from '@qst/ui/stores/dictationStore';
 import type { NoteKind } from './routes';
 import type { graph as graphEdits } from '@qst/editor/models';
 import type { curriculum, graph, GraphOverview, practice, quiz, quizzes } from '@qst/ui/models';
@@ -133,6 +134,21 @@ export function createGraph(
   settings: object
 ): Promise<graphEdits.GraphMutationResultDTO> {
   return request(graphsUrl(library), jsonBody('POST', { folder, settings }));
+}
+
+/** Says whether Whisper is installed. */
+export function loadDictationStatus(): Promise<DictationStatus> {
+  return request('/api/dictation');
+}
+
+/** Turns a WAV recording into text on this computer. */
+export function transcribe(recording: ArrayBuffer, signal: AbortSignal): Promise<{ text: string }> {
+  return request('/api/dictation', {
+    method: 'POST',
+    headers: { 'Content-Type': 'audio/wav' },
+    body: recording,
+    signal
+  });
 }
 
 /** The API for the learners, or for one library's teaching styles. */

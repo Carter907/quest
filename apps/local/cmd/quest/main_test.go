@@ -120,8 +120,9 @@ func TestCheck(t *testing.T) {
 }
 
 // TestCannotPublishOrCommit checks that no package of ours can start another program, such as git, or use the network.
-// The MCP SDK can do both, but only for features that quest doesn't use. Only webserver may use the network, and it
-// may only answer requests.
+// The MCP SDK can do both, but only for features that quest doesn't use. There are two exceptions. Only webserver may
+// use the network, and it may only answer requests. Only packages/whisper may start a program, which is Whisper, and
+// only webserver may use that package, so it's out of Claude's reach.
 func TestCannotPublishOrCommit(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("needs the go command")
@@ -135,11 +136,13 @@ func TestCannotPublishOrCommit(t *testing.T) {
 	if len(packages) < 10 {
 		t.Fatalf("expected more packages: %q", packages)
 	}
+	const whisper = "github.com/Carter907/quest/packages/whisper"
 	for _, line := range packages {
 		names := strings.Fields(line)
+		isWebserver := strings.HasSuffix(names[0], "/apps/local/internal/webserver")
 		for _, name := range names[1:] {
 			network := name == "net" || strings.HasPrefix(name, "net/")
-			if name == "os/exec" || network && !strings.HasSuffix(names[0], "/apps/local/internal/webserver") {
+			if name == "os/exec" && names[0] != whisper || (network || name == whisper) && !isWebserver {
 				t.Errorf("%s imports %s", names[0], name)
 			}
 		}
