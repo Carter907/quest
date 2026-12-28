@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 )
 
 type PracticeRecordDTO struct {
@@ -95,6 +96,12 @@ func GetRecord(dirPath string, itemID string) (*PracticeRecordDTO, error) {
 
 // RecordAttempt updates practice attempts and accuracy for a question.
 func RecordAttempt(dirPath string, itemID string, guideID string, correct bool) error {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
 	store, err := loadHistory(dirPath)
 	if err != nil {
 		return err
@@ -151,6 +158,12 @@ func GetQuizRecord(dirPath string, quizID string, itemID string) (*QuizPracticeR
 
 // RecordQuizAttempt updates practice attempts and accuracy for a standalone quiz question.
 func RecordQuizAttempt(dirPath string, quizID string, itemID string, correct bool) error {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
 	store, err := loadHistory(dirPath)
 	if err != nil {
 		return err
@@ -202,6 +215,12 @@ func GetCurriculumProgress(dirPath string) (map[string]CurriculumCheckDTO, error
 
 // SetCurriculumCheck updates a curriculum checkoff entry in .practice_history.json and returns the full map.
 func SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]CurriculumCheckDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	store, err := loadHistory(dirPath)
 	if err != nil {
 		return nil, err
@@ -238,6 +257,7 @@ func CountRecordsForGuide(dirPath string, guideID string) (int, error) {
 }
 
 // RenameGuideRefs updates guide_id fields and curriculum guide check keys when a guide is renamed.
+// The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	path := getPracticeHistoryPath(dirPath)
 	if _, err := os.Stat(path); os.IsNotExist(err) {
@@ -289,6 +309,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 }
 
 // DeleteRecordsForGuide removes practice records associated with guideID.
+// The caller must hold the graph's lock.
 func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
 	path := getPracticeHistoryPath(dirPath)
 	if _, err := os.Stat(path); os.IsNotExist(err) {
@@ -342,6 +363,7 @@ func CountCurriculumChecks(dirPath string, curriculumID string) (int, error) {
 }
 
 // RenameCurriculumRefs migrates all curriculum checkoff keys from oldID::* to newID::* in .practice_history.json.
+// The caller must hold the graph's lock.
 func RenameCurriculumRefs(dirPath string, oldID string, newID string) (int, error) {
 	oldTrim := strings.TrimSpace(oldID)
 	newTrim := strings.TrimSpace(newID)
@@ -388,6 +410,17 @@ func RenameCurriculumRefs(dirPath string, oldID string, newID string) (int, erro
 // DeleteCurriculumChecks removes all manual checkoff entries belonging to curriculumID
 // from .practice_history.json, leaving guide and standalone quiz practice records intact.
 func DeleteCurriculumChecks(dirPath string, curriculumID string) (int, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return 0, err
+	}
+	defer unlock()
+
+	return DeleteCurriculumChecksLocked(dirPath, curriculumID)
+}
+
+// DeleteCurriculumChecksLocked is DeleteCurriculumChecks for a caller that already holds the graph's lock.
+func DeleteCurriculumChecksLocked(dirPath string, curriculumID string) (int, error) {
 	id := strings.TrimSpace(curriculumID)
 	if id == "" {
 		return 0, nil

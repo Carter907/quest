@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 
 	"gopkg.in/yaml.v3"
@@ -684,6 +685,12 @@ func findParsedByID(all []parsedCurriculum, id string) (*parsedCurriculum, error
 
 // Create validates and writes a new curriculum YAML file under <dirPath>/curriculums/.
 func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	cleanID, err := validateCurriculumID(req.Curriculum.ID)
 	if err != nil {
 		return nil, err
@@ -726,6 +733,12 @@ func Create(dirPath string, req CreateCurriculumRequest) (*CurriculumDetailDTO, 
 
 // Save updates an existing curriculum's structured content in-place (preserving its ID and file path).
 func Save(dirPath string, curriculumID string, input CurriculumInputDTO) (*CurriculumDetailDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	all, err := loadAllParsed(dirPath)
 	if err != nil {
 		return nil, err
@@ -752,6 +765,12 @@ func Save(dirPath string, curriculumID string, input CurriculumInputDTO) (*Curri
 // Rename updates a curriculum's YAML id, renames its file to <folder>/<newID>.yaml,
 // and migrates saved progress checkmarks in .practice_history.json.
 func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	cleanNewID, err := validateCurriculumID(newID)
 	if err != nil {
 		return nil, err
@@ -818,6 +837,12 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 // Move relocates a curriculum YAML file to another subfolder under <dirPath>/curriculums/
 // without changing its ID or progress history.
 func Move(dirPath string, curriculumID string, targetFolder string) (*CurriculumDetailDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	all, err := loadAllParsed(dirPath)
 	if err != nil {
 		return nil, err
@@ -890,6 +915,12 @@ func Duplicate(dirPath string, sourceID string, newID string, newTitle string, t
 
 // Delete removes a curriculum YAML file from disk and cleans up its saved checkmarks in .practice_history.json.
 func Delete(dirPath string, curriculumID string) (*DeleteCurriculumResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	all, err := loadAllParsed(dirPath)
 	if err != nil {
 		return nil, err
@@ -904,7 +935,7 @@ func Delete(dirPath string, curriculumID string) (*DeleteCurriculumResultDTO, er
 	}
 	pruneEmptyDirs(filepath.Dir(existing.filePath), curriculumsDir(dirPath))
 
-	cleared, err := practice.DeleteCurriculumChecks(dirPath, existing.id)
+	cleared, err := practice.DeleteCurriculumChecksLocked(dirPath, existing.id)
 	if err != nil {
 		return nil, err
 	}

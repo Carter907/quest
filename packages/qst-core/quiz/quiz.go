@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 
 	"gopkg.in/yaml.v3"
 )
@@ -257,6 +258,12 @@ func SaveItem(dirPath string, item QuizItemDTO) error {
 	if err := ValidateAndNormalizeItem(&item); err != nil {
 		return err
 	}
+
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 
 	filePath := getItemsFilePath(dirPath)
 	var bank QuizBankFile
@@ -687,6 +694,12 @@ func validateChoices(choices []QuizChoiceDTO, singleCorrect bool) ([]QuizChoiceD
 
 // DeleteItem removes a saved quiz item by ID from items.yaml.
 func DeleteItem(dirPath string, itemID string) error {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
 	filePath := getItemsFilePath(dirPath)
 	data, err := os.ReadFile(filePath)
 	if os.IsNotExist(err) {
@@ -725,6 +738,7 @@ func CountItemsForGuide(dirPath string, guideID string) (int, error) {
 }
 
 // RenameGuideRefs rewrites guide_id from oldID to newID across items.yaml.
+// The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	filePath := getItemsFilePath(dirPath)
 	data, err := os.ReadFile(filePath)
@@ -761,6 +775,7 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 }
 
 // DeleteItemsForGuide removes all items in items.yaml anchored to guideID.
+// The caller must hold the graph's lock.
 func DeleteItemsForGuide(dirPath string, guideID string) (int, error) {
 	filePath := getItemsFilePath(dirPath)
 	data, err := os.ReadFile(filePath)

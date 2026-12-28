@@ -80,6 +80,7 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 
 // RenameGuideRefs rewrites a guide's name in the related_guides and questions of quizzes/*.yaml while preserving YAML
 // comments and style. It returns the number of names changed.
+// The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	total := 0
 	err := walkQuizFiles(dirPath, func(path string) error {

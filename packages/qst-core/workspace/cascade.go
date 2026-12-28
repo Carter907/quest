@@ -8,6 +8,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
@@ -99,6 +100,12 @@ func PreviewRenameGuide(dirPath string, oldID string, newID string) (*ImpactPrev
 // RenameGuide validates and atomically renames a guide across the graph, manifest tours,
 // items.yaml, curriculums/*.yaml, .practice_history.json, and quizzes/*.yaml.
 func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutationResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	snap, err := graph.LoadSnapshot(dirPath)
 	if err != nil {
 		return nil, err
@@ -168,6 +175,12 @@ func PreviewDeleteGuide(dirPath string, guideID string, unlinkReferences bool) (
 // DeleteGuide validates and atomically deletes a guide, optionally unlinking graph, tour, quiz and curriculum
 // references and deleting or orphaning linked items.yaml questions. Questions inside a quiz always stay.
 func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*graph.GraphMutationResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	snap, err := graph.LoadSnapshot(dirPath)
 	if err != nil {
 		return nil, err

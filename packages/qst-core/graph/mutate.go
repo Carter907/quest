@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 
 	"gopkg.in/yaml.v3"
 )
@@ -192,6 +193,12 @@ func ListFolders(dirPath string) ([]string, error) {
 // Only filesystem and guide-ID safety checks block creation; incomplete graph fields are
 // saved and surfaced through the returned Validation result.
 func CreateGuide(dirPath string, req CreateGuideRequest) (*GraphMutationResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	manifest, err := parseManifest(dirPath)
 	if err != nil {
 		return nil, err
@@ -278,6 +285,12 @@ func CreateGuide(dirPath string, req CreateGuideRequest) (*GraphMutationResultDT
 // Incomplete guides and malformed raw frontmatter are saved without blocking; any resulting
 // issues are surfaced in the returned Validation result and tolerant guide metadata.
 func SaveGuide(dirPath string, req SaveGuideRequest) (*GraphMutationResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	manifest, err := parseManifest(dirPath)
 	if err != nil {
 		return nil, err
@@ -347,6 +360,12 @@ func filterParseIssuesForGuide(issues []ValidationIssueDTO, guideID string) []Va
 
 // MoveGuide relocates a guide's markdown file to a different workspace subdirectory without changing its ID.
 func MoveGuide(dirPath string, guideID string, targetFolder string) (*GraphMutationResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	manifest, err := parseManifest(dirPath)
 	if err != nil {
 		return nil, err
@@ -688,6 +707,7 @@ func PlanRename(snap *GraphSnapshot, oldID string, newID string) (*RenamePlan, e
 }
 
 // ExecuteRename commits a validated RenamePlan to disk.
+// The caller must hold the graph's lock.
 func ExecuteRename(dirPath string, snap *GraphSnapshot, plan *RenamePlan, newID string) (*GraphMutationResultDTO, error) {
 	if !plan.CanProceed {
 		return &GraphMutationResultDTO{Saved: false, Validation: finalizeValidation(plan.BlockingErrors)}, nil
@@ -831,6 +851,7 @@ func PlanDelete(snap *GraphSnapshot, guideID string, unlinkReferences bool) (*De
 }
 
 // ExecuteDelete commits a validated DeletePlan to disk.
+// The caller must hold the graph's lock.
 func ExecuteDelete(dirPath string, snap *GraphSnapshot, plan *DeletePlan) (*GraphMutationResultDTO, error) {
 	if !plan.CanProceed {
 		return &GraphMutationResultDTO{Saved: false, Validation: finalizeValidation(plan.BlockingErrors)}, nil

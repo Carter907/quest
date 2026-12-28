@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
+	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 
 	"gopkg.in/yaml.v3"
 )
@@ -217,6 +218,12 @@ func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO
 
 // UpdateManifest validates and atomically updates the workspace manifest (preserving its filename).
 func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResultDTO, error) {
+	unlock, err := graphlock.Lock(dirPath)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	currentManifest, manifestFile, err := parseManifestWithFilename(dirPath)
 	if err != nil {
 		return nil, err

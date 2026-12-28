@@ -88,6 +88,7 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 }
 
 // RenameGuideRefs rewrites matching guide references in curriculums/*.yaml while preserving YAML comments and style.
+// The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	all, err := loadAllParsed(dirPath)
 	if err != nil {
