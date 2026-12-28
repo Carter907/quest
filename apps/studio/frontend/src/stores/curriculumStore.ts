@@ -29,6 +29,7 @@ import {
   draftToCurriculumInput,
   getCurriculumFolders,
   serializeCurriculumDraft,
+  serializeTrimmedDraft,
   validateCurriculumDraft,
   type CurriculumDraft,
   type UnitDraft
@@ -43,7 +44,9 @@ export type CurriculumLifecycleModalState =
 
 export interface CurriculumUnsavedGuard {
   label: string;
-  onProceed: () => void;
+  reason: 'save-failed' | 'disk-conflict';
+  message: string;
+  onProceed: () => Promise<void> | void;
 }
 
 export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
@@ -56,6 +59,11 @@ export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
   openNewGuideModal(defaultFolder?: string, defaultId?: string): void;
 }
 
+/** Serializes the editable content of a curriculum, so two versions can be compared. */
+function serializeDetail(detail: uiCurriculum.CurriculumDetailDTO): string {
+  return serializeCurriculumDraft(createCurriculumDraft(detail as any));
+}
+
 export class StudioCurriculumStore extends CurriculumStore {
   private readonly studioHost: StudioCurriculumStoreHost;
   private activeSave: Promise<boolean> | null = null;
@@ -64,6 +72,11 @@ export class StudioCurriculumStore extends CurriculumStore {
   isEditing: boolean = false;
   draft: CurriculumDraft | null = null;
   draftBaseline: string = '';
+  /** The curriculum's content as last read from or written to disk. */
+  diskContent: string = '';
+  /** Its content when editing started, or when it last changed outside the editor. */
+  originalContent: string = '';
+  externalConflict: boolean = false;
   saving: boolean = false;
   saveError: string = '';
 
@@ -80,6 +93,9 @@ export class StudioCurriculumStore extends CurriculumStore {
       isEditing: observable,
       draft: observable,
       draftBaseline: observable,
+      diskContent: observable,
+      originalContent: observable,
+      externalConflict: observable,
       saving: observable,
       saveError: observable,
       showNewCurriculumModal: observable,
@@ -87,6 +103,7 @@ export class StudioCurriculumStore extends CurriculumStore {
       lifecycleModal: observable,
       pendingUnsavedGuard: observable,
       isDraftDirty: computed,
+      canRevertDraft: computed,
       curriculumFolders: computed,
       activeDraftUnit: computed,
       clearEditState: action.bound,
@@ -96,7 +113,10 @@ export class StudioCurriculumStore extends CurriculumStore {
       saveAndProceedUnsavedGuard: action.bound,
       startEditing: action.bound,
       exitEditMode: action.bound,
-      discardDraft: action.bound,
+      autoSaveDraft: action.bound,
+      revertDraft: action.bound,
+      reloadDraftFromDisk: action.bound,
+      keepLocalDraft: action.bound,
       updateDraft: action.bound,
       addUnit: action.bound,
       removeUnit: action.bound,
@@ -125,6 +145,11 @@ export class StudioCurriculumStore extends CurriculumStore {
     return serializeCurriculumDraft(this.draft) !== this.draftBaseline;
   }
 
+  get canRevertDraft(): boolean {
+    if (!this.isEditing || !this.draft || this.externalConflict) return false;
+    return this.isDraftDirty || this.diskContent !== this.originalContent;
+  }
+
   get curriculumFolders(): string[] {
     return getCurriculumFolders(this.curriculums as any);
   }
@@ -139,16 +164,68 @@ export class StudioCurriculumStore extends CurriculumStore {
     this.isEditing = false;
     this.draft = null;
     this.draftBaseline = '';
+    this.diskContent = '';
+    this.originalContent = '';
+    this.externalConflict = false;
     this.saving = false;
     this.saveError = '';
   }
 
-  runWithUnsavedGuard(label: string, onProceed: () => void) {
-    if (!this.isDraftDirty) {
-      onProceed();
+  /** Starts a fresh draft from the selected curriculum, which must match the file on disk. */
+  private loadDraft() {
+    if (!this.selectedCurriculum) return;
+    const fresh = createCurriculumDraft(this.selectedCurriculum as any);
+    this.draft = fresh;
+    this.draftBaseline = serializeCurriculumDraft(fresh);
+    this.diskContent = this.draftBaseline;
+    this.originalContent = this.draftBaseline;
+    this.externalConflict = false;
+    this.saveError = '';
+  }
+
+  /**
+   * Saves any edits, then continues. Asks what to do only if continuing would lose edits.
+   */
+  async runWithUnsavedGuard(label: string, onProceed: () => Promise<void> | void) {
+    if ((this.isDraftDirty || this.activeSave) && !(await this.flushDraft())) {
+      this.promptUnsavedChanges(label, onProceed);
       return;
     }
-    this.pendingUnsavedGuard = { label, onProceed };
+    await onProceed();
+  }
+
+  private promptUnsavedChanges(label: string, onProceed: () => Promise<void> | void) {
+    runInAction(() => {
+      this.pendingUnsavedGuard = {
+        label,
+        onProceed,
+        reason: this.externalConflict ? 'disk-conflict' : 'save-failed',
+        message: this.saveError
+      };
+    });
+  }
+
+  /** Saves until no edits remain. Returns false if some edits couldn't be saved. */
+  async flushDraft(): Promise<boolean> {
+    while (this.isDraftDirty || this.activeSave) {
+      if (this.externalConflict) return false;
+      const saved = await this.saveDraft({ automatic: true });
+      if (!saved) return !this.isDraftDirty;
+    }
+    return true;
+  }
+
+  /** Saves after focus leaves the editor, unless the user has to make a choice first. */
+  autoSaveDraft() {
+    if (!this.isDraftDirty || this.externalConflict || this.pendingUnsavedGuard) return;
+    if (this.activeSave) {
+      // Pick up edits made during that save, but don't retry right away if it failed.
+      void this.activeSave.then((saved) => {
+        if (saved) this.autoSaveDraft();
+      });
+      return;
+    }
+    void this.saveDraft({ automatic: true });
   }
 
   cancelUnsavedGuard() {
@@ -159,30 +236,29 @@ export class StudioCurriculumStore extends CurriculumStore {
     const guard = this.pendingUnsavedGuard;
     this.pendingUnsavedGuard = null;
     this.clearEditState();
-    guard?.onProceed();
+    void guard?.onProceed();
   }
 
   async saveAndProceedUnsavedGuard() {
     const guard = this.pendingUnsavedGuard;
     if (!guard) return;
-    const saved = await this.saveDraft();
-    if (!saved) return;
-    this.pendingUnsavedGuard = null;
-    guard.onProceed();
+    if (!(await this.saveDraft())) {
+      this.promptUnsavedChanges(guard.label, guard.onProceed);
+      return;
+    }
+    runInAction(() => {
+      this.pendingUnsavedGuard = null;
+    });
+    await guard.onProceed();
   }
 
   startEditing() {
     if (!this.selectedCurriculum) return;
-    const nextDraft = createCurriculumDraft(this.selectedCurriculum as any);
-    this.draft = nextDraft;
-    this.draftBaseline = serializeCurriculumDraft(nextDraft);
+    this.loadDraft();
     this.isEditing = true;
-    this.saveError = '';
-    if (
-      nextDraft.units.length > 0 &&
-      !nextDraft.units.some((u) => u.id === this.selectedUnitId)
-    ) {
-      this.selectedUnitId = nextDraft.units[0].id;
+    const units = this.draft?.units || [];
+    if (units.length > 0 && !units.some((u) => u.id === this.selectedUnitId)) {
+      this.selectedUnitId = units[0].id;
     }
   }
 
@@ -192,20 +268,44 @@ export class StudioCurriculumStore extends CurriculumStore {
       this.clearEditState();
       return;
     }
-    this.runWithUnsavedGuard('exit edit mode', () => {
+    void this.runWithUnsavedGuard('exit edit mode', () => {
       this.clearEditState();
     });
   }
 
-  discardDraft() {
-    if (!this.selectedCurriculum) {
-      this.clearEditState();
-      return;
-    }
-    const fresh = createCurriculumDraft(this.selectedCurriculum as any);
-    this.draft = fresh;
-    this.draftBaseline = serializeCurriculumDraft(fresh);
-    this.saveError = '';
+  /** Drops local edits after an outside change. */
+  reloadDraftFromDisk() {
+    if (!this.isEditing) return;
+    this.loadDraft();
+    this.studioHost.setStatusMessage(`Reloaded "${this.selectedCurriculumId}" from disk`);
+  }
+
+  /** Keeps local edits after an outside change, so the next save replaces that change. */
+  keepLocalDraft() {
+    if (!this.draft || !this.selectedCurriculum) return;
+    this.diskContent = serializeDetail(this.selectedCurriculum);
+    this.draftBaseline = this.diskContent;
+    this.originalContent = this.diskContent;
+    this.externalConflict = false;
+    this.studioHost.setStatusMessage('Keeping local edits');
+  }
+
+  /**
+   * Compares the version just read from disk with the one being edited. Loads it if there are
+   * no edits, or flags a conflict if there are. Returns whether the file had changed.
+   */
+  private handleDiskVersion(detail: uiCurriculum.CurriculumDetailDTO): boolean {
+    if (!this.isEditing || serializeDetail(detail) === this.diskContent) return false;
+    runInAction(() => {
+      this.setRawDetail(detail);
+      if (this.isDraftDirty) {
+        this.externalConflict = true;
+        this.studioHost.setStatusMessage(`"${detail.id}" was modified externally on disk`);
+      } else {
+        this.loadDraft();
+      }
+    });
+    return true;
   }
 
   updateDraft(mutator: (draft: CurriculumDraft) => void) {
@@ -246,14 +346,24 @@ export class StudioCurriculumStore extends CurriculumStore {
 
   /**
    * Saves the open draft. If a save is already running, waits for it and then saves again
-   * only if edits remain.
+   * only if edits remain. Automatic saves show no pop-ups and never replace an outside change.
    */
-  async saveDraft(): Promise<boolean> {
+  async saveDraft(options?: { automatic?: boolean }): Promise<boolean> {
     if (this.activeSave) {
       const saved = await this.activeSave;
-      return this.isDraftDirty ? this.saveDraft() : saved;
+      return this.isDraftDirty ? this.saveDraft(options) : saved;
     }
-    const save = this.writeDraft();
+    return this.trackSave(this.writeDraft({ automatic: options?.automatic }));
+  }
+
+  /** Restores and saves the curriculum as it was when editing started. */
+  async revertDraft(): Promise<boolean> {
+    while (this.activeSave) await this.activeSave;
+    if (!this.canRevertDraft) return false;
+    return this.trackSave(this.writeDraft({ revert: true }));
+  }
+
+  private async trackSave(save: Promise<boolean>): Promise<boolean> {
     this.activeSave = save;
     try {
       return await save;
@@ -262,54 +372,96 @@ export class StudioCurriculumStore extends CurriculumStore {
     }
   }
 
-  private async writeDraft(): Promise<boolean> {
-    if (!this.studioHost.graphDir || !this.draft || !this.selectedCurriculumId) return false;
+  private async writeDraft(options: {
+    automatic?: boolean;
+    revert?: boolean;
+  }): Promise<boolean> {
+    const graphDir = this.studioHost.graphDir;
     const curriculumId = this.selectedCurriculumId;
-    const errors = validateCurriculumDraft(this.draft);
-    if (errors.length > 0) {
-      this.saveError = errors[0];
-      return false;
-    }
+    if (!graphDir || !this.draft || !curriculumId) return false;
+    const isCurrent = () =>
+      this.studioHost.graphDir === graphDir && this.selectedCurriculumId === curriculumId;
 
-    this.saving = true;
-    this.saveError = '';
+    runInAction(() => {
+      this.saving = true;
+      this.saveError = '';
+    });
     try {
+      if (options.automatic || options.revert) {
+        // Check the file itself, because the watcher reports outside changes late or not at all.
+        const diskDetail = await this.studioHost.backend.loadCurriculum(curriculumId);
+        if (!isCurrent() || !this.draft || this.handleDiskVersion(diskDetail)) return false;
+      }
+      if (options.revert) {
+        runInAction(() => {
+          this.draft = JSON.parse(this.originalContent) as CurriculumDraft;
+        });
+      }
+      const errors = validateCurriculumDraft(this.draft);
+      if (errors.length > 0) {
+        runInAction(() => {
+          this.saveError = errors[0];
+        });
+        return false;
+      }
+
       const payload = draftToCurriculumInput(this.draft);
       const submitted = serializeCurriculumDraft(this.draft);
       const updated = (await SaveCurriculum(
-        this.studioHost.graphDir,
+        graphDir,
         curriculumId,
         payload
       )) as unknown as uiCurriculum.CurriculumDetailDTO;
       const list = (await ListCurriculums(
-        this.studioHost.graphDir
+        graphDir
       )) as unknown as uiCurriculum.CurriculumSummaryDTO[];
+      if (this.studioHost.graphDir !== graphDir) return true;
 
       runInAction(() => {
         this.setSummaries(list);
         this.setRawDetail(updated);
-        if (this.draft && this.selectedCurriculumId === curriculumId) {
-          const fresh = createCurriculumDraft((this.selectedCurriculum || updated) as any);
-          // Keep edits made during the save, and compare them with what was saved.
-          if (serializeCurriculumDraft(this.draft) === submitted) this.draft = fresh;
-          this.draftBaseline = serializeCurriculumDraft(fresh);
+        if (this.draft && isCurrent()) {
+          const fresh = createCurriculumDraft(updated as any);
+          this.diskContent = serializeCurriculumDraft(fresh);
+          this.externalConflict = false;
+          if (serializeCurriculumDraft(this.draft) !== submitted) {
+            // Keep edits made during the save, and compare them with what was saved.
+            this.draftBaseline = this.diskContent;
+          } else if (serializeTrimmedDraft(this.draft) === this.diskContent) {
+            // Keep spaces that saving trims, or they would vanish while someone is typing.
+            this.draftBaseline = submitted;
+          } else {
+            this.draft = fresh;
+            this.draftBaseline = this.diskContent;
+          }
         }
-        this.saving = false;
-        this.studioHost.setStatusMessage(`Saved curriculum "${updated.title}"`);
-        this.studioHost.showToast(`Saved "${updated.title}"`, { tone: 'success' });
+        this.studioHost.setStatusMessage(
+          `${options.revert ? 'Reverted' : 'Saved'} curriculum "${updated.title}"`
+        );
+        if (!options.automatic) {
+          this.studioHost.showToast(
+            `${options.revert ? 'Reverted' : 'Saved'} "${updated.title}"`,
+            { tone: 'success' }
+          );
+        }
       });
       return true;
     } catch (err: any) {
       runInAction(() => {
-        this.saving = false;
-        this.saveError = String(err?.message || err || 'Failed to save curriculum');
+        if (isCurrent()) {
+          this.saveError = String(err?.message || err || 'Failed to save curriculum');
+        }
       });
       return false;
+    } finally {
+      runInAction(() => {
+        this.saving = false;
+      });
     }
   }
 
   openNewCurriculumModal(defaultFolder = '') {
-    this.runWithUnsavedGuard('create a new curriculum', () => {
+    void this.runWithUnsavedGuard('create a new curriculum', () => {
       this.newCurriculumDefaultFolder = defaultFolder;
       this.showNewCurriculumModal = true;
     });
@@ -332,7 +484,7 @@ export class StudioCurriculumStore extends CurriculumStore {
               ? `reset progress for "${curriculumId}"`
               : `delete "${curriculumId}"`;
 
-    this.runWithUnsavedGuard(actionLabel, () => {
+    void this.runWithUnsavedGuard(actionLabel, () => {
       this.lifecycleModal = { kind, curriculumId };
     });
   }
@@ -528,10 +680,8 @@ export class StudioCurriculumStore extends CurriculumStore {
         this.clearEditState();
       }
       await super.selectCurriculum(targetId, { skipUrlSync: true });
-      if (!trackChanged && this.isEditing && !this.isDraftDirty && this.selectedCurriculum) {
-        const fresh = createCurriculumDraft(this.selectedCurriculum as any);
-        this.draft = fresh;
-        this.draftBaseline = serializeCurriculumDraft(fresh);
+      if (!trackChanged && this.selectedCurriculum) {
+        this.handleDiskVersion(this.selectedCurriculum);
       }
     } catch (err: any) {
       this.curriculumsError = `${err}`;
@@ -555,9 +705,9 @@ export class StudioCurriculumStore extends CurriculumStore {
   ) {
     if (!curriculumId) return;
     if (!opts?.force && curriculumId !== this.selectedCurriculumId && this.isDraftDirty) {
-      this.runWithUnsavedGuard('switch curriculums', () => {
-        void this.selectCurriculum(curriculumId, { ...opts, force: true });
-      });
+      await this.runWithUnsavedGuard('switch curriculums', () =>
+        this.selectCurriculum(curriculumId, { ...opts, force: true })
+      );
       return;
     }
     if (curriculumId !== this.selectedCurriculumId) {

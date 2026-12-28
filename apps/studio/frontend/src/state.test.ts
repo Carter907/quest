@@ -102,6 +102,29 @@ describe('opening a graph that fails to load', () => {
   });
 });
 
+describe('opening a graph with unsaved curriculum edits', () => {
+  beforeEach(() => vi.resetModules());
+
+  it('saves them to the graph they belong to', async () => {
+    const detail = { id: 'track', title: 'Track', tags: [], units: [], signoff_checklist: [] };
+    const { studio, calls } = await openStudio({
+      ListCurriculums: () => [{ id: 'track', title: 'Track' }],
+      GetCurriculum: () => detail,
+      SaveCurriculum: (_dir: string, _id: string, input: any) => ({ ...detail, title: input.title })
+    });
+    studio.curriculum.startEditing();
+    studio.curriculum.updateDraft((draft) => {
+      draft.title = 'Edited';
+    });
+
+    await studio.handleLoadGraph('/other');
+    const save = calls.find((call) => call.method === 'SaveCurriculum');
+    expect(save?.args[0]).toBe('/open');
+    expect(save?.args[2].title).toBe('Edited');
+    expect(studio.graphDir).toBe('/other');
+  });
+});
+
 describe('renaming a guide', () => {
   beforeEach(() => vi.resetModules());
 

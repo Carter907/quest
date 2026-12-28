@@ -478,10 +478,17 @@ class StudioState implements QstAppState {
     }
   }
 
+  /** Saves edits in both editors, then continues. Asks first if some can't be saved. */
+  async runAfterSaving(actionLabel: string, onContinue: () => Promise<void> | void) {
+    await this.curriculum.runWithUnsavedGuard(actionLabel, () =>
+      this.editor.runWithUnsavedGuard(actionLabel, onContinue)
+    );
+  }
+
   // --- Global Modal & Drawer Triggers ---
 
   openNewGraphModal() {
-    void this.editor.runWithUnsavedGuard('create a new knowledge graph', () => {
+    void this.runAfterSaving('create a new knowledge graph', () => {
       this.showSettingsModal = false;
       this.showHealthDrawer = false;
       this.showNewGraphModal = true;
@@ -695,7 +702,7 @@ class StudioState implements QstAppState {
 
   openNewGuideModal(defaultFolder = '', defaultId = '') {
     if (!this.graph) return;
-    void this.editor.runWithUnsavedGuard('create a new guide', () => {
+    void this.runAfterSaving('create a new guide', () => {
       this.newGuideDefaultFolder = defaultFolder;
       this.newGuideDefaultId = defaultId;
       this.showNewGuideModal = true;
@@ -917,8 +924,8 @@ class StudioState implements QstAppState {
 
   async handleLoadGraph(dir: string, options?: { force?: boolean }) {
     if (!dir) return;
-    if (!options?.force && this.editor.isGuideDraftDirty) {
-      await this.editor.runWithUnsavedGuard('open another workspace', async () => {
+    if (!options?.force && (this.editor.isGuideDraftDirty || this.curriculum.isDraftDirty)) {
+      await this.runAfterSaving('open another workspace', async () => {
         await this.handleLoadGraph(dir, { force: true });
       });
       return;
@@ -1089,7 +1096,7 @@ class StudioState implements QstAppState {
 
   setWorkspaceMode(mode: WorkspaceMode) {
     if (this.workspaceMode === 'curriculums' && mode !== 'curriculums' && this.curriculum.isDraftDirty) {
-      this.curriculum.runWithUnsavedGuard(`switch to ${mode} mode`, () => {
+      void this.curriculum.runWithUnsavedGuard(`switch to ${mode} mode`, () => {
         this.workspaceMode = mode;
         if (this.layout.isCompactViewport) {
           this.layout.closeMobileDrawers();

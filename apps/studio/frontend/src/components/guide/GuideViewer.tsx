@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import BaseGuideViewer, { GuideBlocksList } from '@qst/ui/components/guide/GuideViewer';
 import { parseMarkdownBlocksWithLines } from '@qst/ui/markdown';
@@ -7,11 +7,9 @@ import {
   countDraftBodyLines,
   getGuideFrontmatterStatus
 } from '../../stores/guideEditorHelpers';
+import { keepEditorFocus } from '../keepEditorFocus';
 
 const GuideEditor = lazy(() => import('./GuideEditor'));
-
-/** Stops a button from taking focus, which would save automatically before its click. */
-const keepEditorFocus = (e: MouseEvent) => e.preventDefault();
 
 const GuideViewer = observer(function GuideViewer() {
   const overflowRef = useRef<HTMLDivElement | null>(null);
@@ -25,7 +23,7 @@ const GuideViewer = observer(function GuideViewer() {
 
   useEffect(() => {
     if (!showOverflow) return;
-    const onPointerDown = (e: globalThis.MouseEvent) => {
+    const onPointerDown = (e: MouseEvent) => {
       if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
         setShowOverflow(false);
       }

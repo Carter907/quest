@@ -233,6 +233,11 @@ export function serializeCurriculumDraft(draft: CurriculumDraft | null): string 
   return JSON.stringify(draft);
 }
 
+/** Serializes a draft with the spaces around each value removed, as saving does. */
+export function serializeTrimmedDraft(draft: CurriculumDraft): string {
+  return JSON.stringify(draft, (_key, value) => (typeof value === 'string' ? value.trim() : value));
+}
+
 /**
  * Validates a CurriculumDraft before saving to disk.
  */

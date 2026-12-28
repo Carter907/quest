@@ -2,6 +2,7 @@ import { observer } from 'mobx-react-lite';
 import BaseCurriculumView from '@qst/ui/components/curriculums/CurriculumView';
 import { studio } from '../../state';
 import { parsePlannedGuideTarget } from '../../stores/curriculumEditorHelpers';
+import { keepEditorFocus } from '../keepEditorFocus';
 import CurriculumUnitEditor from './CurriculumUnitEditor';
 
 const CurriculumView = observer(function CurriculumView() {
@@ -52,31 +53,57 @@ const CurriculumView = observer(function CurriculumView() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                disabled={!studio.curriculum.isDraftDirty || studio.curriculum.saving}
-                onClick={() => studio.curriculum.discardDraft()}
+                onMouseDown={keepEditorFocus}
+                onClick={() => void studio.curriculum.revertDraft()}
+                disabled={!studio.curriculum.canRevertDraft}
+                title="Restore the version from when you started editing"
               >
-                Discard
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={studio.curriculum.saving}
-                onClick={() => void studio.curriculum.saveDraft()}
-                title="Save Curriculum (Ctrl+S)"
-              >
-                {studio.curriculum.saving ? 'Saving...' : 'Save'}
+                Revert
               </button>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                disabled={studio.curriculum.saving}
                 onClick={() => studio.curriculum.exitEditMode(false)}
                 title="Exit Edit Mode (Ctrl+E)"
               >
                 Done
               </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onMouseDown={keepEditorFocus}
+                onClick={() => void studio.curriculum.saveDraft()}
+                disabled={studio.curriculum.saving}
+                title="Save Curriculum (Ctrl+S)"
+              >
+                {studio.curriculum.saving ? 'Saving...' : 'Save'}
+              </button>
             </div>
           </div>
+          {studio.curriculum.externalConflict && (
+            <div className="px-5 py-2 bg-status-warn/10 border-t border-status-warn/30 flex flex-wrap justify-between items-center gap-2 text-xs">
+              <span className="text-status-warn font-medium">
+                This curriculum was modified externally on disk. Your edits won’t be saved until
+                you choose a version.
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm h-6 text-[11px]"
+                  onClick={() => studio.curriculum.reloadDraftFromDisk()}
+                >
+                  Reload from Disk
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm h-6 text-[11px]"
+                  onClick={() => studio.curriculum.keepLocalDraft()}
+                >
+                  Keep Local Edits
+                </button>
+              </div>
+            </div>
+          )}
           {studio.curriculum.saveError && (
             <div className="px-5 py-2 bg-status-error/10 border-t border-status-error/30 text-xs text-status-error">
               {studio.curriculum.saveError}

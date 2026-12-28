@@ -609,11 +609,15 @@ function UnsavedCurriculumDialog() {
   const guard = studio.curriculum.pendingUnsavedGuard;
   const saving = studio.curriculum.saving;
   if (!guard) return null;
+  const conflict = guard.reason === 'disk-conflict';
+  const name = studio.curriculum.draft?.title || studio.curriculum.selectedCurriculumId;
 
   return (
     <div className="w-[420px] max-w-full bg-surface border border-border rounded-[2px] shadow-[var(--shadow-popover)] flex flex-col overflow-hidden">
       <div className="px-4 py-3 border-b border-border bg-card flex justify-between items-center">
-        <h2 className="m-0 text-[13px] font-semibold text-main">Unsaved Curriculum Changes</h2>
+        <h2 className="m-0 text-[13px] font-semibold text-main">
+          {conflict ? 'Curriculum Changed on Disk' : 'Couldn’t Save Curriculum'}
+        </h2>
         <button
           type="button"
           className="bg-transparent border-none text-dim text-xs px-1.5 py-0.5 rounded hover:text-main hover:bg-tint-hover cursor-pointer"
@@ -625,11 +629,20 @@ function UnsavedCurriculumDialog() {
         </button>
       </div>
       <div className="p-4 text-xs text-muted leading-relaxed">
-        You have unsaved changes to{' '}
-        <strong className="text-main">
-          {studio.curriculum.draft?.title || studio.curriculum.selectedCurriculumId}
-        </strong>
-        . Save before you {guard.label}?
+        {conflict ? (
+          <>
+            Another program changed <strong className="text-main">{name}</strong> while you had
+            unsaved edits. Which version do you want to keep before you {guard.label}?
+          </>
+        ) : (
+          <>
+            Your latest edits to <strong className="text-main">{name}</strong> aren’t saved. Try
+            again, or discard them before you {guard.label}?
+            {guard.message && (
+              <div className="mt-2 text-status-error break-words">{guard.message}</div>
+            )}
+          </>
+        )}
       </div>
       <div className="px-4 py-2.5 border-t border-border bg-card flex justify-end gap-2">
         <button
@@ -646,7 +659,7 @@ function UnsavedCurriculumDialog() {
           onClick={() => studio.curriculum.discardAndProceedUnsavedGuard()}
           disabled={saving}
         >
-          Discard
+          {conflict ? 'Use Disk Version' : 'Discard'}
         </button>
         <button
           type="button"
@@ -654,7 +667,7 @@ function UnsavedCurriculumDialog() {
           onClick={() => void studio.curriculum.saveAndProceedUnsavedGuard()}
           disabled={saving}
         >
-          {saving ? 'Saving...' : 'Save & Continue'}
+          {saving ? 'Saving...' : conflict ? 'Keep My Edits' : 'Try Again'}
         </button>
       </div>
     </div>
