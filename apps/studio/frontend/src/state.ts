@@ -852,6 +852,14 @@ class StudioState implements QstAppState {
         this.editor.clearDraft();
         this.lifecycleModal = null;
         this.statusMessage = `Deleted guide "${guideId}"`;
+        // Update the open quiz in place, because reloading it would reset a run in progress.
+        const quiz = this.quiz.selectedQuiz;
+        if (opts.unlink_references && quiz) {
+          this.quiz.selectedQuiz = {
+            ...quiz,
+            related_guides: quiz.related_guides.filter((id) => id.trim() !== guideId)
+          };
+        }
       });
       await this.practice.loadHistory();
       await this.curriculum.refreshInPlace();

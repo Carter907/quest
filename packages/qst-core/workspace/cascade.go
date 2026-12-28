@@ -2,6 +2,8 @@ package workspace
 
 import (
 	"fmt"
+	"maps"
+	"os"
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
@@ -19,6 +21,7 @@ type ImpactPreviewDTO struct {
 	ReferencingTours           []string                       `json:"referencing_tours"`
 	QuizItemCount              int                            `json:"quiz_item_count"`
 	CurriculumRefs             []curriculum.GuideRefImpactDTO `json:"curriculum_refs"`
+	QuizRefs                   []quizzes.GuideRefImpactDTO    `json:"quiz_refs"`
 	PracticeRecordCount        int                            `json:"practice_record_count"`
 	BlockingErrors             []graph.ValidationIssueDTO     `json:"blocking_errors"`
 	CanProceed                 bool                           `json:"can_proceed"`
@@ -43,6 +46,10 @@ func collectCrossWorkspaceImpact(dirPath string, snap *graph.GraphSnapshot, guid
 	if currRefs == nil {
 		currRefs = []curriculum.GuideRefImpactDTO{}
 	}
+	quizRefs, err := quizzes.FindGuideRefs(dirPath, guideID)
+	if err != nil {
+		return nil, err
+	}
 	practiceCount, err := practice.CountRecordsForGuide(dirPath, guideID)
 	if err != nil {
 		return nil, err
@@ -55,6 +62,7 @@ func collectCrossWorkspaceImpact(dirPath string, snap *graph.GraphSnapshot, guid
 		ReferencingTours:           graphImpact.ReferencingTours,
 		QuizItemCount:              quizCount,
 		CurriculumRefs:             currRefs,
+		QuizRefs:                   quizRefs,
 		PracticeRecordCount:        practiceCount,
 		BlockingErrors:             []graph.ValidationIssueDTO{},
 		CanProceed:                 true,
@@ -157,8 +165,8 @@ func PreviewDeleteGuide(dirPath string, guideID string, unlinkReferences bool) (
 	return preview, nil
 }
 
-// DeleteGuide validates and atomically deletes a guide, optionally unlinking graph/tour references
-// and deleting or orphaning linked items.yaml questions.
+// DeleteGuide validates and atomically deletes a guide, optionally unlinking graph, tour, quiz and curriculum
+// references and deleting or orphaning linked items.yaml questions. Questions inside a quiz always stay.
 func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*graph.GraphMutationResultDTO, error) {
 	snap, err := graph.LoadSnapshot(dirPath)
 	if err != nil {
@@ -185,9 +193,28 @@ func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*grap
 		}, nil
 	}
 
+	// Plan these before the first write, so that a file that can't be read changes nothing.
+	studyFiles := make(map[string][]byte)
+	if opts.UnlinkReferences {
+		if studyFiles, err = quizzes.PlanGuideRemoval(dirPath, guideID); err != nil {
+			return nil, err
+		}
+		curriculumFiles, err := curriculum.PlanGuideRemoval(dirPath, guideID)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(studyFiles, curriculumFiles)
+	}
+
 	res, err := graph.ExecuteDelete(dirPath, snap, plan)
 	if err != nil {
 		return nil, err
+	}
+
+	for path, data := range studyFiles {
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			return nil, fmt.Errorf("deleted guide from graph, but failed updating %s: %w", path, err)
+		}
 	}
 
 	if itemAction == "delete" {

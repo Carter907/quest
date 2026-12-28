@@ -25,7 +25,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 - **The `qst` CLI defines graph syntax and validation.** Match its behavior here. If the CLI looks wrong, raise it and fix it there first, then align `quest`.
 - **Change the segment resolvers together.** `packages/qst-core/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `packages/qst-core/graph/testdata/segments.json`. Add a case there for every behavior change.
 - **Keep segments as the author wrote them.** Resolve `## Heading` and `@id` to lines only for display and links. Never save resolved lines over the original.
-- **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums and practice history. Deleting can remove questions and their practice records, but leaves the name in quizzes and curriculums. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
+- **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums and practice history. Deleting updates quizzes and curriculums, and can remove questions and their practice records. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
 - **Keep desktop code out of `qst-core`.** Dialogs, the file watcher, audio and dictation belong in `apps/studio/internal/`.
 - **Pause the watcher before Studio writes.** Any `app.go` method that changes visible workspace files calls `a.suppressWatcher()` first, or Studio treats its own save as an outside edit. Hidden files like `.practice_history.json` are already ignored.
 

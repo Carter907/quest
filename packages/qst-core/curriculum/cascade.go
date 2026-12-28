@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/guiderefs"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -50,6 +52,38 @@ func FindGuideRefs(dirPath string, guideID string) ([]GuideRefImpactDTO, error) 
 		}
 	}
 	return refs, nil
+}
+
+// PlanGuideRemoval returns the new contents, by path, of the curriculums whose units list guideID. It writes nothing.
+func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error) {
+	all, err := loadAllParsed(dirPath)
+	if err != nil {
+		return nil, err
+	}
+
+	files := make(map[string][]byte)
+	for _, p := range all {
+		data, err := os.ReadFile(p.filePath)
+		if err != nil {
+			return nil, err
+		}
+		updated, err := guiderefs.Remove(data, guideID, func(root *yaml.Node) []*yaml.Node {
+			var lists []*yaml.Node
+			if units := findMappingValue(root, "units"); units != nil && units.Kind == yaml.SequenceNode {
+				for _, unit := range units.Content {
+					lists = append(lists, findMappingValue(unit, "guides"))
+				}
+			}
+			return lists
+		})
+		if err != nil {
+			return nil, fmt.Errorf("failed to remove guide from curriculum %s: %w", p.filePath, err)
+		}
+		if updated != nil {
+			files[p.filePath] = updated
+		}
+	}
+	return files, nil
 }
 
 // RenameGuideRefs rewrites matching guide references in curriculums/*.yaml while preserving YAML comments and style.

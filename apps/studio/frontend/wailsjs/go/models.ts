@@ -1535,6 +1535,24 @@ export namespace quiz {
 
 export namespace quizzes {
 	
+	export class GuideRefImpactDTO {
+	    quiz_title: string;
+	    file_path: string;
+	    related: boolean;
+	    question_count: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuideRefImpactDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.quiz_title = source["quiz_title"];
+	        this.file_path = source["file_path"];
+	        this.related = source["related"];
+	        this.question_count = source["question_count"];
+	    }
+	}
 	export class StandaloneQuizDetailDTO {
 	    id: string;
 	    title: string;
@@ -1673,6 +1691,7 @@ export namespace workspace {
 	    referencing_tours: string[];
 	    quiz_item_count: number;
 	    curriculum_refs: curriculum.GuideRefImpactDTO[];
+	    quiz_refs: quizzes.GuideRefImpactDTO[];
 	    practice_record_count: number;
 	    blocking_errors: graph.ValidationIssueDTO[];
 	    can_proceed: boolean;
@@ -1690,6 +1709,7 @@ export namespace workspace {
 	        this.referencing_tours = source["referencing_tours"];
 	        this.quiz_item_count = source["quiz_item_count"];
 	        this.curriculum_refs = this.convertValues(source["curriculum_refs"], curriculum.GuideRefImpactDTO);
+	        this.quiz_refs = this.convertValues(source["quiz_refs"], quizzes.GuideRefImpactDTO);
 	        this.practice_record_count = source["practice_record_count"];
 	        this.blocking_errors = this.convertValues(source["blocking_errors"], graph.ValidationIssueDTO);
 	        this.can_proceed = source["can_proceed"];

@@ -270,7 +270,7 @@ func (a *App) PreviewDeleteGuide(dirPath string, guideID string, unlinkReference
 	return workspace.PreviewDeleteGuide(dirPath, guideID, unlinkReferences)
 }
 
-// DeleteGuide validates and atomically deletes a guide, optionally unlinking references and handling items.yaml entries.
+// DeleteGuide validates and atomically deletes a guide, optionally unlinking references, quizzes and curriculums included, and handling items.yaml entries.
 func (a *App) DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*GraphMutationResultDTO, error) {
 	a.suppressWatcher()
 	defer a.suppressWatcher()

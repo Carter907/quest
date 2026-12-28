@@ -8,15 +8,19 @@ const NEW_FOLDER_SENTINEL = '__NEW_FOLDER__';
 
 function ImpactPreviewList({
   preview,
-  mode
+  mode,
+  unlink = true
 }: {
   preview: workspace.ImpactPreviewDTO;
   mode: 'rename' | 'delete';
+  unlink?: boolean;
 }) {
   const prereqs = preview.referencing_prereq_guides || [];
   const parents = preview.referencing_sub_guide_parents || [];
   const tours = preview.referencing_tours || [];
   const curriculums = preview.curriculum_refs || [];
+  const quizzes = preview.quiz_refs || [];
+  const quizQuestions = quizzes.reduce((sum, q) => sum + q.question_count, 0);
   const quizCount = preview.quiz_item_count || 0;
   const practiceCount = preview.practice_record_count || 0;
 
@@ -25,13 +29,14 @@ function ImpactPreviewList({
     parents.length > 0 ||
     tours.length > 0 ||
     curriculums.length > 0 ||
+    quizzes.length > 0 ||
     quizCount > 0 ||
     practiceCount > 0;
 
   if (!hasAny) {
     return (
       <div className="text-xs text-dim bg-primary/50 border border-border rounded-[5px] px-3 py-2">
-        No other guides, tours, questions, or curriculums reference this guide.
+        No other guides, tours, questions, quizzes, or curriculums reference this guide.
       </div>
     );
   }
@@ -103,11 +108,25 @@ function ImpactPreviewList({
         </div>
       )}
 
+      {quizzes.length > 0 && (
+        <div className="text-[11.5px] text-body">
+          <span className="text-muted font-medium">Quizzes:</span>{' '}
+          {quizzes.map((q) => q.quiz_title).join(', ')}
+          {mode === 'delete' && quizQuestions > 0 && (
+            <span className="text-dim">
+              {' '}
+              — {quizQuestions} question{quizQuestions === 1 ? '' : 's'} inside will stay and still
+              name this guide
+            </span>
+          )}
+        </div>
+      )}
+
       {curriculums.length > 0 && (
         <div className="text-[11.5px] text-body">
           <span className="text-muted font-medium">Curriculums:</span>{' '}
           {curriculums.map((c) => `${c.curriculum_title} (${c.unit_title})`).join(', ')}
-          {mode === 'delete' && (
+          {mode === 'delete' && !unlink && (
             <span className="text-dim"> — will display as planned</span>
           )}
         </div>
@@ -427,10 +446,12 @@ function DeleteGuideModal({ guideId }: { guideId: string }) {
     }
   }
 
-  const hasGraphRefs =
+  const hasRefs =
     (preview?.referencing_prereq_guides?.length || 0) > 0 ||
     (preview?.referencing_sub_guide_parents?.length || 0) > 0 ||
-    (preview?.referencing_tours?.length || 0) > 0;
+    (preview?.referencing_tours?.length || 0) > 0 ||
+    (preview?.curriculum_refs?.length || 0) > 0 ||
+    (preview?.quiz_refs || []).some((q) => q.related);
 
   return (
     <div className="w-[470px] max-w-full max-h-[86vh] bg-surface border border-border rounded-[6px] shadow-[var(--shadow-popover)] flex flex-col overflow-hidden">
@@ -458,16 +479,16 @@ function DeleteGuideModal({ guideId }: { guideId: string }) {
         ) : (
           preview && (
             <>
-              <ImpactPreviewList preview={preview} mode="delete" />
+              <ImpactPreviewList preview={preview} mode="delete" unlink={unlinkReferences} />
 
-              {hasGraphRefs && (
+              {hasRefs && (
                 <label className="flex items-center gap-2 text-xs text-body cursor-pointer">
                   <input
                     type="checkbox"
                     checked={unlinkReferences}
                     onChange={(e) => setUnlinkReferences(e.target.checked)}
                   />
-                  <span>Automatically unlink references in other guides and tours</span>
+                  <span>Remove references from other guides, tours, quizzes and curriculums</span>
                 </label>
               )}
 
