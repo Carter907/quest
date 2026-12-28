@@ -12,6 +12,7 @@
     "./models": "./src/models.ts",
     "./backend": "./src/backend.tsx",
     "./storage": "./src/storage.ts",
+    "./imagePaths": "./src/imagePaths.ts",
     "./markdown": "./src/markdown.ts",
     "./mermaidRenderer": "./src/mermaidRenderer.ts",
     "./themeTokens": "./src/themeTokens.ts",

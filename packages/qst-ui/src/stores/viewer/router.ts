@@ -28,6 +28,7 @@ function safeDecode(raw: string): string {
   }
 }
 
+/** Reads an address inside the graph, without the base path. */
 export function parseRoute(pathname: string, search: string): AppRoute {
   const cleanPath = (pathname || '/').replace(/\/+$/, '') || '/';
 
@@ -126,9 +127,19 @@ export function buildRouteUrl(route: AppRoute): string {
   return qs ? `${base}?${qs}` : base;
 }
 
-export function syncBrowserUrl(route: AppRoute, replace = false): void {
+/** Removes the address that the graph lives under. */
+export function stripBasePath(pathname: string, basePath: string): string {
+  return pathname.startsWith(basePath) ? pathname.slice(basePath.length) || '/' : pathname;
+}
+
+/** Puts an address from `buildRouteUrl` under the one that the graph lives at. */
+export function addBasePath(url: string, basePath: string): string {
+  return basePath ? basePath + url.replace(/^\/(?=$|\?)/, '') : url;
+}
+
+export function syncBrowserUrl(route: AppRoute, replace = false, basePath = ''): void {
   if (typeof window === 'undefined' || !window.history) return;
-  const target = buildRouteUrl(route);
+  const target = addBasePath(buildRouteUrl(route), basePath);
   const current = window.location.pathname + window.location.search;
   if (target === current) return;
   try {

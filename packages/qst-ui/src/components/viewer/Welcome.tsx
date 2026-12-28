@@ -26,6 +26,14 @@ const Welcome = observer(function Welcome() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-primary">
       <div className="max-w-[576px] mx-auto px-4 py-10 sm:py-16">
+        {studio.options.libraryUrl && (
+          <a
+            href={studio.options.libraryUrl}
+            className="inline-block mb-4 text-xs text-muted underline decoration-border underline-offset-[3px] hover:text-main hover:decoration-border-focus"
+          >
+            All graphs
+          </a>
+        )}
         <h1 className="m-0 font-serif text-[28px] sm:text-[32px] leading-[1.25] font-semibold tracking-[-0.015em] text-main">
           {graph.title}
         </h1>

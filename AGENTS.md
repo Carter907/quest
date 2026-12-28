@@ -36,8 +36,8 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 
 ### Interface
 
-- **Check both apps after a `qst-ui` change.** Studio has its own `state.ts` and the web viewer uses `stores/viewer/viewerStore.ts`, so a shared change often needs an edit in both.
-- **Resolve image paths the same way in both apps.** Studio's `apps/studio/frontend/src/backend/workspaceMedia.ts` follows `apps/web-cli/internal/bundle/media.go`, so an image that loads while editing also loads once published.
+- **Check every app after a `qst-ui` change.** Studio has its own `state.ts`, while the web viewer and the local app share `stores/viewer/viewerStore.ts`, so a shared change often needs an edit in both stores.
+- **Resolve image paths the same way in every app.** `packages/qst-ui/src/imagePaths.ts` follows `apps/web-cli/internal/bundle/media.go`, so an image that loads on this computer also loads once published.
 - **Keep authoring out of `qst-ui`.** Studio's components wrap the shared ones and extend them through props such as `extraTabs`. Editor dependencies like CodeMirror stay in `apps/studio/frontend/package.json`.
 - **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** Studio subclasses them, and `makeAutoObservable` doesn't support subclassing.
 - **Use the color tokens in `packages/qst-ui/src/styles/tokens.css`.** Don't hardcode colors. JavaScript that needs a value, like the Mermaid renderer, calls `readCssToken()`.

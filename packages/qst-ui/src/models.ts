@@ -342,18 +342,22 @@ export namespace curriculum {
   }
 }
 
-/** The published graph, with its credits ready to show. */
+/** A graph with its credits ready to show. */
 export interface BundleGraphDTO extends graph.GraphDTO {
   authors: string[];
   license: { name: string; url?: string } | null;
 }
 
-export interface BundleManifest {
-  schema_version: number;
-  release_hash: string;
-  built_at: string;
+/** What the viewer needs to know about a graph before it opens a guide. */
+export interface GraphOverview {
   graph: BundleGraphDTO;
   standalone_quizzes: quizzes.StandaloneQuizSummaryDTO[];
   curriculums?: curriculum.CurriculumSummaryDTO[];
   item_counts_by_guide: Record<string, number>;
+}
+
+export interface BundleManifest extends GraphOverview {
+  schema_version: number;
+  release_hash: string;
+  built_at: string;
 }

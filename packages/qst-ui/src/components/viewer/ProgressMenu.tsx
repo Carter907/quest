@@ -97,6 +97,17 @@ const ProgressMenu = observer(function ProgressMenu() {
               <div className="h-px bg-border my-1" />
             </div>
           )}
+          {studio.options.libraryUrl && (
+            <>
+              <a
+                href={studio.options.libraryUrl}
+                className="block text-main text-[11px] font-medium px-2.5 py-[7px] no-underline hover:bg-card-hover"
+              >
+                All graphs
+              </a>
+              <div className="h-px bg-border my-1" />
+            </>
+          )}
           {studio.graph && !studio.welcomeOpen && (
             <>
               <button
@@ -122,21 +133,25 @@ const ProgressMenu = observer(function ProgressMenu() {
           >
             <span>Export Progress JSON...</span>
           </button>
-          <button
-            type="button"
-            className="w-full flex items-center justify-between bg-transparent border-none text-main text-[11px] font-medium px-2.5 py-[7px] rounded-none cursor-pointer text-left hover:bg-card-hover"
-            onClick={triggerImport}
-          >
-            <span>Import Progress JSON...</span>
-          </button>
-          <div className="h-px bg-border my-1" />
-          <button
-            type="button"
-            className="w-full flex items-center justify-between bg-transparent border-none text-status-error text-[11px] font-medium px-2.5 py-[7px] rounded-none cursor-pointer text-left hover:bg-card-hover"
-            onClick={handleResetClick}
-          >
-            <span>{confirmReset ? 'Click again to confirm reset' : 'Reset Local Progress'}</span>
-          </button>
+          {!studio.options.progressOutsideBrowser && (
+            <>
+              <button
+                type="button"
+                className="w-full flex items-center justify-between bg-transparent border-none text-main text-[11px] font-medium px-2.5 py-[7px] rounded-none cursor-pointer text-left hover:bg-card-hover"
+                onClick={triggerImport}
+              >
+                <span>Import Progress JSON...</span>
+              </button>
+              <div className="h-px bg-border my-1" />
+              <button
+                type="button"
+                className="w-full flex items-center justify-between bg-transparent border-none text-status-error text-[11px] font-medium px-2.5 py-[7px] rounded-none cursor-pointer text-left hover:bg-card-hover"
+                onClick={handleResetClick}
+              >
+                <span>{confirmReset ? 'Click again to confirm reset' : 'Reset Local Progress'}</span>
+              </button>
+            </>
+          )}
         </div>
       )}
 

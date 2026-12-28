@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRouteUrl, parseRoute } from './router';
+import { addBasePath, buildRouteUrl, parseRoute, stripBasePath } from './router';
 
 describe('router', () => {
   it('opens the welcome page at the root path', () => {
@@ -131,5 +131,22 @@ describe('router', () => {
         view: 'map'
       })
     ).toBe('/guide/Big_O_Analysis?lines=4-9&view=map');
+  });
+
+  it('works under a base path', () => {
+    const base = '/graphs/My%20graph';
+    for (const [url, full] of [
+      ['/', base],
+      ['/?view=map', `${base}?view=map`],
+      ['/guide/Loops?lines=4', `${base}/guide/Loops?lines=4`],
+      ['/quizzes', `${base}/quizzes`]
+    ]) {
+      expect(addBasePath(url, base)).toBe(full);
+      expect(addBasePath(url, '')).toBe(url);
+    }
+    expect(stripBasePath(base, base)).toBe('/');
+    expect(stripBasePath(`${base}/`, base)).toBe('/');
+    expect(stripBasePath(`${base}/guide/Loops`, base)).toBe('/guide/Loops');
+    expect(stripBasePath('/guide/Loops', '')).toBe('/guide/Loops');
   });
 });

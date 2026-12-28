@@ -207,6 +207,14 @@ const Viewer = observer(function Viewer({ store: studio }: { store: ViewerStore 
               >
                 Retry
               </button>
+              {studio.options.libraryUrl && (
+                <a
+                  href={studio.options.libraryUrl}
+                  className="text-xs text-muted underline decoration-border underline-offset-[3px] hover:text-main hover:decoration-border-focus"
+                >
+                  All graphs
+                </a>
+              )}
             </div>
           </div>
         ) : studio.welcomeOpen ? (

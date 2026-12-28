@@ -3,7 +3,7 @@ import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
 } from '../../markdown';
-import type { BundleManifest, graph, quiz } from '../../models';
+import type { GraphOverview, graph, quiz } from '../../models';
 import type { QstAppState, QstBackend } from '../../backend';
 import { computeLearningPath } from '../graphAlgo';
 import {
@@ -30,12 +30,29 @@ import type { DataProvider } from './dataProvider';
 import { buildGuideLists, type GuideList } from './guideLists';
 import { clearLastGuides, loadLastGuide, saveLastGuide } from './lastGuide';
 import { summarizePractice, type PracticeProgress } from './practiceProgress';
-import { buildRouteUrl, parseRoute, syncBrowserUrl, type AppRoute } from './router';
+import {
+  addBasePath,
+  buildRouteUrl,
+  parseRoute,
+  stripBasePath,
+  syncBrowserUrl,
+  type AppRoute
+} from './router';
+
+export interface ViewerOptions {
+  /** Address the graph lives under, such as `/graphs/sql-basics`. Leave out if it has the whole site. */
+  basePath?: string;
+  /** Page that lists every graph, for an app that has one. */
+  libraryUrl?: string;
+  /** Set when progress is saved somewhere other than this browser, so it can't be imported or reset here. */
+  progressOutsideBrowser?: boolean;
+}
 
 /** Everything the viewer shows for one graph. Each app supplies the graph's data, and a backend that saves progress. */
 export class ViewerStore implements QstAppState {
   private readonly provider: DataProvider;
   readonly backend: QstBackend;
+  readonly options: ViewerOptions;
   private allItems: quiz.QuizItemDTO[] = [];
   private applyingRoute = false;
   private initPromise: Promise<void> | null = null;
@@ -43,7 +60,7 @@ export class ViewerStore implements QstAppState {
   // Loading & Manifest State
   loading: boolean = true;
   loadError: string = '';
-  manifest: BundleManifest | null = null;
+  manifest: GraphOverview | null = null;
   graph: graph.GraphDTO | null = null;
 
   // Global Shell State
@@ -72,9 +89,10 @@ export class ViewerStore implements QstAppState {
   readonly quiz: QuizStore;
   readonly curriculum: CurriculumStore;
 
-  constructor(provider: DataProvider, backend: QstBackend) {
+  constructor(provider: DataProvider, backend: QstBackend, options: ViewerOptions = {}) {
     this.provider = provider;
     this.backend = backend;
+    this.options = options;
     const self = this;
 
     this.layout = new LayoutStore({
@@ -208,6 +226,7 @@ export class ViewerStore implements QstAppState {
       ViewerStore,
       | 'provider'
       | 'backend'
+      | 'options'
       | 'allItems'
       | 'applyingRoute'
       | 'initPromise'
@@ -221,6 +240,7 @@ export class ViewerStore implements QstAppState {
       {
         provider: false,
         backend: false,
+        options: false,
         allItems: false,
         applyingRoute: false,
         initPromise: false,
@@ -242,9 +262,9 @@ export class ViewerStore implements QstAppState {
     );
   }
 
-  /** Stable per-origin namespace for sidebar UI state. */
+  /** Name to save this graph's view under. Titles can repeat in a library, but addresses can't. */
   get storageNamespace(): string {
-    return this.graph?.title || 'qst-web';
+    return this.options.basePath || this.graph?.title || 'qst-web';
   }
 
   // --- Initialization & Bundle Loading ---
@@ -288,7 +308,7 @@ export class ViewerStore implements QstAppState {
         this.manifest = manifest;
         this.graph = manifest.graph;
         this.allItems = items;
-        this.lastGuideId = loadLastGuide(manifest.graph.title);
+        this.lastGuideId = loadLastGuide(this.storageNamespace);
         this.quiz.setStandaloneQuizzes(manifest.standalone_quizzes || []);
         this.curriculum.setSummaries(manifest.curriculums || []);
         this.practice.onGraphLoaded(manifest.graph);
@@ -299,7 +319,7 @@ export class ViewerStore implements QstAppState {
 
       const initialRoute: AppRoute =
         typeof window !== 'undefined'
-          ? parseRoute(window.location.pathname, window.location.search)
+          ? this.readRoute()
           : { mode: 'welcome' };
 
       await this.applyRoute(initialRoute, true);
@@ -318,8 +338,12 @@ export class ViewerStore implements QstAppState {
 
   async handlePopState() {
     if (!this.graph || typeof window === 'undefined') return;
-    const route = parseRoute(window.location.pathname, window.location.search);
-    await this.applyRoute(route, false);
+    await this.applyRoute(this.readRoute(), false);
+  }
+
+  private readRoute(): AppRoute {
+    const { pathname, search } = window.location;
+    return parseRoute(stripBasePath(pathname, this.options.basePath ?? ''), search);
   }
 
   private async applyRoute(route: AppRoute, replaceUrl: boolean) {
@@ -417,7 +441,7 @@ export class ViewerStore implements QstAppState {
   private syncUrl(replace = false) {
     if (this.applyingRoute) return;
     if (this.welcomeOpen) {
-      syncBrowserUrl({ mode: 'welcome' }, replace);
+      syncBrowserUrl({ mode: 'welcome' }, replace, this.options.basePath);
       return;
     }
     if (this.workspaceMode === 'curriculums') {
@@ -427,12 +451,17 @@ export class ViewerStore implements QstAppState {
           curriculumId: this.curriculum.selectedCurriculumId || undefined,
           unitId: this.curriculum.selectedUnitId || undefined
         },
-        replace
+        replace,
+        this.options.basePath
       );
       return;
     }
     if (this.workspaceMode === 'quizzes') {
-      syncBrowserUrl({ mode: 'quizzes', quizId: this.quiz.selectedQuizId || undefined }, replace);
+      syncBrowserUrl(
+        { mode: 'quizzes', quizId: this.quiz.selectedQuizId || undefined },
+        replace,
+        this.options.basePath
+      );
       return;
     }
     syncBrowserUrl(
@@ -442,7 +471,8 @@ export class ViewerStore implements QstAppState {
         lines: this.selectedRanges.length > 0 ? this.selectedRanges : undefined,
         view: this.layout.graphCenterView === 'map' ? 'map' : undefined
       },
-      replace
+      replace,
+      this.options.basePath
     );
   }
 
@@ -463,7 +493,7 @@ export class ViewerStore implements QstAppState {
               lines: this.selectedRanges.length > 0 ? this.selectedRanges : undefined,
               view: this.layout.graphCenterView === 'map' ? 'map' : undefined
             };
-    const path = buildRouteUrl(route);
+    const path = addBasePath(buildRouteUrl(route), this.options.basePath ?? '');
     if (typeof window !== 'undefined' && window.location) {
       return `${window.location.origin}${path}`;
     }
@@ -594,7 +624,7 @@ export class ViewerStore implements QstAppState {
     const id = this.guideOnScreen;
     if (!this.graph || !id || id === this.lastGuideId) return;
     this.lastGuideId = id;
-    saveLastGuide(this.graph.title, id);
+    saveLastGuide(this.storageNamespace, id);
   }
 
   get questionCount(): number {
