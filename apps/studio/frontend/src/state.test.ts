@@ -11,6 +11,13 @@ const GUIDE = {
 };
 const GRAPH = { title: 'Open Graph', scopes: ['concept'], tours: [], guides: [GUIDE] };
 const QUESTION = { id: 'q1', guide_id: 'Loops', type: 'essay', prompt: 'Why?', segment: 'ALL' };
+const QUIZ = {
+  id: 'drills',
+  title: 'Drills',
+  tags: [],
+  related_guides: ['Variables', 'Loops'],
+  items: [QUESTION, { ...QUESTION, id: 'q2' }]
+};
 
 /** Opens Studio on /open, with a backend that can't load /unreadable. */
 async function openStudio() {
@@ -22,7 +29,13 @@ async function openStudio() {
     GetGuide: () => GUIDE,
     GetQuizItems: () => [QUESTION],
     GetPracticeHistory: () => ({}),
-    GetQuizPracticeHistory: () => ({})
+    GetQuizPracticeHistory: () => ({}),
+    ListStandaloneQuizzes: () => [QUIZ],
+    GetStandaloneQuiz: () => QUIZ,
+    RenameGuide: (_dir: string, _oldId: string, newId: string) => ({
+      saved: true,
+      graph: { ...GRAPH, guides: [{ ...GUIDE, id: newId }] }
+    })
   };
   const calls: { method: string; args: any[] }[] = [];
   const App = new Proxy(
@@ -78,5 +91,22 @@ describe('opening a graph that fails to load', () => {
     expect(studio.graphDir).toBe('/other');
     expect(studio.graph?.title).toBe('/other');
     expect(studio.editor.guideDraft).toBeNull();
+  });
+});
+
+describe('renaming a guide', () => {
+  beforeEach(() => vi.resetModules());
+
+  it('updates the open quiz without resetting its run', async () => {
+    const { studio, calls } = await openStudio();
+    await studio.quiz.selectStandaloneQuiz('drills');
+    studio.quiz.startQuizRun();
+    studio.quiz.nextQuizCard();
+
+    await studio.renameGuide('Loops', 'For Loops');
+    expect(calls.some((call) => call.method === 'RenameGuide')).toBe(true);
+    expect(studio.quiz.selectedQuiz?.related_guides).toEqual(['Variables', 'For Loops']);
+    expect(studio.quiz.quizStage).toBe('running');
+    expect(studio.quiz.quizIndex).toBe(1);
   });
 });

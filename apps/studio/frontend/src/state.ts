@@ -807,6 +807,14 @@ class StudioState implements QstAppState {
         if (this.practice.practiceAnchorGuideId === oldId) {
           this.practice.practiceAnchorGuideId = newId;
         }
+        // Update the open quiz in place, because reloading it would reset a run in progress.
+        const quiz = this.quiz.selectedQuiz;
+        if (quiz) {
+          this.quiz.selectedQuiz = {
+            ...quiz,
+            related_guides: quiz.related_guides.map((id) => (id.trim() === oldId ? newId : id))
+          };
+        }
         this.statusMessage = impactDetail
           ? `Renamed "${oldId}" → "${newId}" · ${impactDetail}`
           : `Renamed "${oldId}" → "${newId}"`;
