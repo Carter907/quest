@@ -98,12 +98,42 @@ export class BuilderStore {
   itemBottomLabel: string = '';
   itemSolution: string = '';
 
+  /** The form's content when it was last empty, opened or saved. */
+  private cleanForm: string;
+
   constructor(host: BuilderStoreHost) {
     this.host = host;
+    this.cleanForm = this.formContent;
     makeAutoObservable<BuilderStore, 'host'>(this, { host: false }, { autoBind: true });
   }
 
+  private get formContent(): string {
+    return JSON.stringify([
+      this.itemTitle,
+      this.itemPrompt,
+      this.itemSegment,
+      this.itemType,
+      this.itemChoices,
+      this.itemBlanks,
+      this.itemNumeric,
+      this.itemMath,
+      this.itemSpelling,
+      this.itemPairs,
+      this.itemDistractors,
+      this.itemOrderItems,
+      this.itemTopLabel,
+      this.itemBottomLabel,
+      this.itemSolution
+    ]);
+  }
+
+  /** Whether the form holds a question, or changes to one, that aren't saved. */
+  get isDirty(): boolean {
+    return this.formContent !== this.cleanForm;
+  }
+
   changeItemType(newType: string) {
+    const empty = !this.editingItemId && !this.isDirty;
     this.itemType = newType;
     if (newType === 'true_false' && this.itemChoices.length !== 2) {
       this.itemChoices = defaultTrueFalseChoices();
@@ -112,6 +142,7 @@ export class BuilderStore {
         this.itemChoices = defaultChoices();
       }
     }
+    if (empty) this.cleanForm = this.formContent;
   }
 
   get targetSegment(): string {
@@ -205,6 +236,7 @@ export class BuilderStore {
 
     this.builderNotice = null;
     this.setItemSegment(item.segment);
+    this.cleanForm = this.formContent;
     this.host.openBuilderTab();
     this.host.setStatusMessage(`Editing ${this.itemType} question ${item.id}`);
   }
@@ -231,6 +263,7 @@ export class BuilderStore {
     this.itemBottomLabel = '';
     this.itemSolution = '';
     this.builderNotice = null;
+    this.cleanForm = this.formContent;
     if (!silent) {
       this.host.setStatusMessage('Cleared builder for new question draft');
     }
@@ -405,6 +438,7 @@ export class BuilderStore {
 
     const newItem = built.item;
     const openedId = this.editingItemId;
+    const submitted = this.formContent;
     this.saving = true;
     try {
       const revision = await this.host.client.saveQuizItem(
@@ -417,6 +451,7 @@ export class BuilderStore {
         if (this.editingItemId !== openedId) return;
         this.editingItemId = newItem.id;
         this.editingRevision = revision;
+        this.cleanForm = submitted;
       });
       await this.host.onQuizItemsMutated(selectedGuide.id);
       const msg = `Saved ${newItem.type} question (${newItem.id}) to items.yaml`;

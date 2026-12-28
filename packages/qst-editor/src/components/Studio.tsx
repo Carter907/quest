@@ -186,7 +186,10 @@ const Studio = observer(function Studio({
     });
 
     const disposeDirtyReaction = reaction(
-      () => studio.editor.isGuideDraftDirty || studio.curriculum.isDraftDirty,
+      () =>
+        studio.editor.isGuideDraftDirty ||
+        studio.curriculum.isDraftDirty ||
+        studio.builder.isDirty,
       (dirty) => {
         studio.editor.syncUnsavedChangesToHost(dirty);
       },

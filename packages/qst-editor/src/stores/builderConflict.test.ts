@@ -142,3 +142,42 @@ describe('deleting a question that changed on disk', () => {
     expect(builder.builderNotice?.type).not.toBe('error');
   });
 });
+
+describe('noticing an unsaved question', () => {
+  it('follows edits, saves and resets', async () => {
+    const { builder, disk, edit } = openOnDisk();
+    expect(builder.isDirty).toBe(false);
+    builder.changeItemType('true_false');
+    expect(builder.isDirty).toBe(false);
+    builder.itemPrompt = 'New?';
+    expect(builder.isDirty).toBe(true);
+    builder.resetBuilderForm();
+    expect(builder.isDirty).toBe(false);
+
+    builder.loadBankItemIntoBuilder(disk.get('q1')!);
+    expect(builder.isDirty).toBe(false);
+    edit('q1');
+    expect(builder.isDirty).toBe(true);
+    await builder.saveItem();
+    expect(builder.isDirty).toBe(false);
+  });
+
+  it('keeps edits made during a save', async () => {
+    const { builder, edit } = openOnDisk();
+    edit('q1');
+    const save = builder.saveItem();
+    builder.itemPrompt = 'More?';
+    await save;
+    expect(builder.isDirty).toBe(true);
+  });
+
+  it('keeps edits after a refused save', async () => {
+    const { builder, disk, edit } = openOnDisk();
+    edit('q1');
+    disk.set('q1', essay('q1', 'Theirs?'));
+    await builder.saveItem();
+    expect(builder.isDirty).toBe(true);
+    builder.keepLocalItem();
+    expect(builder.isDirty).toBe(true);
+  });
+});
