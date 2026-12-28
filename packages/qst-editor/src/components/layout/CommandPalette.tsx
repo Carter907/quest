@@ -2,34 +2,14 @@ import { observer } from 'mobx-react-lite';
 import BaseCommandPalette, { type PaletteItem } from '@qst/ui/components/layout/CommandPalette';
 import { useStudio } from '../useStudio';
 
-const CommandPalette = observer(function CommandPalette() {
+const CommandPalette = observer(function CommandPalette({
+  appActions = []
+}: {
+  /** Listed first. */
+  appActions?: PaletteItem[];
+}) {
   const studio = useStudio();
-  const extraActions: PaletteItem[] = [
-    {
-      id: 'act-open-dir',
-      label: 'Workspace: Open Knowledge Graph Directory...',
-      category: 'action',
-      detail: 'Ctrl+O',
-      action: () => void studio.handleNativeFolderPick()
-    },
-    {
-      id: 'act-new-graph',
-      label: 'Workspace: New Knowledge Graph...',
-      category: 'action',
-      action: () => studio.openNewGraphModal()
-    },
-    {
-      id: 'act-reload-ws',
-      label: 'Workspace: Reload from Disk',
-      category: 'action',
-      detail: 'Ctrl+R',
-      action: () =>
-        void studio.refreshWorkspace(
-          { graph: true, items: true, quizzes: true, curriculums: true },
-          false
-        )
-    }
-  ];
+  const extraActions = [...appActions];
 
   if (studio.graph) {
     extraActions.push(

@@ -8,9 +8,9 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 |---|---|
 | `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners, teaching styles and plans |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by Studio and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
-| `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app gives `StudioStore` a `StudioClient` that reads and saves graphs |
+| `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
-| `apps/studio/frontend/` | Studio's window: its layout, folder dialogs, dictation and `WailsClient`, around the `qst-editor` components |
+| `apps/studio/frontend/` | Studio's window: its start screen, folder dialogs, shortcuts, dictation and `WailsClient`, around the `qst-editor` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
 | `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |

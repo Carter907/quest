@@ -12,7 +12,7 @@ import {
 } from '@qst/ui/stores/curriculumStore';
 import type { curriculum as uiCurriculum } from '@qst/ui/models';
 import type { curriculum } from '../models';
-import { ChangedError, type StudioClient } from '../studioClient';
+import { ChangedError, errorText, type StudioClient } from '../studioClient';
 import {
   createCurriculumDraft,
   createEmptyUnitDraft,
@@ -678,7 +678,7 @@ export class StudioCurriculumStore extends CurriculumStore {
       }
     } catch (err: any) {
       this.setSummaries([]);
-      this.curriculumsError = `${err}`;
+      this.curriculumsError = errorText(err);
       this.selectedUnitId = '';
     }
   }
@@ -706,7 +706,7 @@ export class StudioCurriculumStore extends CurriculumStore {
         this.handleDiskVersion(this.selectedCurriculum);
       }
     } catch (err: any) {
-      this.curriculumsError = `${err}`;
+      this.curriculumsError = errorText(err);
     }
   }
 

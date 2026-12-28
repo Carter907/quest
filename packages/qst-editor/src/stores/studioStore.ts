@@ -14,7 +14,7 @@ import { PracticeStore } from '@qst/ui/stores/practiceStore';
 import { QuizStore } from '@qst/ui/stores/quizStore';
 import type { graph, quiz, workspace } from '../models';
 import { StudioBackend } from '../studioBackend';
-import { ChangedError, type StudioClient, type WorkspaceChangeFlags } from '../studioClient';
+import { ChangedError, errorText, type StudioClient, type WorkspaceChangeFlags } from '../studioClient';
 import { BuilderStore } from './builderStore';
 import { StudioCurriculumStore } from './curriculumStore';
 import { EditorStore } from './editorStore';
@@ -373,7 +373,8 @@ export class StudioStore implements QstAppState {
     this.guideRenderedBlocks = parseMarkdownBlocksWithLines(detail?.body || '');
   }
 
-  async init() {
+  /** Opens a graph, or the most recent one if `graphDir` is empty. */
+  async init(graphDir = '') {
     if (this.initPromise) {
       return this.initPromise;
     }
@@ -384,9 +385,7 @@ export class StudioStore implements QstAppState {
         this.quiz.loadPrefs();
       });
       await this.loadRecents();
-      if (this.recentGraphs.length > 0) {
-        await this.handleLoadGraph(this.recentGraphs[0]);
-      }
+      await this.handleLoadGraph(graphDir || this.recentGraphs[0] || '');
     })();
     return this.initPromise;
   }
@@ -471,7 +470,7 @@ export class StudioStore implements QstAppState {
     try {
       return (await this.client.selectParentDirectory()) || '';
     } catch (err: any) {
-      this.statusMessage = `Folder dialog error: ${err}`;
+      this.statusMessage = `Folder dialog error: ${errorText(err)}`;
       return '';
     }
   }
@@ -893,7 +892,7 @@ export class StudioStore implements QstAppState {
       }
       this.statusMessage = `Loaded "${this.graph?.title}" (${this.graph?.guides.length} guides)`;
     } catch (err: any) {
-      this.statusMessage = `Error: ${err}`;
+      this.statusMessage = `Error: ${errorText(err)}`;
     }
   }
 
@@ -993,7 +992,7 @@ export class StudioStore implements QstAppState {
           : `Reloaded workspace (${this.graph?.guides.length || 0} guides, ${this.quiz.standaloneQuizzes.length} quizzes)`;
       }
     } catch (err: any) {
-      this.statusMessage = `Reload error: ${err}`;
+      this.statusMessage = `Reload error: ${errorText(err)}`;
     } finally {
       this.refreshInFlight = false;
       if (this.pendingRefresh) {
@@ -1040,7 +1039,7 @@ export class StudioStore implements QstAppState {
         await this.handleLoadGraph(selected);
       }
     } catch (err: any) {
-      this.statusMessage = `Folder picker error: ${err}`;
+      this.statusMessage = `Folder picker error: ${errorText(err)}`;
     }
   }
 
@@ -1106,7 +1105,7 @@ export class StudioStore implements QstAppState {
         this.practice.refreshPracticePool();
       }
     } catch (err: any) {
-      this.statusMessage = `Failed to load guide: ${err}`;
+      this.statusMessage = `Failed to load guide: ${errorText(err)}`;
     }
   }
 

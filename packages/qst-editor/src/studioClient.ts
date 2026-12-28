@@ -18,6 +18,11 @@ export interface DictationClient {
   onMicLevel(listener: (level: number) => void): () => void;
 }
 
+/** What went wrong, ready to show. Studio's Go methods fail with plain text, not an `Error`. */
+export function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 /** A save was refused because the file changed after the version it was based on was read. */
 export class ChangedError extends Error {}
 
@@ -143,6 +148,8 @@ export interface StudioClient {
   resetCurriculumProgress(dir: string, curriculumId: string): Promise<number>;
 
   // Files, links and the window
+  /** Where the page loads MathLive's fonts from. */
+  readonly mathliveFontsDir: string;
   /** Maps an image reference in a file of `sourceDir` to a URL the page can load. */
   resolveImageUrl(src: string, sourceDir: string, dir: string): string;
   openWorkspaceMaterial(dir: string, path: string): Promise<void>;

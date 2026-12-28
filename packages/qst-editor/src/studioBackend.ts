@@ -5,15 +5,14 @@ import type { StudioClient } from './studioClient';
 
 /** Gives the shared learner components the graph that is open in Studio. */
 export class StudioBackend implements QstBackend {
-  readonly capabilities: QstCapabilities = {
-    mathliveFontsDir: '/mathlive/fonts'
-  };
+  readonly capabilities: QstCapabilities;
 
   private readonly client: StudioClient;
   private readonly getGraphDir: () => string;
 
   constructor(client: StudioClient, getGraphDir: () => string) {
     this.client = client;
+    this.capabilities = { mathliveFontsDir: client.mathliveFontsDir };
     this.getGraphDir = getGraphDir;
   }
 

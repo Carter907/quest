@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { graph } from '../models';
-import { ChangedError, type StudioClient } from '../studioClient';
+import { ChangedError, errorText, type StudioClient } from '../studioClient';
 import {
   createGuideDraftSnapshot,
   formatGuideSaveIssuesToast,
@@ -556,7 +556,7 @@ export class EditorStore {
         if (this.guideDraft && this.guideDraft.guideId === draft.guideId) {
           this.guideDraft.errorMessage = String(err?.message || err || 'Failed to save guide');
         }
-        this.host.setStatusMessage(`Save error: ${err}`);
+        this.host.setStatusMessage(`Save error: ${errorText(err)}`);
       });
       return false;
     } finally {
@@ -583,7 +583,7 @@ export class EditorStore {
         this.host.setStatusMessage(`Reloaded "${diskGuide.id}" from disk`);
       });
     } catch (err: any) {
-      this.host.setStatusMessage(`Reload error: ${err}`);
+      this.host.setStatusMessage(`Reload error: ${errorText(err)}`);
     }
   }
 

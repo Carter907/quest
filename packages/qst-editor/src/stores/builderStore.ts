@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { graph, quiz } from '../models';
-import { ChangedError, type StudioClient } from '../studioClient';
+import { ChangedError, errorText, type StudioClient } from '../studioClient';
 import { buildQuizItemPayload } from './builderHelpers';
 import { getExpectedMathAnswers, type MathSpecLike } from '@qst/ui/stores/mathGrading';
 import type { NumericSpecLike } from '@qst/ui/stores/numericGrading';
@@ -426,7 +426,7 @@ export class BuilderStore {
       if (err instanceof ChangedError && (await this.showConflict(newItem.id, selectedGuide.id))) {
         return;
       }
-      const msg = `Save failed: ${err}`;
+      const msg = `Save failed: ${errorText(err)}`;
       this.host.setStatusMessage(msg);
       this.builderNotice = { type: 'error', text: msg };
     } finally {
@@ -484,7 +484,7 @@ export class BuilderStore {
       await this.host.onQuizItemsMutated(selectedGuide.id);
       this.host.setStatusMessage(`Deleted ${itemId} from items.yaml`);
     } catch (err: any) {
-      this.host.setStatusMessage(`Delete failed: ${err}`);
+      this.host.setStatusMessage(`Delete failed: ${errorText(err)}`);
     }
   }
 }

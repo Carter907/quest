@@ -67,6 +67,8 @@ const dictation: DictationClient = {
 
 /** Calls the Go methods in `app.go` through the generated bindings. No other file may import `wailsjs/`. */
 export class WailsClient implements StudioClient {
+  readonly mathliveFontsDir = '/mathlive/fonts';
+
   getRecentGraphs(): Promise<string[]> {
     return app.GetRecentGraphs();
   }
