@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { graph, quiz } from '@qst/editor/models';
+import type { curriculum, graph, quiz } from '@qst/editor/models';
 import { ChangedError } from '@qst/editor/studioClient';
 import type { GraphVersion } from './liveUpdates';
 import { ServerClient } from './studioClient';
@@ -80,6 +80,40 @@ describe('ServerClient', () => {
       { url: `${url}/Q%201%2Fa`, method: 'PUT', body: { question, base_revision: 'r1' } },
       { url: `${url}/Q%201%2Fa/delete`, method: 'POST', body: { base_revision: 'r1' } }
     ]);
+  });
+
+  it('edits curriculums and clears their progress', async () => {
+    const { client, requests, answer } = serve();
+    const input = { id: 'a b', title: 'T', base_revision: 'r1' } as curriculum.CurriculumInputDTO;
+    const calls: [Promise<unknown>, unknown][] = [
+      [client.createCurriculum('My graph', { folder_path: 'f', curriculum: input }), {}],
+      [client.saveCurriculum('My graph', 'a b', input), {}],
+      [client.renameCurriculum('My graph', 'a b', 'new'), {}],
+      [client.moveCurriculum('My graph', 'a b', 'f'), {}],
+      [client.duplicateCurriculum('My graph', 'a b', 'new', 'Title', 'f'), {}],
+      [client.deleteCurriculum('My graph', 'a b'), {}],
+      [client.resetCurriculumProgress('My graph', 'a b'), { cleared_checks: 3 }]
+    ];
+    calls.forEach(([, result]) => answer(result));
+    expect((await Promise.all(calls.map(([call]) => call))).at(-1)).toBe(3);
+    const url = '/api/graphs/My%20graph/curriculums';
+    expect(requests).toEqual([
+      { url, method: 'POST', body: { folder_path: 'f', curriculum: input } },
+      { url: `${url}/a%20b`, method: 'PUT', body: input },
+      { url: `${url}/a%20b/rename`, method: 'POST', body: { to: 'new' } },
+      { url: `${url}/a%20b/move`, method: 'POST', body: { folder: 'f' } },
+      {
+        url: `${url}/a%20b/duplicate`,
+        method: 'POST',
+        body: { to: 'new', title: 'Title', folder: 'f' }
+      },
+      { url: `${url}/a%20b/delete`, method: 'POST', body: {} },
+      { url: `${url}/a%20b/reset`, method: 'POST', body: {} }
+    ]);
+
+    const count = client.getCurriculumCheckCount('My graph', 'a');
+    answer({ curriculum_checks: { 'a::x': true, 'a::y': true, 'a b::x': true } });
+    expect(await count).toBe(2);
   });
 
   it('reports changes from outside, but not its own', async () => {

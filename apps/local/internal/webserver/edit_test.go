@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
@@ -112,14 +113,14 @@ func TestEditGuides(t *testing.T) {
 		t.Errorf("a name that is taken: %+v", got)
 	}
 
-	if got := sendEdit(t, h, "POST", demoURL+"/guides/Counting/move", moveGuideRequest{Folder: "more"}); !got.Saved || got.Guide.FolderPath != "more" {
+	if got := sendEdit(t, h, "POST", demoURL+"/guides/Counting/move", moveRequest{Folder: "more"}); !got.Saved || got.Guide.FolderPath != "more" {
 		t.Errorf("move: %+v", got)
 	}
 
 	if got := get[workspace.ImpactPreviewDTO](t, h, loopURL+"/rename?to=Loops"); !got.CanProceed || got.QuizItemCount != 1 {
 		t.Errorf("rename preview: %+v", got)
 	}
-	if got := sendEdit(t, h, "POST", loopURL+"/rename", renameGuideRequest{To: "Loops"}); !got.Saved {
+	if got := sendEdit(t, h, "POST", loopURL+"/rename", renameRequest{To: "Loops"}); !got.Saved {
 		t.Errorf("rename: %+v", got)
 	}
 	if got := readFile(t, filepath.Join(dir, "items.yaml")); !strings.Contains(got, "guide_id: Loops") {
@@ -192,6 +193,79 @@ func TestEditQuestions(t *testing.T) {
 	}
 }
 
+func TestEditCurriculums(t *testing.T) {
+	dir, h := demoGraph(t)
+	type detail = curriculum.CurriculumDetailDTO
+	target := demoURL + "/curriculums/one"
+	tick := func(key string) {
+		t.Helper()
+		if w := send(h, "POST", demoURL+"/progress/curriculums", body(`{"check_key":"`+key+`","completed":true}`)); w.Code != http.StatusOK {
+			t.Fatalf("tick: got %d %q", w.Code, w.Body)
+		}
+	}
+
+	input, err := curriculum.GetInput(dir, "one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	outdated := *input
+	input.Title = "First steps"
+	saved := sendEditFor[detail](t, h, "PUT", target, input)
+	if saved.Title != "First steps" || saved.Revision == input.BaseRevision || saved.Units[0].Materials[0].DataPath != ".materials/sheet.pdf" {
+		t.Errorf("save: %+v", saved)
+	}
+	path := filepath.Join(dir, "curriculums", "one.yaml")
+	before := readFile(t, path)
+	outdated.Title = "Outdated"
+	if w := send(h, "PUT", target, body(toJSON(t, outdated))); w.Code != http.StatusConflict {
+		t.Errorf("outdated edit: got %d %q", w.Code, w.Body)
+	}
+	if got := readFile(t, path); got != before {
+		t.Errorf("an outdated edit changed the file to %q", got)
+	}
+
+	made := sendEditFor[detail](t, h, "POST", demoURL+"/curriculums", curriculum.CreateCurriculumRequest{
+		FolderPath: "tracks", Curriculum: curriculum.CurriculumInputDTO{ID: "two", Title: "Two"},
+	})
+	if made.ID != "two" || made.FolderPath != "tracks" || made.Revision == "" {
+		t.Errorf("create: %+v", made)
+	}
+	if w := send(h, "POST", demoURL+"/curriculums", body(`{"curriculum":{"id":"Two","title":"Again"}}`)); w.Code != http.StatusInternalServerError || !strings.Contains(w.Body.String(), "already exists") {
+		t.Errorf("an ID that is taken: got %d %q", w.Code, w.Body)
+	}
+
+	tick("one::u1::done::item_1")
+	tick("two::signoff::item_1")
+	copied := sendEditFor[detail](t, h, "POST", target+"/duplicate", duplicateCurriculumRequest{To: "copy", Title: "Copy", Folder: "tracks"})
+	if copied.ID != "copy" || copied.Title != "Copy" || copied.FolderPath != "tracks" || len(copied.Units) != 1 {
+		t.Errorf("duplicate: %+v", copied)
+	}
+	if got := sendEditFor[detail](t, h, "POST", target+"/move", moveRequest{Folder: "tracks/more"}); got.FolderPath != "tracks/more" {
+		t.Errorf("move: %+v", got)
+	}
+	if got := sendEditFor[curriculum.RenameCurriculumResultDTO](t, h, "POST", target+"/rename", renameRequest{To: "start"}); got.NewID != "start" || got.MigratedChecks != 1 {
+		t.Errorf("rename: %+v", got)
+	}
+	target = demoURL + "/curriculums/start"
+	if got := sendEditFor[clearedDTO](t, h, "POST", target+"/reset", struct{}{}); got.ClearedChecks != 1 {
+		t.Errorf("reset: %+v", got)
+	}
+	if got := get[progressDTO](t, h, demoURL+"/progress").CurriculumChecks; !reflect.DeepEqual(got, map[string]bool{"two::signoff::item_1": true}) {
+		t.Errorf("ticks after the reset: %v", got)
+	}
+	if got := sendEditFor[curriculum.DeleteCurriculumResultDTO](t, h, "POST", demoURL+"/curriculums/two/delete", struct{}{}); got.ClearedChecks != 1 {
+		t.Errorf("delete: %+v", got)
+	}
+	var left []string
+	for _, c := range get[[]curriculum.CurriculumSummaryDTO](t, h, demoURL+"/curriculums") {
+		left = append(left, c.ID)
+	}
+	slices.Sort(left)
+	if !reflect.DeepEqual(left, []string{"copy", "start"}) {
+		t.Errorf("left after the delete: %v", left)
+	}
+}
+
 func TestEditReportsVersions(t *testing.T) {
 	dir, h := demoGraph(t)
 	before := readVersion(dir).Files
@@ -226,6 +300,13 @@ func TestEditRefusals(t *testing.T) {
 		"question guide":  {"POST", demoURL + "/questions", `{"id":"q2","type":"essay","prompt":"Why"}`, asIs, http.StatusBadRequest},
 		"blind save":      {"PUT", demoURL + "/questions/q1", `{"question":` + question + `}`, asIs, http.StatusBadRequest},
 		"blind delete":    {"POST", demoURL + "/questions/q1/delete", `{}`, asIs, http.StatusBadRequest},
+		"course site":     {"POST", demoURL + "/curriculums/one/delete", `{}`, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
+		"course cookie":   {"POST", demoURL + "/curriculums/one/delete", `{}`, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
+		"course unseen":   {"PUT", demoURL + "/curriculums/one", `{"title":"Replaced"}`, asIs, http.StatusBadRequest},
+		"course outside":  {"POST", demoURL + "/curriculums", `{"folder_path":"../..","curriculum":{"id":"new","title":"New"}}`, asIs, http.StatusInternalServerError},
+		"course moved":    {"POST", demoURL + "/curriculums/one/move", `{"folder":"../../.."}`, asIs, http.StatusInternalServerError},
+		"course copied":   {"POST", demoURL + "/curriculums/one/duplicate", `{"to":"../../new"}`, asIs, http.StatusInternalServerError},
+		"missing course":  {"POST", demoURL + "/curriculums/gone/delete", `{}`, asIs, http.StatusInternalServerError},
 		"missing guide":   {"PUT", demoURL + "/guides/Gone", `{"body":"x","base_revision":"x"}`, asIs, http.StatusInternalServerError},
 	} {
 		version := readVersion(filepath.Join(dir, "../.."))
@@ -256,21 +337,34 @@ func TestEditsStayInTheGraph(t *testing.T) {
 	if err := os.Symlink(filepath.Join(other, "items.yaml"), filepath.Join(dir, "items.yaml")); err != nil {
 		t.Fatal(err)
 	}
-	before, bank := readFile(t, filepath.Join(other, "Shared.md")), readFile(t, filepath.Join(other, "items.yaml"))
+	writeFiles(t, other, map[string]string{"curriculums/shared.yaml": "title: Shared\n"})
+	if err := os.Symlink(filepath.Join(other, "curriculums", "shared.yaml"), filepath.Join(dir, "curriculums", "shared.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(other, "curriculums"), filepath.Join(dir, "curriculums", "elsewhere")); err != nil {
+		t.Fatal(err)
+	}
+	course := get[curriculum.CurriculumDetailDTO](t, h, demoURL+"/curriculums/shared").Revision
+	otherVersion := readVersion(other)
 	revision := get[graph.GuideDetailDTO](t, h, demoURL+"/guides/Shared").Revision
 	for _, tt := range []struct{ method, target, body string }{
 		{"PUT", demoURL + "/guides/Shared", `{"scope":"concept","body":"# Mine","base_revision":"` + revision + `"}`},
 		{"POST", demoURL + "/guides", `{"id":"New","folder_path":"elsewhere","scope":"concept"}`},
 		{"POST", loopURL + "/move", `{"folder":"elsewhere"}`},
 		{"POST", demoURL + "/questions", `{"id":"q2","guide_id":"What is a loop","type":"essay","prompt":"Why"}`},
+		{"PUT", demoURL + "/curriculums/shared", `{"title":"Mine","base_revision":"` + course + `"}`},
+		{"POST", demoURL + "/curriculums/shared/rename", `{"to":"mine"}`},
+		{"POST", demoURL + "/curriculums/shared/delete", `{}`},
+		{"POST", demoURL + "/curriculums", `{"folder_path":"elsewhere","curriculum":{"id":"new","title":"New"}}`},
+		{"POST", demoURL + "/curriculums/one/move", `{"folder":"elsewhere"}`},
+		{"POST", demoURL + "/curriculums/one/duplicate", `{"to":"new","folder":"elsewhere"}`},
 		{"POST", demoURL + "/questions/q1/delete", `{"base_revision":"` + questions[0].Revision + `"}`},
 	} {
 		if w := send(h, tt.method, tt.target, body(tt.body)); w.Code == http.StatusOK || !strings.Contains(w.Body.String(), "outside the graph") {
 			t.Errorf("%s %s: got %d %q", tt.method, tt.target, w.Code, w.Body)
 		}
 	}
-	entries, err := os.ReadDir(other)
-	if err != nil || len(entries) != 3 || readFile(t, filepath.Join(other, "Shared.md")) != before || readFile(t, filepath.Join(other, "items.yaml")) != bank {
-		t.Errorf("the other graph changed: %v, %v", entries, err)
+	if readVersion(other) != otherVersion {
+		t.Error("the other graph changed")
 	}
 }

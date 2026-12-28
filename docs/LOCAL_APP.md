@@ -81,7 +81,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [ ] Add editing to `quest serve`, at `/studio/<graph>` until the switch below exists:
   - [x] Guides
   - [x] Questions
-  - [ ] Curriculums
+  - [x] Curriculums
   - [ ] Graph settings
 - [ ] Add the switch between Reader and Studio.
 - [ ] Add a server-side folder browser, because a web page can't read a folder's real path.

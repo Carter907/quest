@@ -10,6 +10,7 @@ import (
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 	"github.com/Carter907/quest/packages/qst-core/revision"
@@ -147,11 +148,11 @@ func saveGuide(dir string, r *http.Request, in graph.SaveGuideRequest) (*graph.G
 	return graph.SaveGuide(dir, in)
 }
 
-type moveGuideRequest struct {
+type moveRequest struct {
 	Folder string `json:"folder"`
 }
 
-func moveGuide(dir string, r *http.Request, in moveGuideRequest) (*graph.GraphMutationResultDTO, error) {
+func moveGuide(dir string, r *http.Request, in moveRequest) (*graph.GraphMutationResultDTO, error) {
 	guide := r.PathValue("guide")
 	if err := checkFile(dir, filepath.Join(dir, filepath.FromSlash(in.Folder), guide+".md")); err != nil {
 		return nil, err
@@ -159,11 +160,11 @@ func moveGuide(dir string, r *http.Request, in moveGuideRequest) (*graph.GraphMu
 	return graph.MoveGuide(dir, guide, in.Folder)
 }
 
-type renameGuideRequest struct {
+type renameRequest struct {
 	To string `json:"to"`
 }
 
-func renameGuide(dir string, r *http.Request, in renameGuideRequest) (*graph.GraphMutationResultDTO, error) {
+func renameGuide(dir string, r *http.Request, in renameRequest) (*graph.GraphMutationResultDTO, error) {
 	return workspace.RenameGuide(dir, r.PathValue("guide"), in.To)
 }
 
@@ -227,4 +228,91 @@ func deleteQuestion(dir string, r *http.Request, in deleteQuestionRequest) (stru
 		return struct{}{}, err
 	}
 	return struct{}{}, quiz.DeleteUnchangedItem(dir, r.PathValue("question"), in.BaseRevision)
+}
+
+// --- Curriculums ---
+
+func checkCurriculumFolder(dir string, folder string) error {
+	return checkFile(dir, filepath.Join(dir, "curriculums", filepath.FromSlash(folder)))
+}
+
+// editableCurriculum returns the ID of the curriculum named in the address, once its file is known to be in the graph.
+func editableCurriculum(dir string, r *http.Request) (string, error) {
+	c, err := curriculum.Get(dir, r.PathValue("curriculum"))
+	if err != nil {
+		return "", err
+	}
+	return c.ID, checkFile(dir, c.FilePath)
+}
+
+func createCurriculum(dir string, _ *http.Request, in curriculum.CreateCurriculumRequest) (*curriculum.CurriculumDetailDTO, error) {
+	if err := checkCurriculumFolder(dir, in.FolderPath); err != nil {
+		return nil, err
+	}
+	return withDataPaths(curriculum.Create(dir, in))
+}
+
+func saveCurriculum(dir string, r *http.Request, in curriculum.CurriculumInputDTO) (*curriculum.CurriculumDetailDTO, error) {
+	// Without a revision, the save would replace whatever is there.
+	if err := need("base_revision", in.BaseRevision); err != nil {
+		return nil, err
+	}
+	id, err := editableCurriculum(dir, r)
+	if err != nil {
+		return nil, err
+	}
+	return withDataPaths(curriculum.Save(dir, id, in))
+}
+
+func moveCurriculum(dir string, r *http.Request, in moveRequest) (*curriculum.CurriculumDetailDTO, error) {
+	id, err := editableCurriculum(dir, r)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkCurriculumFolder(dir, in.Folder); err != nil {
+		return nil, err
+	}
+	return withDataPaths(curriculum.Move(dir, id, in.Folder))
+}
+
+func renameCurriculum(dir string, r *http.Request, in renameRequest) (*curriculum.RenameCurriculumResultDTO, error) {
+	id, err := editableCurriculum(dir, r)
+	if err != nil {
+		return nil, err
+	}
+	return curriculum.Rename(dir, id, in.To)
+}
+
+type duplicateCurriculumRequest struct {
+	To     string `json:"to"`
+	Title  string `json:"title"`
+	Folder string `json:"folder"`
+}
+
+func duplicateCurriculum(dir string, r *http.Request, in duplicateCurriculumRequest) (*curriculum.CurriculumDetailDTO, error) {
+	if err := checkCurriculumFolder(dir, in.Folder); err != nil {
+		return nil, err
+	}
+	return withDataPaths(curriculum.Duplicate(dir, r.PathValue("curriculum"), in.To, in.Title, in.Folder))
+}
+
+func deleteCurriculum(dir string, r *http.Request, _ struct{}) (*curriculum.DeleteCurriculumResultDTO, error) {
+	id, err := editableCurriculum(dir, r)
+	if err != nil {
+		return nil, err
+	}
+	return curriculum.Delete(dir, id)
+}
+
+type clearedDTO struct {
+	ClearedChecks int `json:"cleared_checks"`
+}
+
+// resetCurriculum clears what was ticked by hand, and leaves the answers to questions alone.
+func resetCurriculum(dir string, r *http.Request, _ struct{}) (*clearedDTO, error) {
+	cleared, err := practice.DeleteCurriculumChecks(dir, r.PathValue("curriculum"))
+	if err != nil {
+		return nil, err
+	}
+	return &clearedDTO{ClearedChecks: cleared}, nil
 }

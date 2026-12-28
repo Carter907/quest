@@ -87,13 +87,16 @@ func loadQuiz(dir string, r *http.Request) (*quizzes.StandaloneQuizDetailDTO, er
 }
 
 func loadCurriculum(dir string, r *http.Request) (*curriculum.CurriculumDetailDTO, error) {
-	c, err := curriculum.Get(dir, r.PathValue("curriculum"))
+	return withDataPaths(curriculum.Get(dir, r.PathValue("curriculum")))
+}
+
+// withDataPaths marks the course files that exist, because the page links to one only if it has a data path.
+func withDataPaths(c *curriculum.CurriculumDetailDTO, err error) (*curriculum.CurriculumDetailDTO, error) {
 	if err != nil {
 		return nil, err
 	}
 	for i := range c.Units {
 		for j := range c.Units[i].Materials {
-			// The page links to a course file only if it has a data path.
 			if m := &c.Units[i].Materials[j]; m.Exists {
 				m.DataPath = m.Path
 			}

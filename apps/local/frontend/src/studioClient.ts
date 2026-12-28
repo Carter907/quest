@@ -180,31 +180,55 @@ export class ServerClient implements StudioClient {
   }
 
   getCurriculum(_dir: string, curriculumId: string): Promise<curriculum.CurriculumDetailDTO> {
-    return this.api.get(`/curriculums/${encodeURIComponent(curriculumId)}`);
+    return this.api.get(curriculumPath(curriculumId));
   }
 
-  createCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
-    return notYet();
+  createCurriculum(
+    _dir: string,
+    req: curriculum.CreateCurriculumRequest
+  ): Promise<curriculum.CurriculumDetailDTO> {
+    return this.edit('POST', '/curriculums', req);
   }
 
-  saveCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
-    return notYet();
+  saveCurriculum(
+    _dir: string,
+    curriculumId: string,
+    input: curriculum.CurriculumInputDTO
+  ): Promise<curriculum.CurriculumDetailDTO> {
+    return this.edit('PUT', curriculumPath(curriculumId), input);
   }
 
-  renameCurriculum(): Promise<curriculum.RenameCurriculumResultDTO> {
-    return notYet();
+  renameCurriculum(
+    _dir: string,
+    oldId: string,
+    to: string
+  ): Promise<curriculum.RenameCurriculumResultDTO> {
+    return this.edit('POST', `${curriculumPath(oldId)}/rename`, { to });
   }
 
-  moveCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
-    return notYet();
+  moveCurriculum(
+    _dir: string,
+    curriculumId: string,
+    folder: string
+  ): Promise<curriculum.CurriculumDetailDTO> {
+    return this.edit('POST', `${curriculumPath(curriculumId)}/move`, { folder });
   }
 
-  duplicateCurriculum(): Promise<curriculum.CurriculumDetailDTO> {
-    return notYet();
+  duplicateCurriculum(
+    _dir: string,
+    sourceId: string,
+    to: string,
+    title: string,
+    folder: string
+  ): Promise<curriculum.CurriculumDetailDTO> {
+    return this.edit('POST', `${curriculumPath(sourceId)}/duplicate`, { to, title, folder });
   }
 
-  deleteCurriculum(): Promise<curriculum.DeleteCurriculumResultDTO> {
-    return notYet();
+  deleteCurriculum(
+    _dir: string,
+    curriculumId: string
+  ): Promise<curriculum.DeleteCurriculumResultDTO> {
+    return this.edit('POST', `${curriculumPath(curriculumId)}/delete`, {});
   }
 
   // --- Progress ---
@@ -248,12 +272,14 @@ export class ServerClient implements StudioClient {
     return (await this.api.saveProgress('curriculums', change)).curriculum_checks;
   }
 
-  getCurriculumCheckCount(): Promise<number> {
-    return notYet();
+  async getCurriculumCheckCount(_dir: string, curriculumId: string): Promise<number> {
+    const checks = Object.keys(await this.getCurriculumChecks());
+    return checks.filter((key) => key.startsWith(`${curriculumId}::`)).length;
   }
 
-  resetCurriculumProgress(): Promise<number> {
-    return notYet();
+  async resetCurriculumProgress(_dir: string, curriculumId: string): Promise<number> {
+    const path = `${curriculumPath(curriculumId)}/reset`;
+    return (await this.edit<{ cleared_checks: number }>('POST', path, {})).cleared_checks;
   }
 
   // --- Files, links and the window ---
@@ -310,6 +336,10 @@ interface SavedQuestion {
 
 function questionPath(id: string): string {
   return `/questions/${encodeURIComponent(id)}`;
+}
+
+function curriculumPath(id: string): string {
+  return `/curriculums/${encodeURIComponent(id)}`;
 }
 
 function guidePath(id: string): string {

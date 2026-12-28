@@ -110,6 +110,13 @@ func newHandler(lib *library.Library, app fs.FS, port int, token string) http.Ha
 	api.HandleFunc("POST /api/graphs/{graph}/questions", editGraph(s, createQuestion))
 	api.HandleFunc("PUT /api/graphs/{graph}/questions/{question}", editGraph(s, saveQuestion))
 	api.HandleFunc("POST /api/graphs/{graph}/questions/{question}/delete", editGraph(s, deleteQuestion))
+	api.HandleFunc("POST /api/graphs/{graph}/curriculums", editGraph(s, createCurriculum))
+	api.HandleFunc("PUT /api/graphs/{graph}/curriculums/{curriculum}", editGraph(s, saveCurriculum))
+	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/move", editGraph(s, moveCurriculum))
+	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/rename", editGraph(s, renameCurriculum))
+	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/duplicate", editGraph(s, duplicateCurriculum))
+	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/delete", editGraph(s, deleteCurriculum))
+	api.HandleFunc("POST /api/graphs/{graph}/curriculums/{curriculum}/reset", editGraph(s, resetCurriculum))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
