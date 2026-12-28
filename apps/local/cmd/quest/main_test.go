@@ -66,6 +66,8 @@ func TestBadCommands(t *testing.T) {
 		{[]string{"mcp"}, "needs one library folder"},
 		{[]string{"mcp", filepath.Join(t.TempDir(), "gone")}, "can't open the library"},
 		{[]string{"nope"}, "unknown command"},
+		{[]string{"check", t.TempDir()}, "isn't a graph"},
+		{[]string{"check", "a", "b"}, "needs one graph folder"},
 	} {
 		cmd := questCommand(t, tt.args...)
 		var stderr strings.Builder
@@ -73,6 +75,41 @@ func TestBadCommands(t *testing.T) {
 		out, err := cmd.Output()
 		if err == nil || !strings.Contains(stderr.String(), tt.want) || len(out) != 0 {
 			t.Errorf("quest %v: err %v, stdout %q, stderr %q", tt.args, err, out, stderr.String())
+		}
+	}
+}
+
+func TestCheck(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name string, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("manifest.yaml", "title: Demo\nscopes: [concept]\n")
+	write("Loops.md", "---\nscope: concept\n---\n# Loops\n")
+	question := func(guide string) string {
+		return "items: [{id: q1, guide_id: " + guide + ", type: essay, prompt: Why}]\n"
+	}
+
+	const warning = "warning: items.yaml: question \"q1\": essay question has no solution or feedback\n"
+	for _, tt := range []struct {
+		guide, want string
+		fails       bool
+	}{
+		{"Loops", warning + "0 errors, 1 warnings\n", false},
+		{"Gone", "error: items.yaml: question \"q1\": guide \"Gone\" doesn't exist\n" + warning + "1 errors, 1 warnings\n", true},
+	} {
+		write("items.yaml", question(tt.guide))
+		// Once by path, and once from inside the graph.
+		byPath, inside := questCommand(t, "check", dir), questCommand(t, "check")
+		inside.Dir = dir
+		for _, cmd := range []*exec.Cmd{byPath, inside} {
+			out, err := cmd.Output()
+			if (err != nil) != tt.fails || string(out) != tt.want {
+				t.Errorf("quest check with guide %s: err %v, output %q", tt.guide, err, out)
+			}
 		}
 	}
 }

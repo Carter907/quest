@@ -14,6 +14,8 @@ import (
 
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/apps/local/internal/mcpserver"
+	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -21,7 +23,11 @@ import (
 const usage = `quest works with a library of Quest graphs on this computer.
 
 Usage:
+  quest check [graph]   Find problems in a graph's guides, links, questions, quizzes and curriculums
   quest mcp <library>   Let Claude work with the library, over standard input and output
+
+<graph> is one graph's folder, and is the current folder if you leave it out. "quest check" exits with 1 if it
+finds errors. It can't tell whether an answer is right.
 
 <library> is a folder that holds graphs, or a single graph. Claude Code and Claude Desktop start
 "quest mcp" themselves. To add it to Claude Code:
@@ -42,6 +48,8 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "check":
+		return runCheck(args[1:])
 	case "mcp":
 		return runMCP(args[1:])
 	case "-h", "--help", "help":
@@ -51,6 +59,42 @@ func run(args []string) error {
 		fmt.Fprint(os.Stderr, usage)
 		return fmt.Errorf("unknown command %q", args[0])
 	}
+}
+
+// runCheck prints what the check_graph tool reports.
+func runCheck(args []string) error {
+	flags := flag.NewFlagSet("check", flag.ContinueOnError)
+	flags.Usage = func() { fmt.Fprint(os.Stderr, usage) }
+	if err := flags.Parse(args); errors.Is(err, flag.ErrHelp) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	dir := "."
+	if flags.NArg() == 1 {
+		dir = flags.Arg(0)
+	} else if flags.NArg() > 1 {
+		return errors.New("quest check needs one graph folder")
+	}
+	if !graph.IsGraph(dir) {
+		return fmt.Errorf("%s isn't a graph, because it has no manifest.yaml", dir)
+	}
+	res, err := workspace.Check(dir)
+	if err != nil {
+		return err
+	}
+	errorCount := 0
+	for _, issue := range res.Issues {
+		if issue.Severity == "error" {
+			errorCount++
+		}
+		fmt.Printf("%s: %s\n", issue.Severity, issue.Message)
+	}
+	fmt.Printf("%d errors, %d warnings\n", errorCount, len(res.Issues)-errorCount)
+	if errorCount > 0 {
+		return errors.New("the graph has errors")
+	}
+	return nil
 }
 
 func runMCP(args []string) error {

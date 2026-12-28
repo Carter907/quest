@@ -11,7 +11,7 @@ Quest is one Go module and one pnpm workspace. It holds a desktop app (Studio), 
 | `apps/studio/` | Wails desktop app. `app.go` is the API the frontend calls, and `internal/` holds desktop-only code |
 | `apps/studio/frontend/` | Studio's interface. Adds editing tools around the `qst-ui` components |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
-| `apps/local/` | `quest`: the MCP server, and later the local browser app planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
+| `apps/local/` | `quest`: the MCP server and `quest check`, and later the local browser app planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/web-viewer/` | The learner app served for every published graph |
 | `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
 | `apps/site/` | Landing page at qstweb.org |

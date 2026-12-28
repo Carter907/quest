@@ -1,6 +1,6 @@
 # Plan: local app and MCP server
 
-- **Status:** design agreed 2026-12-28. Phases 1 and 2 are done.
+- **Status:** design agreed 2026-12-28. Phases 1 to 3 are done.
 - **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Studio.
 
 ## Decisions
@@ -24,9 +24,10 @@
 
 ## How it fits together
 
-One new Go program, `quest`, has two commands. Both use `qst-core`:
+One new Go program, `quest`, has three commands. All use `qst-core`:
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
+- **`quest check [graph]`** runs the same checks as the server from a terminal.
 - **`quest serve <library>`** serves the browser app and its API, and sends file changes to the page as they happen.
 
 `qst` and `qst-web` stay. The published viewer and its data contracts don't change.
@@ -62,8 +63,8 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 ### 3. Trial on a real graph
 
-- [ ] Build a graph with Claude from start to finish, and view it in Studio.
-- [ ] Reduce the skill to a pointer, and remove the Python validators once the checks match.
+- [x] Build a graph with Claude from start to finish, and view it in Studio.
+- [x] Reduce the skill to a pointer, and remove the Python validators once the checks match. `quest check` replaces them in a terminal.
 
 ### 4. Browser reader
 
