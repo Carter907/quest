@@ -257,7 +257,7 @@ const CurriculumInspector = observer(function CurriculumInspector({
                       backend.openExternalUrl ? (
                         <button
                           type="button"
-                          className="text-left bg-transparent border-none p-0 text-status-info hover:underline font-medium text-[11.5px] cursor-pointer"
+                          className="text-left bg-transparent border-none p-0 text-accent hover:underline font-medium text-[11.5px] cursor-pointer"
                           onClick={() => void backend.openExternalUrl?.(res.url)}
                         >
                           {res.title} ↗
@@ -267,7 +267,7 @@ const CurriculumInspector = observer(function CurriculumInspector({
                           href={res.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-status-info hover:underline font-medium text-[11.5px]"
+                          className="text-accent hover:underline font-medium text-[11.5px]"
                         >
                           {res.title} ↗
                         </a>

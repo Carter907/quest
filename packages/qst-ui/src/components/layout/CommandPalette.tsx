@@ -11,9 +11,9 @@ export interface PaletteItem {
 }
 
 const TAG_STYLES: Record<PaletteItem['category'], string> = {
-  guide: 'text-status-info',
+  guide: 'text-accent',
   quiz: 'text-status-success',
-  curriculum: 'text-status-warn',
+  curriculum: 'text-silver',
   action: 'text-status-action'
 };
 

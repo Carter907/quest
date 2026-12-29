@@ -669,7 +669,7 @@ const CurriculumView = observer(function CurriculumView({
                                     <button
                                       type="button"
                                       className={`text-left bg-transparent border-none p-0 text-[13px] leading-snug cursor-pointer hover:underline ${
-                                        r.completed ? 'line-through text-dim' : 'text-status-info'
+                                        r.completed ? 'line-through text-dim' : 'text-accent'
                                       }`}
                                       onClick={(e) => {
                                         e.preventDefault();
@@ -684,7 +684,7 @@ const CurriculumView = observer(function CurriculumView({
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className={`text-[13px] leading-snug hover:underline ${
-                                        r.completed ? 'line-through text-dim' : 'text-status-info'
+                                        r.completed ? 'line-through text-dim' : 'text-accent'
                                       }`}
                                     >
                                       <InlineMarkdown text={r.title} /> ↗
@@ -749,7 +749,7 @@ const CurriculumView = observer(function CurriculumView({
                               disabled={!m.exists}
                               className={`flex items-center gap-2 min-w-0 text-left bg-transparent border-none p-0 text-[13px] ${
                                 m.exists
-                                  ? 'text-status-info hover:underline cursor-pointer'
+                                  ? 'text-accent hover:underline cursor-pointer'
                                   : 'text-dim cursor-not-allowed'
                               }`}
                               onClick={() => void backend.openMaterial?.(m)}
@@ -769,7 +769,7 @@ const CurriculumView = observer(function CurriculumView({
                               href={materialUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-2 min-w-0 text-[13px] text-status-info hover:underline"
+                              className="flex items-center gap-2 min-w-0 text-[13px] text-accent hover:underline"
                               title={`Open ${m.title} in new tab`}
                             >
                               <span className="truncate">{m.title}</span>
@@ -857,7 +857,7 @@ const CurriculumView = observer(function CurriculumView({
                                       className={`text-[13px] font-medium truncate transition-colors ${
                                         q.completed
                                           ? 'line-through text-dim'
-                                          : 'text-main group-hover:text-status-info'
+                                          : 'text-main group-hover:text-accent'
                                       }`}
                                     >
                                       {q.title}
