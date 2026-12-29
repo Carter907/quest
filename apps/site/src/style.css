@@ -142,6 +142,30 @@
   --art-trunk: #6a737e;
 }
 
+/* The closing scene is later the same night, so it is darker. */
+.landscape-late {
+  --art-sky: #1a1d21;
+  --art-halo: #3d3a33;
+  --art-dot: #868c95;
+  --art-far: #23282d;
+  --art-mid: #2b3036;
+  --art-hill: #31373e;
+  --art-path: #858b95;
+  --art-tree-mid: #3a424b;
+  --art-trunk: #0f1113;
+}
+
+:root[data-theme="light"] .landscape-late {
+  --art-sky: #cdd1d7;
+  --art-halo: #efe6c8;
+  --art-far: #b4bac2;
+  --art-mid: #acb3bb;
+  --art-hill: #a0a7b0;
+  --art-path: #e6e5dd;
+  --art-tree-mid: #858e99;
+  --art-trunk: #59616c;
+}
+
 .art-halo { fill: var(--art-halo); }
 .art-dot { fill: var(--art-dot); }
 .art-far { fill: var(--art-far); }
@@ -183,14 +207,27 @@
   padding-bottom: 330px;
 }
 
-.landscape-hero-art {
+.landscape-close {
+  height: 300px;
+}
+
+.landscape-hero-art,
+.landscape-close-art {
   position: absolute;
   bottom: 0;
-  left: calc(50% - 705px);
   width: 960px;
   max-width: none;
-  height: 384px;
   overflow: visible;
+}
+
+.landscape-hero-art {
+  left: calc(50% - 705px);
+  height: 384px;
+}
+
+.landscape-close-art {
+  left: calc(50% - 480px);
+  height: 300px;
 }
 
 @media (min-width: 1200px) {
@@ -199,10 +236,23 @@
     padding-bottom: 0;
   }
 
+  .landscape-close {
+    height: 500px;
+  }
+
+  .landscape-hero-art,
+  .landscape-close-art {
+    width: 1600px;
+  }
+
   .landscape-hero-art {
     left: calc(50% - 844px);
-    width: 1600px;
     height: 640px;
+  }
+
+  .landscape-close-art {
+    left: calc(50% - 800px);
+    height: 500px;
   }
 }
 

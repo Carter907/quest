@@ -946,6 +946,69 @@ qst-web publish ./my-graph</code></pre>
           </div>
         </div>
       </section>
+
+      <!-- Later that night: the path has climbed out of the valley to a hilltop, where the star rests -->
+      <div class="landscape-close relative overflow-hidden border-t border-border" aria-hidden="true">
+        <div class="landscape landscape-late">
+          <svg class="landscape-close-art" viewBox="0 0 1600 500" fill="none">
+            <defs>
+              <path id="art-summit" d="M120 564 C380 484 520 244 800 240 S1230 474 1500 564 Z" />
+              <!-- Cuts the path off at the hill's edge, so it seems to go around the back -->
+              <clipPath id="art-summit-edge"><use href="#art-summit" /></clipPath>
+            </defs>
+
+            <g filter="url(#art-edges)">
+              <!-- Sky -->
+              <g class="art-dot">
+                <circle cx="-190" cy="150" r="2.6" />
+                <circle cx="180" cy="96" r="2.6" />
+                <circle cx="520" cy="190" r="2.2" />
+                <circle cx="1130" cy="82" r="2.6" />
+                <circle cx="1440" cy="210" r="2.2" />
+                <circle cx="1800" cy="120" r="2.6" />
+              </g>
+              <circle cx="800" cy="156" r="118" class="art-halo" />
+              <polygon points="800,72 822,134 884,156 822,178 800,240 778,178 716,156 778,134" class="art-star" />
+
+              <!-- The valley, far below -->
+              <path d="M-1200 420 C-800 370 -400 440 0 404 S500 440 800 430 S1300 366 1600 392 S2300 440 2900 390 V600 H-1200 Z" class="art-far" />
+              <g class="art-tree-mid">
+                <use href="#art-tree" transform="translate(-240 424) scale(0.24)" />
+                <use href="#art-tree" transform="translate(-212 424) scale(0.32)" />
+                <use href="#art-tree" transform="translate(70 412) scale(0.26)" />
+                <use href="#art-tree" transform="translate(96 412) scale(0.36)" />
+                <use href="#art-tree" transform="translate(124 415) scale(0.24)" />
+                <use href="#art-tree" transform="translate(330 428) scale(0.28)" />
+                <use href="#art-tree" transform="translate(1330 394) scale(0.24)" />
+                <use href="#art-tree" transform="translate(1356 391) scale(0.34)" />
+                <use href="#art-tree" transform="translate(1546 395) scale(0.28)" />
+                <use href="#art-tree" transform="translate(1572 396) scale(0.22)" />
+                <use href="#art-tree" transform="translate(1840 420) scale(0.34)" />
+                <use href="#art-tree" transform="translate(1868 422) scale(0.24)" />
+              </g>
+              <path d="M-1200 470 C-700 450 -200 490 200 466 S600 480 800 480 S1240 452 1480 462 S2300 480 2900 460 V600 H-1200 Z" class="art-mid" />
+              <g class="art-tree-mid">
+                <use href="#art-tree" transform="translate(-60 476) scale(0.46)" />
+                <use href="#art-tree" transform="translate(-20 476) scale(0.34)" />
+                <use href="#art-tree" transform="translate(214 470) scale(0.5)" />
+                <use href="#art-tree" transform="translate(1420 464) scale(0.4)" />
+                <use href="#art-tree" transform="translate(1462 464) scale(0.56)" />
+                <use href="#art-tree" transform="translate(1700 472) scale(0.44)" />
+              </g>
+
+              <!-- The hill, with the path going around it -->
+              <use href="#art-summit" class="art-hill" />
+              <g clip-path="url(#art-summit-edge)">
+                <path d="M560 601 L565 595 L570 588 L576 581 L583 573 L590 565 L597 556 L605 548 L613 540 L621 533 L630 526 L640 521 L651 515 L663 510 L676 505 L690 500 L704 496 L718 492 L733 488 L748 484 L763 481 L777 477 L793 475 L809 473 L825 471 L842 469 L858 468 L875 466 L891 465 L907 462 L922 460 L937 457 L950 454 L964 450 L977 447 L989 443 L1002 439 L1015 435 L1028 430 L1041 425 L1054 420 L1069 414 L1084 406 L1100 398 L1117 390 L1133 381 L1148 373 L1162 365 L1175 358 L1186 352 L1194 348 L1197 336 L1186 332 L1178 336 L1166 342 L1154 349 L1139 356 L1124 364 L1107 372 L1091 380 L1075 387 L1060 394 L1046 400 L1033 405 L1020 410 L1008 414 L995 418 L983 421 L971 425 L958 428 L945 431 L932 433 L918 436 L903 439 L888 440 L872 442 L856 443 L840 444 L823 445 L806 446 L790 448 L773 449 L757 451 L742 454 L726 457 L711 460 L695 464 L680 467 L665 471 L651 475 L637 480 L623 484 L610 490 L597 496 L585 503 L573 511 L563 520 L553 529 L544 537 L536 544 L529 551 L524 556 L520 559 Z" class="art-path" />
+                <path d="M531 318 L535 317 L540 316 L546 315 L553 314 L560 313 L568 312 L576 311 L584 310 L592 309 L600 309 L608 308 L617 307 L626 307 L635 307 L644 306 L654 306 L663 306 L673 305 L682 305 L690 304 L699 303 L708 302 L716 301 L725 300 L734 299 L742 298 L750 296 L757 295 L764 293 L771 292 L777 290 L783 288 L788 286 L794 284 L798 281 L803 279 L807 276 L810 274 L813 271 L816 268 L817 264 L817 260 L816 256 L814 253 L812 250 L809 247 L807 244 L805 242 L804 240 L803 238 L798 237 L797 242 L798 243 L800 246 L802 248 L804 251 L806 254 L807 256 L808 259 L809 261 L809 263 L808 264 L807 266 L805 268 L802 270 L799 272 L795 275 L791 277 L786 279 L780 281 L775 283 L769 284 L763 286 L756 288 L748 289 L741 290 L732 291 L724 292 L715 293 L707 294 L698 295 L690 296 L681 297 L672 297 L663 298 L654 298 L644 298 L635 298 L626 298 L617 299 L608 299 L600 299 L591 300 L583 301 L575 301 L567 302 L559 303 L551 304 L545 305 L538 305 L533 306 L529 306 Z" class="art-path" />
+              </g>
+              <g class="art-tree-mid">
+                <use href="#art-tree" transform="translate(966 270) scale(0.92)" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
     </main>
 
     <!-- Minimal Footer -->
