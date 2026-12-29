@@ -110,6 +110,25 @@ describe('graphHelpers', () => {
     ]);
   });
 
+  it('groups problems that are not about a guide by the file or folder they are in', () => {
+    const issues = [
+      { severity: 'error', code: 'curriculum_empty', field: 'curriculums', message: 'No units' },
+      { severity: 'error', code: 'quiz_empty', field: 'quizzes', message: 'No questions' },
+      { severity: 'error', code: 'questions_unreadable', field: 'questions', message: 'Bad YAML' },
+      { severity: 'error', code: 'question_invalid', field: 'questions', guide_id: 'alpha', message: 'No prompt' },
+      { severity: 'error', code: 'tour_empty_name', field: 'tours', message: 'No name' }
+    ] as graph.ValidationIssueDTO[];
+
+    const groups = groupIssuesByGuide(issues, 'qst.yaml');
+    expect(groups.map((g) => [g.label, g.isManifest])).toEqual([
+      ['alpha', false],
+      ['curriculums/', false],
+      ['items.yaml', false],
+      ['qst.yaml', true],
+      ['quizzes/', false]
+    ]);
+  });
+
   it('clones GraphDTO into ManifestDraft and compares equality accurately', () => {
     const g = {
       title: 'Intro',

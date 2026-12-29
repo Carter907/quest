@@ -221,7 +221,8 @@ export function buildQuizItemPayload(
     title: form.itemTitle.trim() || `${guide.id} (${segment})`,
     guide_id: guide.id,
     segment,
-    scope: original ? original.scope : guide.scope,
+    // The form doesn't show the scope, so correct one that no longer matches the guide's. An empty one always does.
+    scope: original && !original.scope ? original.scope : guide.scope,
     type: form.itemType,
     points: original?.points,
     prompt: trimmedPrompt,

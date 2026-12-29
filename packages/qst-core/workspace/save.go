@@ -32,6 +32,21 @@ func split(issues []graph.ValidationIssueDTO) (warnings []string, err error) {
 
 // SaveQuestions creates and updates questions in items.yaml. If one can't be saved, none are.
 func SaveQuestions(dirPath string, edits []quiz.ItemEdit) (warnings []string, err error) {
+	if warnings, err = checkEdits(dirPath, edits); err != nil {
+		return nil, err
+	}
+	return warnings, quiz.SaveItems(dirPath, edits)
+}
+
+// SaveQuestion creates or updates one question with the same rules as SaveQuestions, and returns its new revision.
+func SaveQuestion(dirPath string, edit quiz.ItemEdit) (revision string, err error) {
+	if _, err := checkEdits(dirPath, []quiz.ItemEdit{edit}); err != nil {
+		return "", err
+	}
+	return quiz.SaveEditableItem(dirPath, edit)
+}
+
+func checkEdits(dirPath string, edits []quiz.ItemEdit) (warnings []string, err error) {
 	snap, err := graph.LoadSnapshot(dirPath)
 	if err != nil {
 		return nil, err
@@ -53,10 +68,7 @@ func SaveQuestions(dirPath string, edits []quiz.ItemEdit) (warnings []string, er
 			}
 		}
 	}
-	if warnings, err = split(issues); err != nil {
-		return nil, err
-	}
-	return warnings, quiz.SaveItems(dirPath, edits)
+	return split(issues)
 }
 
 // SaveQuiz creates a quiz in folderPath if BaseRevision is empty, or edits the one it came from.

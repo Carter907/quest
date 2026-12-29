@@ -47,7 +47,7 @@ const question = (type: string, changes: Partial<quiz.EditableItem> = {}) =>
   }) as quiz.EditableItem;
 
 /** Opens a question in the editor. `disk.item` is the saved version. */
-function open(item: quiz.EditableItem) {
+function open(item: quiz.EditableItem, guideScope = 'lesson') {
   const disk = { item };
   let saves = 1;
   const client = {
@@ -62,7 +62,7 @@ function open(item: quiz.EditableItem) {
   const builder = new BuilderStore({
     client: client as unknown as StudioClient,
     graphDir: '/graph',
-    selectedGuide: { id: 'g', scope: 'definition' } as graph.GuideDetailDTO,
+    selectedGuide: { id: 'g', scope: guideScope } as graph.GuideDetailDTO,
     getActiveSegment: () => 'ALL',
     applySegmentRange: () => {},
     setStatusMessage: () => {},
@@ -101,6 +101,12 @@ describe('saving a question with fields the editor does not show', () => {
     expect(disk.item).toEqual(question(type, { solution: undefined, revision: 'r3' }));
   });
 
+  it("corrects a scope that differs from the guide's, which would stop every save", async () => {
+    const { builder, disk } = open(question('essay'), 'definition');
+    await builder.saveItem();
+    expect(disk.item).toEqual(question('essay', { scope: 'definition', revision: 'r2' }));
+  });
+
   it('keeps shared fields when the type changes', async () => {
     const { builder, disk } = open(question('multiple_choice'));
     builder.changeItemType('essay');
@@ -125,7 +131,7 @@ describe('saving a question with fields the editor does not show', () => {
     builder.changeItemType('essay');
     builder.itemPrompt = 'Fresh?';
     await builder.saveItem();
-    expect(disk.item).toMatchObject({ prompt: 'Fresh?', scope: 'definition' });
+    expect(disk.item).toMatchObject({ prompt: 'Fresh?', scope: 'lesson' });
     expect(disk.item.created_at).not.toBe('2020-01-02T03:04:05Z');
     for (const field of ['points', 'feedback', 'solution'] as const) expect(disk.item[field]).toBeUndefined();
   });

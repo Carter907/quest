@@ -48,6 +48,8 @@ export interface StudioCurriculumStoreHost extends CurriculumStoreHost {
     opts?: { detail?: string; tone?: 'info' | 'success' | 'warning' | 'error' }
   ): void;
   openNewGuideModal(defaultFolder?: string, defaultId?: string): void;
+  /** Called after the editor changes a curriculum file, which can add or fix problems in the graph. */
+  onCurriculumsMutated(): void;
 }
 
 /** Serializes the editable content of a curriculum, so two versions can be compared. */
@@ -461,6 +463,7 @@ export class StudioCurriculumStore extends CurriculumStore {
           );
         }
       });
+      this.studioHost.onCurriculumsMutated();
       return true;
     } catch (err: any) {
       runInAction(() => {
@@ -543,6 +546,7 @@ export class StudioCurriculumStore extends CurriculumStore {
       this.studioHost.setStatusMessage(`Created curriculum "${created.title}"`);
       this.studioHost.showToast(`Created "${created.title}"`, { tone: 'success' });
     });
+    this.studioHost.onCurriculumsMutated();
     return created;
   }
 
@@ -567,6 +571,7 @@ export class StudioCurriculumStore extends CurriculumStore {
         tone: 'success'
       });
     });
+    this.studioHost.onCurriculumsMutated();
     return res;
   }
 
@@ -584,6 +589,7 @@ export class StudioCurriculumStore extends CurriculumStore {
       this.studioHost.setStatusMessage(`Moved "${moved.title}" to ${dest}`);
       this.studioHost.showToast(`Moved "${moved.title}"`, { detail: dest, tone: 'success' });
     });
+    this.studioHost.onCurriculumsMutated();
     return moved;
   }
 
@@ -608,6 +614,7 @@ export class StudioCurriculumStore extends CurriculumStore {
       this.studioHost.setStatusMessage(`Duplicated curriculum as "${dup.title}"`);
       this.studioHost.showToast(`Duplicated as "${dup.title}"`, { tone: 'success' });
     });
+    this.studioHost.onCurriculumsMutated();
     return dup;
   }
 
@@ -642,6 +649,7 @@ export class StudioCurriculumStore extends CurriculumStore {
       this.studioHost.setStatusMessage(`Deleted curriculum "${curriculumId}"`);
       this.studioHost.showToast(`Deleted "${curriculumId}"`, { detail, tone: 'success' });
     });
+    this.studioHost.onCurriculumsMutated();
     return res;
   }
 

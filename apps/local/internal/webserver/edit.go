@@ -91,7 +91,20 @@ func loadManifest(dir string, _ *http.Request) (*graph.GraphDTO, error) {
 }
 
 func loadProblems(dir string, _ *http.Request) (*graph.ValidationResultDTO, error) {
-	return graph.Validate(dir)
+	return workspace.Check(dir)
+}
+
+// withAllProblems gives an accepted edit's result the same problems as loadProblems, because the page shows them in the
+// same place. A refused edit keeps only what is wrong with it.
+func withAllProblems(dir string, res *graph.GraphMutationResultDTO, err error) (*graph.GraphMutationResultDTO, error) {
+	if err != nil || !res.Saved {
+		return res, err
+	}
+	// The edit is already saved, so failing to check it must not make it look refused.
+	if problems, err := workspace.Check(dir); err == nil {
+		res.Validation = *problems
+	}
+	return res, nil
 }
 
 func loadStats(dir string, _ *http.Request) (*graph.GraphStatsDTO, error) {
@@ -136,7 +149,8 @@ func saveSettings(dir string, _ *http.Request, in graph.ManifestInputDTO) (*grap
 	if err := checkFile(dir, filepath.Join(dir, g.ManifestFile)); err != nil {
 		return nil, err
 	}
-	return graph.UpdateManifest(dir, in)
+	res, err := graph.UpdateManifest(dir, in)
+	return withAllProblems(dir, res, err)
 }
 
 // --- Guides ---
@@ -146,7 +160,8 @@ func createGuide(dir string, _ *http.Request, in graph.CreateGuideRequest) (*gra
 	if err := checkFile(dir, filepath.Join(dir, filepath.FromSlash(in.FolderPath), in.ID+".md")); err != nil {
 		return nil, err
 	}
-	return graph.CreateGuide(dir, in)
+	res, err := graph.CreateGuide(dir, in)
+	return withAllProblems(dir, res, err)
 }
 
 func saveGuide(dir string, r *http.Request, in graph.SaveGuideRequest) (*graph.GraphMutationResultDTO, error) {
@@ -162,7 +177,8 @@ func saveGuide(dir string, r *http.Request, in graph.SaveGuideRequest) (*graph.G
 	if err := checkFile(dir, guide.Path); err != nil {
 		return nil, err
 	}
-	return graph.SaveGuide(dir, in)
+	res, err := graph.SaveGuide(dir, in)
+	return withAllProblems(dir, res, err)
 }
 
 type moveRequest struct {
@@ -174,7 +190,8 @@ func moveGuide(dir string, r *http.Request, in moveRequest) (*graph.GraphMutatio
 	if err := checkFile(dir, filepath.Join(dir, filepath.FromSlash(in.Folder), guide+".md")); err != nil {
 		return nil, err
 	}
-	return graph.MoveGuide(dir, guide, in.Folder)
+	res, err := graph.MoveGuide(dir, guide, in.Folder)
+	return withAllProblems(dir, res, err)
 }
 
 type renameRequest struct {
@@ -182,11 +199,13 @@ type renameRequest struct {
 }
 
 func renameGuide(dir string, r *http.Request, in renameRequest) (*graph.GraphMutationResultDTO, error) {
-	return workspace.RenameGuide(dir, r.PathValue("guide"), in.To)
+	res, err := workspace.RenameGuide(dir, r.PathValue("guide"), in.To)
+	return withAllProblems(dir, res, err)
 }
 
 func deleteGuide(dir string, r *http.Request, in workspace.DeleteGuideOptions) (*graph.GraphMutationResultDTO, error) {
-	return workspace.DeleteGuide(dir, r.PathValue("guide"), in)
+	res, err := workspace.DeleteGuide(dir, r.PathValue("guide"), in)
+	return withAllProblems(dir, res, err)
 }
 
 // --- Questions ---
@@ -226,7 +245,7 @@ func writeQuestion(dir string, edit quiz.ItemEdit) (*savedQuestionDTO, error) {
 	if err := checkQuestionsFile(dir); err != nil {
 		return nil, err
 	}
-	revision, err := quiz.SaveEditableItem(dir, edit)
+	revision, err := workspace.SaveQuestion(dir, edit)
 	if err != nil {
 		return nil, err
 	}
@@ -266,7 +285,8 @@ func createCurriculum(dir string, _ *http.Request, in curriculum.CreateCurriculu
 	if err := checkCurriculumFolder(dir, in.FolderPath); err != nil {
 		return nil, err
 	}
-	return withDataPaths(curriculum.Create(dir, in))
+	in.Curriculum.BaseRevision = "" // with one, this would be an edit
+	return writeCurriculum(dir, in.FolderPath, in.Curriculum)
 }
 
 func saveCurriculum(dir string, r *http.Request, in curriculum.CurriculumInputDTO) (*curriculum.CurriculumDetailDTO, error) {
@@ -278,7 +298,13 @@ func saveCurriculum(dir string, r *http.Request, in curriculum.CurriculumInputDT
 	if err != nil {
 		return nil, err
 	}
-	return withDataPaths(curriculum.Save(dir, id, in))
+	in.ID = id
+	return writeCurriculum(dir, "", in)
+}
+
+func writeCurriculum(dir string, folder string, in curriculum.CurriculumInputDTO) (*curriculum.CurriculumDetailDTO, error) {
+	saved, _, err := workspace.SaveCurriculum(dir, folder, in)
+	return withDataPaths(saved, err)
 }
 
 func moveCurriculum(dir string, r *http.Request, in moveRequest) (*curriculum.CurriculumDetailDTO, error) {

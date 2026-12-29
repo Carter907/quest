@@ -4,7 +4,8 @@ import { useStudio } from '../useStudio';
 import {
   formatIssueRuleLabel,
   groupIssuesByGuide,
-  groupIssuesByRule
+  groupIssuesByRule,
+  issueSource
 } from '../../stores/graphHelpers';
 
 const GraphHealthDrawer = observer(function GraphHealthDrawer() {
@@ -291,7 +292,7 @@ const GraphHealthDrawer = observer(function GraphHealthDrawer() {
                                     }`}
                                   >
                                     {groupBy === 'rule'
-                                      ? iss.guide_id || manifestFile
+                                      ? issueSource(iss, manifestFile)
                                       : formatIssueRuleLabel(iss.code)}
                                   </span>
                                   {iss.line ? (

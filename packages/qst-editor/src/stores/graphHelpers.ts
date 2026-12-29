@@ -233,20 +233,32 @@ function sortIssueGroups(groups: IssueGroup[]): IssueGroup[] {
   });
 }
 
+/** Where to look for a problem: its guide, or the file or folder for one that isn't about a guide. */
+export function issueSource(
+  issue: graph.ValidationIssueDTO,
+  manifestFile = 'manifest.yaml'
+): string {
+  if (issue.guide_id) return issue.guide_id;
+  if (issue.field === 'questions') return 'items.yaml';
+  if (issue.field === 'quizzes' || issue.field === 'curriculums') return `${issue.field}/`;
+  return manifestFile;
+}
+
 export function groupIssuesByGuide(
   issues: readonly graph.ValidationIssueDTO[],
   manifestFile = 'manifest.yaml'
 ): IssueGroup[] {
   const byKey = new Map<string, IssueGroup>();
   for (const iss of issues) {
-    const guideId = iss.guide_id || '';
-    const isManifest = !guideId;
-    const key = isManifest ? '__manifest__' : guideId;
+    const label = issueSource(iss, manifestFile);
+    const isManifest = !iss.guide_id && label === manifestFile;
+    // A guide can have the same name as a file.
+    const key = iss.guide_id ? `guide:${label}` : `file:${label}`;
     let group = byKey.get(key);
     if (!group) {
       group = {
         key,
-        label: isManifest ? manifestFile : guideId,
+        label,
         isManifest,
         errors: 0,
         warnings: 0,

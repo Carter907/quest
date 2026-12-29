@@ -106,7 +106,7 @@ const CurriculumView = observer(function CurriculumView() {
             </div>
           )}
           {studio.curriculum.saveError && (
-            <div className="px-5 py-2 bg-status-error/10 border-t border-status-error/30 text-xs text-status-error">
+            <div className="px-5 py-2 bg-status-error/10 border-t border-status-error/30 text-xs text-status-error whitespace-pre-line">
               {studio.curriculum.saveError}
             </div>
           )}

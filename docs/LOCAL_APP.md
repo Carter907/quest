@@ -28,7 +28,7 @@ One new Go program, `quest`, has three commands. All use `qst-core`:
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
 - **`quest check [graph]`** runs the same checks as the server from a terminal.
-- **`quest serve [library]`** serves the browser app and its API, and sends file changes to the page as they happen.
+- **`quest serve [library]`** serves the browser app and its API, and sends file changes to the page as they happen. Edit mode lists the same problems as `quest check`, and refuses questions and curriculums that the MCP server would refuse.
 
 `qst` and `qst-web` stay. The published viewer and its data contracts don't change.
 

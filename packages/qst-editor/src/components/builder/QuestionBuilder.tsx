@@ -107,7 +107,7 @@ const QuestionBuilder = observer(function QuestionBuilder() {
           <div
             className={`px-2.5 py-1.5 rounded-[4px] text-xs flex justify-between items-center gap-2 select-text ${NOTICE_STYLES[studio.builder.builderNotice.type]}`}
           >
-            <span>{studio.builder.builderNotice.text}</span>
+            <span className="whitespace-pre-line">{studio.builder.builderNotice.text}</span>
             <button
               type="button"
               className="bg-transparent border-none text-inherit cursor-pointer text-[11px] underline px-0.5 shrink-0"

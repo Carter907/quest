@@ -222,6 +222,7 @@ export class StudioStore implements QstAppState {
       showToast: (msg, opts) => this.layout.showToast(msg, opts),
       selectGuide: (id) => this.selectGuide(id),
       selectStandaloneQuiz: (quizID) => this.quiz.selectStandaloneQuiz(quizID),
+      onCurriculumsMutated: () => void this.refreshGraphHealth(),
       openNewGuideModal: (defaultFolder, defaultId) =>
         this.openNewGuideModal(defaultFolder, defaultId)
     });
@@ -505,8 +506,12 @@ export class StudioStore implements QstAppState {
       return;
     }
 
-    if (!issue.guide_id) {
+    if (!issue.guide_id && issue.field !== 'questions') {
       this.showHealthDrawer = false;
+      if (issue.field === 'quizzes' || issue.field === 'curriculums') {
+        this.setWorkspaceMode(issue.field);
+        return;
+      }
       this.openSettingsModal(issue.field === 'tours' ? 'tours' : 'manifest');
     }
   }
@@ -914,7 +919,6 @@ export class StudioStore implements QstAppState {
         if (this.practice.practiceSession.stage !== 'running') {
           this.practice.refreshPracticePool();
         }
-        await this.refreshGraphHealth();
         updatedParts.push('graph');
       } else if (changes.items) {
         this.allItems = await this.backend.loadAllItems();
@@ -933,6 +937,7 @@ export class StudioStore implements QstAppState {
       }
 
       if (changes.curriculums || changes.graph || changes.items || changes.quizzes) {
+        await this.refreshGraphHealth();
         await this.curriculum.refreshInPlace();
         if (changes.curriculums) {
           updatedParts.push('curriculums');

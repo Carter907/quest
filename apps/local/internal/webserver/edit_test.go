@@ -57,8 +57,8 @@ func TestEditorData(t *testing.T) {
 	if got := get[graph.GraphDTO](t, h, demoURL+"/manifest"); got.License != "MIT" || got.ManifestRevision == "" || len(got.Guides) != 1 {
 		t.Errorf("manifest: %+v", got)
 	}
-	if got := get[graph.ValidationResultDTO](t, h, demoURL+"/problems"); !got.Valid {
-		t.Errorf("problems: %+v", got)
+	if got := get[graph.ValidationResultDTO](t, h, demoURL+"/problems"); got.ErrorCount != 1 || got.Issues[0].Code != "curriculum_invalid_material" {
+		t.Errorf("problems: %+v, want only the lost material as an error", got)
 	}
 	if got := get[graph.GraphStatsDTO](t, h, demoURL+"/stats"); got.TotalGuides != 1 {
 		t.Errorf("stats: %+v", got)
@@ -220,7 +220,7 @@ func TestEditQuestions(t *testing.T) {
 		"outdated save":   {"PUT", target, edit, http.StatusConflict},
 		"outdated delete": {"POST", target + "/delete", outdated, http.StatusConflict},
 		"taken ID":        {"POST", demoURL + "/questions", question, http.StatusInternalServerError},
-		"no prompt":       {"POST", demoURL + "/questions", quiz.QuizItemDTO{ID: "new", GuideID: "g", Type: "essay"}, http.StatusInternalServerError},
+		"no prompt":       {"POST", demoURL + "/questions", quiz.QuizItemDTO{ID: "new", GuideID: question.GuideID, Type: "essay"}, http.StatusInternalServerError},
 	} {
 		w := send(h, tt.method, tt.target, body(toJSON(t, tt.in)))
 		if w.Code != tt.want || w.Header().Get(editHeader) != "" {
@@ -269,12 +269,12 @@ func TestEditCurriculums(t *testing.T) {
 	}
 
 	made := sendEditFor[detail](t, h, "POST", demoURL+"/curriculums", curriculum.CreateCurriculumRequest{
-		FolderPath: "tracks", Curriculum: curriculum.CurriculumInputDTO{ID: "two", Title: "Two"},
+		FolderPath: "tracks", Curriculum: curriculum.CurriculumInputDTO{ID: "two", Title: "Two", Units: []curriculum.UnitInputDTO{{ID: "u1", Title: "Start"}}},
 	})
 	if made.ID != "two" || made.FolderPath != "tracks" || made.Revision == "" {
 		t.Errorf("create: %+v", made)
 	}
-	if w := send(h, "POST", demoURL+"/curriculums", body(`{"curriculum":{"id":"Two","title":"Again"}}`)); w.Code != http.StatusInternalServerError || !strings.Contains(w.Body.String(), "already exists") {
+	if w := send(h, "POST", demoURL+"/curriculums", body(`{"curriculum":{"id":"Two","title":"Again","units":[{"id":"u1","title":"Start"}]}}`)); w.Code != http.StatusInternalServerError || !strings.Contains(w.Body.String(), "already exists") {
 		t.Errorf("an ID that is taken: got %d %q", w.Code, w.Body)
 	}
 
@@ -319,6 +319,49 @@ func TestEditReportsVersions(t *testing.T) {
 	}
 }
 
+// The page must report and refuse the same things as the MCP server and quest check.
+func TestEditsUseEveryCheck(t *testing.T) {
+	dir, h := demoGraph(t)
+	revision := get[curriculum.CurriculumDetailDTO](t, h, demoURL+"/curriculums/one").Revision
+	version := readVersion(dir)
+	for name, tt := range map[string]struct{ method, target, body, want string }{
+		"unknown guide": {"POST", "/questions", `{"id":"q2","guide_id":"Ghost","type":"essay","prompt":"Why"}`, `guide \"Ghost\" doesn't exist`},
+		"scope":         {"POST", "/questions", `{"id":"q2","guide_id":"What is a loop","scope":"other","type":"essay","prompt":"Why"}`, "differs from its guide's scope"},
+		"two answers": {"POST", "/questions", `{"id":"q2","guide_id":"What is a loop","type":"multiple_choice","prompt":"Why",` +
+			`"choices":[{"text":"a","correct":true},{"text":"b","correct":true}]}`, "question"},
+		"new course":        {"POST", "/curriculums", `{"curriculum":{"id":"new","title":"New"}}`, "needs at least one unit"},
+		"course":            {"PUT", "/curriculums/one", `{"title":"One","base_revision":"` + revision + `"}`, "needs at least one unit"},
+		"disguised as edit": {"POST", "/curriculums", `{"curriculum":{"id":"one","title":"One","base_revision":"` + revision + `","units":[{"id":"u1","title":"Start"}]}}`, "already exists"},
+	} {
+		w := send(h, tt.method, demoURL+tt.target, body(tt.body))
+		if w.Code != http.StatusInternalServerError || !strings.Contains(w.Body.String(), tt.want) {
+			t.Errorf("%s: got %d %q, want %q", name, w.Code, w.Body, tt.want)
+		}
+	}
+	if readVersion(dir) != version {
+		t.Error("a refused edit changed the files")
+	}
+
+	// Every accepted guide edit replaces the problems that the page shows, so it must return all of them.
+	writeFiles(t, dir, map[string]string{"quizzes/empty.yaml": "title: Empty\nitems: []\n"})
+	settings := get[graph.GraphDTO](t, h, demoURL+"/manifest").ManifestRevision
+	loop := get[graph.GuideDetailDTO](t, h, loopURL).Revision
+	for _, tt := range []struct{ method, target, body string }{
+		{"PUT", demoURL + "/manifest", `{"title":"Demo","scopes":["concept"],"base_revision":"` + settings + `"}`},
+		{"PUT", loopURL, `{"scope":"concept","body":"# Loops","base_revision":"` + loop + `"}`},
+		{"POST", demoURL + "/guides", `{"id":"New","scope":"concept","body":"# New"}`},
+		{"POST", demoURL + "/guides/New/move", `{"folder":"more"}`},
+		{"POST", demoURL + "/guides/New/rename", `{"to":"Newer"}`},
+		{"POST", demoURL + "/guides/Newer/delete", `{}`},
+	} {
+		got := sendEditFor[graph.GraphMutationResultDTO](t, h, tt.method, tt.target, json.RawMessage(tt.body))
+		want := get[graph.ValidationResultDTO](t, h, demoURL+"/problems")
+		if !got.Saved || want.ErrorCount != 2 || !reflect.DeepEqual(got.Validation, want) {
+			t.Errorf("%s %s: got %+v, want %+v", tt.method, tt.target, got.Validation, want)
+		}
+	}
+}
+
 func TestEditRefusals(t *testing.T) {
 	dir, h := demoGraph(t)
 	asIs := func(*http.Request) {}
@@ -350,7 +393,7 @@ func TestEditRefusals(t *testing.T) {
 		"course site":     {"POST", demoURL + "/curriculums/one/delete", `{}`, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }, http.StatusForbidden},
 		"course cookie":   {"POST", demoURL + "/curriculums/one/delete", `{}`, func(r *http.Request) { r.Header.Del("Cookie") }, http.StatusUnauthorized},
 		"course unseen":   {"PUT", demoURL + "/curriculums/one", `{"title":"Replaced"}`, asIs, http.StatusBadRequest},
-		"course outside":  {"POST", demoURL + "/curriculums", `{"folder_path":"../..","curriculum":{"id":"new","title":"New"}}`, asIs, http.StatusInternalServerError},
+		"course outside":  {"POST", demoURL + "/curriculums", `{"folder_path":"../..","curriculum":{"id":"new","title":"New","units":[{"id":"u1","title":"Start"}]}}`, asIs, http.StatusInternalServerError},
 		"course moved":    {"POST", demoURL + "/curriculums/one/move", `{"folder":"../../.."}`, asIs, http.StatusInternalServerError},
 		"course copied":   {"POST", demoURL + "/curriculums/one/duplicate", `{"to":"../../new"}`, asIs, http.StatusInternalServerError},
 		"missing course":  {"POST", demoURL + "/curriculums/gone/delete", `{}`, asIs, http.StatusInternalServerError},
@@ -407,10 +450,10 @@ func TestEditsStayInTheGraph(t *testing.T) {
 		{"POST", loopURL + "/move", `{"folder":"elsewhere"}`},
 		{"POST", demoURL + "/questions", `{"id":"q2","guide_id":"What is a loop","type":"essay","prompt":"Why"}`},
 		{"PUT", demoURL + "/manifest", `{"title":"Mine","scopes":["concept"],"base_revision":"` + settings + `"}`},
-		{"PUT", demoURL + "/curriculums/shared", `{"title":"Mine","base_revision":"` + course + `"}`},
+		{"PUT", demoURL + "/curriculums/shared", `{"title":"Mine","units":[{"id":"u1","title":"Start"}],"base_revision":"` + course + `"}`},
 		{"POST", demoURL + "/curriculums/shared/rename", `{"to":"mine"}`},
 		{"POST", demoURL + "/curriculums/shared/delete", `{}`},
-		{"POST", demoURL + "/curriculums", `{"folder_path":"elsewhere","curriculum":{"id":"new","title":"New"}}`},
+		{"POST", demoURL + "/curriculums", `{"folder_path":"elsewhere","curriculum":{"id":"new","title":"New","units":[{"id":"u1","title":"Start"}]}}`},
 		{"POST", demoURL + "/curriculums/one/move", `{"folder":"elsewhere"}`},
 		{"POST", demoURL + "/curriculums/one/duplicate", `{"to":"new","folder":"elsewhere"}`},
 		{"POST", demoURL + "/questions/q1/delete", `{"base_revision":"` + questions[0].Revision + `"}`},

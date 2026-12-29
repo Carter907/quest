@@ -93,6 +93,7 @@ function makeCurriculumStore(backend: QstBackend, host: Partial<StudioCurriculum
     selectStandaloneQuiz: async () => {},
     showToast: () => {},
     openNewGuideModal: () => {},
+    onCurriculumsMutated: () => {},
     ...host
   });
 }
@@ -205,9 +206,11 @@ describe('saving a curriculum automatically', () => {
       listCurriculums: async () => Object.values(files).map(({ id, title }) => ({ id, title }))
     };
     const showToast = vi.fn();
+    const onCurriculumsMutated = vi.fn();
     const store = makeCurriculumStore(backend, {
       client: client as unknown as StudioClient,
-      showToast
+      showToast,
+      onCurriculumsMutated
     });
     await store.selectCurriculum('one', { skipUrlSync: true });
     store.startEditing();
@@ -218,7 +221,7 @@ describe('saving a curriculum automatically', () => {
     const changeOutside = (title: string) => {
       files.one = { ...files.one, title, revision: `outside ${title}` };
     };
-    return { store, disk, showToast, setTitle, changeOutside };
+    return { store, disk, showToast, onCurriculumsMutated, setTitle, changeOutside };
   }
 
   it('saves before switching curriculums, without a prompt or pop-up', async () => {
@@ -230,6 +233,18 @@ describe('saving a curriculum automatically', () => {
     expect(store.selectedCurriculumId).toBe('two');
     expect(store.pendingUnsavedGuard).toBeNull();
     expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('has the graph checked again after a save, but not after a failed one', async () => {
+    const { store, disk, onCurriculumsMutated, setTitle } = await openOnDisk();
+    disk.full = true;
+    setTitle('Edited');
+    expect(await store.saveDraft()).toBe(false);
+    expect(onCurriculumsMutated).not.toHaveBeenCalled();
+
+    disk.full = false;
+    expect(await store.saveDraft()).toBe(true);
+    expect(onCurriculumsMutated).toHaveBeenCalledOnce();
   });
 
   it('writes nothing when there are no edits', async () => {
