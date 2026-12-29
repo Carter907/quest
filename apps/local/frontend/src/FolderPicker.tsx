@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { getDirectoryName } from '@qst/editor/stores/types';
-import { loadFolder, openLibrary, type Folder } from './api';
+import { loadFolder, loadRecentFolders, openLibrary, type Folder, type FolderSummary } from './api';
 
 function describe({ is_graph, graph_count }: Folder): string {
   if (is_graph) return 'A single graph';
@@ -13,12 +13,45 @@ export interface FolderPickerProps {
   onOpened: () => void;
 }
 
+const LIST_HEADING = 'm-0 px-2.5 py-1 font-sans text-[11px] font-semibold text-dim';
+
+interface FolderRowProps {
+  folder: FolderSummary;
+  showPath?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+function FolderRow({ folder, showPath = false, disabled = false, onClick }: FolderRowProps) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 bg-transparent border-none text-left text-[13px] text-body cursor-pointer hover:bg-tint-hover hover:text-main"
+        title={showPath ? folder.path : undefined}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{folder.name}</span>
+          {showPath && (
+            <span className="block truncate font-mono text-[10px] text-dim">{folder.path}</span>
+          )}
+        </span>
+        {folder.is_graph && <span className="shrink-0 text-[11px] text-accent">Graph</span>}
+      </button>
+    </li>
+  );
+}
+
 /** Finds a folder on this computer and opens it as the library. */
 export default function FolderPicker({ onClose, onOpened }: FolderPickerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const latest = useRef(0);
   const [folder, setFolder] = useState<Folder | null>(null);
+  // Shown until the user looks in another folder.
+  const [recent, setRecent] = useState<FolderSummary[]>([]);
   const [path, setPath] = useState('');
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
@@ -27,9 +60,13 @@ export default function FolderPicker({ onClose, onOpened }: FolderPickerProps) {
     const request = ++latest.current;
     setError('');
     try {
-      const found = await loadFolder(next);
+      const [found, opened] = await Promise.all([
+        loadFolder(next),
+        next === undefined ? loadRecentFolders() : []
+      ]);
       if (request !== latest.current) return;
       setFolder(found);
+      setRecent(opened);
       setPath(found.path);
       // The button that was pressed is gone, so keep the keyboard's place in the new list.
       list.current?.scrollTo(0, 0);
@@ -49,12 +86,11 @@ export default function FolderPicker({ onClose, onOpened }: FolderPickerProps) {
     void show(path.trim());
   };
 
-  const open = async () => {
-    if (!folder) return;
+  const open = async (chosen: string) => {
     setOpening(true);
     setError('');
     try {
-      await openLibrary(folder.path);
+      await openLibrary(chosen);
       onOpened();
     } catch (err) {
       setError((err as Error).message);
@@ -108,28 +144,37 @@ export default function FolderPicker({ onClose, onOpened }: FolderPickerProps) {
           </button>
         </form>
 
-        <ul
+        <div
           ref={list}
           tabIndex={-1}
-          aria-label="Folders"
-          className="flex-1 min-h-0 overflow-y-auto m-0 p-1.5 list-none outline-none"
+          className="flex-1 min-h-0 overflow-y-auto p-1.5 outline-none"
         >
-          {folder?.folders.map((inner) => (
-            <li key={inner.path}>
-              <button
-                type="button"
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 bg-transparent border-none text-left text-[13px] text-body cursor-pointer hover:bg-tint-hover hover:text-main"
-                onClick={() => void show(inner.path)}
-              >
-                <span className="min-w-0 flex-1 truncate">{inner.name}</span>
-                {inner.is_graph && <span className="shrink-0 text-[11px] text-accent">Graph</span>}
-              </button>
-            </li>
-          ))}
-          {folder?.folders.length === 0 && (
-            <li className="px-2.5 py-1.5 text-[13px] text-dim">No folders in here.</li>
+          {recent.length > 0 && (
+            <>
+              <h3 className={LIST_HEADING}>Recent</h3>
+              <ul aria-label="Recent folders" className="m-0 mb-2 p-0 list-none">
+                {recent.map((opened) => (
+                  <FolderRow
+                    key={opened.path}
+                    folder={opened}
+                    showPath
+                    disabled={opening}
+                    onClick={() => void open(opened.path)}
+                  />
+                ))}
+              </ul>
+              <h3 className={LIST_HEADING}>In this folder</h3>
+            </>
           )}
-        </ul>
+          <ul aria-label="Folders" className="m-0 p-0 list-none">
+            {folder?.folders.map((inner) => (
+              <FolderRow key={inner.path} folder={inner} onClick={() => void show(inner.path)} />
+            ))}
+            {folder?.folders.length === 0 && (
+              <li className="px-2.5 py-1.5 text-[13px] text-dim">No folders in here.</li>
+            )}
+          </ul>
+        </div>
 
         {error && (
           <p
@@ -161,7 +206,7 @@ export default function FolderPicker({ onClose, onOpened }: FolderPickerProps) {
             type="button"
             className="btn btn-primary"
             disabled={!folder || opening}
-            onClick={() => void open()}
+            onClick={() => folder && void open(folder.path)}
           >
             Open
           </button>

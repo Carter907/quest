@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"os"
 	"os/exec"
@@ -80,6 +81,39 @@ func TestBadCommands(t *testing.T) {
 		out, err := cmd.Output()
 		if err == nil || !strings.Contains(stderr.String(), tt.want) || len(out) != 0 {
 			t.Errorf("quest %v: err %v, stdout %q, stderr %q", tt.args, err, out, stderr.String())
+		}
+	}
+}
+
+func TestServeReopensLastFolder(t *testing.T) {
+	lib := t.TempDir()
+	var env []string
+	for _, args := range [][]string{{"serve", lib, "--port", "0"}, {"serve", "--port", "0"}} {
+		cmd := questCommand(t, args...)
+		if env == nil {
+			env = cmd.Env
+		}
+		cmd.Env = env // the same config folder both times
+		var stderr strings.Builder
+		cmd.Stderr = &stderr
+		stdout, err := cmd.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		printed := ""
+		for lines := bufio.NewScanner(stdout); !strings.Contains(printed, "/open?token=") && lines.Scan(); {
+			printed += lines.Text() + "\n"
+		}
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait() // it was killed, so this is always an error
+		if strings.Contains(stderr.String(), "built without the browser app") {
+			t.Skip("needs the browser app")
+		}
+		if !strings.Contains(printed, "/open?token=") || strings.Contains(printed, "Reopening "+lib+"\n") != (len(args) == 3) {
+			t.Errorf("quest %v printed %q, %q", args, printed, stderr.String())
 		}
 	}
 }

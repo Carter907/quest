@@ -27,8 +27,8 @@ const usage = `quest works with a library of Quest graphs on this computer.
 Usage:
   quest check [graph]   Find problems in a graph's guides, links, questions, quizzes and curriculums
   quest mcp <library>   Let Claude work with the library, over standard input and output
-  quest serve <library> [--port 4180]
-                        Open the library in a browser on this computer
+  quest serve [library] [--port 4180]
+                        Open the library in a browser on this computer. Without one, reopen the last
 
 <graph> is one graph's folder, and is the current folder if you leave it out. "quest check" exits with 1 if it
 finds errors. It can't tell whether an answer is right.
@@ -118,14 +118,14 @@ func runMCP(args []string) error {
 	if err != nil {
 		return err
 	}
-	learners, err := learnersDir()
+	config, err := configDir()
 	if err != nil {
 		return err
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	server := mcpserver.New(lib, learners, version())
+	server := mcpserver.New(lib, learnersDir(config), version())
 	// Standard output carries the protocol, so nothing else may print to it.
 	if err := server.Run(ctx, &mcp.StdioTransport{}); err != nil && ctx.Err() == nil {
 		return err
@@ -150,26 +150,37 @@ func runServe(args []string) error {
 		}
 		folders = append(folders, flags.Arg(0))
 	}
-	if len(folders) != 1 {
+	if len(folders) > 1 {
 		return errors.New("quest serve needs one library folder")
+	}
+	config, err := configDir()
+	if err != nil {
+		return err
+	}
+	recent := library.NewRecent(filepath.Join(config, "recent-folders.json"))
+	if len(folders) == 0 {
+		if folders = recent.List(); len(folders) == 0 {
+			return errors.New("quest serve needs one library folder the first time. After that, it can reopen the last one")
+		}
+		fmt.Printf("Reopening %s\n\n", folders[0])
 	}
 	lib, err := library.Open(folders[0])
 	if err != nil {
 		return err
 	}
-	learners, err := learnersDir()
-	if err != nil {
-		return err
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return webserver.Run(ctx, lib, learners, frontend.Files(), *port, os.Stdout)
+	return webserver.Run(ctx, lib, recent, learnersDir(config), frontend.Files(), *port, os.Stdout)
 }
 
-// learnersDir is the private folder of learners, which every library shares.
-func learnersDir() (string, error) {
-	configDir, err := os.UserConfigDir()
-	return filepath.Join(configDir, "quest", "learners"), err
+// configDir is the user's private folder for what every library shares.
+func configDir() (string, error) {
+	dir, err := os.UserConfigDir()
+	return filepath.Join(dir, "quest"), err
+}
+
+func learnersDir(config string) string {
+	return filepath.Join(config, "learners")
 }
 
 func version() string {

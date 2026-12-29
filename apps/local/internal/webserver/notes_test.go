@@ -22,7 +22,7 @@ func TestNotes(t *testing.T) {
 	root := t.TempDir()
 	lib, learners := filepath.Join(root, "lib"), filepath.Join(root, "config", "quest", "learners")
 	writeFiles(t, lib, map[string]string{"demo/manifest.yaml": "title: Demo\nscopes: [concept]\n"})
-	h := newHandler(openTestLibrary(t, lib), learners, testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, lib), testRecent(t), learners, testApp, 4180, testToken)
 
 	for target, dir := range map[string]string{
 		"/api/libraries/" + libraryID(lib) + "/styles": filepath.Join(lib, ".quest", "styles"),

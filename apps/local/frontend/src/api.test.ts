@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGraph, loadFolder, loadLibrary, NoteApi, openLibrary } from './api';
+import { createGraph, loadFolder, loadLibrary, loadRecentFolders, NoteApi, openLibrary } from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,11 +41,13 @@ describe('libraries', () => {
     });
     await loadFolder();
     await loadFolder('/home/me/C & C++ #1');
+    await loadRecentFolders();
     await openLibrary('C:\\Graphs');
     await createGraph('lib1', 'knots', { title: 'Knots' });
     expect(requests).toEqual([
       ['GET', '/api/folders?path=', undefined],
       ['GET', '/api/folders?path=%2Fhome%2Fme%2FC%20%26%20C%2B%2B%20%231', undefined],
+      ['GET', '/api/folders/recent', undefined],
       ['POST', '/api/library', '{"path":"C:\\\\Graphs"}'],
       [
         'POST',

@@ -28,13 +28,14 @@ One new Go program, `quest`, has three commands. All use `qst-core`:
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
 - **`quest check [graph]`** runs the same checks as the server from a terminal.
-- **`quest serve <library>`** serves the browser app and its API, and sends file changes to the page as they happen.
+- **`quest serve [library]`** serves the browser app and its API, and sends file changes to the page as they happen.
 
 `qst` and `qst-web` stay. The published viewer and its data contracts don't change.
 
 | Data | Location |
 |---|---|
 | Learners | `quest/learners/*.md` in the user's private config folder. Never written into a graph. |
+| Recent folders | `quest/recent-folders.json` in the user's private config folder |
 | Teaching styles | `<library>/.quest/styles/*.md`, tracked in Git |
 | A graph's own rules | `.plans/style-guide.md` in the graph |
 | Style choice, plan and approval | The graph's `.plans/` folder, so the graph format doesn't change |
@@ -93,7 +94,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] Check the new app against a list of Studio's features. Reading, practice, quizzes, curriculums, dictation, live updates and every editor match, because both apps share that code. The rest is below.
 - [ ] Close the gaps:
   - [ ] **Downloads:** `quest` has to be built from source. Studio has downloads for Windows, macOS and Linux.
-  - [ ] **Recent folders:** `quest serve` needs a folder each time it starts. Studio reopens the last graph and lists the last ten.
+  - [x] **Recent folders:** `quest serve` without a folder reopens the last one, and Open Folder lists the others, up to ten in all.
   - [x] **Graphs with a broken file:** if a questions, quiz or curriculum file can't be read, the library page says so and opens the graph in Edit.
   - [x] **Graph settings:** a button beside the graph's title in Edit.
   - [x] **HTML course files:** pictures in the same folder load. Scripts are blocked on purpose.

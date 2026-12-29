@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 )
 
@@ -100,7 +101,7 @@ func TestSwitchLibrary(t *testing.T) {
 		"second/demo/One.md":        guide,
 	})
 	first, second := filepath.Join(root, "first"), filepath.Join(root, "second")
-	h := newHandler(openTestLibrary(t, first), t.TempDir(), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, first), testRecent(t), t.TempDir(), testApp, 4180, testToken)
 	graphsURL := func(library string) string { return "/api/libraries/" + libraryID(library) + "/graphs" }
 	switchTo := func(path string) *httptest.ResponseRecorder {
 		return send(h, "POST", "/api/library", body(toJSON(t, switchLibraryRequest{Path: path})))
@@ -150,6 +151,47 @@ func TestSwitchLibrary(t *testing.T) {
 	}
 	if got := get[[]graphSummaryDTO](t, h, graphsURL(first)); got[0].Title != "First" {
 		t.Errorf("graphs: %+v", got)
+	}
+}
+
+func TestRecentFolders(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"first/notes.txt": "x", "graph/manifest.yaml": "title: Graph\n"})
+	first, single := filepath.Join(root, "first"), filepath.Join(root, "graph")
+	h := testHandler(t, first)
+	check := func(want ...subfolderDTO) {
+		t.Helper()
+		got := get[[]subfolderDTO](t, h, "/api/folders/recent")
+		if got == nil || len(got) != len(want) || len(want) > 0 && !reflect.DeepEqual(got, want) {
+			t.Errorf("got %+v, want %+v", got, want)
+		}
+	}
+	open := func(path string, status int) {
+		t.Helper()
+		if w := send(h, "POST", "/api/library", body(toJSON(t, switchLibraryRequest{Path: path}))); w.Code != status {
+			t.Fatalf("%s: got %d %q", path, w.Code, w.Body)
+		}
+	}
+
+	check()
+	open(single, http.StatusOK)
+	open(filepath.Join(root, "gone"), http.StatusBadRequest)
+	check(subfolderDTO{Name: "first", Path: first})
+	open(first, http.StatusOK)
+	check(subfolderDTO{Name: "graph", Path: single, IsGraph: true})
+	if w := send(h, "GET", "/api/folders/recent", func(r *http.Request) { r.Header.Del("Cookie") }); w.Code != http.StatusUnauthorized {
+		t.Errorf("without the cookie: got %d %q", w.Code, w.Body)
+	}
+}
+
+func TestOpensWithoutSavingRecentFolders(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"file": "x", "next/notes.txt": "x"})
+	recent := library.NewRecent(filepath.Join(root, "file", "recent.json")) // a file can't hold another
+	h := newHandler(openTestLibrary(t, root), recent, t.TempDir(), testApp, 4180, testToken)
+	next := filepath.Join(root, "next")
+	if w := send(h, "POST", "/api/library", body(toJSON(t, switchLibraryRequest{Path: next}))); w.Code != http.StatusOK {
+		t.Errorf("got %d %q", w.Code, w.Body)
 	}
 }
 

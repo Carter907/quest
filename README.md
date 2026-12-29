@@ -72,7 +72,7 @@ make build-local && ./apps/local/bin/quest serve ./examples   # prints a link
 make local-dev                                                # then open that link with port 5173 instead of 4180
 ```
 
-To try it without live reload, run only the first command and open its link.
+To try it without live reload, run only the first command and open its link. Without a folder, `quest serve` reopens the last one.
 
 ## Publish a graph
 

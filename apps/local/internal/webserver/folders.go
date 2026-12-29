@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -60,6 +61,24 @@ func (s *server) getFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, folder)
+}
+
+// remember adds a library to the recent folders. Failing to must not stop it from opening.
+func (s *server) remember(lib *library.Library) {
+	if err := s.recent.Add(lib.Root()); err != nil {
+		log.Printf("can't save the list of recent folders: %v", err)
+	}
+}
+
+// getRecentFolders lists the folders that the user opened before the current library, newest first.
+func (s *server) getRecentFolders(w http.ResponseWriter, _ *http.Request) {
+	out := []subfolderDTO{}
+	for _, path := range s.recent.List() {
+		if path != s.current.Load().library.Root() {
+			out = append(out, subfolderDTO{Name: filepath.Base(path), Path: path, IsGraph: graph.IsGraph(path)})
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func readFolder(path string) (*folderDTO, error) {

@@ -28,14 +28,20 @@ export interface Library {
   is_graph: boolean;
 }
 
-/** Matches apps/local/internal/webserver/folders.go. */
+// These match apps/local/internal/webserver/folders.go.
+export interface FolderSummary {
+  name: string;
+  path: string;
+  is_graph: boolean;
+}
+
 export interface Folder {
   path: string;
   /** Empty at the top of a drive. */
   parent: string;
   is_graph: boolean;
   graph_count: number;
-  folders: { name: string; path: string; is_graph: boolean }[];
+  folders: FolderSummary[];
 }
 
 /** Matches Summary in packages/qst-core/notes. */
@@ -119,6 +125,11 @@ export function openLibrary(path: string): Promise<Library> {
 /** Lists the folders in any folder on this computer. Leave the path out for the library's own. */
 export function loadFolder(path = ''): Promise<Folder> {
   return request(`/api/folders?path=${encodeURIComponent(path)}`);
+}
+
+/** Lists the folders that were open before the current library, newest first. */
+export function loadRecentFolders(): Promise<FolderSummary[]> {
+  return request('/api/folders/recent');
 }
 
 function graphsUrl(library: string): string {

@@ -26,8 +26,9 @@ import (
 const contentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; " +
 	"img-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
 
-// Run serves the library, and the learners in learnersDir, until ctx ends. It prints the link that opens the app to out. A port of 0 picks a free one.
-func Run(ctx context.Context, lib *library.Library, learnersDir string, app fs.FS, port int, out io.Writer) error {
+// Run serves the library, and the learners in learnersDir, until ctx ends. It adds each library it opens to recent, and
+// prints the link that opens the app to out. A port of 0 picks a free one.
+func Run(ctx context.Context, lib *library.Library, recent *library.Recent, learnersDir string, app fs.FS, port int, out io.Writer) error {
 	if _, err := fs.Stat(app, "index.html"); err != nil {
 		return errors.New(`this quest was built without the browser app: run "make build-local" in the quest repository`)
 	}
@@ -39,7 +40,7 @@ func Run(ctx context.Context, lib *library.Library, learnersDir string, app fs.F
 	port = listener.Addr().(*net.TCPAddr).Port
 	token := rand.Text()
 	server := &http.Server{
-		Handler:           newHandler(lib, learnersDir, app, port, token),
+		Handler:           newHandler(lib, recent, learnersDir, app, port, token),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Pages that watch for changes keep a request open, which has to end when quest stops.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -72,9 +73,10 @@ type server struct {
 	whisper *whisper.Transcriber
 	// current is the library that the app shows now.
 	current atomic.Pointer[openLibrary]
+	recent  *library.Recent
 }
 
-func newHandler(lib *library.Library, learnersDir string, app fs.FS, port int, token string) http.Handler {
+func newHandler(lib *library.Library, recent *library.Recent, learnersDir string, app fs.FS, port int, token string) http.Handler {
 	s := &server{
 		app:   app,
 		hosts: []string{fmt.Sprintf("127.0.0.1:%d", port), fmt.Sprintf("localhost:%d", port)},
@@ -82,12 +84,15 @@ func newHandler(lib *library.Library, learnersDir string, app fs.FS, port int, t
 		cookie:  fmt.Sprintf("quest_%d", port),
 		token:   token,
 		whisper: whisper.NewTranscriber(),
+		recent:  recent,
 	}
 	s.current.Store(newOpenLibrary(lib))
+	s.remember(lib)
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/library", s.getLibrary)
 	api.HandleFunc("POST /api/library", s.switchLibrary)
 	api.HandleFunc("GET /api/folders", s.getFolder)
+	api.HandleFunc("GET /api/folders/recent", s.getRecentFolders)
 	api.HandleFunc("GET /api/dictation", s.getDictation)
 	api.HandleFunc("POST /api/dictation", s.transcribe)
 	api.HandleFunc("/api/libraries/{library}/", s.serveLibrary)

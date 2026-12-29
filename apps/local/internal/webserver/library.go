@@ -142,6 +142,7 @@ func (s *server) switchLibrary(w http.ResponseWriter, r *http.Request) {
 	if next.id != s.current.Load().id {
 		close(s.current.Swap(next).closed)
 	}
+	s.remember(lib)
 	writeJSON(w, http.StatusOK, next.describe())
 }
 
