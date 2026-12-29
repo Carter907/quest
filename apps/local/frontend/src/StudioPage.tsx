@@ -18,6 +18,7 @@ import ModeSwitch from './ModeSwitch';
 import { graphPath, studioPath } from './routes';
 import { ServerClient } from './studioClient';
 import { currentRoute, leaveEditor, openRoute } from './studioRoute';
+import { useMarkOpened } from './useMarkOpened';
 
 configure({ enforceActions: 'never' });
 
@@ -26,6 +27,7 @@ const LINK = 'text-muted no-underline hover:text-main hover:underline underline-
 /** Edits one graph. */
 const StudioPage = observer(function StudioPage({ library, name }: GraphPageProps) {
   const [store] = useState(() => new StudioStore(new ServerClient(library, name)));
+  useMarkOpened(library, name);
   const [ready, setReady] = useState(false);
   const title = store.graph?.title;
 

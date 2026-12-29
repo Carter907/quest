@@ -37,6 +37,7 @@ One new Go program, `quest`, has three commands. All use `qst-core`:
 |---|---|
 | Learners | `quest/learners/*.md` in the user's private config folder. Never written into a graph. |
 | Recent folders | `quest/recent-folders.json` in the user's private config folder |
+| When graphs were opened | `quest/opened-graphs.json` in the user's private config folder |
 | Teaching styles | `<library>/.quest/styles/*.md`, tracked in Git |
 | A graph's own rules | `.plans/style-guide.md` in the graph |
 | Style choice, plan and approval | The graph's `.plans/` folder, so the graph format doesn't change |

@@ -162,6 +162,7 @@ func runServe(args []string) error {
 		return err
 	}
 	recent := library.NewRecent(filepath.Join(config, "recent-folders.json"))
+	opened := library.NewOpened(filepath.Join(config, "opened-graphs.json"))
 	if len(folders) == 0 {
 		if folders = recent.List(); len(folders) == 0 {
 			return errors.New("quest serve needs one library folder the first time. After that, it can reopen the last one")
@@ -174,7 +175,7 @@ func runServe(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return webserver.Run(ctx, lib, recent, learnersDir(config), frontend.Files(), *port, os.Stdout)
+	return webserver.Run(ctx, lib, recent, opened, learnersDir(config), frontend.Files(), *port, os.Stdout)
 }
 
 // configDir is the user's private folder for what every library shares.

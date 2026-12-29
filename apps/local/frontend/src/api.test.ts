@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGraph, loadFolder, loadLibrary, loadRecentFolders, NoteApi, openLibrary } from './api';
+import {
+  createGraph,
+  GraphApi,
+  loadFolder,
+  loadLibrary,
+  loadRecentFolders,
+  NoteApi,
+  openLibrary
+} from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -82,5 +90,17 @@ describe('NoteApi', () => {
       ['GET', `${style}/uses`, undefined],
       ['POST', `${style}/delete`, '{"base_revision":"r2"}']
     ]);
+  });
+});
+
+describe('GraphApi', () => {
+  it('marks a graph in a folder as opened', async () => {
+    const requests: unknown[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push([init?.method, url]);
+      return new Response('{}');
+    });
+    await new GraphApi('lib1', 'Maps/PostGIS').markOpened();
+    expect(requests).toEqual([['POST', '/api/libraries/lib1/graphs/Maps%2FPostGIS/opened']]);
   });
 });

@@ -16,12 +16,16 @@ import type {
 export interface GraphSummary {
   /** The graph's folder, such as `calculus` or `Maps/PostGIS`. */
   name: string;
+  /** The library folder that holds the graph, or empty if the library itself does. */
+  folder: string;
   title: string;
   description: string;
   guide_count: number;
   question_count: number;
   quiz_count: number;
   curriculum_count: number;
+  /** When the graph was last opened or practiced, or empty. */
+  last_used: string;
   /** What can't be read, or empty. A graph that has one opens only in the editor, if `can_edit` is true. */
   problem: string;
   can_edit: boolean;
@@ -217,6 +221,11 @@ export class GraphApi {
 
   constructor(library: string, name: string) {
     this.root = `${graphsUrl(library)}/${encodeURIComponent(name)}`;
+  }
+
+  /** Saves that the user opened the graph. */
+  async markOpened(): Promise<void> {
+    await request(`${this.root}/opened`, { method: 'POST' });
   }
 
   overview(): Promise<GraphOverview> {

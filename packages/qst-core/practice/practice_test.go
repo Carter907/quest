@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestPracticeHistoryEmptyWorkspace(t *testing.T) {
@@ -233,5 +234,37 @@ func TestCurriculumLifecyclePracticeCascades(t *testing.T) {
 	qHist, _ := GetQuizHistory(dir)
 	if len(hist) != 1 || len(qHist) != 1 {
 		t.Fatalf("expected guide and quiz practice records preserved, got hist=%d qHist=%d", len(hist), len(qHist))
+	}
+}
+
+func TestLastPracticed(t *testing.T) {
+	for name, tt := range map[string]struct{ history, want string }{
+		"nothing":    {`{}`, ""},
+		"question":   {`{"records": {"a": {"last_practiced_at": "2026-03-01T00:00:00Z"}, "b": {"last_practiced_at": "2026-02-01T00:00:00Z"}}}`, "2026-03-01T00:00:00Z"},
+		"quiz":       {`{"records": {"a": {"last_practiced_at": "2026-03-01T00:00:00Z"}}, "quiz_records": {"q::a": {"last_practiced_at": "2026-04-01T00:00:00Z"}}}`, "2026-04-01T00:00:00Z"},
+		"curriculum": {`{"curriculum_progress": {"c::signoff::a": {"updated_at": "2026-05-01T00:00:00Z"}}}`, "2026-05-01T00:00:00Z"},
+		"time zones": {`{"records": {"a": {"last_practiced_at": "2026-03-01T01:00:00+05:00"}, "b": {"last_practiced_at": "2026-02-28T23:00:00Z"}}}`, "2026-02-28T23:00:00Z"},
+		"bad date":   {`{"records": {"a": {"last_practiced_at": "yesterday"}}}`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(getPracticeHistoryPath(dir), []byte(tt.history), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, err := LastPracticed(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.want == "" {
+				if !got.IsZero() {
+					t.Errorf("got %v", got)
+				}
+			} else if want, _ := time.Parse(time.RFC3339, tt.want); !got.Equal(want) {
+				t.Errorf("got %v, want %v", got, want)
+			}
+		})
+	}
+	if got, err := LastPracticed(t.TempDir()); err != nil || !got.IsZero() {
+		t.Errorf("without progress: %v, %v", got, err)
 	}
 }

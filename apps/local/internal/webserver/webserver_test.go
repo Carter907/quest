@@ -57,11 +57,15 @@ func testRecent(t *testing.T) *library.Recent {
 	return library.NewRecent(filepath.Join(t.TempDir(), "recent.json"))
 }
 
+func testOpened(t *testing.T) *library.Opened {
+	return library.NewOpened(filepath.Join(t.TempDir(), "opened.json"))
+}
+
 // testLibrary is the ID of the library in testHandler, so that tests don't depend on where their folders are.
 const testLibrary = "open"
 
 func testHandler(t *testing.T, root string) http.Handler {
-	h := newHandler(openTestLibrary(t, root), testRecent(t), filepath.Join(t.TempDir(), "learners"), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, root), testRecent(t), testOpened(t), filepath.Join(t.TempDir(), "learners"), testApp, 4180, testToken)
 	id := libraryID(root)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = strings.Replace(r.URL.Path, "/libraries/"+testLibrary+"/", "/libraries/"+id+"/", 1)
@@ -281,7 +285,7 @@ func TestRun(t *testing.T) {
 	out, in := io.Pipe()
 	stopped := make(chan error, 1)
 	go func() {
-		stopped <- Run(ctx, openTestLibrary(t, root), testRecent(t), t.TempDir(), testApp, 0, in)
+		stopped <- Run(ctx, openTestLibrary(t, root), testRecent(t), testOpened(t), t.TempDir(), testApp, 0, in)
 		_ = in.Close()
 	}()
 
@@ -349,7 +353,7 @@ func TestRun(t *testing.T) {
 }
 
 func TestRunWithoutApp(t *testing.T) {
-	err := Run(context.Background(), openTestLibrary(t, t.TempDir()), testRecent(t), t.TempDir(), fstest.MapFS{".keep": {}}, 0, io.Discard)
+	err := Run(context.Background(), openTestLibrary(t, t.TempDir()), testRecent(t), testOpened(t), t.TempDir(), fstest.MapFS{".keep": {}}, 0, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "make build-local") {
 		t.Errorf("got %v", err)
 	}

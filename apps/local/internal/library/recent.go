@@ -71,23 +71,27 @@ func (r *Recent) Add(folder string) error {
 	defer r.mu.Unlock()
 	others := slices.DeleteFunc(r.list(), func(other string) bool { return SameFolder(other, folder) })
 	folders := append([]string{folder}, others...)
-	data, err := json.MarshalIndent(folders[:min(len(folders), maxRecent)], "", "  ")
+	return savePrivate(r.file, folders[:min(len(folders), maxRecent)])
+}
+
+// savePrivate writes a value as JSON to a file that only the user can read. It replaces the file in one step, so that
+// another running copy never reads half of it.
+func savePrivate(file string, value any) error {
+	data, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
 		return err
 	}
-
-	dir := filepath.Dir(r.file)
+	dir := filepath.Dir(file)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	// Replace the file in one step, so that another running copy never reads half of it.
-	temp, err := os.CreateTemp(dir, ".recent-*")
+	temp, err := os.CreateTemp(dir, ".save-*")
 	if err != nil {
 		return err
 	}
 	_, err = temp.Write(data)
 	if err = errors.Join(err, temp.Close()); err == nil {
-		err = os.Rename(temp.Name(), r.file)
+		err = os.Rename(temp.Name(), file)
 	}
 	if err != nil {
 		return errors.Join(err, os.Remove(temp.Name()))

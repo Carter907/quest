@@ -218,6 +218,31 @@ func SetCurriculumCheck(dirPath string, key string, completed bool) (map[string]
 	return store.CurriculumProgress, nil
 }
 
+// LastPracticed returns when a question was last answered or a curriculum item last changed. It is the zero time if the
+// graph has no progress.
+func LastPracticed(dirPath string) (time.Time, error) {
+	store, err := loadHistory(dirPath)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var last time.Time
+	note := func(saved string) {
+		if at, err := time.Parse(time.RFC3339, saved); err == nil && at.After(last) {
+			last = at
+		}
+	}
+	for _, rec := range store.Records {
+		note(rec.LastPracticedAt)
+	}
+	for _, rec := range store.QuizRecords {
+		note(rec.LastPracticedAt)
+	}
+	for _, check := range store.CurriculumProgress {
+		note(check.UpdatedAt)
+	}
+	return last, nil
+}
+
 // CountRecordsForGuide counts practice records associated with guideID.
 func CountRecordsForGuide(dirPath string, guideID string) (int, error) {
 	store, err := loadHistory(dirPath)

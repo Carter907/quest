@@ -10,6 +10,7 @@ import { GraphBackend } from './graphBackend';
 import { watchGraph } from './liveUpdates';
 import ModeSwitch from './ModeSwitch';
 import { graphPath, studioPath } from './routes';
+import { useMarkOpened } from './useMarkOpened';
 
 configure({ enforceActions: 'never' });
 
@@ -42,6 +43,7 @@ const EditSwitch = observer(function EditSwitch({ name, store }: { name: string;
 /** Reads, practices and follows one graph. */
 export default function GraphPage({ library, name }: GraphPageProps) {
   const [{ backend, store }] = useState(() => openGraph(library, name));
+  useMarkOpened(library, name);
   useEffect(
     () =>
       watchGraph(backend.changesUrl, async (now, before) => {

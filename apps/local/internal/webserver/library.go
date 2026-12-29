@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
 )
@@ -17,6 +20,7 @@ import (
 // a request that has started always finishes in the library it was meant for.
 type openLibrary struct {
 	library *library.Library
+	opened  *library.Opened
 	// id is part of the address of every graph. It keeps a page that is still open from an earlier library away from a
 	// graph with the same name in this one.
 	id  string
@@ -31,12 +35,13 @@ func libraryID(root string) string {
 	return fmt.Sprintf("%x", hash[:8])
 }
 
-func newOpenLibrary(lib *library.Library) *openLibrary {
-	l := &openLibrary{library: lib, id: libraryID(lib.Root()), closed: make(chan struct{})}
+func newOpenLibrary(lib *library.Library, opened *library.Opened) *openLibrary {
+	l := &openLibrary{library: lib, opened: opened, id: libraryID(lib.Root()), closed: make(chan struct{})}
 	api := http.NewServeMux()
 	api.HandleFunc("GET /graphs", l.getGraphs)
 	api.HandleFunc("POST /graphs", l.createGraph)
 	api.HandleFunc("GET /graphs/{graph}", serveGraph(l, loadGraph))
+	api.HandleFunc("POST /graphs/{graph}/opened", l.markOpened)
 	api.HandleFunc("GET /graphs/{graph}/guides/{guide}", serveGraph(l, loadGuide))
 	api.HandleFunc("GET /graphs/{graph}/questions", serveGraph(l, loadQuestions))
 	api.HandleFunc("GET /graphs/{graph}/quizzes/{quiz}", serveGraph(l, loadQuiz))
@@ -107,13 +112,17 @@ type libraryDTO struct {
 
 type graphSummaryDTO struct {
 	// Name is the graph's folder, such as "calculus" or "Maps/PostGIS".
-	Name            string `json:"name"`
+	Name string `json:"name"`
+	// Folder is the library folder that holds the graph, or empty if the library itself does.
+	Folder          string `json:"folder"`
 	Title           string `json:"title"`
 	Description     string `json:"description"`
 	GuideCount      int    `json:"guide_count"`
 	QuestionCount   int    `json:"question_count"`
 	QuizCount       int    `json:"quiz_count"`
 	CurriculumCount int    `json:"curriculum_count"`
+	// LastUsed is when the graph was last opened or practiced, or empty.
+	LastUsed string `json:"last_used"`
 	// Problem is what can't be read, or empty. A graph that has one opens only in the editor, if CanEdit is true.
 	Problem string `json:"problem"`
 	CanEdit bool   `json:"can_edit"`
@@ -142,7 +151,7 @@ func (s *server) switchLibrary(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	next := newOpenLibrary(lib)
+	next := newOpenLibrary(lib, s.opened)
 	if next.id != s.current.Load().id {
 		close(s.current.Swap(next).closed)
 	}
@@ -156,12 +165,16 @@ func (l *openLibrary) getGraphs(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	opened := l.opened.Dates()
 	out := make([]graphSummaryDTO, 0, len(names))
 	for _, name := range names {
-		summary, err := l.summarize(name)
+		summary, err := l.summarize(name, opened)
 		if err != nil {
 			// One broken graph mustn't hide the others.
 			summary = graphSummaryDTO{Name: name, Title: name, Problem: err.Error()}
+		}
+		if folder, _, nested := strings.Cut(name, "/"); nested {
+			summary.Folder = folder
 		}
 		out = append(out, summary)
 	}
@@ -186,7 +199,35 @@ func (l *openLibrary) createGraph(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
-func (l *openLibrary) summarize(name string) (graphSummaryDTO, error) {
+// markOpened saves when a page opened a graph. The page asks for it, because reading a graph's data can also mean that its
+// files changed.
+func (l *openLibrary) markOpened(w http.ResponseWriter, r *http.Request) {
+	dir, err := l.library.GraphDir(r.PathValue("graph"))
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	if err := l.opened.Add(dir, time.Now()); err != nil {
+		writeError(w, http.StatusInternalServerError, "can't save when the graph was opened: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct{}{})
+}
+
+// lastUsed returns when a graph was last opened or practiced, or an empty string. Progress that can't be read is left
+// out here, because opening the graph reports it.
+func lastUsed(dir string, opened library.OpenedDates) string {
+	last := opened.Of(dir)
+	if practiced, err := practice.LastPracticed(dir); err == nil && practiced.After(last) {
+		last = practiced
+	}
+	if last.IsZero() {
+		return ""
+	}
+	return last.UTC().Format(time.RFC3339)
+}
+
+func (l *openLibrary) summarize(name string, opened library.OpenedDates) (graphSummaryDTO, error) {
 	dir, err := l.library.GraphDir(name)
 	if err != nil {
 		return graphSummaryDTO{}, err
@@ -202,7 +243,8 @@ func (l *openLibrary) summarize(name string) (graphSummaryDTO, error) {
 		Name: name, Title: g.Title, Description: g.Description,
 		GuideCount: len(g.Guides), QuestionCount: len(questions),
 		QuizCount: len(quizList), CurriculumCount: len(curriculums),
-		CanEdit: true,
+		LastUsed: lastUsed(dir, opened),
+		CanEdit:  true,
 	}
 	if err := errors.Join(questionsErr, quizzesErr, curriculumsErr); err != nil {
 		summary.Problem = err.Error()
