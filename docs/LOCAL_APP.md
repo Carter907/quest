@@ -100,7 +100,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
   - [x] **HTML course files:** pictures in the same folder load. Scripts are blocked on purpose.
 - [ ] Try the downloads by hand:
   - [x] **Windows without WSL:** reading, editing, saving, live updates and `quest mcp` work on Windows 11 with Chrome. Dictation wasn't tried.
-  - [ ] **macOS:** releases only check that the Apple silicon download starts. The Intel one has never been run.
+  - [ ] **macOS:** needs a volunteer with a Mac. Until then, releases only check that the Apple silicon download starts, and the Intel one has never been run.
 - [x] Remove Studio and its build and release steps, after the maintainer agrees.
 
 These differences are expected to stay:
