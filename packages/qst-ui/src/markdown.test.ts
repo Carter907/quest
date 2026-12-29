@@ -3,7 +3,8 @@ import {
   addCopyButtons,
   parseMarkdownBlocksWithLines,
   renderMarkdownWithLatex,
-  rewriteImageSources
+  rewriteImageSources,
+  renderNote
 } from './markdown';
 
 describe('renderMarkdownWithLatex', () => {
@@ -187,5 +188,16 @@ describe('addCopyButtons', () => {
     for (const md of ['Use `x` here.', '```mermaid\ngraph TD\n  A --> B\n```']) {
       expect(render(md)).toBe(renderMarkdownWithLatex(md));
     }
+  });
+});
+
+describe('renderNote', () => {
+  it('shows HTML as text and still renders Markdown, code and math', () => {
+    const html = renderNote('Needs #include <stdio.h> and **care**: `a<b>` $x^2$');
+    expect(html).toContain('#include &lt;stdio.h&gt;');
+    expect(html).toContain('<strong>care</strong>');
+    expect(html).toContain('<code>a&lt;b&gt;</code>');
+    expect(html).toContain('katex');
+    expect(renderNote('<img src=x onerror=alert(1)>')).not.toContain('<img');
   });
 });

@@ -3,12 +3,33 @@ import type { QstBackend, QstCapabilities } from '@qst/ui/backend';
 import { encodePath, resolveImagePath } from '@qst/ui/imagePaths';
 import type { GraphOverview, practice, quiz } from '@qst/ui/models';
 import type { DataProvider } from '@qst/ui/stores/viewer/dataProvider';
-import { GraphApi, type Progress } from './api';
+import {
+  NoteOutdatedError,
+  type NoteInput,
+  type NotesBackend
+} from '@qst/ui/stores/viewer/notesBackend';
+import { ApiError, GraphApi, type Progress } from './api';
+
+/** Picks out the failures that mean a note was changed (409) or deleted (404) since the page read it. */
+function explainOutdated(err: unknown): never {
+  if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
+    throw new NoteOutdatedError();
+  }
+  throw err;
+}
 
 /** Gets a graph from `quest serve` and saves progress there. Nothing is cached, so guides are always up to date. */
 export class GraphBackend implements DataProvider, QstBackend {
   readonly capabilities: QstCapabilities = {
     mathliveFontsDir: '/assets/mathlive/fonts'
+  };
+
+  readonly notes: NotesBackend = {
+    loadNotes: () => this.api.notes(),
+    saveNote: (note: NoteInput) => this.api.saveNote(note).catch(explainOutdated),
+    deleteNote: async (id, updatedAt) => {
+      await this.api.deleteNote(id, updatedAt).catch(explainOutdated);
+    }
   };
 
   /** Set to a new value when an image changes, or the browser would keep showing the one it has. */

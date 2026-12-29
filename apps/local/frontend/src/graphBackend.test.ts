@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NoteOutdatedError } from '@qst/ui/stores/viewer/notesBackend';
 import { GraphBackend } from './graphBackend';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -55,6 +56,23 @@ describe('GraphBackend', () => {
     const { backend, problems } = serve([404, { error: 'damaged file' }]);
     expect(await backend.loadPracticeHistory()).toEqual({});
     expect(problems).toEqual(["Your saved progress couldn't be loaded: damaged file"]);
+  });
+
+  it('saves notes, and tells an outdated one from other failures', async () => {
+    const note = { id: 'n/1', guide_id: 'Loops', text: 'x', created_at: 't0', updated_at: 't1' };
+    const { backend, requests } = serve([200, note], [200, note], [409, {}], [404, {}], [500, { error: 'disk full' }]);
+    const { id, created_at, updated_at, ...fresh } = note;
+    await backend.notes.saveNote(fresh);
+    await backend.notes.saveNote(note);
+    const root = '/api/libraries/lib1/graphs/My%20graph/journal';
+    expect(requests).toEqual([
+      { url: root, method: 'POST', body: fresh },
+      { url: `${root}/n%2F1`, method: 'PUT', body: { ...fresh, updated_at: 't1' } }
+    ]);
+    await expect(backend.notes.saveNote(note)).rejects.toThrow(NoteOutdatedError);
+    await expect(backend.notes.deleteNote('n', 't1')).rejects.toThrow(NoteOutdatedError);
+    expect(requests.at(-1)).toMatchObject({ url: `${root}/n/delete`, body: { updated_at: 't1' } });
+    await expect(backend.notes.saveNote(note)).rejects.toThrow('disk full');
   });
 
   it('finds images and course files in the graph', () => {

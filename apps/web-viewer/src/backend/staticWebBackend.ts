@@ -8,12 +8,15 @@ import {
   recordQuizAttemptLocal,
   setCurriculumCheckLocal
 } from '@qst/ui/storage';
+import { BrowserNotes } from '@qst/ui/stores/viewer/browserNotes';
 import type { FetchDataProvider } from '../data/provider';
 
 export class StaticWebBackend implements QstBackend {
   readonly capabilities: QstCapabilities = {
     mathliveFontsDir: '/assets/mathlive/fonts'
   };
+
+  readonly notes = new BrowserNotes();
 
   private readonly provider: FetchDataProvider;
 

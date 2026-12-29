@@ -13,11 +13,25 @@ import QuizWorkspace from '../quizzes/QuizWorkspace';
 import CurriculumWorkspace from '../curriculums/CurriculumWorkspace';
 import GuideEnd from './GuideEnd';
 import Notices from './Notices';
+import NotesPanel from './NotesPanel';
 import ViewerTopBar from './ViewerTopBar';
 import Welcome from './Welcome';
 
 function buildPaletteActions(studio: ViewerStore): PaletteItem[] {
+  const { notes } = studio;
+  const noteActions: PaletteItem[] = notes
+    ? [
+        {
+          id: 'act-tab-notes',
+          label: 'Right Panel: Show Notes',
+          category: 'action',
+          action: () => studio.showNotes()
+        },
+        { id: 'act-new-note', label: 'New Note', category: 'action', action: notes.startNew }
+      ]
+    : [];
   return [
+    ...noteActions,
     {
       id: 'act-about-graph',
       label: 'About This Graph',
@@ -150,18 +164,40 @@ const Viewer = observer(function Viewer({
       studio.handleStudyKeydown(e);
     };
 
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (studio.notes?.draftChanged) e.preventDefault();
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
     window.addEventListener('keydown', handleGlobalKeydown);
     window.addEventListener('wheel', handleGlobalWheel, { passive: false });
     window.addEventListener('resize', handleResize);
     window.addEventListener('popstate', handlePopState);
 
     return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
       window.removeEventListener('keydown', handleGlobalKeydown);
       window.removeEventListener('wheel', handleGlobalWheel);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('popstate', handlePopState);
     };
   }, [studio]);
+
+  const { notes } = studio;
+  const extraTabs = notes && [
+    {
+      id: 'notes',
+      label: (
+        <>
+          Notes
+          {notes.guideNotes.length > 0 && (
+            <span className="font-mono text-[10px] text-dim">{notes.guideNotes.length}</span>
+          )}
+        </>
+      ),
+      content: <NotesPanel notes={notes} />
+    }
+  ];
 
   const { leftWidth: graphLeftWidth, rightWidth: graphRightWidth } =
     studio.layout.graphPanelWidths;
@@ -301,7 +337,7 @@ const Viewer = observer(function Viewer({
                     onReset={() => studio.layout.resetPanelWidth('graphRight')}
                   />
                 )}
-                <NodeInspector />
+                <NodeInspector extraTabs={extraTabs} />
               </div>
             )}
           </div>

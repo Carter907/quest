@@ -1,4 +1,4 @@
-import { marked, type Tokens } from 'marked';
+import { Marked, marked, type MarkedExtension, type Tokens } from 'marked';
 import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -20,7 +20,7 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-marked.use({
+const markedOptions: MarkedExtension = {
   gfm: true,
   breaks: true,
   renderer: {
@@ -47,13 +47,33 @@ marked.use({
       return `<pre><code>${escapeHtml(text)}</code></pre>\n`;
     }
   }
+};
+
+marked.use(markedOptions);
+
+/** Shows HTML as it was typed. */
+const markedWithoutHtml = new Marked(markedOptions, {
+  renderer: {
+    html({ text, block }: Tokens.HTML | Tokens.Tag): string {
+      return block ? `<p>${escapeHtml(text.trim())}</p>\n` : escapeHtml(text);
+    }
+  }
 });
+
+/** Renders a reader's own Markdown. HTML stays as text, so `#include <stdio.h>` doesn't lose its end. */
+export function renderNote(source: string): string {
+  return renderMarkdownWithLatex(source, false, markedWithoutHtml);
+}
 
 /**
  * Renders Markdown and LaTeX ($...$, $$...$$, \(...\), \[...\]) into safe HTML
  * while protecting fenced and inline code spans from LaTeX delimiter collisions.
  */
-export function renderMarkdownWithLatex(source: string, inlineOnly = false): string {
+export function renderMarkdownWithLatex(
+  source: string,
+  inlineOnly = false,
+  parser: Pick<Marked, 'parse' | 'parseInline'> = marked
+): string {
   if (!source || !source.trim()) {
     return '';
   }
@@ -112,8 +132,8 @@ export function renderMarkdownWithLatex(source: string, inlineOnly = false): str
 
   // 5. Parse Markdown with Marked
   let rendered = inlineOnly
-    ? (marked.parseInline(text) as string)
-    : (marked.parse(text) as string);
+    ? (parser.parseInline(text) as string)
+    : (parser.parse(text) as string);
 
   // 6. Restore rendered KaTeX HTML
   rendered = rendered.replace(/@@QST_MATH_(\d+)@@/g, (_, idxStr) => {

@@ -7,6 +7,7 @@ import type { PracticeStore } from './stores/practiceStore';
 import type { QuizStore } from './stores/quizStore';
 import type { LineRange } from './stores/segments';
 import type { WorkspaceMode } from './stores/types';
+import type { NotesBackend } from './stores/viewer/notesBackend';
 
 export interface QstCapabilities {
   mathliveFontsDir: string;
@@ -38,6 +39,9 @@ export interface QstBackend {
     checkKey: string,
     completed: boolean
   ): Promise<Record<string, boolean>>;
+
+  /** Omit when the app has no notes. */
+  readonly notes?: NotesBackend;
 
   resolveMaterialUrl?(dataPath?: string): string;
   /**

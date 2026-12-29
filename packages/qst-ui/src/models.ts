@@ -151,6 +151,28 @@ export namespace practice {
   }
 }
 
+export namespace journal {
+  /** Matches Note in packages/qst-core/journal. */
+  export interface NoteDTO {
+    id: string;
+    guide_id: string;
+    /** What the note is about. Left out if it's the whole guide. */
+    passages?: PassageDTO[];
+    /** Markdown. */
+    text: string;
+    created_at: string;
+    /** Also identifies this version of the note. */
+    updated_at: string;
+  }
+
+  export interface PassageDTO {
+    start: number;
+    end: number;
+    /** What the lines said, to find them again after the guide is edited. */
+    quote: string;
+  }
+}
+
 export namespace quizzes {
   export interface StandaloneQuizSummaryDTO {
     id: string;

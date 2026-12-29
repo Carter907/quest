@@ -1,6 +1,7 @@
 import { configure } from 'mobx';
 import { describe, expect, it } from 'vitest';
 import type { QstBackend } from '../../backend';
+import type { journal } from '../../models';
 import type { DataProvider } from './dataProvider';
 import { ViewerStore } from './viewerStore';
 
@@ -12,6 +13,7 @@ interface Files {
   quizzes: Record<string, string[]>;
   curriculums: Record<string, string[]>;
   problem?: string;
+  notes?: Record<string, journal.NoteDTO>;
 }
 
 const question = (id: string) => ({ id, guide_id: 'B', type: 'essay', prompt: id });
@@ -67,7 +69,8 @@ async function open(files: Files) {
       })),
     loadPracticeHistory: async () => ({}),
     loadQuizHistory: async () => ({}),
-    loadCurriculumChecks: async () => ({})
+    loadCurriculumChecks: async () => ({}),
+    notes: files.notes && { loadNotes: async () => structuredClone(files.notes) }
   };
   const store = new ViewerStore(source as DataProvider, source as unknown as QstBackend);
   await store.init();
@@ -79,6 +82,42 @@ const demo = (): Files => ({
   questions: ['q1', 'q2'],
   quizzes: { early: ['x'], late: ['y'] },
   curriculums: { plan: ['u1', 'u2'] }
+});
+
+describe('notes', () => {
+  const note = (guide_id: string, line: number, quote: string): journal.NoteDTO => ({
+    id: 'n',
+    guide_id,
+    passages: [{ start: line, end: line, quote }],
+    text: 'x',
+    created_at: '',
+    updated_at: ''
+  });
+
+  it('opens a note where its text is now', async () => {
+    const store = await open({ ...demo(), notes: { n: note('B', 1, 'third') } });
+    await store.openNote(store.notes!.notes.n);
+    expect(store.selectedGuideId).toBe('B');
+    expect(store.selectedRanges).toEqual([{ start: 5, end: 5 }]);
+    await store.openNote(store.notes!.notes.n); // again, with the guide open
+    expect(store.selectedRanges).toEqual([{ start: 5, end: 5 }]);
+  });
+
+  it('follows edits to the guide and the notes', async () => {
+    const files = { ...demo(), notes: { n: note('B', 1, 'first') } };
+    const store = await open(files);
+    store.setWorkspaceMode('graph');
+    await store.selectGuide('B');
+    files.guides.B = 'new\n\nfirst';
+    files.notes.n.text = 'renamed elsewhere';
+    await store.refresh();
+    expect(store.notes!.guideNotes[0].text).toBe('renamed elsewhere');
+    expect(store.notes!.places.get('n')).toEqual({ ranges: [{ start: 3, end: 3 }], missing: [] });
+  });
+
+  it('is left out of an app without them', async () => {
+    expect((await open(demo())).notes).toBeUndefined();
+  });
 });
 
 describe('refresh', () => {

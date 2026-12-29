@@ -1,7 +1,16 @@
 import type { DictationStatus } from '@qst/ui/stores/dictationStore';
+import type { NoteInput } from '@qst/ui/stores/viewer/notesBackend';
 import type { NoteKind } from './routes';
 import type { graph as graphEdits } from '@qst/editor/models';
-import type { curriculum, graph, GraphOverview, practice, quiz, quizzes } from '@qst/ui/models';
+import type {
+  curriculum,
+  graph,
+  GraphOverview,
+  journal,
+  practice,
+  quiz,
+  quizzes
+} from '@qst/ui/models';
 
 // These match apps/local/internal/webserver/library.go.
 export interface GraphSummary {
@@ -236,6 +245,24 @@ export class GraphApi {
   /** Saves one answer or tick, and returns all of the graph's progress. */
   saveProgress(kind: 'practice' | 'quizzes' | 'curriculums', change: object): Promise<Progress> {
     return request(`${this.root}/progress/${kind}`, jsonBody('POST', change));
+  }
+
+  notes(): Promise<Record<string, journal.NoteDTO>> {
+    return request(`${this.root}/journal`);
+  }
+
+  saveNote({ id, guide_id, passages, text, updated_at }: NoteInput): Promise<journal.NoteDTO> {
+    return id
+      ? request(this.noteUrl(id), jsonBody('PUT', { guide_id, passages, text, updated_at }))
+      : request(`${this.root}/journal`, jsonBody('POST', { guide_id, passages, text }));
+  }
+
+  deleteNote(id: string, updatedAt: string): Promise<object> {
+    return request(`${this.noteUrl(id)}/delete`, jsonBody('POST', { updated_at: updatedAt }));
+  }
+
+  private noteUrl(id: string): string {
+    return `${this.root}/journal/${encodeURIComponent(id)}`;
   }
 
   /** Gets what the editors need beyond the reader's data. */

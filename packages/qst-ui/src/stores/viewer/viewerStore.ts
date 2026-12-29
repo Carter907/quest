@@ -3,7 +3,7 @@ import {
   parseMarkdownBlocksWithLines,
   type RenderedGuideBlock
 } from '../../markdown';
-import type { GraphOverview, graph, quiz } from '../../models';
+import type { GraphOverview, graph, journal, quiz } from '../../models';
 import type { QstAppState, QstBackend } from '../../backend';
 import { computeLearningPath } from '../graphAlgo';
 import {
@@ -11,7 +11,7 @@ import {
   parseProgressBackup,
   serializeProgressBackup
 } from '../../storage';
-import type { GraphCenterView, WorkspaceMode } from '../types';
+import type { GraphCenterView, ViewerRightTab, WorkspaceMode } from '../types';
 import {
   extendRanges,
   formatRanges,
@@ -29,6 +29,8 @@ import { NoticeStore } from './noticeStore';
 import type { DataProvider } from './dataProvider';
 import { buildGuideLists, type GuideList } from './guideLists';
 import { clearLastGuides, loadLastGuide, saveLastGuide } from './lastGuide';
+import { locateNote } from './noteAnchors';
+import { NotesStore } from './notesStore';
 import { summarizePractice, type PracticeProgress } from './practiceProgress';
 import {
   addBasePath,
@@ -85,10 +87,12 @@ export class ViewerStore implements QstAppState {
 
   // Domain Sub-Stores
   readonly notices = new NoticeStore();
-  readonly layout: LayoutStore;
+  readonly layout: LayoutStore<ViewerRightTab>;
   readonly practice: PracticeStore;
   readonly quiz: QuizStore;
   readonly curriculum: CurriculumStore;
+  /** Missing if the app has no notes. */
+  readonly notes?: NotesStore;
 
   constructor(provider: DataProvider, backend: QstBackend, options: ViewerOptions = {}) {
     this.provider = provider;
@@ -96,7 +100,7 @@ export class ViewerStore implements QstAppState {
     this.options = options;
     const self = this;
 
-    this.layout = new LayoutStore({
+    this.layout = new LayoutStore<ViewerRightTab>({
       get storageNamespace() {
         return self.storageNamespace;
       },
@@ -226,6 +230,25 @@ export class ViewerStore implements QstAppState {
       selectStandaloneQuiz: (id) => self.quiz.selectStandaloneQuiz(id)
     });
 
+    if (backend.notes) {
+      this.notes = new NotesStore(backend.notes, {
+        get selectedGuideId() {
+          return self.selectedGuideId;
+        },
+        get guideLines() {
+          return self.selectedGuide?.id === self.selectedGuideId ? self.guideBodyLines : null;
+        },
+        get selectedRanges() {
+          return self.selectedRanges;
+        },
+        get guideIds() {
+          return self.guideLists.flatMap((list) => list.sections.flatMap((s) => s.guideIds));
+        },
+        showTab: () => self.showNotes(),
+        reportError: (message) => self.notices.error(message)
+      });
+    }
+
     makeAutoObservable<
       ViewerStore,
       | 'provider'
@@ -240,6 +263,7 @@ export class ViewerStore implements QstAppState {
       | 'practice'
       | 'quiz'
       | 'curriculum'
+      | 'notes'
     >(
       this,
       {
@@ -254,7 +278,8 @@ export class ViewerStore implements QstAppState {
         layout: false,
         practice: false,
         quiz: false,
-        curriculum: false
+        curriculum: false,
+        notes: false
       },
       { autoBind: true }
     );
@@ -289,6 +314,7 @@ export class ViewerStore implements QstAppState {
         this.practice.loadHistory(),
         this.quiz.loadHistory(),
         this.curriculum.loadHistory(),
+        this.notes?.load(),
         this.loadBundle()
       ]);
     })();
@@ -372,7 +398,8 @@ export class ViewerStore implements QstAppState {
         // Renaming a question or quiz renames its saved answers too.
         this.practice.loadHistory(),
         this.quiz.loadHistory(),
-        this.curriculum.loadHistory()
+        this.curriculum.loadHistory(),
+        this.notes?.load()
       ]);
 
       const guideWasOpen = this.guideOnScreen;
@@ -601,6 +628,33 @@ export class ViewerStore implements QstAppState {
   openGuide(id: string) {
     void this.selectGuide(id);
     this.openGraphView('reader');
+  }
+
+  showNotes() {
+    this.setWorkspaceMode('graph');
+    this.layout.setActiveRightTab('notes');
+    this.layout.setRightPaneOpen(true);
+  }
+
+  /** Opens a note's guide with its passages highlighted, wherever they are now. */
+  async openNote(note: journal.NoteDTO) {
+    const { guide_id: id } = note;
+    if (!this.graph?.guides.some((guide) => guide.id === id)) return;
+    this.openGraphView('reader');
+    if (this.selectedGuide?.id === id && this.selectedGuideId === id) {
+      // The page scrolls to a new highlight, so clear the old one in case it's the same.
+      this.selectedRanges = [];
+      await new Promise((resolve) => setTimeout(resolve));
+    } else {
+      await this.selectGuide(id);
+    }
+    // The reader may have moved on in the meantime.
+    if (this.selectedGuideId !== id || this.selectedGuide?.id !== id) return;
+    runInAction(() => {
+      this.selectedRanges = locateNote(this.guideBodyLines, note).ranges;
+      this.layout.closeMobileDrawers();
+      this.syncUrl(true);
+    });
   }
 
   openGraphView(view: GraphCenterView) {

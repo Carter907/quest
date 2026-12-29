@@ -1,4 +1,5 @@
 export type RightTab = 'inspector' | 'practice';
+export type ViewerRightTab = RightTab | 'notes';
 export type CurriculumInspectorTab = 'overview' | 'resources' | 'signoff';
 export type PracticeScope = 'guide' | 'subtree' | 'learning_path' | 'tour' | 'graph';
 export type WorkspaceMode = 'graph' | 'quizzes' | 'curriculums';
