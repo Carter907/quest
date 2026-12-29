@@ -74,7 +74,7 @@ func (s *server) remember(lib *library.Library) {
 func (s *server) getRecentFolders(w http.ResponseWriter, _ *http.Request) {
 	out := []subfolderDTO{}
 	for _, path := range s.recent.List() {
-		if path != s.current.Load().library.Root() {
+		if !library.SameFolder(path, s.current.Load().library.Root()) {
 			out = append(out, subfolderDTO{Name: filepath.Base(path), Path: path, IsGraph: graph.IsGraph(path)})
 		}
 	}

@@ -21,8 +21,8 @@ func NewRecent(file string) *Recent {
 	return &Recent{file: file}
 }
 
-// List returns the folders that still exist, newest first. A list that can't be read counts as empty, because it holds
-// nothing that opening a folder doesn't bring back.
+// List returns the folders that still exist, newest first and each one once. A list that can't be read counts as empty,
+// because it holds nothing that opening a folder doesn't bring back.
 func (r *Recent) List() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -34,21 +34,42 @@ func (r *Recent) list() []string {
 	if err != nil {
 		return nil
 	}
-	var folders []string
-	if json.Unmarshal(data, &folders) != nil {
+	var saved, folders []string
+	if json.Unmarshal(data, &saved) != nil {
 		return nil
 	}
-	return slices.DeleteFunc(folders, func(folder string) bool {
+	var seen []os.FileInfo
+	for _, folder := range saved {
 		info, err := os.Stat(folder)
-		return err != nil || !info.IsDir() || !filepath.IsAbs(folder)
-	})
+		if err != nil || !info.IsDir() || !filepath.IsAbs(folder) {
+			continue
+		}
+		if !slices.ContainsFunc(seen, func(other os.FileInfo) bool { return os.SameFile(other, info) }) {
+			seen = append(seen, info)
+			folders = append(folders, folder)
+		}
+	}
+	return folders
+}
+
+// SameFolder reports whether two paths lead to one folder. They can differ, such as in case on Windows and macOS.
+func SameFolder(a string, b string) bool {
+	if a == b {
+		return true
+	}
+	first, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	second, err := os.Stat(b)
+	return err == nil && os.SameFile(first, second)
 }
 
 // Add puts a folder at the top of the list.
 func (r *Recent) Add(folder string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	others := slices.DeleteFunc(r.list(), func(other string) bool { return other == folder })
+	others := slices.DeleteFunc(r.list(), func(other string) bool { return SameFolder(other, folder) })
 	folders := append([]string{folder}, others...)
 	data, err := json.MarshalIndent(folders[:min(len(folders), maxRecent)], "", "  ")
 	if err != nil {

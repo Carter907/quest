@@ -1,6 +1,7 @@
 package library
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,7 +37,32 @@ func TestRecent(t *testing.T) {
 	check(second, first)
 	add("first")
 	check(first, second)
-	if err := os.Remove(first); err != nil {
+
+	// Another way to write a folder's path isn't another folder. Windows and macOS usually ignore case, too.
+	alias := filepath.Join(root, "FIRST")
+	if _, err := os.Stat(alias); err != nil {
+		if err := os.Symlink(first, alias); err != nil {
+			t.Skipf("can't make a link: %v", err)
+		}
+	}
+	if err := recent.Add(alias); err != nil {
+		t.Fatal(err)
+	}
+	check(alias, second)
+	// Earlier versions saved such paths side by side.
+	data, err := json.Marshal([]string{first, alias, second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check(first, second)
+
+	if err := os.RemoveAll(alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(first); err != nil {
 		t.Fatal(err)
 	}
 	check(second)
