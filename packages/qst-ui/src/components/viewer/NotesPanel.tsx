@@ -143,7 +143,7 @@ const NoteCard = observer(function NoteCard({
     <article
       ref={cardRef}
       tabIndex={-1}
-      className="bg-card border border-border rounded-[2px] p-2.5 flex flex-col gap-1.5 min-w-0 focus:outline-none focus:border-accent-secondary"
+      className="bg-card border border-border rounded-[2px] p-2.5 flex flex-col gap-1.5 min-w-0 focus:outline-none focus:border-accent"
     >
       {homeless || isDetached ? (
         <span className="font-mono text-[11px] text-status-warn break-words">

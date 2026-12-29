@@ -63,7 +63,7 @@ const NoteMark = observer(function NoteMark({ blk }: { blk: RenderedGuideBlock }
       aria-label={label}
       title={label}
     >
-      <span className="w-[3px] h-full rounded-[1px] bg-accent-secondary opacity-70 transition-opacity duration-100 group-hover/mark:opacity-100" />
+      <span className="w-[2px] h-full rounded-[1px] bg-dim transition-colors duration-100 group-hover/mark:bg-accent" />
     </button>
   );
 });

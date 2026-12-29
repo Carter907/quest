@@ -163,8 +163,8 @@
   inset: -8px;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--color-accent-secondary) 60%, transparent) 0%,
-    color-mix(in srgb, var(--color-accent-secondary) 22%, transparent) 48%,
+    color-mix(in srgb, var(--color-silver) 60%, transparent) 0%,
+    color-mix(in srgb, var(--color-silver) 22%, transparent) 48%,
     transparent 76%
   );
   filter: blur(6px);
@@ -175,7 +175,7 @@
 .hero-mark-img {
   position: relative;
   filter:
-    drop-shadow(0 0 6px color-mix(in srgb, var(--color-accent-secondary) 65%, transparent))
+    drop-shadow(0 0 6px color-mix(in srgb, var(--color-silver) 65%, transparent))
     drop-shadow(0 0 16px color-mix(in srgb, var(--color-brand) 65%, transparent));
   transition: filter 280ms ease;
 }
@@ -195,7 +195,7 @@
 
 .hero-mark:hover .hero-mark-img {
   filter:
-    drop-shadow(0 0 9px color-mix(in srgb, var(--color-accent-secondary) 85%, transparent))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--color-silver) 85%, transparent))
     drop-shadow(0 0 22px color-mix(in srgb, var(--color-brand) 85%, transparent));
 }
 

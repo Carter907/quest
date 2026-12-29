@@ -244,7 +244,7 @@ const MetroMapView = observer(function MetroMapView({
     toggleCountText: isLight ? "var(--color-body)" : "var(--color-silver)",
     toggleDivider: "var(--color-border-subtle)",
     toggleDividerHover: "var(--color-border-focus)",
-    reuseText: "var(--color-accent-secondary)",
+    reuseText: "var(--color-silver)",
   };
 
   const layout = useMemo(
@@ -1414,7 +1414,7 @@ const MetroMapView = observer(function MetroMapView({
             <span>Nested sub-guides</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[9.5px] text-accent-secondary font-semibold">
+            <span className="font-mono text-[9.5px] text-silver font-semibold">
               ×N
             </span>
             <span>Shared</span>
