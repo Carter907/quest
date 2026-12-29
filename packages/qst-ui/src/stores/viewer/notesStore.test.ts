@@ -224,3 +224,38 @@ describe('saved notes', () => {
     expect(store.count).toBe(5);
   });
 });
+
+describe('a draft of a note that changes elsewhere, once the page has seen the change', () => {
+  async function edit() {
+    const { backend, store } = await open();
+    const note = store.guideNotes.find((n) => n.text === 'about the first')!;
+    store.startEdit(note);
+    store.setDraftText('mine');
+    return { backend, store, id: note.id };
+  }
+
+  it('is kept apart from the other version', async () => {
+    const { backend, store, id } = await edit();
+    backend.change(id, { text: 'theirs' });
+    await store.load();
+
+    await store.saveDraft();
+    expect(backend.saved[id].text).toBe('theirs');
+    expect(store.draft?.text).toBe('mine');
+    expect(store.draftProblem).toContain('separate note');
+
+    await store.saveDraft();
+    expect(texts(Object.values(backend.saved))).toEqual(expect.arrayContaining(['theirs', 'mine']));
+  });
+
+  it('can still be saved if the note is deleted', async () => {
+    const { backend, store, id } = await edit();
+    delete backend.saved[id];
+    await store.load();
+
+    await store.saveDraft();
+    expect(store.draftProblem).toContain('separate note');
+    await store.saveDraft();
+    expect(Object.values(backend.saved).find((n) => n.text === 'mine')?.guide_id).toBe('B');
+  });
+});

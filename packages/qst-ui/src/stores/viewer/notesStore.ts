@@ -246,15 +246,20 @@ export class NotesStore {
     const { id, guideId: guide_id, passages, text } = draft;
     if (!id) return this.backend.saveNote({ guide_id, passages, text });
     try {
-      return await this.backend.saveNote({ ...this.notes[id], text });
+      return await this.backend.saveNote(this.edited(draft));
     } catch (err) {
       if (!(err instanceof NoteOutdatedError)) throw err;
       // Renaming a guide also makes a new version of its notes, and the text is still what was edited.
       await this.load();
-      const now = this.notes[id];
-      if (now?.text !== draft.original) throw err;
-      return this.backend.saveNote({ ...now, text });
+      return this.backend.saveNote(this.edited(draft));
     }
+  }
+
+  /** The latest version of the draft's note, with the draft's text. Fails if that would lose another change. */
+  private edited(draft: NoteDraft): journal.NoteDTO {
+    const note = this.notes[draft.id];
+    if (note?.text !== draft.original) throw new NoteOutdatedError();
+    return { ...note, text: draft.text };
   }
 
   private keep(note: journal.NoteDTO) {
