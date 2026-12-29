@@ -86,6 +86,8 @@ func TestInvalidQuizzesAreNotWritten(t *testing.T) {
 		{"no id", func(r *CreateQuizRequest) { r.Quiz.ID = " " }, "id cannot be empty"},
 		{"id with a path", func(r *CreateQuizRequest) { r.Quiz.ID = "../limits" }, "invalid filename"},
 		{"id with a key separator", func(r *CreateQuizRequest) { r.Quiz.ID = "a::b" }, "'::'"},
+		{"id reserved on Windows", func(r *CreateQuizRequest) { r.Quiz.ID = "Aux" }, "reserved filename on Windows"},
+		{"folder reserved on Windows", func(r *CreateQuizRequest) { r.FolderPath = "sets/nul" }, "reserved filename on Windows"},
 		{"folder outside quizzes", func(r *CreateQuizRequest) { r.FolderPath = "../guides" }, "invalid folder"},
 		{"hidden folder", func(r *CreateQuizRequest) { r.FolderPath = ".drafts" }, "invalid folder"},
 		{"no title", func(r *CreateQuizRequest) { r.Quiz.Title = "" }, "title cannot be empty"},

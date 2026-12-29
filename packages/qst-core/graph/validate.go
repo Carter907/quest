@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/Carter907/quest/packages/qst-core/internal/studyfile"
 )
 
 type ValidationIssueDTO struct {
@@ -21,14 +23,6 @@ type ValidationResultDTO struct {
 	ErrorCount   int                  `json:"error_count"`
 	WarningCount int                  `json:"warning_count"`
 	Issues       []ValidationIssueDTO `json:"issues"`
-}
-
-var windowsReservedNames = map[string]bool{
-	"CON": true, "PRN": true, "AUX": true, "NUL": true,
-	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true,
-	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
-	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
-	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
 }
 
 // ValidateGuideID verifies that a guide basename is safe across Linux, macOS, and Windows.
@@ -56,7 +50,7 @@ func ValidateGuideID(id string) error {
 			return fmt.Errorf("guide ID %q contains invalid filename character %q", id, r)
 		}
 	}
-	if windowsReservedNames[strings.ToUpper(id)] {
+	if studyfile.IsReserved(id) {
 		return fmt.Errorf("guide ID %q is a reserved filename on Windows", id)
 	}
 	return nil

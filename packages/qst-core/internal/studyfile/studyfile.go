@@ -16,6 +16,20 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+var windowsReservedNames = map[string]bool{
+	"CON": true, "PRN": true, "AUX": true, "NUL": true,
+	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true,
+	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
+	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
+	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+}
+
+// IsReserved reports whether Windows keeps a name for itself, so that a graph with such a file or folder may not open
+// there.
+func IsReserved(name string) bool {
+	return windowsReservedNames[strings.ToUpper(name)]
+}
+
 // ValidateID trims an ID and checks that it can be a file name. Progress keys join IDs with "::", so an ID can't contain
 // it. The kind, such as "curriculum", starts each error message.
 func ValidateID(kind string, raw string) (string, error) {
@@ -36,6 +50,9 @@ func ValidateID(kind string, raw string) (string, error) {
 		if unicode.IsControl(r) {
 			return "", fmt.Errorf("%s id contains control characters", kind)
 		}
+	}
+	if IsReserved(id) {
+		return "", fmt.Errorf("%s id %q is a reserved filename on Windows", kind, id)
 	}
 	return id, nil
 }
@@ -60,6 +77,9 @@ func CleanFolder(raw string) (string, error) {
 		}
 		if strings.ContainsAny(s, `:*?"<>|`) {
 			return "", fmt.Errorf("folder segment %q contains invalid characters", seg)
+		}
+		if IsReserved(s) {
+			return "", fmt.Errorf("folder segment %q is a reserved filename on Windows", seg)
 		}
 		cleanParts = append(cleanParts, s)
 	}

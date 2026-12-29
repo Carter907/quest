@@ -28,6 +28,8 @@ describe('curriculumEditorHelpers', () => {
     expect(validateCurriculumIdInput('a::b', [])).toBeTruthy();
     expect(validateCurriculumIdInput('a/b', [])).toBeTruthy();
     expect(validateCurriculumIdInput('.hidden', [])).toBeTruthy();
+    expect(validateCurriculumIdInput('Con', [])).toBeTruthy();
+    expect(validateCurriculumIdInput('console', [])).toBeNull();
     expect(validateCurriculumIdInput('ML-TRACK', ['ml-track'])).toBeTruthy();
   });
 

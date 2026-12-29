@@ -137,6 +137,9 @@ export function validateCurriculumIdInput(raw: string, existingIds: string[] = [
   if (id === '.' || id === '..' || id.startsWith('.')) {
     return 'Curriculum ID cannot start with ".".';
   }
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(id)) {
+    return `"${id}" is a reserved filename on Windows.`;
+  }
   const lower = id.toLowerCase();
   if (existingIds.some((e) => e.toLowerCase() === lower)) {
     return `A curriculum with ID "${id}" already exists.`;

@@ -80,6 +80,7 @@ func TestSaveRefusals(t *testing.T) {
 		{"no name", Input{Name: " "}, "cannot be empty"},
 		{"path", Input{Name: "../x"}, "invalid filename"},
 		{"hidden", Input{Name: ".x"}, "cannot start with"},
+		{"reserved on Windows", Input{Name: "con"}, "reserved filename on Windows"},
 		{"no description", Input{Name: "x", Description: " \n"}, "description cannot be empty"},
 		{"no text", Input{Name: "x", Text: "\n"}, "text cannot be empty"},
 		{"edit of a missing note", Input{Name: "gone", BaseRevision: "abc"}, "not found"},
