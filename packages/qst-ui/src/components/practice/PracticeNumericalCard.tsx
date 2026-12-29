@@ -33,9 +33,11 @@ const PracticeNumericalCard = observer(function PracticeNumericalCard({
   const expected = formatExpectedNumericSpec(card.numeric);
   const unit = (card.numeric?.unit || '').trim();
   const inputStatus: '' | 'correct' | 'wrong' | 'warn' = checked
-    ? result?.isCorrect
-      ? 'correct'
-      : 'wrong'
+    ? result?.gaveUp
+      ? ''
+      : result?.isCorrect
+        ? 'correct'
+        : 'wrong'
     : answer.validationError
       ? 'warn'
       : '';
@@ -158,7 +160,7 @@ const PracticeNumericalCard = observer(function PracticeNumericalCard({
             dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(unit, true) }}
           />
         )}
-        {checked && result && (
+        {checked && result && !result.gaveUp && (
           <span
             className={`text-[11px] font-bold px-1.5 py-0.5 rounded-[3px] shrink-0 border ${
               result.isCorrect

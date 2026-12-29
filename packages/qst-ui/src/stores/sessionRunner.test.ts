@@ -84,4 +84,44 @@ describe('SessionRunner (MobX)', () => {
       dispose();
     }
   });
+
+  it('shows the answer to a learner who gives up, and counts it as incorrect', async () => {
+    const runner = new SessionRunner();
+    const [first, second] = deckItems;
+    const explained = {
+      ...first,
+      feedback: 'General',
+      choices: [
+        { id: 'a', text: 'Right', correct: true, feedback: 'Why it is right' },
+        { id: 'b', text: 'Wrong', correct: false, feedback: 'Why it is wrong' }
+      ]
+    };
+    runner.startRun([explained, second]);
+    runner.answer.choiceId = 'b';
+    expect(runner.giveUp()?.id).toBe('c1');
+    expect(runner.checked).toBe(true);
+    expect(runner.result).toEqual({ isCorrect: false, feedback: 'Why it is right', gaveUp: true });
+    expect(runner.sessionScore).toEqual({ correct: 0, total: 1 });
+    expect(runner.missedIds).toEqual(['c1']);
+
+    // Neither giving up twice nor answering afterwards counts again.
+    expect(runner.giveUp()).toBeNull();
+    expect((await runner.submitAnswer()).kind).toBe('noop');
+    expect(runner.sessionScore.total).toBe(1);
+
+    runner.nextCard();
+    expect(runner.result).toBeNull();
+    runner.prevCard();
+    expect(runner.result?.gaveUp).toBe(true);
+  });
+
+  it('ignores an answer still being graded when the learner gives up', async () => {
+    const runner = new SessionRunner();
+    runner.startRun(deckItems);
+    runner.answer.choiceId = 'a';
+    const grading = runner.submitAnswer();
+    runner.giveUp();
+    expect((await grading).kind).toBe('noop');
+    expect(runner.sessionScore).toEqual({ correct: 0, total: 1 });
+  });
 });

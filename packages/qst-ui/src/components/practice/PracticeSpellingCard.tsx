@@ -95,7 +95,7 @@ const PracticeSpellingCard = observer(function PracticeSpellingCard({
   }
 
   const diffTiles: SpellingDiffTile[] | null =
-    checked && result
+    checked && result && !result.gaveUp
       ? result.isCorrect
         ? answerChars.map((ch) => ({
             char: ch,
@@ -117,9 +117,11 @@ const PracticeSpellingCard = observer(function PracticeSpellingCard({
     : [];
 
   const containerStatusClass = checked
-    ? result?.isCorrect
-      ? 'border-status-success/60 bg-status-success/[0.04]'
-      : 'border-status-error/60 bg-status-error/[0.04]'
+    ? result?.gaveUp
+      ? 'border-border bg-card'
+      : result?.isCorrect
+        ? 'border-status-success/60 bg-status-success/[0.04]'
+        : 'border-status-error/60 bg-status-error/[0.04]'
     : answer.validationError
       ? 'border-status-warn bg-card'
       : focused

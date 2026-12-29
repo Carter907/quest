@@ -243,7 +243,7 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
               />
             )}
 
-            {checked && blankStatus === false && (
+            {checked && (blankStatus === false || result?.gaveUp) && (
               <div className="pl-[38px] text-[11px] flex items-center flex-wrap gap-1 text-main">
                 <span className="text-dim font-semibold uppercase text-[9px] tracking-[0.4px]">
                   Expected:

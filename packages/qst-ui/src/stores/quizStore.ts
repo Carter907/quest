@@ -248,6 +248,13 @@ export class QuizStore {
     }
   }
 
+  async giveUpQuizCard() {
+    const card = this.quizSession.giveUp();
+    if (card) {
+      await this.persistQuizAttempt(card.id, false);
+    }
+  }
+
   async jumpToRelatedGuide(guideID: string) {
     if (!guideID) return;
     this.host.workspaceMode = 'graph';

@@ -30,9 +30,11 @@ const PracticeMathCard = observer(function PracticeMathCard({
   const isExactMode = (card.math?.grading_mode || '').toLowerCase() === 'exact';
   const rawMode = Boolean(answer.rawMode);
   const inputStatus: '' | 'correct' | 'wrong' | 'warn' = checked
-    ? result?.isCorrect
-      ? 'correct'
-      : 'wrong'
+    ? result?.gaveUp
+      ? ''
+      : result?.isCorrect
+        ? 'correct'
+        : 'wrong'
     : answer.validationError
       ? 'warn'
       : '';
@@ -118,7 +120,7 @@ const PracticeMathCard = observer(function PracticeMathCard({
             onSubmit={onSubmit}
           />
         )}
-        {checked && result && (
+        {checked && result && !result.gaveUp && (
           <span
             className={`text-[11px] font-bold px-1.5 py-0.5 rounded-[3px] shrink-0 border ${
               result.isCorrect

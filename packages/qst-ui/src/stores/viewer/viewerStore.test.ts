@@ -196,3 +196,29 @@ describe('refresh', () => {
     expect(store.workspaceMode).toBe('graph');
   });
 });
+
+describe('giving up on a question', () => {
+  it('saves an incorrect attempt from quizzes and guide practice', async () => {
+    const store = await open(demo());
+    const saved: unknown[] = [];
+    const record = async (...attempt: unknown[]) => {
+      saved.push(attempt);
+      return {};
+    };
+    Object.assign(store.backend, { recordQuizAttempt: record, recordPracticeAttempt: record });
+
+    await store.quiz.selectStandaloneQuiz('late');
+    store.quiz.startQuizRun();
+    await store.quiz.giveUpQuizCard();
+    await store.quiz.giveUpQuizCard();
+    await store.practice.setPracticeScope('graph');
+    await store.practice.startPracticeRun();
+    const { id } = store.practice.practiceDeck[0];
+    await store.practice.giveUpPracticeCard();
+
+    expect(saved).toEqual([
+      ['late', 'y', false],
+      [id, 'B', false]
+    ]);
+  });
+});

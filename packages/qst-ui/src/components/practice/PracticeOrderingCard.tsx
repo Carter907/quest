@@ -88,7 +88,8 @@ const PracticeOrderingCard = observer(function PracticeOrderingCard({
         {items.map((item, idx) => {
           const isDragged = draggedIndex === idx;
           const isOver = dragOverIndex === idx && draggedIndex !== idx;
-          const isSpotCorrect = checked && card.items ? card.items[idx] === item : null;
+          const isSpotCorrect =
+            checked && !result?.gaveUp && card.items ? card.items[idx] === item : null;
 
           return (
             <div

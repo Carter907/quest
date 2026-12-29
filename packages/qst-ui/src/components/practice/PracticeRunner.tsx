@@ -471,13 +471,19 @@ const PracticeRunner = observer(function PracticeRunner() {
           {studio.practice.practiceResult && (
             <div
               className={`px-2.5 py-2 rounded flex flex-col gap-1 border ${
-                studio.practice.practiceResult.isCorrect
-                  ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
-                  : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
+                studio.practice.practiceResult.gaveUp
+                  ? 'bg-card border-border text-muted'
+                  : studio.practice.practiceResult.isCorrect
+                    ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
+                    : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
               }`}
             >
               <div className="font-bold text-[11px] uppercase tracking-[0.5px]">
-                {studio.practice.practiceResult.isCorrect ? 'Correct' : 'Incorrect'}
+                {studio.practice.practiceResult.gaveUp
+                  ? 'Marked for review'
+                  : studio.practice.practiceResult.isCorrect
+                    ? 'Correct'
+                    : 'Incorrect'}
               </div>
               {studio.practice.practiceResult.feedback && (
                 <MarkdownView
@@ -524,6 +530,13 @@ const PracticeRunner = observer(function PracticeRunner() {
                       ← Prev
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => void studio.practice.giveUpPracticeCard()}
+                  >
+                    I don&apos;t know
+                  </button>
                   <button
                     type="button"
                     className="btn btn-primary flex-1 h-[30px] text-[11.5px]"

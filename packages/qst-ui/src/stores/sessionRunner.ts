@@ -191,14 +191,10 @@ export class SessionRunner {
     return false;
   }
 
-  recordOutcome(
-    card: quiz.QuizItemDTO,
-    isCorrect: boolean,
-    feedback?: string,
-    blankResults?: Record<string, boolean>
-  ) {
+  recordOutcome(card: quiz.QuizItemDTO, result: PracticeResultState) {
+    const { isCorrect } = result;
     this.checked = true;
-    this.result = { isCorrect, feedback, blankResults };
+    this.result = result;
     this.sessionScore = {
       correct: this.sessionScore.correct + (isCorrect ? 1 : 0),
       total: this.sessionScore.total + 1
@@ -236,7 +232,11 @@ export class SessionRunner {
           return { kind: 'revealed_essay' };
         }
 
-        this.recordOutcome(card, graded.isCorrect, graded.feedback, graded.blankResults);
+        this.recordOutcome(card, {
+          isCorrect: graded.isCorrect,
+          feedback: graded.feedback,
+          blankResults: graded.blankResults
+        });
         return {
           kind: 'recorded',
           card,
@@ -252,11 +252,27 @@ export class SessionRunner {
   selfGradeEssay(understood: boolean): quiz.QuizItemDTO | null {
     const card = this.deck[this.index];
     if (!card || this.checked) return null;
-    this.recordOutcome(
-      card,
-      understood,
-      understood ? 'Marked as Understood' : 'Marked for Review'
-    );
+    this.recordOutcome(card, {
+      isCorrect: understood,
+      feedback: understood ? 'Marked as Understood' : 'Marked for Review'
+    });
+    return card;
+  }
+
+  /** Shows the answer without grading one. It counts as incorrect, so the question comes back for review. */
+  giveUp(): quiz.QuizItemDTO | null {
+    const card = this.deck[this.index];
+    if (!card || this.checked) return null;
+    const type = card.type || 'multiple_choice';
+    const onlyCorrectChoice =
+      type === 'multiple_choice' || type === 'true_false'
+        ? card.choices?.find((c) => c.correct)
+        : undefined;
+    this.recordOutcome(card, {
+      isCorrect: false,
+      feedback: onlyCorrectChoice?.feedback || card.feedback,
+      gaveUp: true
+    });
     return card;
   }
 

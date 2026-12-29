@@ -14,6 +14,8 @@ export interface PracticeResultState {
   isCorrect: boolean;
   feedback?: string;
   blankResults?: Record<string, boolean>;
+  /** Set when the learner asked to see the answer instead of giving one. */
+  gaveUp?: boolean;
 }
 
 export interface CardSnapshot {

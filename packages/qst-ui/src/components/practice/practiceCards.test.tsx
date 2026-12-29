@@ -7,7 +7,10 @@ import { gradePracticeAnswer } from '../../stores/practiceGrading';
 import PracticeBlankCard from './PracticeBlankCard';
 import PracticeChoiceCard from './PracticeChoiceCard';
 import PracticeMatchingCard from './PracticeMatchingCard';
+import PracticeMathCard from './PracticeMathCard';
+import PracticeNumericalCard from './PracticeNumericalCard';
 import PracticeOrderingCard from './PracticeOrderingCard';
+import PracticeSpellingCard from './PracticeSpellingCard';
 
 /** Renders a card to HTML, with only the parts of the app that Markdown needs. */
 function render(card: ReactElement): string {
@@ -90,5 +93,28 @@ describe('practice cards', () => {
     const html = render(<PracticeMatchingCard card={matching} answer={answer} checked />);
     expect(html.match(/Expected:/g)).toHaveLength(1);
     expect(html).toContain('Queue');
+  });
+
+  it('shows every answer to a learner who gives up, without marking anything wrong', () => {
+    const gaveUp = { isCorrect: false, gaveUp: true };
+    const numeric = question('numerical', { numeric: { value: 42 } });
+    const math = question('math_expression', { math: { answer: 'x^2' } });
+    const spelling = question('spelling', { spelling: { answer: 'mitosis' } });
+    const cards: [string, ReactElement][] = [
+      ['42', <PracticeNumericalCard card={numeric} answer={{}} checked result={gaveUp} />],
+      ['Expected:', <PracticeMathCard card={math} answer={{ rawMode: true }} checked result={gaveUp} />],
+      ['mitosis', <PracticeSpellingCard card={spelling} answer={{}} checked result={gaveUp} />],
+      ['<strong>x</strong>', <PracticeBlankCard card={blank} answer={{}} checked result={gaveUp} />],
+      [
+        'Correct Sequence:',
+        <PracticeOrderingCard card={ordering} answer={{ items: ['two', 'one'] }} checked result={gaveUp} />
+      ]
+    ];
+    for (const [expected, card] of cards) {
+      const html = render(card);
+      expect(html).toContain(expected);
+      expect(html).not.toContain('✗');
+      expect(html).not.toContain('status-error');
+    }
   });
 });

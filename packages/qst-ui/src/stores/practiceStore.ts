@@ -413,4 +413,12 @@ export class PracticeStore {
       await this.persistPracticeAttempt(card.id, card.guide_id, understood);
     }
   }
+
+  async giveUpPracticeCard() {
+    const card = this.practiceSession.giveUp();
+    if (card) {
+      await this.syncPracticeCardAnchor(true);
+      await this.persistPracticeAttempt(card.id, card.guide_id, false);
+    }
+  }
 }

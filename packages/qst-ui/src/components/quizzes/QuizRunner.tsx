@@ -396,13 +396,19 @@ const QuizRunnerContent = observer(function QuizRunnerContent() {
                   {studio.quiz.quizResult && (
                     <div
                       className={`px-3 py-2.5 rounded flex flex-col gap-1 border ${
-                        studio.quiz.quizResult.isCorrect
-                          ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
-                          : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
+                        studio.quiz.quizResult.gaveUp
+                          ? 'bg-card border-border text-muted'
+                          : studio.quiz.quizResult.isCorrect
+                            ? 'bg-status-success/[0.12] border-status-success/40 text-status-success'
+                            : 'bg-status-error/[0.12] border-status-error/40 text-status-error'
                       }`}
                     >
                       <div className="font-bold text-[11px] uppercase tracking-[0.5px]">
-                        {studio.quiz.quizResult.isCorrect ? 'Correct' : 'Incorrect'}
+                        {studio.quiz.quizResult.gaveUp
+                          ? 'Marked for review'
+                          : studio.quiz.quizResult.isCorrect
+                            ? 'Correct'
+                            : 'Incorrect'}
                       </div>
                       {studio.quiz.quizResult.feedback && (
                         <MarkdownView
@@ -449,6 +455,13 @@ const QuizRunnerContent = observer(function QuizRunnerContent() {
                               ← Previous
                             </button>
                           )}
+                          <button
+                            type="button"
+                            className="btn btn-secondary h-9 px-3.5 text-xs"
+                            onClick={() => void studio.quiz.giveUpQuizCard()}
+                          >
+                            I don&apos;t know
+                          </button>
                           <button
                             type="button"
                             className="btn btn-primary flex-1 h-9 text-xs"
