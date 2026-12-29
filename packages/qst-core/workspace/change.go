@@ -16,6 +16,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/journal"
 	"github.com/Carter907/quest/packages/qst-core/plans"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
@@ -39,7 +40,7 @@ type ChangePreview struct {
 	Files       []string // every file that is renamed, changed or deleted
 	Effects     []string // what happens to links, questions and progress, and what is left to fix by hand
 	NewProblems []string // problems that Check finds afterwards but not before
-	Token       string   // allows ApplyChange to make this change, until the graph's files or progress change
+	Token       string   // allows ApplyChange to make this change, until the graph's files, progress or notes change
 }
 
 // PreviewChange reports what a change would do, and changes nothing. It returns an error if the change can't be made.
@@ -170,7 +171,7 @@ func lockWithPlans(root string) (unlock func(), err error) {
 	return func() { unlockPlans(); unlockGraph() }, nil
 }
 
-// readTextFiles reads every file that a change could read or write: guides, YAML files, plans and progress.
+// readTextFiles reads every file that a change could read or write: guides, YAML files, plans, progress and notes.
 func readTextFiles(root string) (map[string]textFile, error) {
 	files := make(map[string]textFile)
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
@@ -190,7 +191,7 @@ func readTextFiles(root string) (map[string]textFile, error) {
 			return nil
 		}
 		switch ext := strings.ToLower(filepath.Ext(name)); {
-		case name == ".practice_history.json":
+		case name == ".practice_history.json" || name == journal.FileName:
 		case hidden || ext != ".md" && ext != ".yaml" && ext != ".yml":
 			return nil
 		}
@@ -348,6 +349,7 @@ type facts struct {
 	links     []link
 	questions map[string]string // the guide of each question in items.yaml, by ID
 	progress  int               // saved answers and checkmarks
+	notes     map[string]int    // how many notes the reader has on each guide
 	problems  []string
 	guides    map[string]graph.GuideDetailDTO
 	plans     []plans.Plan
@@ -432,6 +434,9 @@ func readFacts(dir string) (*facts, error) {
 	if f.progress, err = countProgress(dir); err != nil {
 		return nil, err
 	}
+	if f.notes, err = journal.CountByGuide(dir); err != nil {
+		return nil, err
+	}
 	check, err := Check(dir)
 	if err != nil {
 		return nil, err
@@ -497,8 +502,18 @@ func (c Change) effects(was *facts, now *facts) []string {
 		add("deletes saved progress (%d answered questions or checkmarks)", lost)
 	}
 
-	// Text isn't changed, so say where to look.
 	if c.Kind == "guide" {
+		notes := 0
+		for _, name := range c.Names {
+			notes += was.notes[name]
+		}
+		if notes > 0 && c.Action == "rename" {
+			add("updates the guide of the reader's notes (%d)", notes)
+		} else if notes > 0 {
+			add("keeps the reader's notes (%d), without their guide", notes)
+		}
+
+		// Text isn't changed, so say where to look.
 		for _, name := range c.Names {
 			if guide, ok := now.guides[c.NewName]; ok && c.Action == "rename" && strings.Contains(guide.Body, name) {
 				add("leaves %q in the guide's own text, which may need an edit", name)

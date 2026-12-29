@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Carter907/quest/packages/qst-core/journal"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 )
 
@@ -203,6 +204,60 @@ func TestChangeRenamesAndDeletesCurriculum(t *testing.T) {
 	wantEffects(t, preview.Effects, "deletes saved progress (2 answered questions or checkmarks)")
 }
 
+func TestChangeKeepsNotes(t *testing.T) {
+	write := func(t *testing.T) string {
+		dir := setupChangeWorkspace(t)
+		for _, note := range []journal.Note{
+			{GuideID: "def_b", Text: "first", Passages: []journal.Passage{{Start: 1, End: 1, Quote: "q"}}},
+			{GuideID: "def_b", Text: "second"},
+			{GuideID: "def_a", Text: "third"},
+		} {
+			if _, err := journal.Save(dir, note); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dir
+	}
+	wantCounts := func(t *testing.T, dir string, want map[string]int) {
+		t.Helper()
+		if got, err := journal.CountByGuide(dir); err != nil || !maps.Equal(got, want) {
+			t.Errorf("notes = %v, %v, want %v", got, err, want)
+		}
+	}
+
+	t.Run("rename", func(t *testing.T) {
+		dir := write(t)
+		preview, _, _ := apply(t, dir, Change{Action: "rename", Kind: "guide", Names: []string{"def_b"}, NewName: "Beta"})
+		if want := "updates the guide of the reader's notes (2)"; !slices.Contains(preview.Effects, want) {
+			t.Errorf("effects = %q, want %q", preview.Effects, want)
+		}
+		wantCounts(t, dir, map[string]int{"Beta": 2, "def_a": 1})
+	})
+	t.Run("delete", func(t *testing.T) {
+		dir := write(t)
+		preview, before, after := apply(t, dir, Change{Action: "delete", Kind: "guide", Names: []string{"def_b"}})
+		if want := "keeps the reader's notes (2), without their guide"; !slices.Contains(preview.Effects, want) {
+			t.Errorf("effects = %q, want %q", preview.Effects, want)
+		}
+		if before[journal.FileName] != after[journal.FileName] {
+			t.Errorf("notes = %s", after[journal.FileName])
+		}
+	})
+	t.Run("in the editor", func(t *testing.T) {
+		dir := write(t)
+		if preview, err := PreviewDeleteGuide(dir, "def_b", true); err != nil || preview.NoteCount != 2 {
+			t.Errorf("preview = %+v, %v", preview, err)
+		}
+		if res, err := DeleteGuide(dir, "def_b", DeleteGuideOptions{UnlinkReferences: true, ItemAction: "delete"}); err != nil || !res.Saved {
+			t.Fatalf("delete = %+v, %v", res, err)
+		}
+		if res, err := RenameGuide(dir, "def_a", "Alpha"); err != nil || !res.Saved {
+			t.Fatalf("rename = %+v, %v", res, err)
+		}
+		wantCounts(t, dir, map[string]int{"def_b": 2, "Alpha": 1})
+	})
+}
+
 func TestChangeTokenExpires(t *testing.T) {
 	change := Change{Action: "delete", Kind: "question", Names: []string{"Q_B1"}}
 	for name, edit := range map[string]func(t *testing.T, dir string){
@@ -211,6 +266,11 @@ func TestChangeTokenExpires(t *testing.T) {
 		"plan edited":  func(t *testing.T, dir string) { writeFile(t, dir, ".plans/course.md", "changed") },
 		"question practised": func(t *testing.T, dir string) {
 			if err := practice.RecordAttempt(dir, "Q_B1", "def_b", false); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"note written": func(t *testing.T, dir string) {
+			if _, err := journal.Save(dir, journal.Note{GuideID: "def_b", Text: "x"}); err != nil {
 				t.Fatal(err)
 			}
 		},

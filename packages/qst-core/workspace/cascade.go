@@ -9,6 +9,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/journal"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
@@ -24,6 +25,7 @@ type ImpactPreviewDTO struct {
 	CurriculumRefs             []curriculum.GuideRefImpactDTO `json:"curriculum_refs"`
 	QuizRefs                   []quizzes.GuideRefImpactDTO    `json:"quiz_refs"`
 	PracticeRecordCount        int                            `json:"practice_record_count"`
+	NoteCount                  int                            `json:"note_count"`
 	BlockingErrors             []graph.ValidationIssueDTO     `json:"blocking_errors"`
 	CanProceed                 bool                           `json:"can_proceed"`
 }
@@ -55,6 +57,10 @@ func collectCrossWorkspaceImpact(dirPath string, snap *graph.GraphSnapshot, guid
 	if err != nil {
 		return nil, err
 	}
+	noteCounts, err := journal.CountByGuide(dirPath)
+	if err != nil {
+		return nil, err
+	}
 
 	return &ImpactPreviewDTO{
 		GuideID:                    guideID,
@@ -65,6 +71,7 @@ func collectCrossWorkspaceImpact(dirPath string, snap *graph.GraphSnapshot, guid
 		CurriculumRefs:             currRefs,
 		QuizRefs:                   quizRefs,
 		PracticeRecordCount:        practiceCount,
+		NoteCount:                  noteCounts[guideID],
 		BlockingErrors:             []graph.ValidationIssueDTO{},
 		CanProceed:                 true,
 	}, nil
@@ -98,7 +105,7 @@ func PreviewRenameGuide(dirPath string, oldID string, newID string) (*ImpactPrev
 }
 
 // RenameGuide validates and atomically renames a guide across the graph, manifest tours,
-// items.yaml, curriculums/*.yaml, .practice_history.json, and quizzes/*.yaml.
+// items.yaml, curriculums/*.yaml, .practice_history.json, .notes.json, and quizzes/*.yaml.
 func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutationResultDTO, error) {
 	unlock, err := graphlock.Lock(dirPath)
 	if err != nil {
@@ -137,6 +144,9 @@ func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutati
 	}
 	if _, err := practice.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
 		return nil, fmt.Errorf("renamed guide in graph, but failed updating practice history: %w", err)
+	}
+	if err := journal.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
+		return nil, fmt.Errorf("renamed guide in graph, but failed updating notes: %w", err)
 	}
 	if _, err := quizzes.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
 		return nil, fmt.Errorf("renamed guide in graph, but failed updating quizzes: %w", err)
