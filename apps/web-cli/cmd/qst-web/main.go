@@ -35,6 +35,14 @@ func (s *stringSliceFlag) Set(value string) error {
 	return nil
 }
 
+// secretFlag adds a flag that falls back to an environment variable. The variable isn't the flag's default, because the
+// flag package prints defaults in the help.
+func secretFlag(fs *flag.FlagSet, name, env, usage string) *string {
+	value := fs.String(name, "", fmt.Sprintf("%s (env: %s)", usage, env))
+	*value = os.Getenv(env)
+	return value
+}
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
@@ -267,9 +275,9 @@ func runInspect(args []string) error {
 func runPublish(args []string) error {
 	fs := flag.NewFlagSet("publish", flag.ContinueOnError)
 	apiURL := fs.String("api", os.Getenv("QST_WEB_API_URL"), "Publish API base URL (env: QST_WEB_API_URL)")
-	apiKey := fs.String("api-key", os.Getenv("QST_WEB_API_KEY"), "Publisher API key (env: QST_WEB_API_KEY)")
+	apiKey := secretFlag(fs, "api-key", "QST_WEB_API_KEY", "Publisher API key")
 	graphID := fs.String("graph-id", os.Getenv("QST_WEB_GRAPH_ID"), "Target graph_id (env: QST_WEB_GRAPH_ID)")
-	manageToken := fs.String("token", os.Getenv("QST_WEB_MANAGE_TOKEN"), "Per-graph manage token (env: QST_WEB_MANAGE_TOKEN)")
+	manageToken := secretFlag(fs, "token", "QST_WEB_MANAGE_TOKEN", "Per-graph manage token")
 	forceNew := fs.Bool("new", false, "Mint a fresh graph_id instead of updating the workspace's remembered graph_id")
 	var allowEmbed stringSliceFlag
 	fs.Var(&allowEmbed, "allow-embed", "Allow iframe embedding on HTTPS origin (repeatable)")
@@ -400,9 +408,9 @@ func resolveGraphTarget(
 func runRollback(args []string) error {
 	fs := flag.NewFlagSet("rollback", flag.ContinueOnError)
 	apiURL := fs.String("api", os.Getenv("QST_WEB_API_URL"), "Publish API base URL")
-	apiKey := fs.String("api-key", os.Getenv("QST_WEB_API_KEY"), "Publisher API key")
+	apiKey := secretFlag(fs, "api-key", "QST_WEB_API_KEY", "Publisher API key")
 	graphID := fs.String("graph-id", os.Getenv("QST_WEB_GRAPH_ID"), "Target graph_id")
-	manageToken := fs.String("token", os.Getenv("QST_WEB_MANAGE_TOKEN"), "Per-graph manage token")
+	manageToken := secretFlag(fs, "token", "QST_WEB_MANAGE_TOKEN", "Per-graph manage token")
 	releaseHash := fs.String("release", "", "Specific release hash to roll back to (defaults to previous_release)")
 
 	workspaceDir, flagArgs := splitLeadingPositional(args)
@@ -439,9 +447,9 @@ func runRollback(args []string) error {
 func runStatus(args []string) error {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
 	apiURL := fs.String("api", os.Getenv("QST_WEB_API_URL"), "Publish API base URL")
-	apiKey := fs.String("api-key", os.Getenv("QST_WEB_API_KEY"), "Publisher API key")
+	apiKey := secretFlag(fs, "api-key", "QST_WEB_API_KEY", "Publisher API key")
 	graphID := fs.String("graph-id", os.Getenv("QST_WEB_GRAPH_ID"), "Target graph_id")
-	manageToken := fs.String("token", os.Getenv("QST_WEB_MANAGE_TOKEN"), "Per-graph manage token")
+	manageToken := secretFlag(fs, "token", "QST_WEB_MANAGE_TOKEN", "Per-graph manage token")
 	asJSON := fs.Bool("json", false, "Output status as JSON")
 
 	workspaceDir, flagArgs := splitLeadingPositional(args)
@@ -507,7 +515,7 @@ type localGraphEntry struct {
 func runList(args []string) error {
 	fs := flag.NewFlagSet("list", flag.ContinueOnError)
 	apiURL := fs.String("api", os.Getenv("QST_WEB_API_URL"), "Publish API base URL")
-	apiKey := fs.String("api-key", os.Getenv("QST_WEB_API_KEY"), "Publisher API key")
+	apiKey := secretFlag(fs, "api-key", "QST_WEB_API_KEY", "Publisher API key")
 	localOnly := fs.Bool("local", false, "List only locally recorded graphs from published.json")
 	includeAll := fs.Bool("all", false, "Include deleted graphs when listing from the Publish API")
 	asJSON := fs.Bool("json", false, "Output list as JSON")
@@ -617,9 +625,9 @@ func runList(args []string) error {
 func runSettings(args []string) error {
 	fs := flag.NewFlagSet("settings", flag.ContinueOnError)
 	apiURL := fs.String("api", os.Getenv("QST_WEB_API_URL"), "Publish API base URL")
-	apiKey := fs.String("api-key", os.Getenv("QST_WEB_API_KEY"), "Publisher API key")
+	apiKey := secretFlag(fs, "api-key", "QST_WEB_API_KEY", "Publisher API key")
 	graphID := fs.String("graph-id", os.Getenv("QST_WEB_GRAPH_ID"), "Target graph_id")
-	manageToken := fs.String("token", os.Getenv("QST_WEB_MANAGE_TOKEN"), "Per-graph manage token")
+	manageToken := secretFlag(fs, "token", "QST_WEB_MANAGE_TOKEN", "Per-graph manage token")
 	var allowEmbed stringSliceFlag
 	fs.Var(&allowEmbed, "allow-embed", "Allow iframe embedding on HTTPS origin (repeatable)")
 	clearEmbed := fs.Bool("clear-embed", false, "Clear iframe embed allowlist")
@@ -675,9 +683,9 @@ func runSettings(args []string) error {
 func runDelete(args []string) error {
 	fs := flag.NewFlagSet("delete", flag.ContinueOnError)
 	apiURL := fs.String("api", os.Getenv("QST_WEB_API_URL"), "Publish API base URL")
-	apiKey := fs.String("api-key", os.Getenv("QST_WEB_API_KEY"), "Publisher API key")
+	apiKey := secretFlag(fs, "api-key", "QST_WEB_API_KEY", "Publisher API key")
 	graphID := fs.String("graph-id", os.Getenv("QST_WEB_GRAPH_ID"), "Target graph_id")
-	manageToken := fs.String("token", os.Getenv("QST_WEB_MANAGE_TOKEN"), "Per-graph manage token")
+	manageToken := secretFlag(fs, "token", "QST_WEB_MANAGE_TOKEN", "Per-graph manage token")
 
 	workspaceDir, flagArgs := splitLeadingPositional(args)
 	if err := fs.Parse(flagArgs); err != nil {
