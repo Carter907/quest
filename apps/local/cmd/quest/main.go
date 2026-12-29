@@ -29,6 +29,7 @@ Usage:
   quest mcp <library>   Let Claude work with the library, over standard input and output
   quest serve [library] [--port 4180]
                         Open the library in a browser on this computer. Without one, reopen the last
+  quest version         Print the version
 
 <graph> is one graph's folder, and is the current folder if you leave it out. "quest check" exits with 1 if it
 finds errors. It can't tell whether an answer is right.
@@ -58,6 +59,9 @@ func run(args []string) error {
 		return runMCP(args[1:])
 	case "serve":
 		return runServe(args[1:])
+	case "version", "--version":
+		fmt.Println(version())
+		return nil
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 		return nil
@@ -183,7 +187,13 @@ func learnersDir(config string) string {
 	return filepath.Join(config, "learners")
 }
 
+// release is the version of a download. scripts/build-quest-release.sh sets it.
+var release string
+
 func version() string {
+	if release != "" {
+		return release
+	}
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
 		return info.Main.Version
 	}

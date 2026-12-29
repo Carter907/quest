@@ -93,7 +93,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 - [x] Check the new app against a list of Studio's features. Reading, practice, quizzes, curriculums, dictation, live updates and every editor match, because both apps share that code. The rest is below.
 - [ ] Close the gaps:
-  - [ ] **Downloads:** `quest` has to be built from source. Studio has downloads for Windows, macOS and Linux.
+  - [ ] **Downloads:** a `quest-vX.Y.Z` tag builds them for Windows, macOS and Linux. The first one still has to be released.
   - [x] **Recent folders:** `quest serve` without a folder reopens the last one, and Open Folder lists the others, up to ten in all.
   - [x] **Graphs with a broken file:** if a questions, quiz or curriculum file can't be read, the library page says so and opens the graph in Edit.
   - [x] **Graph settings:** a button beside the graph's title in Edit.

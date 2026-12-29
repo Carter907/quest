@@ -3,6 +3,7 @@
 Quest turns a folder of Markdown and YAML files into an interactive study space, with linked guides, practice questions, quizzes and study plans. Your files stay on your computer in formats you can open anywhere.
 
 - **Quest Studio** is a desktop app for writing and studying graphs offline.
+- **`quest`** does the same in your browser, and lets Claude help you write graphs. It will replace Studio.
 - **`qst-web`** publishes a graph as an unlisted website that anyone with the link can study, with no account.
 
 See it at [qstweb.org](https://qstweb.org).
@@ -25,6 +26,24 @@ my-graph/
 ```
 
 **Dictation is optional.** To answer essay questions by voice in Studio or `quest serve`, put [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli` and a model file in `qst-studio/stt` inside your system's config folder, or set `WHISPER_BIN` and `WHISPER_MODEL`. It runs offline.
+
+## Use Quest in your browser
+
+1. Download `quest` from the newest [release](https://github.com/Carter907/quest/releases) named `quest-v…`, and unpack it:
+
+   | System | File |
+   |---|---|
+   | Windows | `quest-windows-amd64.zip` |
+   | macOS with Apple silicon | `quest-darwin-arm64.tar.gz` |
+   | macOS with Intel | `quest-darwin-amd64.tar.gz` |
+   | Linux | `quest-linux-amd64.tar.gz` |
+
+2. In a terminal, go to the unpacked folder and run `./quest serve` with the folder that holds your graphs, such as `./quest serve ~/graphs`. Next time, `./quest serve` reopens it.
+3. Open the link it prints. The link works until you stop `quest` with Ctrl+C.
+
+**The first time,** your system may warn that it doesn't know the developer, because the downloads aren't signed. On Windows, choose More info, then Run anyway. On macOS, choose Open Anyway in System Settings, under Privacy & Security.
+
+**To write graphs with Claude Code,** run `claude mcp add quest -- /path/to/quest mcp /path/to/graphs`.
 
 ## Develop
 
@@ -90,6 +109,7 @@ Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `Q
 - **Landing site:** `make site-preview` to test it, then `make site-deploy`.
 - **Viewer and Workers:** see [Deploying](./docs/WEB_PLATFORM.md#deploying).
 - **Studio:** push a `studio-vX.Y.Z` tag, and GitHub Actions builds the downloads and the release.
+- **`quest`:** push a `quest-vX.Y.Z` tag. GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
 
 ## More
 

@@ -85,6 +85,13 @@ func TestBadCommands(t *testing.T) {
 	}
 }
 
+func TestVersion(t *testing.T) {
+	out, err := questCommand(t, "version").Output()
+	if err != nil || strings.TrimSpace(string(out)) != version() || version() == "" {
+		t.Errorf("printed %q, %v, want %q", out, err, version())
+	}
+}
+
 func TestServeReopensLastFolder(t *testing.T) {
 	lib := t.TempDir()
 	var env []string
