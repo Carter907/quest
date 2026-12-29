@@ -322,7 +322,7 @@ func TestWriteToDirDataOnlyAndStandalone(t *testing.T) {
 }
 
 func TestCompileIntroGraphExample(t *testing.T) {
-	exampleDir := filepath.Clean(filepath.Join("..", "..", "..", "..", "examples", "intro-graph"))
+	exampleDir := filepath.Clean(filepath.Join("..", "..", "examples", "intro-graph"))
 	if _, err := os.Stat(filepath.Join(exampleDir, "qst.yaml")); err != nil {
 		t.Fatalf("monorepo intro-graph example not present at %s: %v", exampleDir, err)
 	}

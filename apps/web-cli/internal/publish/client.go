@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Carter907/quest/apps/web-cli/internal/bundle"
+	"github.com/Carter907/quest/packages/bundle"
 )
 
 // API DTOs matching apps/workers/shared/src/types.ts.

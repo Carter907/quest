@@ -10,6 +10,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by the local app and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for `quest serve` |
+| `packages/bundle/` | Go: compiles a graph into the files that the web viewer reads |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
 | `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
@@ -36,7 +37,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 ### Interface
 
 - **Check every app after a `qst-ui` change.** Editing uses `StudioStore` in `qst-editor`, while the web viewer and reading in the local app share `stores/viewer/viewerStore.ts`, so a shared change often needs an edit in both stores.
-- **Resolve image paths the same way in every app.** `packages/qst-ui/src/imagePaths.ts` follows `apps/web-cli/internal/bundle/media.go`, so an image that loads on this computer also loads once published.
+- **Resolve image paths the same way in every app.** `packages/qst-ui/src/imagePaths.ts` follows `packages/bundle/media.go`, so an image that loads on this computer also loads once published.
 - **Keep authoring out of `qst-ui`.** It belongs in `qst-editor`, whose components wrap the shared ones and extend them through props such as `extraTabs`. CodeMirror is a dependency of `qst-editor` only.
 - **Keep requests to the server out of `qst-editor`.** Its components get their store from `useStudio()`, and reach files only through `StudioClient`.
 - **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** `qst-editor` subclasses them, and `makeAutoObservable` doesn't support subclassing.

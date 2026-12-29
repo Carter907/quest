@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Carter907/quest/apps/web-cli/internal/bundle"
+	"github.com/Carter907/quest/packages/bundle"
 )
 
 // Options configures the local preview HTTP server.

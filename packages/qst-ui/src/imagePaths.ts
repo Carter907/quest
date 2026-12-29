@@ -1,6 +1,6 @@
 /**
  * Turns an image reference into the URL that `toUrl` gives for its path in the graph, resolving it as `qst-web` does
- * (apps/web-cli/internal/bundle/media.go): relative to `sourceDir`, or to the graph's folder when it starts with `/`.
+ * (packages/bundle/media.go): relative to `sourceDir`, or to the graph's folder when it starts with `/`.
  * External URLs and paths that leave the graph are returned unchanged. `toUrl` gets an encoded path without a leading `/`.
  */
 export function resolveImagePath(

@@ -16,9 +16,9 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/Carter907/quest/apps/web-cli/internal/bundle"
 	"github.com/Carter907/quest/apps/web-cli/internal/devserver"
 	"github.com/Carter907/quest/apps/web-cli/internal/publish"
+	"github.com/Carter907/quest/packages/bundle"
 )
 
 type stringSliceFlag []string

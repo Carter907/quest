@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Carter907/quest/apps/web-cli/internal/bundle"
+	"github.com/Carter907/quest/packages/bundle"
 )
 
 func createDevWorkspace(t *testing.T) string {

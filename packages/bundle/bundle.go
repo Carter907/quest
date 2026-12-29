@@ -1,3 +1,4 @@
+// Package bundle compiles a graph into the files that the web viewer reads.
 package bundle
 
 import (
