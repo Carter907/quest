@@ -124,4 +124,38 @@ describe('SessionRunner (MobX)', () => {
     expect((await grading).kind).toBe('noop');
     expect(runner.sessionScore).toEqual({ correct: 0, total: 1 });
   });
+
+  it('keeps a question open when nothing was chosen', async () => {
+    const runner = new SessionRunner();
+    runner.startRun(deckItems);
+    expect(await runner.submitAnswer()).toEqual({ kind: 'invalid', error: 'Choose an answer.' });
+    expect(runner.checked).toBe(false);
+    expect(runner.answer.validationError).toBe('Choose an answer.');
+    expect(runner.sessionScore.total).toBe(0);
+
+    press(runner, '1');
+    expect(runner.answer.validationError).toBe('');
+    expect((await runner.submitAnswer()).kind).toBe('recorded');
+  });
+
+  it('checks on Enter, unless Enter should press the focused choice', () => {
+    const runner = new SessionRunner();
+    runner.startRun(deckItems);
+    const choice = { tagName: 'BUTTON', classList: { contains: () => true } };
+    expect(press(runner, 'Enter')).toBe(1);
+    expect(press(runner, 'Enter', choice)).toBe(0);
+    runner.answer.choiceId = 'a';
+    expect(press(runner, 'Enter', choice)).toBe(1);
+  });
 });
+
+/** Presses a key on the page or on an element, and returns how many answers that submitted. */
+function press(runner: SessionRunner, key: string, target: object | null = null): number {
+  let submitted = 0;
+  runner.handleStudyKeydown({ key, target, preventDefault() {} } as unknown as KeyboardEvent, {
+    onSubmit: () => submitted++,
+    onAdvance() {},
+    onPrev() {}
+  });
+  return submitted;
+}

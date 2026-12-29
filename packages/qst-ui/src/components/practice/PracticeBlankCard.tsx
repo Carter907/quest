@@ -93,7 +93,10 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
                 <div className="flex-1 min-w-0">
                   <RichOptionSelect
                     value={rawVal}
-                    onChange={(val) => setBlankVal(tok, val)}
+                    onChange={(val) => {
+                      setBlankVal(tok, val);
+                      clearValidation();
+                    }}
                     options={
                       (answer.dropdownOptions && answer.dropdownOptions[tok]) ||
                       def.options ||
@@ -204,7 +207,10 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
                   placeholder="Enter answer..."
                   disabled={checked}
                   value={rawVal}
-                  onChange={(e) => setBlankVal(tok, e.target.value)}
+                  onChange={(e) => {
+                    setBlankVal(tok, e.target.value);
+                    clearValidation();
+                  }}
                   onKeyDown={handleKeydown}
                 />
               )}

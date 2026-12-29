@@ -53,7 +53,7 @@ Most guides end with a **Practice** button. You can also choose a wider set of q
 
 **Unseen** keeps only questions you haven't tried, and **Review** keeps the ones you last got wrong.
 
-After you check an answer, the viewer highlights the lines it came from. **Peek Source** shows them earlier if you're stuck. You also see the author's explanation, if there is one. If you can't answer, **I don't know** shows the answer and keeps the question for **Review**. For essay questions, you write an answer, compare it with the solution, and grade yourself.
+After you check an answer, the viewer highlights the lines it came from. **Peek Source** shows them earlier if you're stuck. You also see the author's explanation, if there is one. An answer with a part missing isn't checked, so it never counts against you. If you can't answer, **I don't know** shows the answer and keeps the question for **Review**. For essay questions, you write an answer, compare it with the solution, and grade yourself.
 
 On a keyboard, **1** to **9** pick a choice, **Enter** checks your answer and moves on, and the left and right arrows go between questions.
 

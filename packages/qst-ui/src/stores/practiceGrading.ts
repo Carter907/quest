@@ -22,19 +22,22 @@ export function initPracticeAnswer(card: quiz.QuizItemDTO): Record<string, any> 
   if (qType === 'multiple_choice') {
     return {
       choiceId: '',
-      choices: shuffleArray(card.choices || [])
+      choices: shuffleArray(card.choices || []),
+      validationError: ''
     };
   }
   if (qType === 'true_false') {
     return {
       choiceId: '',
-      choices: [...(card.choices || [])]
+      choices: [...(card.choices || [])],
+      validationError: ''
     };
   }
   if (qType === 'multiple_answers') {
     return {
       selectedIds: [],
-      choices: shuffleArray(card.choices || [])
+      choices: shuffleArray(card.choices || []),
+      validationError: ''
     };
   }
   if (qType === 'fill_in_the_blank') {
@@ -83,7 +86,8 @@ export function initPracticeAnswer(card: quiz.QuizItemDTO): Record<string, any> 
     }
     return {
       pairs: pairsAns,
-      targets: shuffleArray(Array.from(targetSet))
+      targets: shuffleArray(Array.from(targetSet)),
+      validationError: ''
     };
   }
   if (qType === 'ordering') {
@@ -116,11 +120,30 @@ async function resolveNumericInput(
   return { ok: false, error: plainRes.error };
 }
 
+/** Says what a learner still has to choose. Typed answers are checked as they are parsed. */
+function findMissingAnswer(
+  qType: string,
+  card: quiz.QuizItemDTO,
+  answer: Record<string, any>
+): string | undefined {
+  if (qType === 'multiple_choice' || qType === 'true_false') {
+    return answer.choiceId ? undefined : 'Choose an answer.';
+  }
+  if (qType === 'multiple_answers') {
+    return answer.selectedIds?.length ? undefined : 'Choose at least one answer.';
+  }
+  if (qType === 'matching') {
+    const complete = (card.pairs || []).every((p) => answer.pairs?.[p.prompt]);
+    return complete ? undefined : 'Choose a match for each prompt.';
+  }
+  return undefined;
+}
+
 /**
  * Grades a user's answer against a practice card.
  * Returns `{ selfGraded: true }` for essay items so the caller can reveal the rubric.
- * Returns `{ validationError }` when a numeric or symbolic math input is empty or syntactically
- * invalid so the caller can display an inline warning without burning an attempt.
+ * Returns `{ validationError }` when any part of the answer is missing, or a numeric or symbolic math
+ * input is invalid, so the caller can display an inline warning without burning an attempt.
  */
 export async function gradePracticeAnswer(
   card: quiz.QuizItemDTO,
@@ -129,6 +152,11 @@ export async function gradePracticeAnswer(
   const qType = card.type || 'multiple_choice';
   let isCorrect = false;
   let feedback = card.feedback || '';
+
+  const missing = findMissingAnswer(qType, card, answer);
+  if (missing) {
+    return { isCorrect: false, feedback: '', validationError: missing };
+  }
 
   if (qType === 'multiple_choice' || qType === 'true_false') {
     const matchingChoice = (card.choices || []).find(c => c.id === answer.choiceId);
@@ -182,7 +210,7 @@ export async function gradePracticeAnswer(
     const resolvedNumeric: Record<string, number> = {};
     const resolvedMath: Record<string, boolean> = {};
 
-    // Validate all numeric and math blanks first so a syntax typo does not burn an attempt
+    // Validate every blank first so a missing answer or syntax typo does not burn an attempt
     for (const [tok, def] of entries) {
       const rawVal = userBlanks[tok] || '';
       if (def.type === 'numeric') {
@@ -205,6 +233,12 @@ export async function gradePracticeAnswer(
           };
         }
         resolvedMath[tok] = res.isCorrect;
+      } else if (!rawVal.trim()) {
+        return {
+          isCorrect: false,
+          feedback: '',
+          validationError: `[${tok}]: ${def.type === 'dropdown' ? 'Choose an option.' : 'Enter an answer.'}`
+        };
       }
     }
 

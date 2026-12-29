@@ -18,6 +18,10 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
 }: PracticeChoiceCardProps) {
   const choices: quiz.QuizChoiceDTO[] = answer.choices || card.choices || [];
 
+  function clearValidation() {
+    if (answer.validationError) answer.validationError = '';
+  }
+
   function getChoiceClasses(isSelected: boolean, isCorrectChoice: boolean): string {
     const base =
       'practice-choice-btn w-full text-left border rounded px-2.5 py-2 text-[11px] text-main cursor-pointer flex items-start gap-2 transition-all duration-100 disabled:cursor-default';
@@ -51,6 +55,7 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
                   } else {
                     answer.selectedIds = [...selectedList, ch.id];
                   }
+                  clearValidation();
                 }}
               >
                 <span className="text-[11px] font-mono text-dim shrink-0">
@@ -77,6 +82,7 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
                 disabled={checked}
                 onClick={() => {
                   answer.choiceId = ch.id;
+                  clearValidation();
                 }}
               >
                 <span className="text-[11px] font-mono text-dim shrink-0">
@@ -89,6 +95,11 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
               </button>
             );
           })}
+      {!checked && answer.validationError && (
+        <div className="text-[11px] text-status-warn bg-status-warn/[0.12] border border-status-warn/35 rounded px-2 py-[5px]">
+          {answer.validationError}
+        </div>
+      )}
       <PracticeSolution source={card.solution} checked={checked} />
     </div>
   );

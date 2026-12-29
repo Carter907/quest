@@ -50,6 +50,7 @@ const PracticeMatchingCard = observer(function PracticeMatchingCard({
             onChange={(val) => {
               if (!answer.pairs) answer.pairs = {};
               answer.pairs[pair.prompt] = val;
+              if (answer.validationError) answer.validationError = '';
             }}
             options={targets}
             placeholder="Choose match..."
@@ -68,6 +69,11 @@ const PracticeMatchingCard = observer(function PracticeMatchingCard({
           )}
         </div>
       ))}
+      {!checked && answer.validationError && (
+        <div className="text-[11px] text-status-warn bg-status-warn/[0.12] border border-status-warn/35 rounded px-2 py-[5px]">
+          {answer.validationError}
+        </div>
+      )}
       <PracticeSolution source={card.solution} checked={checked} />
     </div>
   );

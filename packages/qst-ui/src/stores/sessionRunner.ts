@@ -331,6 +331,7 @@ export class SessionRunner {
           } else {
             this.answer.choiceId = chosen.id;
           }
+          this.answer.validationError = '';
           return true;
         }
       }
@@ -380,11 +381,9 @@ export class SessionRunner {
         return false;
       }
 
-      if (qType === 'multiple_choice' || qType === 'true_false') {
-        if (!this.answer.choiceId) return false;
-      } else if (qType === 'multiple_answers') {
-        if (!this.answer.selectedIds || this.answer.selectedIds.length === 0) return false;
-      }
+      // Until something is chosen, let Enter press the focused choice
+      const hasChoice = Boolean(this.answer.choiceId || this.answer.selectedIds?.length);
+      if (!hasChoice && target?.classList.contains('practice-choice-btn')) return false;
 
       e.preventDefault();
       callbacks.onSubmit();

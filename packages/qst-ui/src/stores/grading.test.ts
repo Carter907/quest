@@ -114,6 +114,49 @@ describe('practiceGrading', () => {
     expect(invalid.validationError).toContain('[val]');
   });
 
+  it('asks for whatever part of an answer is missing', async () => {
+    const card = (type: string, fields: Partial<quiz.QuizItemDTO>): quiz.QuizItemDTO => ({
+      id: type,
+      guide_id: 'G',
+      segment: '',
+      scope: '',
+      type,
+      prompt: '',
+      ...fields
+    });
+    const choices = [
+      { id: 'a', text: 'A', correct: true },
+      { id: 'b', text: 'B', correct: false }
+    ];
+    const pairs = [
+      { prompt: 'DFS', target: 'Stack' },
+      { prompt: 'BFS', target: 'Queue' }
+    ];
+    const blanks = card('fill_in_the_blank', {
+      blanks: {
+        word: { type: 'text', answers: ['x'] },
+        pick: { type: 'dropdown', options: ['p', 'q'], correct: 'p' }
+      }
+    });
+    const cases: [quiz.QuizItemDTO, Record<string, any>, string][] = [
+      [card('multiple_choice', { choices }), {}, 'Choose an answer.'],
+      [card('true_false', { choices }), {}, 'Choose an answer.'],
+      [card('multiple_answers', { choices }), {}, 'Choose at least one answer.'],
+      [card('matching', { pairs }), {}, 'Choose a match for each prompt.'],
+      [card('matching', { pairs }), { pairs: { DFS: 'Stack', BFS: '' } }, 'Choose a match for each prompt.'],
+      [blanks, {}, '[word]: Enter an answer.'],
+      [blanks, { blanks: { word: ' ', pick: 'p' } }, '[word]: Enter an answer.'],
+      [blanks, { blanks: { word: 'x', pick: '' } }, '[pick]: Choose an option.']
+    ];
+    for (const [item, given, message] of cases) {
+      const res = await gradePracticeAnswer(item, { ...initPracticeAnswer(item), ...given });
+      expect(res.validationError).toBe(message);
+    }
+    const wrong = await gradePracticeAnswer(blanks, { blanks: { word: 'y', pick: 'p' } });
+    expect(wrong).toMatchObject({ isCorrect: false, blankResults: { word: false, pick: true } });
+    expect(wrong.validationError).toBeUndefined();
+  });
+
   it('grades matching, ordering, and essay items', async () => {
     const matching: quiz.QuizItemDTO = {
       id: 'm1',
