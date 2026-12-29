@@ -20,6 +20,7 @@
 | Renames and deletes | Preview first, then confirm |
 | Tailored curriculums | Saved in the graph in today's format, with no personal details |
 | Progress | One file per graph, as today, and not split by learner |
+| Reader's notes | One file per graph, like progress. Claude can't read them through MCP, but previews of renames and deletes say how many a guide has. |
 | Authoring instructions | Supplied by the MCP server. The `quest-knowledge-graph` skill becomes a pointer to it. |
 
 ## How it fits together
@@ -40,6 +41,7 @@ One new Go program, `quest`, has three commands. All use `qst-core`:
 | A graph's own rules | `.plans/style-guide.md` in the graph |
 | Style choice, plan and approval | The graph's `.plans/` folder, so the graph format doesn't change |
 | Progress | `.practice_history.json` in the graph |
+| Reader's notes | `.notes.json` in the graph |
 
 ## Phases
 
@@ -59,7 +61,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] **Learners and styles:** create and edit them.
 - [x] **Planning:** save a plan and mark it approved. Approval covers the guides the plan lists, and `plans.CheckApproved` refuses any others.
 - [x] **Writing:** create graphs, and create or edit guides, tours, questions, quizzes and curriculums. Content with mistakes is refused.
-- [x] **Renames and deletes:** return a preview with a token. Confirming needs that token, which expires if the files or saved progress change. Covers guides, questions, quizzes and curriculums.
+- [x] **Renames and deletes:** return a preview with a token. Confirming needs that token, which expires if the files, saved progress or notes change. Covers guides, questions, quizzes and curriculums.
 - [x] **Limits:** touch only the library and the learner folder. Never publish or commit. A graph with a file that links outside the library is refused. The exceptions are a private temporary copy of the graph during a preview, and empty lock files in the user's cache folder on Windows.
 
 ### 3. Trial on a real graph
@@ -73,6 +75,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 - [x] **Graph data:** `quest serve` sends guides, questions, images and course files, and saves progress to the graph.
 - [x] Reading, map, practice, quizzes and curriculums.
 - [x] Live updates when files change.
+- [x] Notes on passages of a guide.
 
 ### 5. Studio mode
 

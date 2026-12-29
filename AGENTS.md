@@ -6,7 +6,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 
 | Folder | What it is |
 |---|---|
-| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, learners, teaching styles and plans |
+| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, readers' notes, learners, teaching styles and plans |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by the local app and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for `quest serve` |
@@ -28,7 +28,8 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 - **Find guide files the way `qst` does.** [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#guide-files) defines the rule. `packages/qst-core/graph/testdata/guide_files.json` is a copy of the examples in `qst`, so change both together.
 - **Change the segment resolvers together.** `packages/qst-core/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `packages/qst-core/graph/testdata/segments.json`. Add a case there for every behavior change.
 - **Keep segments as the author wrote them.** Resolve `## Heading` and `@id` to lines only for display and links. Never save resolved lines over the original.
-- **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums and practice history. Deleting updates quizzes and curriculums, and can remove questions and their practice records. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
+- **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums, practice history and readers' notes. Deleting updates quizzes and curriculums, and can remove questions and their practice records, but keeps the notes. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
+- **Never lose a reader's notes.** They can't be redone like answers. `packages/qst-core/journal` and `packages/qst-ui/src/stores/viewer/browserNotes.ts` follow the same rules: refuse to save over a newer version, and never write over notes that can't be read.
 - **Keep app code out of `qst-core`.** Pages and requests belong in `apps/local/internal/`, and dictation in `packages/whisper`.
 - **Keep other sites out of `quest serve`.** Every `/api/` route goes through the checks in `apps/local/internal/webserver/webserver.go`: this computer only, no other host or origin, and the session cookie. Never add CORS headers. Whisper is the only program it may start, through `packages/whisper`, and never one found in a library. Routes for a graph go in `newOpenLibrary` in `library.go`, which also refuses pages left open from another library.
 

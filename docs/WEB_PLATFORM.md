@@ -30,7 +30,7 @@ A release holds only data. The viewer is uploaded separately under its own versi
 - **Updates may take about a minute.** KV is eventually consistent, which is fine for study material and avoids running a database.
 - **Uploads go straight to R2.** Presigned URLs keep large media out of the Worker's memory and time limits.
 - **Serving and publishing are separate Workers.** The public one never needs the publisher key or the upload credentials.
-- **Progress stays in the learner's browser.** There are no accounts. Learners can export and import their progress to move devices.
+- **Progress and notes stay in the learner's browser.** There are no accounts. Learners can export and import them to move devices.
 
 ## Privacy and security rules
 
@@ -55,6 +55,7 @@ The CLI, viewer and Workers are deployed separately, and published graphs keep t
 | KV records and publish API | [`types.ts`](../apps/workers/shared/src/types.ts) | [`client.go`](../apps/web-cli/internal/publish/client.go) |
 | Allowed file types | `allowedMaterialExtensions` in `bundle.go` | `ALLOWED_DATA_EXTENSIONS` in [`validation.ts`](../apps/workers/shared/src/validation.ts), and `imageTypes` in [`files.go`](../apps/local/internal/webserver/files.go) for images |
 | Saved learner progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in learners' browsers |
+| Learners' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in learners' browsers, and [`journal.go`](../packages/qst-core/journal/journal.go), because backups from the local app use the same format |
 
 - **Add fields instead of changing them.** Give each new field a safe default in [`provider.ts`](../apps/web-viewer/src/data/provider.ts), because older releases won't have it.
 - **Bump `SchemaVersion` for a breaking change.** The viewer doesn't check the version, so it must also keep reading older releases.

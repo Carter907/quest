@@ -21,13 +21,23 @@ To jump anywhere, press **Ctrl+P** (**Cmd+P** on a Mac) or the search button, th
 The two panel buttons in the top bar open what you need beside the text:
 
 - **Guide list**, on the left, shows every guide. You can filter it by name or by size. **Ctrl+B** opens and closes it.
-- **Details and practice**, on the right, shows what the guide builds on, the smaller guides inside it, and its questions.
+- **Details, notes and practice**, on the right, shows what the guide builds on, the smaller guides inside it, your notes, and its questions.
 
 **Point someone to a passage.** Move the mouse over a paragraph and click the line number that appears on its left. Shift+click another number to extend the highlight. **Copy link** then gives you a link that opens the guide at those lines, and **Esc** clears the highlight.
 
 **Copy code.** Move the mouse over a code block and click **Copy** in its corner. On a touch screen, the button is always there.
 
 **Change how it looks.** The **⋯** menu has light and dark themes and zoom.
+
+## Take notes
+
+To write a note about a passage, highlight it and click **Add note** beside the highlight. For a note about the whole guide, open the **Notes** tab on the right with nothing highlighted and click **New note**. You can use Markdown and LaTeX math.
+
+**Ctrl+Enter** (**Cmd+Enter** on a Mac) saves a note, and **Esc** cancels it. A note you haven't saved stays open while you visit other guides, but closing the page loses it.
+
+A bar on the left marks each passage that has notes. Click it to see them. In the **Notes** tab, **This guide** lists the open guide's notes, and **All notes** lists and searches every note in the graph. Click the line numbers or **Whole guide** at the top of a note to go to what it's about.
+
+Your notes follow their passages when the author edits other parts of a guide. If a passage itself changes, its note is marked **Detached** and shows the old text. To give it a new place, highlight a passage and click **Attach to highlight**. If a whole guide is gone, its notes are at the end of **All notes**.
 
 ## Use the map
 
@@ -67,14 +77,14 @@ A quiz covers several guides at once. Its first page shows your score so far and
 
 A curriculum is a study plan split into units, each with a goal and a checklist. Tick off guides and other items yourself as you finish them. A quiz ticks itself off once you've got enough of its questions right, usually 80%.
 
-## Keep your progress
+## Keep your progress and notes
 
-Your answers and ticks are saved in this browser, on this device. They aren't sent anywhere, so another browser won't have them, and clearing this site's data deletes them.
+Your answers, ticks and notes are saved in this browser, on this device. They aren't sent anywhere, so another browser won't have them, and clearing this site's data deletes them.
 
-To move or back up your progress, open the menu under the graph's title:
+To move or back up your progress and notes, open the menu under the graph's title:
 
 - **Export Progress JSON** saves a file.
-- **Import Progress JSON** adds a saved file to the progress already here.
-- **Reset Local Progress** clears everything. You can't undo it, so export first if you might want it back.
+- **Import Progress JSON** adds a saved file to what's already here. If a note is in both, the newer copy stays. Notes you deleted after saving the file come back.
+- **Reset Local Progress** clears your answers and ticks, but keeps your notes. You can't undo it, so export first if you might want your progress back.
 
-The local app is different. It saves progress in the graph's own folder, so it can export progress but not import or reset it. It also shows edits to the graph's files within a couple of seconds, without a reload.
+The local app is different. It saves progress and notes in the graph's own folder, so it can export them but not import or reset them. If you share that folder, leave out `.practice_history.json` and `.notes.json` to keep them private. Publishing with `qst-web` already leaves them out. The local app also shows edits to the graph's files within a couple of seconds, without a reload.
