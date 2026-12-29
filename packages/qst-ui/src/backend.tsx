@@ -8,6 +8,7 @@ import type { QuizStore } from './stores/quizStore';
 import type { LineRange } from './stores/segments';
 import type { WorkspaceMode } from './stores/types';
 import type { NotesBackend } from './stores/viewer/notesBackend';
+import type { NotesStore } from './stores/viewer/notesStore';
 
 export interface QstCapabilities {
   mathliveFontsDir: string;
@@ -75,6 +76,8 @@ export interface QstAppState {
   readonly practice: PracticeStore;
   readonly quiz: QuizStore;
   readonly curriculum: CurriculumStore;
+  /** Omit when the app has no notes. */
+  readonly notes?: NotesStore;
 
   setWorkspaceMode(mode: WorkspaceMode): void;
   selectGuide(id: string): Promise<void>;

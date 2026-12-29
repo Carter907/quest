@@ -90,6 +90,28 @@ describe('lists', () => {
   });
 });
 
+describe('marks', () => {
+  it('finds the notes on some lines, wherever their text is now', async () => {
+    const { host, store } = await open();
+    expect(texts(store.notesOn(1, 1))).toEqual(['about the first']);
+    expect(texts(store.notesOn(2, 4))).toEqual([]);
+    host.guideLines = ['new', '', 'first', '', 'edited'];
+    await store.load(); // the test's host isn't observable, so this is what makes the store look again
+    expect(texts(store.notesOn(3, 3))).toEqual(['about the first']);
+    expect(texts(store.notesOn(5, 5))).toEqual([]);
+  });
+
+  it('shows the first note on the lines', async () => {
+    const { store } = await open();
+    store.setView('all');
+    store.showNotesOn(1, 5);
+    expect(store.view).toBe('guide');
+    expect(store.notes[store.revealing].text).toBe('about the first');
+    store.revealed();
+    expect(store.revealing).toBe('');
+  });
+});
+
 describe('writing', () => {
   it('saves a note on the highlighted lines', async () => {
     const { backend, host, store } = await open();

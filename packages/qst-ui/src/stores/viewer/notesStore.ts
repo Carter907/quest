@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { journal } from '../../models';
-import type { LineRange } from '../segments';
+import { rangesOverlap, type LineRange } from '../segments';
 import { locateNote, quoteRanges, type NotePlace } from './noteAnchors';
 import { NoteOutdatedError, type NotesBackend } from './notesBackend';
 
@@ -42,6 +42,8 @@ export class NotesStore {
   notes: Record<string, journal.NoteDTO> = {};
   loadError = '';
   view: 'guide' | 'all' = 'guide';
+  /** The note to bring into view, until the page has done so. */
+  revealing = '';
   search = '';
   draft: NoteDraft | null = null;
   draftProblem = '';
@@ -100,6 +102,24 @@ export class NotesStore {
     return this.sort(
       Object.values(this.notes).filter((note) => note.guide_id === this.host.selectedGuideId)
     );
+  }
+
+  /** The open guide's notes that are about any of these lines. */
+  notesOn(start: number, end: number): journal.NoteDTO[] {
+    return this.guideNotes.filter((note) =>
+      rangesOverlap(this.places.get(note.id)?.ranges ?? [], start, end)
+    );
+  }
+
+  /** Opens the tab at the first note on these lines. */
+  showNotesOn(start: number, end: number) {
+    this.host.showTab();
+    this.view = 'guide';
+    this.revealing = this.notesOn(start, end)[0]?.id ?? '';
+  }
+
+  revealed() {
+    this.revealing = '';
   }
 
   get count(): number {

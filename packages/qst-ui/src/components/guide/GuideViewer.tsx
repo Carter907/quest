@@ -16,6 +16,16 @@ const HighlightChip = observer(function HighlightChip() {
     <div className="flex justify-end pt-1.5 pr-1">
       <div className="inline-flex items-center gap-3 bg-surface border border-border rounded-[2px] px-2 py-1 font-mono text-[11px]">
         <span className="text-accent font-medium">L{studio.getActiveSegment()}</span>
+        {studio.notes && (
+          <button
+            type="button"
+            className={actionClass}
+            onClick={() => studio.notes?.startNew()}
+            title="Write a note about these lines"
+          >
+            Add note
+          </button>
+        )}
         {studio.copyCurrentLink && (
           <button
             type="button"
@@ -36,6 +46,25 @@ const HighlightChip = observer(function HighlightChip() {
         </button>
       </div>
     </div>
+  );
+});
+
+/** A bar beside a block that has notes, which leads to them. It fills the gap between the line numbers and the text. */
+const NoteMark = observer(function NoteMark({ blk }: { blk: RenderedGuideBlock }) {
+  const { notes } = useQstStore();
+  const count = notes?.notesOn(blk.startLine, blk.endLine).length ?? 0;
+  if (!notes || count === 0) return null;
+  const label = `Show ${count === 1 ? 'the note' : `${count} notes`} on this passage`;
+  return (
+    <button
+      type="button"
+      className="group/mark absolute inset-y-0 -left-2 sm:-left-3 w-2 sm:w-3 flex justify-center bg-transparent border-none p-0 cursor-pointer"
+      onClick={() => notes.showNotesOn(blk.startLine, blk.endLine)}
+      aria-label={label}
+      title={label}
+    >
+      <span className="w-[3px] h-full rounded-[1px] bg-accent-secondary opacity-70 transition-opacity duration-100 group-hover/mark:opacity-100" />
+    </button>
   );
 });
 
@@ -133,7 +162,8 @@ export function GuideBlocksList({
               {blk.startLine}
               {blk.endLine > blk.startLine ? `–${blk.endLine}` : ''}
             </button>
-            <div className="min-w-0">
+            <div className="relative min-w-0">
+              {focused && <NoteMark blk={blk} />}
               <MarkdownView
                 html={blk.html}
                 copyCode

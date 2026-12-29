@@ -119,6 +119,15 @@ const NoteCard = observer(function NoteCard({
 }) {
   const studio = useViewer();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const cardRef = useRef<HTMLElement | null>(null);
+  const revealing = notes.revealing === note.id;
+  useEffect(() => {
+    if (!revealing) return;
+    cardRef.current?.scrollIntoView({ block: 'nearest' });
+    cardRef.current?.focus({ preventScroll: true });
+    notes.revealed();
+  }, [revealing, notes]);
+
   const html = useMemo(() => renderNote(note.text), [note.text]);
   const place = notes.places.get(note.id);
   const missing = place?.missing ?? [];
@@ -131,7 +140,11 @@ const NoteCard = observer(function NoteCard({
   else if (saved.length > 0) label = `L${formatRanges(saved)}`;
 
   return (
-    <article className="bg-card border border-border rounded-[2px] p-2.5 flex flex-col gap-1.5 min-w-0">
+    <article
+      ref={cardRef}
+      tabIndex={-1}
+      className="bg-card border border-border rounded-[2px] p-2.5 flex flex-col gap-1.5 min-w-0 focus:outline-none focus:border-accent-secondary"
+    >
       {homeless || isDetached ? (
         <span className="font-mono text-[11px] text-status-warn break-words">
           {homeless ? note.guide_id : label}
@@ -247,7 +260,7 @@ const NotesPanel = observer(function NotesPanel({ notes }: { notes: NotesStore }
         ) : (
           !notes.draft && (
             <p className="m-0 py-4 text-xs text-dim text-center leading-[1.5]">
-              No notes on this guide yet. Click a line number to highlight a passage, then choose New
+              No notes on this guide yet. Click a line number to highlight a passage, then choose Add
               note.
             </p>
           )
