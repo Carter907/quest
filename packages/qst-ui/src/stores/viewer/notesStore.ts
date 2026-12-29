@@ -297,6 +297,14 @@ export class NotesStore {
     });
   }
 
+  /** Adds notes from a backup, and returns how many were new or newer than the ones here. */
+  async importNotes(notes: journal.NoteDTO[]): Promise<number> {
+    const count = (await this.backend.importNotes?.(notes)) ?? 0;
+    this.changes++;
+    await this.load();
+    return count;
+  }
+
   private async change(make: () => Promise<void>) {
     try {
       await make();

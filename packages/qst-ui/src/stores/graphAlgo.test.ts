@@ -156,6 +156,21 @@ describe('storage progress backup', () => {
     expect(restored.quizHistory['midterm::i1'].last_correct).toBe(false);
   });
 
+  it('round-trips notes, leaves out damaged ones, and accepts backups without any', () => {
+    const time = '2026-01-01T00:00:00.000Z';
+    const note = { id: 'n', guide_id: 'Loops', text: 'x', created_at: time, updated_at: time };
+    const backup = parseProgressBackup(serializeProgressBackup('Algorithms', {}, {}, {}, { n: note }));
+    expect(backup.notes).toEqual([note]);
+
+    const damaged = { a: note, b: { ...note, text: 5 }, c: { ...note, updated_at: 'soon' }, d: null };
+    const partly = parseProgressBackup(JSON.stringify({ notes: damaged }));
+    expect(partly.notes).toEqual([note]);
+    expect(partly.damagedNoteCount).toBe(3);
+
+    const old = parseProgressBackup(serializeProgressBackup('Algorithms', {}, {}));
+    expect([old.notes, old.damagedNoteCount]).toEqual([[], 0]);
+  });
+
   it('rejects malformed backup payloads', () => {
     expect(() => parseProgressBackup('not-json')).toThrow('Invalid JSON file');
     expect(() => parseProgressBackup('[]')).toThrow('Backup file must be a JSON object');

@@ -189,3 +189,33 @@ describe('last guide', () => {
     expect(storage.has('qst_last_guides')).toBe(false);
   });
 });
+
+describe('notes and progress', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const time = '2026-01-01T00:00:00.000Z';
+  const note = { id: 'n', guide_id: 'Loops', text: 'mine', created_at: time, updated_at: time };
+  const checks = { done: true };
+  const backup = JSON.stringify({ notes: { n: note }, curriculum_checks: checks });
+
+  it('imports both, and resets only the progress', async () => {
+    const { studio, storage } = await openViewer('/');
+    expect((await studio.importProgressText(backup)).message).toContain('1 new or updated notes');
+    expect(studio.notes?.notes).toEqual({ n: note });
+    expect(studio.curriculum.curriculumChecks).toEqual(checks);
+
+    studio.resetAllProgress();
+    expect(studio.curriculum.curriculumChecks).toEqual({});
+    expect(JSON.parse(storage.get('qst_notes_v1')!)).toEqual({ n: note });
+    expect(studio.notes?.count).toBe(1);
+  });
+
+  it('imports nothing if the notes cannot be saved', async () => {
+    const { studio, storage } = await openViewer('/', new Map([['qst_notes_v1', '{oops']]));
+    expect(await studio.importProgressText(backup)).toMatchObject({ ok: false });
+    expect(studio.curriculum.curriculumChecks).toEqual({});
+    expect(storage.get('qst_notes_v1')).toBe('{oops');
+  });
+});

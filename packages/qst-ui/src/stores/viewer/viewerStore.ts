@@ -777,12 +777,14 @@ export class ViewerStore implements QstAppState {
 
   // --- Progress Export / Import / Reset ---
 
-  exportProgressFile() {
+  async exportProgressFile() {
+    await this.notes?.load(); // another tab may have changed them
     const jsonText = serializeProgressBackup(
       this.graph?.title || 'quest-graph',
       this.practice.practiceHistory,
       this.quiz.quizHistory,
-      this.curriculum.curriculumChecks
+      this.curriculum.curriculumChecks,
+      this.notes?.notes
     );
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     const blob = new Blob([jsonText], { type: 'application/json' });
@@ -798,12 +800,18 @@ export class ViewerStore implements QstAppState {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    this.notices.info('Exported study progress JSON');
+    if (this.notes?.loadError) {
+      this.notices.error(`Exported study progress, but maybe not all notes: ${this.notes.loadError}`);
+    } else {
+      this.notices.info(`Exported study progress${this.notes ? ' and notes' : ''} JSON`);
+    }
   }
 
-  importProgressText(rawText: string): { ok: boolean; message: string } {
+  async importProgressText(rawText: string): Promise<{ ok: boolean; message: string }> {
     try {
       const parsed = parseProgressBackup(rawText);
+      // Notes go first, because they're the part that can fail.
+      const noteCount = (await this.notes?.importNotes(parsed.notes)) ?? 0;
       this.practice.replaceHistory({
         ...this.practice.practiceHistory,
         ...parsed.practiceHistory
@@ -816,7 +824,9 @@ export class ViewerStore implements QstAppState {
         ...this.curriculum.curriculumChecks,
         ...parsed.curriculumChecks
       });
-      const msg = `Imported progress (${parsed.practiceCount} practice, ${parsed.quizCount} quiz, ${parsed.curriculumCheckCount} curriculum checks)`;
+      const msg = `Imported progress (${parsed.practiceCount} practice, ${parsed.quizCount} quiz, ${parsed.curriculumCheckCount} curriculum checks, ${noteCount} new or updated notes)${
+        parsed.damagedNoteCount > 0 ? `. Damaged notes left out: ${parsed.damagedNoteCount}` : ''
+      }`;
       this.notices.info(msg);
       return { ok: true, message: msg };
     } catch (err: any) {
@@ -833,7 +843,11 @@ export class ViewerStore implements QstAppState {
     this.practice.resetHistory();
     this.quiz.resetHistory();
     this.curriculum.resetChecks();
-    this.notices.info('Cleared local study progress');
+    this.notices.info(
+      this.notes?.count
+        ? 'Cleared local study progress. Your notes are still here.'
+        : 'Cleared local study progress'
+    );
   }
 
   // --- Guide Selection & Segment Anchoring ---

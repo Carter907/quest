@@ -39,6 +39,28 @@ describe('BrowserNotes', () => {
     expect(await notes.loadNotes()).toEqual({ [other.id]: other });
   });
 
+  it('imports notes that are missing or older here', async () => {
+    const note = (id: string, text: string, updated_at: string) => ({
+      id,
+      guide_id: 'A',
+      text,
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at
+    });
+    const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+    await notes.importNotes([note('old', 'here', day(1)), note('new', 'here', day(3))]);
+
+    const backup = [
+      note('old', 'backup', day(2)),
+      note('new', 'backup', day(2)),
+      note('missing', 'backup', day(1))
+    ];
+    expect(await notes.importNotes(backup)).toBe(2);
+    expect(await notes.importNotes(backup)).toBe(0);
+    const { old, new: newer, missing } = await notes.loadNotes();
+    expect([old.text, newer.text, missing.text]).toEqual(['backup', 'here', 'backup']);
+  });
+
   it('says when the browser does not save', async () => {
     full = true;
     await expect(notes.saveNote({ guide_id: 'A', text: 'x' })).rejects.toThrow("didn't save");

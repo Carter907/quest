@@ -15,7 +15,7 @@ const ProgressMenu = observer(function ProgressMenu() {
   }
 
   function handleExport() {
-    studio.exportProgressFile();
+    void studio.exportProgressFile();
     setOpen(false);
   }
 
@@ -29,7 +29,7 @@ const ProgressMenu = observer(function ProgressMenu() {
     input.value = '';
     if (!file) return;
     const text = await file.text();
-    studio.importProgressText(text);
+    await studio.importProgressText(text);
     setOpen(false);
   }
 
@@ -148,7 +148,13 @@ const ProgressMenu = observer(function ProgressMenu() {
                 className="w-full flex items-center justify-between bg-transparent border-none text-status-error text-[11px] font-medium px-2.5 py-[7px] rounded-none cursor-pointer text-left hover:bg-card-hover"
                 onClick={handleResetClick}
               >
-                <span>{confirmReset ? 'Click again to confirm reset' : 'Reset Local Progress'}</span>
+                <span>
+                  {!confirmReset
+                    ? 'Reset Local Progress'
+                    : studio.notes?.count
+                      ? 'Click again to reset. Notes are kept.'
+                      : 'Click again to confirm reset'}
+                </span>
               </button>
             </>
           )}

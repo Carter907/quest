@@ -11,6 +11,27 @@ export interface NotesBackend {
   saveNote(note: NoteInput): Promise<journal.NoteDTO>;
   /** Fails like {@link saveNote}. */
   deleteNote(id: string, updatedAt: string): Promise<void>;
+  /**
+   * Adds the notes that are missing here, and replaces those that are older here. Returns how many that was.
+   * Omit when the app can't import progress.
+   */
+  importNotes?(notes: journal.NoteDTO[]): Promise<number>;
+}
+
+export function isNote(value: any): value is journal.NoteDTO {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    [value.id, value.guide_id, value.text, value.created_at, value.updated_at].every(
+      (field) => typeof field === 'string'
+    ) &&
+    (value.passages === undefined ||
+      (Array.isArray(value.passages) &&
+        value.passages.every(
+          (p: any) =>
+            Number.isInteger(p?.start) && Number.isInteger(p?.end) && typeof p.quote === 'string'
+        )))
+  );
 }
 
 export class NoteOutdatedError extends Error {

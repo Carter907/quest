@@ -1,23 +1,7 @@
 import type { journal } from '../../models';
-import { NoteOutdatedError, type NoteInput, type NotesBackend } from './notesBackend';
+import { isNote, NoteOutdatedError, type NoteInput, type NotesBackend } from './notesBackend';
 
 export const NOTES_KEY = 'qst_notes_v1';
-
-function isNote(value: any): value is journal.NoteDTO {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    [value.id, value.guide_id, value.text, value.created_at, value.updated_at].every(
-      (field) => typeof field === 'string'
-    ) &&
-    (value.passages === undefined ||
-      (Array.isArray(value.passages) &&
-        value.passages.every(
-          (p: any) =>
-            Number.isInteger(p?.start) && Number.isInteger(p?.end) && typeof p.quote === 'string'
-        )))
-  );
-}
 
 function read(): Record<string, journal.NoteDTO> {
   let raw: string | null;
@@ -83,5 +67,18 @@ export class BrowserNotes implements NotesBackend {
     const { [id]: saved, ...others } = read();
     if (saved?.updated_at !== updatedAt) throw new NoteOutdatedError();
     write(others);
+  }
+
+  async importNotes(imported: journal.NoteDTO[]): Promise<number> {
+    const notes = read();
+    let count = 0;
+    for (const note of imported) {
+      const saved = notes[note.id];
+      if (saved && Date.parse(note.updated_at) <= Date.parse(saved.updated_at)) continue;
+      notes[note.id] = note;
+      count++;
+    }
+    if (count > 0) write(notes);
+    return count;
   }
 }

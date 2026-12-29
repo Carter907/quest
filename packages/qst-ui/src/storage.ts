@@ -1,9 +1,10 @@
-import type { practice } from './models';
+import type { journal, practice } from './models';
 import {
   getQuizRecordKey,
   type AnchorTiming,
   type DeckStatusFilter
 } from './stores/types';
+import { isNote } from './stores/viewer/notesBackend';
 
 const KEYS = {
   practiceHistory: 'qst_practice_history_v1',
@@ -205,13 +206,15 @@ export interface ProgressBackupPayload {
   practice_history: Record<string, practice.PracticeRecordDTO>;
   quiz_history: Record<string, practice.QuizPracticeRecordDTO>;
   curriculum_checks?: Record<string, boolean>;
+  notes?: Record<string, journal.NoteDTO>;
 }
 
 export function serializeProgressBackup(
   graphTitle: string,
   practiceHistory: Record<string, practice.PracticeRecordDTO>,
   quizHistory: Record<string, practice.QuizPracticeRecordDTO>,
-  curriculumChecks: Record<string, boolean> = {}
+  curriculumChecks: Record<string, boolean> = {},
+  notes: Record<string, journal.NoteDTO> = {}
 ): string {
   const payload: ProgressBackupPayload = {
     schema_version: 1,
@@ -219,7 +222,8 @@ export function serializeProgressBackup(
     graph_title: graphTitle,
     practice_history: practiceHistory,
     quiz_history: quizHistory,
-    ...(Object.keys(curriculumChecks).length > 0 ? { curriculum_checks: curriculumChecks } : {})
+    ...(Object.keys(curriculumChecks).length > 0 ? { curriculum_checks: curriculumChecks } : {}),
+    ...(Object.keys(notes).length > 0 ? { notes } : {})
   };
   return JSON.stringify(payload, null, 2) + '\n';
 }
@@ -228,6 +232,9 @@ export function parseProgressBackup(rawText: string): {
   practiceHistory: Record<string, practice.PracticeRecordDTO>;
   quizHistory: Record<string, practice.QuizPracticeRecordDTO>;
   curriculumChecks: Record<string, boolean>;
+  notes: journal.NoteDTO[];
+  /** How many notes were left out because they're damaged. */
+  damagedNoteCount: number;
   practiceCount: number;
   quizCount: number;
   curriculumCheckCount: number;
@@ -286,10 +293,18 @@ export function parseProgressBackup(rawText: string): {
     }
   }
 
+  const savedNotes = Object.values(
+    parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {}
+  );
+  // The dates decide which copy of a note to keep.
+  const notes = savedNotes.filter(isNote).filter((note) => !isNaN(Date.parse(note.updated_at)));
+
   return {
     practiceHistory,
     quizHistory,
     curriculumChecks,
+    notes,
+    damagedNoteCount: savedNotes.length - notes.length,
     practiceCount: Object.keys(practiceHistory).length,
     quizCount: Object.keys(quizHistory).length,
     curriculumCheckCount: Object.keys(curriculumChecks).length
