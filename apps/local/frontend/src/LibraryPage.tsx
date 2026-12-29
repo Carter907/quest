@@ -9,59 +9,11 @@ import {
   type NoteSummary
 } from './api';
 import FolderPicker from './FolderPicker';
+import GraphList from './GraphList';
 import { NOTE_KINDS } from './noteKinds';
-import { graphPath, notePath, sectionPath, studioPath, type NoteKind, type Section } from './routes';
+import { notePath, sectionPath, studioPath, type NoteKind, type Section } from './routes';
 
 const NewGraphModal = lazy(() => import('@qst/editor/components/graph/NewGraphModal'));
-
-function count(total: number, noun: string, plural = `${noun}s`): string {
-  return total > 0 ? `${total}\u00a0${total === 1 ? noun : plural}` : '';
-}
-
-function GraphEntry({ graph }: { graph: GraphSummary }) {
-  const counts = [
-    count(graph.guide_count, 'guide') || 'No guides yet',
-    count(graph.question_count, 'question'),
-    count(graph.quiz_count, 'quiz', 'quizzes'),
-    count(graph.curriculum_count, 'curriculum')
-  ].filter(Boolean);
-
-  const link = !graph.problem
-    ? graphPath(graph.name)
-    : graph.can_edit
-      ? studioPath(graph.name)
-      : '';
-
-  return (
-    <li className="py-5 border-b border-border">
-      <h2 className="m-0 font-serif text-[19px] leading-[1.35] font-semibold text-main">
-        {link ? (
-          <a href={link} className="text-main no-underline hover:text-accent">
-            {graph.title}
-          </a>
-        ) : (
-          graph.title
-        )}
-      </h2>
-      {graph.problem && (
-        <p className="mt-1.5 mb-0 text-[13px] leading-[1.6] text-status-error wrap-anywhere whitespace-pre-line">
-          {graph.can_edit
-            ? "This graph opens only for editing, because part of it can't be read: "
-            : "Can't open this graph: "}
-          {graph.problem}
-        </p>
-      )}
-      {link && graph.description && (
-        <p className="mt-1.5 mb-0 font-serif text-[15px] leading-[1.6] text-body">
-          {graph.description}
-        </p>
-      )}
-      {!graph.problem && (
-        <p className="mt-2 mb-0 text-xs leading-[1.6] text-muted">{counts.join(' · ')}</p>
-      )}
-    </li>
-  );
-}
 
 function NoteEntry({ kind, note }: { kind: NoteKind; note: NoteSummary }) {
   return (
@@ -106,21 +58,7 @@ async function loadEntries(section: Section, library: string): Promise<Entries> 
   return { section, notes: await new NoteApi(section, library).list() };
 }
 
-function EntryList({ entries }: { entries: Entries }) {
-  if (entries.section === 'graphs') {
-    return entries.graphs.length > 0 ? (
-      <ul className="m-0 p-0 list-none">
-        {entries.graphs.map((graph) => (
-          <GraphEntry key={graph.name} graph={graph} />
-        ))}
-      </ul>
-    ) : (
-      <p className="mt-4 mb-0 text-[14px] leading-[1.6] text-body">
-        This folder has no graphs. A graph is a folder with a manifest.yaml.
-      </p>
-    );
-  }
-  const { section: kind, notes } = entries;
+function NoteList({ kind, notes }: { kind: NoteKind; notes: NoteSummary[] }) {
   return (
     <>
       <p className="mt-4 mb-2 text-xs leading-[1.6] text-muted">{NOTE_KINDS[kind].about}</p>
@@ -183,10 +121,21 @@ export default function LibraryPage({ section }: { section: Section }) {
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-primary select-text">
-      <div className="max-w-[576px] mx-auto px-4 py-10 sm:py-16">
-        <h1 className="m-0 font-serif text-[28px] sm:text-[32px] leading-[1.25] font-semibold tracking-[-0.015em] text-main wrap-anywhere">
-          {library?.name ?? 'Quest'}
-        </h1>
+      <div className="max-w-[760px] mx-auto px-4 py-6 sm:py-8">
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="m-0 font-serif text-[24px] sm:text-[28px] leading-[1.25] font-semibold tracking-[-0.015em] text-main wrap-anywhere">
+            {library?.name ?? 'Quest'}
+          </h1>
+          {library && (
+            <button
+              type="button"
+              className="shrink-0 btn btn-secondary"
+              onClick={() => setDialog('folder')}
+            >
+              Open Folder…
+            </button>
+          )}
+        </div>
         {error && (
           <p role="alert" className="mt-4 mb-0 text-[14px] leading-[1.6] text-body">
             {error}
@@ -194,17 +143,10 @@ export default function LibraryPage({ section }: { section: Section }) {
         )}
         {library && (
           <>
-            <p className="mt-2 mb-0 font-mono text-[11px] leading-[1.6] text-dim wrap-anywhere">
+            <p className="mt-1 mb-0 font-mono text-[11px] leading-[1.6] text-dim wrap-anywhere">
               {library.path}
             </p>
-            <button
-              type="button"
-              className="mt-4 btn btn-secondary"
-              onClick={() => setDialog('folder')}
-            >
-              Open Folder…
-            </button>
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-x-2 gap-y-1 border-b border-border">
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-x-2 gap-y-1 border-b border-border">
               <nav className="editorial-tab-group border-b-0" aria-label="Library">
                 {SECTIONS.map(({ section: target, label }) => (
                   <a
@@ -231,7 +173,17 @@ export default function LibraryPage({ section }: { section: Section }) {
             </div>
           </>
         )}
-        {shown?.entries && <EntryList entries={shown.entries} />}
+        {shown?.entries &&
+          (shown.entries.section === 'graphs' ? (
+            <GraphList
+              key={shown.library.id}
+              graphs={shown.entries.graphs}
+              single={shown.library.is_graph}
+              shortcuts={dialog === null}
+            />
+          ) : (
+            <NoteList kind={shown.entries.section} notes={shown.entries.notes} />
+          ))}
       </div>
       {dialog === 'folder' && (
         <FolderPicker
