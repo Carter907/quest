@@ -95,7 +95,7 @@
   display: inline-block;
 }
 
-/* Radiant dual-tone Hero logo flare (Compass Cyan cross-flare + Solar Gold diagonal glint) */
+/* Radiant dual-tone Hero logo flare (Compass Gold cross-flare + Silver diagonal glint) */
 .hero-mark {
   position: relative;
   display: inline-flex;
@@ -145,7 +145,7 @@
   transition: opacity 280ms ease;
 }
 
-/* Outer Compass Cyan atmospheric aura */
+/* Outer Compass Gold atmospheric aura */
 .hero-mark::before {
   inset: -24px;
   background: radial-gradient(
@@ -158,7 +158,7 @@
   animation: hero-mark-radiance 4.8s ease-in-out infinite;
 }
 
-/* Inner Solar Gold warm starlight core */
+/* Inner Silver starlight core */
 .hero-mark::after {
   inset: -8px;
   background: radial-gradient(
@@ -217,15 +217,15 @@
 :root[data-theme="light"] .hero-mark::after {
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--color-accent-secondary) 30%, transparent) 0%,
-    color-mix(in srgb, var(--color-accent-secondary) 11%, transparent) 48%,
+    color-mix(in srgb, var(--color-border-focus) 30%, transparent) 0%,
+    color-mix(in srgb, var(--color-border-focus) 11%, transparent) 48%,
     transparent 76%
   );
 }
 
 :root[data-theme="light"] .hero-mark-img {
   filter:
-    drop-shadow(0 0 4px color-mix(in srgb, var(--color-accent-secondary) 38%, transparent))
+    drop-shadow(0 0 4px color-mix(in srgb, var(--color-border-focus) 38%, transparent))
     drop-shadow(0 0 11px color-mix(in srgb, var(--color-accent) 36%, transparent));
 }
 

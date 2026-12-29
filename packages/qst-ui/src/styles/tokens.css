@@ -4,7 +4,7 @@
   --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, Cambria, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Quest Studio Dark Palette — Neutral Graphite, Compass Cyan & Solar Gold */
+  /* Quest Studio Dark Palette — Neutral Graphite, Compass Gold & Silver */
   --color-primary: #111214;
   --color-surface: #16181b;
   --color-card: #1d2024;
@@ -22,17 +22,17 @@
   --color-dim: #727a86;
   --color-dark: #111214;
 
-  --color-accent: #28b8d5;
-  --color-accent-hover: #4fd0ea;
-  --color-accent-surface: #13272e;
-  --color-accent-ink: #ccf3fb;
-  --color-accent-secondary: #e8bc3c;
-  --color-accent-secondary-hover: #f5d061;
-  --color-accent-secondary-surface: #2b2515;
-  --color-accent-secondary-ink: #fbf0c4;
+  --color-accent: #c4aa2b;
+  --color-accent-hover: #d9c04a;
+  --color-accent-surface: #28230f;
+  --color-accent-ink: #f0e6b0;
+  --color-accent-secondary: #c9d0da;
+  --color-accent-secondary-hover: #e6e9ee;
+  --color-accent-secondary-surface: #24282e;
+  --color-accent-secondary-ink: #eef1f5;
   --color-silver: #c9d0da;
   --color-danger: #e06c6c;
-  --color-selection: rgba(40, 184, 213, 0.13);
+  --color-selection: rgba(196, 170, 43, 0.13);
 
   /* Theme-adaptive subtle tints, scrims & semantic status accents */
   --color-tint: rgba(238, 241, 245, 0.035);
@@ -44,7 +44,7 @@
 
   --color-status-success: #3ec48f;
   --color-status-info: #5ba8e6;
-  --color-status-warn: #e8bc3c;
+  --color-status-warn: #e8893c;
   --color-status-error: #e06c6c;
   --color-status-action: #a78bfa;
 
@@ -70,9 +70,9 @@
   --hljs-entity: #b69cf0;
   --hljs-constant: #68b5e8;
   --hljs-string: #5cc99d;
-  --hljs-variable: #e8bc3c;
+  --hljs-variable: #e8893c;
   --hljs-comment: #7a828f;
-  --hljs-tag: #28b8d5;
+  --hljs-tag: #c4aa2b;
   --hljs-addition-fg: #8ce0bc;
   --hljs-addition-bg: rgba(62, 196, 143, 0.16);
   --hljs-deletion-fg: #f5bcbc;
@@ -96,7 +96,7 @@
 }
 
 :root[data-theme="light"] {
-  /* Quest Studio Light Palette — Clean Studio Paper, Deep Cerulean & Burnished Gold */
+  /* Quest Studio Light Palette — Clean Studio Paper, Deep Gold & Slate */
   --color-primary: #f7f8fa;
   --color-surface: #ffffff;
   --color-card: #f0f2f5;
@@ -114,17 +114,17 @@
   --color-dim: #707885;
   --color-dark: #ffffff;
 
-  --color-accent: #0278a8;
-  --color-accent-hover: #035e86;
-  --color-accent-surface: #e6f4fa;
-  --color-accent-ink: #035478;
-  --color-accent-secondary: #a67400;
-  --color-accent-secondary-hover: #875d00;
-  --color-accent-secondary-surface: #fdf6dc;
-  --color-accent-secondary-ink: #734e00;
+  --color-accent: #75620f;
+  --color-accent-hover: #5c4d0a;
+  --color-accent-surface: #f8f3dc;
+  --color-accent-ink: #5c4d0a;
+  --color-accent-secondary: #434a54;
+  --color-accent-secondary-hover: #2c313a;
+  --color-accent-secondary-surface: #e6e9ef;
+  --color-accent-secondary-ink: #16181c;
   --color-silver: #434a54;
   --color-danger: #be3a3a;
-  --color-selection: rgba(2, 120, 168, 0.09);
+  --color-selection: rgba(117, 98, 15, 0.09);
 
   --color-tint: rgba(22, 24, 28, 0.035);
   --color-tint-hover: rgba(22, 24, 28, 0.075);
@@ -135,7 +135,7 @@
 
   --color-status-success: #167956;
   --color-status-info: #1d6496;
-  --color-status-warn: #a67400;
+  --color-status-warn: #994809;
   --color-status-error: #be3a3a;
   --color-status-action: #6d49a8;
 
@@ -158,9 +158,9 @@
   --hljs-entity: #6a45a1;
   --hljs-constant: #1d6496;
   --hljs-string: #167956;
-  --hljs-variable: #9a6b00;
+  --hljs-variable: #994809;
   --hljs-comment: #707885;
-  --hljs-tag: #0278a8;
+  --hljs-tag: #75620f;
   --hljs-addition-fg: #126144;
   --hljs-addition-bg: rgba(22, 121, 86, 0.12);
   --hljs-deletion-fg: #992626;
