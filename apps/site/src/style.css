@@ -97,6 +97,9 @@
 
 /* Radiant dual-tone Hero logo flare (Compass Gold cross-flare + Silver diagonal glint) */
 .hero-mark {
+  /* Center of the star within quest-mark.svg, so the glow sits behind it */
+  --star-x: 66.25%;
+  --star-y: 33.75%;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -106,10 +109,10 @@
 
 .hero-mark-flare {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 176px;
-  height: 176px;
+  top: var(--star-y);
+  left: var(--star-x);
+  width: 136px;
+  height: 136px;
   transform: translate3d(-50%, -50%, 0);
   pointer-events: none;
   z-index: -1;
@@ -137,7 +140,9 @@
 .hero-mark::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: var(--star-y);
+  left: var(--star-x);
+  transform: translate(-50%, -50%);
   border-radius: 9999px;
   pointer-events: none;
   z-index: -2;
@@ -147,11 +152,12 @@
 
 /* Outer Compass Gold atmospheric aura */
 .hero-mark::before {
-  inset: -24px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--color-brand) 48%, transparent) 0%,
-    color-mix(in srgb, var(--color-brand) 18%, transparent) 44%,
+    color-mix(in srgb, var(--color-brand) 26%, transparent) 0%,
+    color-mix(in srgb, var(--color-brand) 10%, transparent) 44%,
     transparent 74%
   );
   filter: blur(12px);
@@ -160,7 +166,8 @@
 
 /* Inner Silver starlight core */
 .hero-mark::after {
-  inset: -8px;
+  width: 100%;
+  height: 100%;
   background: radial-gradient(
     circle,
     color-mix(in srgb, var(--color-silver) 60%, transparent) 0%,
@@ -175,8 +182,8 @@
 .hero-mark-img {
   position: relative;
   filter:
-    drop-shadow(0 0 6px color-mix(in srgb, var(--color-silver) 65%, transparent))
-    drop-shadow(0 0 16px color-mix(in srgb, var(--color-brand) 65%, transparent));
+    drop-shadow(0 0 6px color-mix(in srgb, var(--color-silver) 35%, transparent))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--color-brand) 30%, transparent));
   transition: filter 280ms ease;
 }
 
