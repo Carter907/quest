@@ -192,7 +192,7 @@ var fallbackTmpl = template.Must(template.New("fallback").Parse(`<!doctype html>
     h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af; border-bottom: 1px solid #262b36; padding-bottom: 6px; }
     ul { list-style: none; padding: 0; margin: 10px 0 0 0; display: grid; gap: 6px; }
     li { background: #171b23; border: 1px solid #262b36; border-radius: 5px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
-    a { color: #93c5fd; text-decoration: none; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+    a { color: #c9d0da; text-decoration: none; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
     a:hover { text-decoration: underline; }
     code { background: #1f2430; padding: 2px 5px; border-radius: 3px; font-size: 12px; }
   </style>
