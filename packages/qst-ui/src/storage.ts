@@ -37,6 +37,21 @@ export const PREF_KEYS = {
   graphRightPaneOpen: KEYS.graphRightPaneOpen
 } as const;
 
+let progressScope = '';
+
+/**
+ * Keeps this graph's progress and notes apart from those of other graphs on the same website. `scope` is the graph's
+ * address there. Call it before loading any of them.
+ */
+export function scopeProgress(scope: string): void {
+  progressScope = scope;
+}
+
+/** Name to store something under that belongs to one graph. */
+export function progressKey(key: string): string {
+  return progressScope ? `${key}::${progressScope}` : key;
+}
+
 export function parseDeckFilter(raw: string | null): DeckStatusFilter {
   if (raw === 'unseen' || raw === 'needs_review' || raw === 'all') {
     return raw;
@@ -83,7 +98,7 @@ export function removeStorage(key: string): void {
 }
 
 export function loadPracticeHistory(): Record<string, practice.PracticeRecordDTO> {
-  const raw = readStorage(KEYS.practiceHistory);
+  const raw = readStorage(progressKey(KEYS.practiceHistory));
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw);
@@ -97,7 +112,7 @@ export function loadPracticeHistory(): Record<string, practice.PracticeRecordDTO
 }
 
 export function savePracticeHistory(history: Record<string, practice.PracticeRecordDTO>): void {
-  writeStorage(KEYS.practiceHistory, JSON.stringify(history));
+  writeStorage(progressKey(KEYS.practiceHistory), JSON.stringify(history));
 }
 
 export function recordPracticeAttemptLocal(
@@ -121,7 +136,7 @@ export function recordPracticeAttemptLocal(
 }
 
 export function loadQuizHistory(): Record<string, practice.QuizPracticeRecordDTO> {
-  const raw = readStorage(KEYS.quizHistory);
+  const raw = readStorage(progressKey(KEYS.quizHistory));
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw);
@@ -135,7 +150,7 @@ export function loadQuizHistory(): Record<string, practice.QuizPracticeRecordDTO
 }
 
 export function saveQuizHistory(history: Record<string, practice.QuizPracticeRecordDTO>): void {
-  writeStorage(KEYS.quizHistory, JSON.stringify(history));
+  writeStorage(progressKey(KEYS.quizHistory), JSON.stringify(history));
 }
 
 export function recordQuizAttemptLocal(
@@ -161,7 +176,7 @@ export function recordQuizAttemptLocal(
 }
 
 export function loadCurriculumChecks(): Record<string, boolean> {
-  const raw = readStorage(KEYS.curriculumChecks);
+  const raw = readStorage(progressKey(KEYS.curriculumChecks));
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw);
@@ -181,7 +196,7 @@ export function loadCurriculumChecks(): Record<string, boolean> {
 }
 
 export function saveCurriculumChecks(checks: Record<string, boolean>): void {
-  writeStorage(KEYS.curriculumChecks, JSON.stringify(checks));
+  writeStorage(progressKey(KEYS.curriculumChecks), JSON.stringify(checks));
 }
 
 export function setCurriculumCheckLocal(
@@ -312,7 +327,7 @@ export function parseProgressBackup(rawText: string): {
 }
 
 export function clearAllProgress(): void {
-  removeStorage(KEYS.practiceHistory);
-  removeStorage(KEYS.quizHistory);
-  removeStorage(KEYS.curriculumChecks);
+  removeStorage(progressKey(KEYS.practiceHistory));
+  removeStorage(progressKey(KEYS.quizHistory));
+  removeStorage(progressKey(KEYS.curriculumChecks));
 }

@@ -23,6 +23,7 @@ apps/local/bin/
 # Node / JS / Vite
 node_modules/
 dist/
+dist-export/
 .vite/
 coverage/
 # This empty file lets quest build before its browser app has been.

@@ -1,4 +1,5 @@
 import type { journal } from '../../models';
+import { progressKey } from '../../storage';
 import { isNote, NoteOutdatedError, type NoteInput, type NotesBackend } from './notesBackend';
 
 export const NOTES_KEY = 'qst_notes_v1';
@@ -6,7 +7,7 @@ export const NOTES_KEY = 'qst_notes_v1';
 function read(): Record<string, journal.NoteDTO> {
   let raw: string | null;
   try {
-    raw = window.localStorage.getItem(NOTES_KEY);
+    raw = window.localStorage.getItem(progressKey(NOTES_KEY));
   } catch {
     return {}; // the browser blocks storage, so there can't be any
   }
@@ -22,7 +23,7 @@ function read(): Record<string, journal.NoteDTO> {
 
 function write(notes: Record<string, journal.NoteDTO>) {
   try {
-    window.localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    window.localStorage.setItem(progressKey(NOTES_KEY), JSON.stringify(notes));
   } catch {
     throw new Error("This browser didn't save it. Its storage may be full or turned off.");
   }

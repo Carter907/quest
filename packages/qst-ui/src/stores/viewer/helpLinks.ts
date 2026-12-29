@@ -3,8 +3,10 @@ export interface HelpLink {
   url: string;
 }
 
-/** Published viewers link to these addresses, so renaming a page breaks graphs already online. */
+/** Published viewers and exported websites link to these addresses, so renaming a page breaks graphs already online. */
 const DOCS_URL = 'https://github.com/Carter907/quest/blob/main/docs';
+
+export const QUEST_URL = 'https://qstweb.org';
 
 export const VIEWER_HELP: HelpLink = {
   label: 'Using the viewer',

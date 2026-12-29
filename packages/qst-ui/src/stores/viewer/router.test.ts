@@ -144,6 +144,9 @@ describe('router', () => {
       expect(addBasePath(url, base)).toBe(full);
       expect(addBasePath(url, '')).toBe(url);
     }
+    expect(addBasePath('/', '/my-graph/#')).toBe('/my-graph/');
+    expect(addBasePath('/?view=map', '/my-graph/#')).toBe('/my-graph/#?view=map');
+    expect(addBasePath('/guide/Loops?lines=4', '/my-graph/#')).toBe('/my-graph/#/guide/Loops?lines=4');
     expect(stripBasePath(base, base)).toBe('/');
     expect(stripBasePath(`${base}/`, base)).toBe('/');
     expect(stripBasePath(`${base}/guide/Loops`, base)).toBe('/guide/Loops');

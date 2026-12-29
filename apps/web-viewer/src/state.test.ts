@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { folderOf } from './site';
 
 const GUIDES = ['Arrays', 'Loops', 'Variables'];
 
@@ -25,11 +26,11 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Opens the viewer at a path and records the addresses it adds to the browser's history. */
 async function openViewer(path: string, storage = new Map<string, string>()) {
-  const location = { origin: 'http://localhost', pathname: '/', search: '' };
+  const location = { origin: 'http://localhost', pathname: '/', search: '', hash: '' };
   const pushed: string[] = [];
   const go = (url: string) => {
-    const { pathname, search } = new URL(url, location.origin);
-    Object.assign(location, { pathname, search });
+    const { pathname, search, hash } = new URL(url, location.origin);
+    Object.assign(location, { pathname, search, hash });
   };
   go(path);
   vi.stubGlobal('window', {
@@ -48,8 +49,10 @@ async function openViewer(path: string, storage = new Map<string, string>()) {
       replaceState: (_: unknown, __: string, url: string) => go(url)
     }
   });
+  const fetched: string[] = [];
   vi.stubGlobal('fetch', async (input: string) => {
     const url = decodeURIComponent(String(input));
+    fetched.push(url);
     const guide = GUIDES.find((id) => url.includes(`guides/${id}`));
     const body = url.includes('manifest.json')
       ? MANIFEST
@@ -62,7 +65,7 @@ async function openViewer(path: string, storage = new Map<string, string>()) {
   const { studio } = await import('./state');
   await studio.loadBundle();
   await settle();
-  return { studio, location, pushed, go, storage };
+  return { studio, location, pushed, go, storage, fetched };
 }
 
 describe('welcome page', () => {
@@ -218,4 +221,107 @@ describe('notes and progress', () => {
     expect(studio.curriculum.curriculumChecks).toEqual({});
     expect(storage.get('qst_notes_v1')).toBe('{oops');
   });
+});
+
+describe('exported websites', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    vi.stubEnv('MODE', 'export');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const checks = JSON.stringify({ curriculum_checks: { done: true } });
+
+  it('loads everything from its own folder', async () => {
+    const { studio, fetched } = await openViewer('/maps/one/');
+    expect(studio.loadError).toBe('');
+    expect(fetched).toContain('/maps/one/data/manifest.json');
+    expect(fetched.every((url) => url.startsWith('/maps/one/data/'))).toBe(true);
+    const { backend } = studio;
+    expect(backend.capabilities.mathliveFontsDir).toBe('/maps/one/assets/mathlive/fonts');
+    expect(backend.resolveMaterialUrl!('materials/a.pdf')).toBe('/maps/one/data/materials/a.pdf');
+    expect(backend.resolveImageUrl!('/data/media/a%20b.png', '')).toBe(
+      '/maps/one/data/media/a%20b.png'
+    );
+    expect(backend.resolveImageUrl!('https://example.com/a.png', '')).toBe(
+      'https://example.com/a.png'
+    );
+  });
+
+  it('keeps addresses after a #, so a host needs only one page', async () => {
+    const { studio, location, pushed, go } = await openViewer('/one/');
+    expect(studio.welcomeOpen).toBe(true);
+    expect(location.hash).toBe('');
+    studio.openGuide('Loops');
+    await settle();
+    expect(pushed).toEqual(['/one/#/guide/Loops']);
+    expect(studio.getShareableUrl()).toBe('http://localhost/one/#/guide/Loops');
+
+    go('/one/');
+    await studio.handlePopState();
+    expect(studio.welcomeOpen).toBe(true);
+  });
+
+  it('opens links to guides, lines and the map', async () => {
+    const { studio, pushed } = await openViewer('/one/index.html#/guide/Loops?lines=1&view=map');
+    expect(studio.selectedGuideId).toBe('Loops');
+    expect(studio.selectedRanges).toEqual([{ start: 1, end: 1 }]);
+    expect(studio.layout.graphCenterView).toBe('map');
+    studio.openGuide('Arrays');
+    await settle();
+    expect(pushed[0]).toMatch(/^\/one\/#\/guide\/Arrays/);
+  });
+
+  it('stays put when a link leads to a place on the page', async () => {
+    const { studio, location, go } = await openViewer('/one/#/guide/Loops');
+    go('/one/#examples');
+    await studio.handlePopState();
+    expect(location.hash).toBe('#/guide/Loops');
+    expect(studio.welcomeOpen).toBe(false);
+    expect(studio.selectedGuideId).toBe('Loops');
+  });
+
+  it('keeps the progress and notes of graphs on one domain apart', async () => {
+    const time = '2026-01-01T00:00:00.000Z';
+    const note = { id: 'n', guide_id: 'Loops', text: 'mine', created_at: time, updated_at: time };
+    const storage = new Map<string, string>();
+    const one = await openViewer('/one/#/guide/Loops', storage);
+    await one.studio.importProgressText(
+      JSON.stringify({ ...JSON.parse(checks), notes: { n: note } })
+    );
+
+    const two = await openViewer('/two/', storage);
+    expect(await two.studio.backend.loadCurriculumChecks()).toEqual({});
+    expect(await two.studio.backend.notes!.loadNotes()).toEqual({});
+    expect(two.studio.resumeGuideId).toBe('');
+    two.studio.resetAllProgress();
+
+    const again = await openViewer('/one/', storage);
+    expect(await again.studio.backend.loadCurriculumChecks()).toEqual({ done: true });
+    expect(await again.studio.backend.notes!.loadNotes()).toEqual({ n: note });
+    expect(again.studio.resumeGuideId).toBe('Loops');
+  });
+
+  it('keeps using the progress saved by a graph that has the whole site', async () => {
+    const { studio, storage, fetched } = await openViewer('/');
+    await studio.importProgressText(checks);
+    expect(storage.has('qst_curriculum_checks_v1')).toBe(true);
+    expect(fetched).toContain('/data/manifest.json');
+  });
+
+  it('never loads from another domain', () => {
+    expect(folderOf('//example.com/')).toBe('/example.com/');
+    expect(folderOf('/one/index.html')).toBe('/one/');
+  });
+});
+
+it('leaves published graphs as they were', async () => {
+  vi.unstubAllGlobals();
+  const { studio, storage, fetched } = await openViewer('/guide/Loops');
+  expect(fetched).toContain('/data/manifest.json');
+  expect(studio.getShareableUrl()).toBe('http://localhost/guide/Loops');
+  expect(studio.backend.resolveImageUrl).toBeUndefined();
+  expect(studio.backend.capabilities.mathliveFontsDir).toBe('/assets/mathlive/fonts');
+  expect(studio.options.creditQuest).toBeUndefined();
+  expect(JSON.parse(storage.get('qst_last_guides')!)).toEqual({ Test: 'Loops' });
 });

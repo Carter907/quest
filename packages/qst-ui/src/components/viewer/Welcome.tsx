@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { describeGuides, joinNames, pluralize } from '../../stores/viewer/graphSummary';
-import { KNOWLEDGE_GRAPH_HELP } from '../../stores/viewer/helpLinks';
+import { KNOWLEDGE_GRAPH_HELP, QUEST_URL } from '../../stores/viewer/helpLinks';
 import { useViewer } from './useViewer';
 import GuideContents from './GuideContents';
 import HelpAnchor from './HelpAnchor';
@@ -94,6 +94,16 @@ const Welcome = observer(function Welcome() {
           </div>
         )}
         <GuideContents />
+        {studio.options.creditQuest && (
+          <p className="mt-10 mb-0">
+            <HelpAnchor
+              href={QUEST_URL}
+              className="inline-flex gap-1 text-xs leading-[1.6] text-muted underline decoration-border underline-offset-[3px] hover:text-main hover:decoration-border-focus"
+            >
+              Made with Quest
+            </HelpAnchor>
+          </p>
+        )}
       </div>
     </main>
   );

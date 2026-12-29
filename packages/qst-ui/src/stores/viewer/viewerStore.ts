@@ -35,19 +35,23 @@ import { summarizePractice, type PracticeProgress } from './practiceProgress';
 import {
   addBasePath,
   buildRouteUrl,
-  parseRoute,
-  stripBasePath,
+  readBrowserRoute,
   syncBrowserUrl,
   type AppRoute
 } from './router';
 
 export interface ViewerOptions {
-  /** Address the graph lives under, such as `/graphs/sql-basics`. Leave out if it has the whole site. */
+  /**
+   * Address the graph lives under, such as `/graphs/sql-basics`. Leave out if it has the whole site. End it with `#` to
+   * keep the addresses of guides after a `#`, for hosts that only know the first page.
+   */
   basePath?: string;
   /** Page that lists every graph, for an app that has one. */
   libraryUrl?: string;
   /** Set when progress is saved somewhere other than this browser, so it can't be imported or reset here. */
   progressOutsideBrowser?: boolean;
+  /** Set to link to Quest from the welcome page. */
+  creditQuest?: boolean;
 }
 
 /** Everything the viewer shows for one graph. Each app supplies the graph's data, and a backend that saves progress. */
@@ -349,12 +353,9 @@ export class ViewerStore implements QstAppState {
         }
       });
 
-      const initialRoute: AppRoute =
-        typeof window !== 'undefined'
-          ? this.readRoute()
-          : { mode: 'welcome' };
+      const initialRoute = typeof window !== 'undefined' ? this.readRoute() : null;
 
-      await this.applyRoute(initialRoute, true);
+      await this.applyRoute(initialRoute ?? { mode: 'welcome' }, true);
     } catch (err: any) {
       runInAction(() => {
         this.loadError = err?.message || String(err);
@@ -473,12 +474,13 @@ export class ViewerStore implements QstAppState {
 
   async handlePopState() {
     if (!this.graph || typeof window === 'undefined') return;
-    await this.applyRoute(this.readRoute(), false);
+    const route = this.readRoute();
+    if (route) await this.applyRoute(route, false);
+    else this.syncUrl(true); // so reloading the page returns to the same guide
   }
 
-  private readRoute(): AppRoute {
-    const { pathname, search } = window.location;
-    return parseRoute(stripBasePath(pathname, this.options.basePath ?? ''), search);
+  private readRoute(): AppRoute | null {
+    return readBrowserRoute(this.options.basePath ?? '');
   }
 
   private async applyRoute(route: AppRoute, replaceUrl: boolean) {

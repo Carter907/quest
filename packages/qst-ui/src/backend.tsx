@@ -47,7 +47,7 @@ export interface QstBackend {
   resolveMaterialUrl?(dataPath?: string): string;
   /**
    * Maps an image source to a loadable URL. `sourceDir` is the workspace-relative folder of the
-   * file that references it. Omit when content already has loadable URLs, as in web bundles.
+   * file that references it. Omit when content already has loadable URLs, as in published graphs.
    */
   resolveImageUrl?(src: string, sourceDir: string): string;
   /** Changes when `resolveImageUrl` gives new URLs because an image was edited. Must be observable. */

@@ -12,16 +12,23 @@ import { BrowserNotes } from '@qst/ui/stores/viewer/browserNotes';
 import type { FetchDataProvider } from '../data/provider';
 
 export class StaticWebBackend implements QstBackend {
-  readonly capabilities: QstCapabilities = {
-    mathliveFontsDir: '/assets/mathlive/fonts'
-  };
+  readonly capabilities: QstCapabilities;
 
   readonly notes = new BrowserNotes();
 
+  /** Bundles address images from the top of the domain, so a graph in a folder has to move them. */
+  readonly resolveImageUrl?: (src: string) => string;
+
   private readonly provider: FetchDataProvider;
 
-  constructor(provider: FetchDataProvider) {
+  /** `root` is the address of the folder that holds the viewer, such as `/` or `/my-graph/`. */
+  constructor(provider: FetchDataProvider, root: string) {
     this.provider = provider;
+    this.capabilities = { mathliveFontsDir: `${root}assets/mathlive/fonts` };
+    if (root !== '/') {
+      this.resolveImageUrl = (src) =>
+        src.startsWith('/data/') ? provider.resolveDataUrl(src.slice('/data/'.length)) : src;
+    }
   }
 
   loadGuide(guideId: string): Promise<graph.GuideDetailDTO> {

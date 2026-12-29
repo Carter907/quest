@@ -14,7 +14,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
 | `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
-| `apps/web-viewer/` | The learner app served for every published graph |
+| `apps/web-viewer/` | The learner app served for every published graph. A second build, `dist-export/`, is for websites that work in any folder of any host |
 | `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
 | `apps/site/` | Landing page at qstweb.org |
 | `examples/intro-graph/` | Small graph for manual testing |

@@ -127,6 +127,18 @@ export function buildRouteUrl(route: AppRoute): string {
   return qs ? `${base}?${qs}` : base;
 }
 
+/**
+ * Reads the browser's address inside the graph. If `basePath` ends in `#`, that is the part after the `#`. Returns null
+ * if that part names a place on the page instead, as a `#heading` link does.
+ */
+export function readBrowserRoute(basePath: string): AppRoute | null {
+  const { pathname, search, hash } = window.location;
+  if (!basePath.endsWith('#')) return parseRoute(stripBasePath(pathname, basePath), search);
+  if (!/^(#[/?]|#?$)/.test(hash)) return null;
+  const [path, query = ''] = hash.slice(1).split('?', 2);
+  return parseRoute(path, query);
+}
+
 /** Removes the address that the graph lives under. */
 export function stripBasePath(pathname: string, basePath: string): string {
   return pathname.startsWith(basePath) ? pathname.slice(basePath.length) || '/' : pathname;
@@ -134,13 +146,16 @@ export function stripBasePath(pathname: string, basePath: string): string {
 
 /** Puts an address from `buildRouteUrl` under the one that the graph lives at. */
 export function addBasePath(url: string, basePath: string): string {
-  return basePath ? basePath + url.replace(/^\/(?=$|\?)/, '') : url;
+  if (!basePath) return url;
+  if (url === '/') return basePath.replace(/#$/, '');
+  return basePath + url.replace(/^\/(?=\?)/, '');
 }
 
 export function syncBrowserUrl(route: AppRoute, replace = false, basePath = ''): void {
   if (typeof window === 'undefined' || !window.history) return;
   const target = addBasePath(buildRouteUrl(route), basePath);
-  const current = window.location.pathname + window.location.search;
+  const { pathname, search, hash } = window.location;
+  const current = pathname + search + (basePath.endsWith('#') ? hash : '');
   if (target === current) return;
   try {
     if (replace) {
