@@ -112,6 +112,18 @@ func TestEditGuides(t *testing.T) {
 	if got := sendEdit(t, h, "POST", demoURL+"/guides", graph.CreateGuideRequest{ID: "counting"}); got.Saved || got.Validation.ErrorCount != 1 {
 		t.Errorf("a name that is taken: %+v", got)
 	}
+	// Systems can't even look up some names: Windows those with "?", and none of them a null character.
+	for _, name := range []string{"What is a loop?", "null\x00character"} {
+		for target, in := range map[string]any{
+			"/guides":               graph.CreateGuideRequest{ID: name},
+			"/guides/Counting/move": moveRequest{Folder: name},
+		} {
+			got := sendEdit(t, h, "POST", demoURL+target, in)
+			if got.Saved || len(got.Validation.Issues) != 1 || !strings.Contains(got.Validation.Issues[0].Message, "invalid filename character") {
+				t.Errorf("%s with %q: %+v", target, name, got)
+			}
+		}
+	}
 
 	if got := sendEdit(t, h, "POST", demoURL+"/guides/Counting/move", moveRequest{Folder: "more"}); !got.Saved || got.Guide.FolderPath != "more" {
 		t.Errorf("move: %+v", got)

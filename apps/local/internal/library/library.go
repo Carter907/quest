@@ -7,8 +7,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
@@ -84,7 +86,7 @@ func CheckInside(root string, path string) error {
 	}
 	// Whatever doesn't exist yet can't be a link, so check the nearest folder that does.
 	for current := path; ; current = filepath.Dir(current) {
-		if _, err := os.Lstat(current); os.IsNotExist(err) && filepath.Dir(current) != current {
+		if _, err := os.Lstat(current); cannotExist(err) && filepath.Dir(current) != current {
 			continue
 		}
 		realPath, err := filepath.EvalSymlinks(current)
@@ -96,6 +98,13 @@ func CheckInside(root string, path string) error {
 		}
 		return nil
 	}
+}
+
+// cannotExist reports whether an error from looking up a path means that nothing is there, either because it's missing or
+// because this system can't use its name. Saving checks names too, and says what is wrong with them.
+func cannotExist(err error) bool {
+	const invalidName = syscall.Errno(123) // Windows' ERROR_INVALID_NAME, for characters such as "?"
+	return os.IsNotExist(err) || errors.Is(err, syscall.EINVAL) || runtime.GOOS == "windows" && errors.Is(err, invalidName)
 }
 
 // CreateGraph makes a new graph in the library.
