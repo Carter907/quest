@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -255,6 +256,9 @@ func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
 	var qDetail quizzes.StandaloneQuizDetailDTO
 	if err := json.Unmarshal(b1.Files[qSummary.DataPath].Data, &qDetail); err != nil {
 		t.Fatalf("unmarshal standalone quiz: %v", err)
+	}
+	if got, want := qSummary.ItemIDs, qDetail.ItemIDs(); len(got) == 0 || !slices.Equal(got, want) {
+		t.Fatalf("expected the quiz summary to list items %v, got %v", want, got)
 	}
 	if !strings.Contains(qDetail.Description, "/data/media/images/diagram.png") {
 		t.Fatalf("expected standalone quiz description media rewrite, got %q", qDetail.Description)

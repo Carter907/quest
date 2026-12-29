@@ -145,6 +145,7 @@ describe('hydrateCurriculumDetail', () => {
         { id: 'Q1', guide_id: 'variables', segment: '1-5', scope: 'definition', type: 'mc', prompt: '' },
         { id: 'Q2', guide_id: 'variables', segment: '6-10', scope: 'definition', type: 'mc', prompt: '' }
       ],
+      standaloneQuizzes: [],
       practiceHistory: {
         Q1: { item_id: 'Q1', guide_id: 'variables', attempts: 1, correct_count: 1, last_correct: true, last_attempted_at: '' },
         Q2: { item_id: 'Q2', guide_id: 'variables', attempts: 1, correct_count: 0, last_correct: false, last_attempted_at: '' }
@@ -179,5 +180,46 @@ describe('hydrateCurriculumDetail', () => {
     expect(hydrated.progress.percent).toBe(75);
     expect(hydrated.progress.signoff_completed).toBe(1);
     expect(hydrated.progress.planned_guides).toBe(1);
+  });
+
+  it('completes a quiz only from answers to the questions it has now', () => {
+    const record = (item: string) => ({
+      key: `drill-1::${item}`,
+      quiz_id: 'drill-1',
+      item_id: item,
+      attempts: 1,
+      correct_count: 1,
+      last_correct: true,
+      last_attempted_at: ''
+    });
+    const summary = {
+      id: 'drill-1',
+      title: 'Drill 1',
+      description: '',
+      folder_path: '',
+      tags: [],
+      related_guides: [],
+      item_count: 3,
+      item_ids: ['new1', 'new2', 'kept']
+    };
+    const hydrate = (standaloneQuizzes: (typeof summary)[]) =>
+      hydrateCurriculumDetail(makeSampleDetail(), {
+        allItems: [],
+        standaloneQuizzes,
+        practiceHistory: {},
+        quizHistory: Object.fromEntries(
+          ['old1', 'old2', 'kept'].map((item) => [`drill-1::${item}`, record(item)])
+        ),
+        curriculumChecks: {}
+      }).units[0].quizzes[0];
+
+    expect(hydrate([summary])).toMatchObject({
+      item_count: 3,
+      attempted_count: 1,
+      mastered_count: 1,
+      auto_completed: false
+    });
+    // An older published graph doesn't list its questions, so the count stops at the quiz's length.
+    expect(hydrate([])).toMatchObject({ item_count: 2, mastered_count: 2, mastery_ratio: 1 });
   });
 });

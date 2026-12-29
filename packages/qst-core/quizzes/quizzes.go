@@ -23,6 +23,7 @@ type StandaloneQuizSummaryDTO struct {
 	Tags          []string `json:"tags"`
 	RelatedGuides []string `json:"related_guides"`
 	ItemCount     int      `json:"item_count"`
+	ItemIDs       []string `json:"item_ids"`
 }
 
 type StandaloneQuizDetailDTO struct {
@@ -35,6 +36,15 @@ type StandaloneQuizDetailDTO struct {
 	RelatedGuides []string           `json:"related_guides"`
 	Items         []quiz.QuizItemDTO `json:"items"`
 	Revision      string             `json:"revision"`
+}
+
+// ItemIDs lists the quiz's question IDs in order, so saved answers to removed questions can be told apart.
+func (q StandaloneQuizDetailDTO) ItemIDs() []string {
+	ids := make([]string, len(q.Items))
+	for i, item := range q.Items {
+		ids[i] = item.ID
+	}
+	return ids
 }
 
 type standaloneQuizFile struct {
@@ -198,6 +208,7 @@ func List(dirPath string) ([]StandaloneQuizSummaryDTO, error) {
 			Tags:          q.Tags,
 			RelatedGuides: q.RelatedGuides,
 			ItemCount:     len(q.Items),
+			ItemIDs:       q.ItemIDs(),
 		})
 	}
 	return summaries, nil

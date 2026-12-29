@@ -192,6 +192,9 @@ export class ViewerStore implements QstAppState {
       get practiceHistory() {
         return self.practice.practiceHistory;
       },
+      get standaloneQuizzes() {
+        return self.quiz.standaloneQuizzes;
+      },
       get quizHistory() {
         return self.quiz.quizHistory;
       },

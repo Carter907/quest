@@ -122,6 +122,7 @@ type ManifestStandaloneQuizSummary struct {
 	Tags          []string `json:"tags"`
 	RelatedGuides []string `json:"related_guides"`
 	ItemCount     int      `json:"item_count"`
+	ItemIDs       []string `json:"item_ids"`
 	DataPath      string   `json:"data_path"`
 }
 
@@ -328,6 +329,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			Tags:          nonNilStrings(q.Tags),
 			RelatedGuides: nonNilStrings(q.RelatedGuides),
 			ItemCount:     len(q.Items),
+			ItemIDs:       q.ItemIDs(),
 			DataPath:      dataPath,
 		})
 	}

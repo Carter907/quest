@@ -79,6 +79,7 @@ function makeCurriculumStore(backend: QstBackend, host: Partial<StudioCurriculum
     backend,
     allItems: [],
     practiceHistory: {},
+    standaloneQuizzes: [],
     quizHistory: {},
     isCompactViewport: false,
     workspaceMode: 'curriculums',

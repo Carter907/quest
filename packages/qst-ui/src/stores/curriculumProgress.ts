@@ -1,5 +1,5 @@
-import type { curriculum, practice, quiz } from '../models';
-import { getQuizRecordKey } from './types';
+import type { curriculum, practice, quiz, quizzes } from '../models';
+import { getQuizStats } from './quizTree';
 
 function computePercent(completed: number, total: number): number {
   if (total <= 0) return 0;
@@ -8,6 +8,7 @@ function computePercent(completed: number, total: number): number {
 
 export interface CurriculumProgressInputs {
   allItems: quiz.QuizItemDTO[];
+  standaloneQuizzes: quizzes.StandaloneQuizSummaryDTO[];
   practiceHistory: Record<string, practice.PracticeRecordDTO>;
   quizHistory: Record<string, practice.QuizPracticeRecordDTO>;
   curriculumChecks: Record<string, boolean>;
@@ -17,7 +18,7 @@ export function hydrateCurriculumDetail(
   raw: curriculum.CurriculumDetailDTO,
   inputs: CurriculumProgressInputs
 ): curriculum.CurriculumDetailDTO {
-  const { allItems, practiceHistory, quizHistory, curriculumChecks } = inputs;
+  const { allItems, standaloneQuizzes, practiceHistory, quizHistory, curriculumChecks } = inputs;
 
   // Group guide items by guide_id for fast mastery lookups
   const itemsByGuide = new Map<string, quiz.QuizItemDTO[]>();
@@ -30,6 +31,8 @@ export function hydrateCurriculumDetail(
       itemsByGuide.set(it.guide_id, [it]);
     }
   }
+
+  const quizzesById = new Map(standaloneQuizzes.map((q) => [q.id, q]));
 
   let trackCompleted = 0;
   let trackTotal = 0;
@@ -91,17 +94,11 @@ export function hydrateCurriculumDetail(
 
       if (q.status === 'available') {
         quizzesAvailable++;
-        const prefix = getQuizRecordKey(q.id, '');
-        let attempted = 0;
-        let mastered = 0;
-        for (const rec of Object.values(quizHistory)) {
-          if (rec.key?.startsWith(prefix) || rec.quiz_id === q.id) {
-            if (rec.attempts > 0) attempted++;
-            if (rec.last_correct) mastered++;
-          }
-        }
-        const masteryRatio = q.item_count > 0 ? mastered / q.item_count : 0;
-        const autoCompleted = q.item_count > 0 && masteryRatio >= threshold;
+        const current = quizzesById.get(q.id) ?? q;
+        const itemCount = current.item_count;
+        const { attempted, correct: mastered } = getQuizStats(current, quizHistory);
+        const masteryRatio = itemCount > 0 ? mastered / itemCount : 0;
+        const autoCompleted = itemCount > 0 && masteryRatio >= threshold;
         const isCompleted = autoCompleted || manualDone;
 
         if (!q.optional) {
@@ -115,6 +112,7 @@ export function hydrateCurriculumDetail(
 
         return {
           ...q,
+          item_count: itemCount,
           mastery_threshold: threshold,
           attempted_count: attempted,
           mastered_count: mastered,

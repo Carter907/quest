@@ -56,20 +56,35 @@ export function getAncestorFolderPaths(folderPath?: string | null): string[] {
   return ancestors;
 }
 
+/** Counts saved answers to the questions the quiz has now. Answers to removed questions stay saved but don't count. */
 export function getQuizStats(
-  quizItem: quizzes.StandaloneQuizSummaryDTO,
+  quizItem: Pick<quizzes.StandaloneQuizSummaryDTO, 'id' | 'item_count' | 'item_ids'>,
   quizHistory: Record<string, practice.QuizPracticeRecordDTO>
 ): QuizStats {
   let attempted = 0;
   let correct = 0;
+  if (quizItem.item_ids) {
+    for (const itemId of quizItem.item_ids) {
+      const rec = quizHistory[getQuizRecordKey(quizItem.id, itemId)];
+      if (!rec) continue;
+      if (rec.attempts > 0) attempted++;
+      if (rec.last_correct) correct++;
+    }
+    return { attempted, correct };
+  }
+
+  // Without question IDs, the best we can do is never count more answers than there are questions.
   const prefix = getQuizRecordKey(quizItem.id, '');
   for (const rec of Object.values(quizHistory)) {
-    if (rec.key.startsWith(prefix) || rec.quiz_id === quizItem.id) {
+    if (rec.key?.startsWith(prefix) || rec.quiz_id === quizItem.id) {
       if (rec.attempts > 0) attempted++;
       if (rec.last_correct) correct++;
     }
   }
-  return { attempted, correct };
+  return {
+    attempted: Math.min(attempted, quizItem.item_count),
+    correct: Math.min(correct, quizItem.item_count)
+  };
 }
 
 export function filterStandaloneQuizzes(

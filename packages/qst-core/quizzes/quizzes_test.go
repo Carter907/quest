@@ -3,6 +3,7 @@ package quizzes
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -70,6 +71,9 @@ items:
 	}
 	if summaries[0].ItemCount != 2 {
 		t.Fatalf("expected ItemCount=2, got %d", summaries[0].ItemCount)
+	}
+	if got, want := summaries[0].ItemIDs, []string{"math/quadratics__1", "math/quadratics__2"}; !slices.Equal(got, want) {
+		t.Fatalf("expected ItemIDs=%v, got %v", want, got)
 	}
 
 	detail, err := Get(tmpDir, "math/quadratics")

@@ -160,6 +160,8 @@ export namespace quizzes {
     tags: string[];
     related_guides: string[];
     item_count: number;
+    /** Missing from graphs published before summaries listed their questions. */
+    item_ids?: string[];
     data_path?: string;
   }
 

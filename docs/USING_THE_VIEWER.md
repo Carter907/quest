@@ -59,7 +59,7 @@ On a keyboard, **1** to **9** pick a choice, **Enter** checks your answer and mo
 
 ## Take a quiz
 
-A quiz covers several guides at once. Its first page shows your score so far and usually links to the guides it draws on. If you can't answer a question, **I don't know** shows the answer and counts as incorrect. Quiz answers are saved separately from practice answers, so they don't change the counts on the welcome page.
+A quiz covers several guides at once. Its first page shows your score so far and usually links to the guides it draws on. If the author replaces a question, your answer to the old one no longer counts. If you can't answer a question, **I don't know** shows the answer and counts as incorrect. Quiz answers are saved separately from practice answers, so they don't change the counts on the welcome page.
 
 ## Follow a curriculum
 

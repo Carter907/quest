@@ -1,6 +1,6 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { QstBackend } from '../backend';
-import type { curriculum, practice, quiz } from '../models';
+import type { curriculum, practice, quiz, quizzes } from '../models';
 import { saveCurriculumChecks } from '../storage';
 import { hydrateCurriculumDetail } from './curriculumProgress';
 import type { CurriculumInspectorTab, WorkspaceMode } from './types';
@@ -9,6 +9,7 @@ export interface CurriculumStoreHost {
   readonly backend: QstBackend;
   readonly allItems: quiz.QuizItemDTO[];
   readonly practiceHistory: Record<string, practice.PracticeRecordDTO>;
+  readonly standaloneQuizzes: quizzes.StandaloneQuizSummaryDTO[];
   readonly quizHistory: Record<string, practice.QuizPracticeRecordDTO>;
   readonly isCompactViewport: boolean;
   workspaceMode: WorkspaceMode;
@@ -110,6 +111,7 @@ export class CurriculumStore {
   get curriculums(): curriculum.CurriculumSummaryDTO[] {
     const inputs = {
       allItems: this.host.allItems,
+      standaloneQuizzes: this.host.standaloneQuizzes,
       practiceHistory: this.host.practiceHistory,
       quizHistory: this.host.quizHistory,
       curriculumChecks: this.curriculumChecks
@@ -131,6 +133,7 @@ export class CurriculumStore {
     if (!raw) return null;
     return hydrateCurriculumDetail(raw, {
       allItems: this.host.allItems,
+      standaloneQuizzes: this.host.standaloneQuizzes,
       practiceHistory: this.host.practiceHistory,
       quizHistory: this.host.quizHistory,
       curriculumChecks: this.curriculumChecks
