@@ -81,7 +81,8 @@ jobs:
         run: |
           mkdir unpacked
           if [[ "$RUNNER_OS" == Windows ]]; then
-            unzip -q release-assets/quest-${{ matrix.platform }}.zip -d unpacked
+            # This system has no unzip.
+            pwsh -c "Expand-Archive release-assets/quest-${{ matrix.platform }}.zip unpacked"
           else
             tar -xzf release-assets/quest-${{ matrix.platform }}.tar.gz -C unpacked
           fi
