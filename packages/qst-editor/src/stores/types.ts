@@ -141,9 +141,3 @@ export function getDirectoryName(dirPath: string): string {
   const parts = trimmed.split(/[/\\]/);
   return parts[parts.length - 1] || dirPath;
 }
-
-/** Drops the last folder from a POSIX or Windows path. Returns an empty string if nothing would be left. */
-export function getParentDirectory(dirPath: string): string {
-  const trimmed = dirPath.replace(/[/\\]+$/, '');
-  return trimmed.slice(0, Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'), 0));
-}

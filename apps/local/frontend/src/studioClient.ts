@@ -9,10 +9,6 @@ import { ApiError, GraphApi } from './api';
 import { dictation } from './dictation';
 import { watchGraph } from './liveUpdates';
 
-function onLibraryPage(): Promise<never> {
-  return Promise.reject(new Error('Open and create graphs from the library page.'));
-}
-
 function warnBeforeLeaving(event: BeforeUnloadEvent) {
   event.preventDefault();
 }
@@ -34,22 +30,6 @@ export class ServerClient implements StudioClient {
   }
 
   // --- Graphs ---
-
-  getRecentGraphs(): Promise<string[]> {
-    return Promise.resolve([]); // the library page lists every graph
-  }
-
-  selectGraphDirectory(): Promise<string> {
-    return onLibraryPage();
-  }
-
-  selectParentDirectory(): Promise<string> {
-    return onLibraryPage();
-  }
-
-  createGraphWorkspace(): Promise<graph.GraphMutationResultDTO> {
-    return onLibraryPage();
-  }
 
   loadGraph(): Promise<graph.GraphDTO> {
     return this.api.get('/manifest');
@@ -286,7 +266,7 @@ export class ServerClient implements StudioClient {
     return (await this.edit<{ cleared_checks: number }>('POST', path, {})).cleared_checks;
   }
 
-  // --- Files, links and the window ---
+  // --- Files, links and the page ---
 
   resolveImageUrl(src: string, sourceDir: string): string {
     const query = this.imageVersion && `?v=${encodeURIComponent(this.imageVersion)}`;
@@ -301,21 +281,9 @@ export class ServerClient implements StudioClient {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  setNativeTheme() {}
-
-  async setHasUnsavedChanges(dirty: boolean): Promise<void> {
+  setHasUnsavedChanges(dirty: boolean): void {
     if (dirty) window.addEventListener('beforeunload', warnBeforeLeaving);
     else window.removeEventListener('beforeunload', warnBeforeLeaving);
-  }
-
-  // The browser closes the page itself, after the warning above.
-
-  onCloseRequested(): () => void {
-    return () => {};
-  }
-
-  confirmClose(): Promise<void> {
-    return Promise.resolve();
   }
 
   private async edit<T>(method: 'POST' | 'PUT', path: string, body: object): Promise<T> {

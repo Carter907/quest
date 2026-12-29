@@ -33,8 +33,7 @@ const MetroMapView = observer(function MetroMapView() {
   }, [contextMenu]);
 
   const keyboardBlocked = Boolean(
-    studio.showNewGraphModal ||
-      studio.showSettingsModal ||
+    studio.showSettingsModal ||
       studio.showHealthDrawer ||
       studio.showNewGuideModal ||
       studio.lifecycleModal ||

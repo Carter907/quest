@@ -93,7 +93,7 @@ describe('DictationStore', () => {
     expect(await store.stop()).toBe('');
     expect([store.phase, store.error]).toEqual(['idle', 'No speech was heard.']);
 
-    client.start.mockRejectedValueOnce('no microphone'); // Studio fails with plain text
+    client.start.mockRejectedValueOnce(new Error('no microphone'));
     await store.start();
     expect([store.phase, store.error]).toEqual(['idle', 'no microphone']);
     await store.start();

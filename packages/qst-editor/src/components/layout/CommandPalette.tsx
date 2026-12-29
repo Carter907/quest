@@ -2,14 +2,9 @@ import { observer } from 'mobx-react-lite';
 import BaseCommandPalette, { type PaletteItem } from '@qst/ui/components/layout/CommandPalette';
 import { useStudio } from '../useStudio';
 
-const CommandPalette = observer(function CommandPalette({
-  appActions = []
-}: {
-  /** Listed first. */
-  appActions?: PaletteItem[];
-}) {
+const CommandPalette = observer(function CommandPalette() {
   const studio = useStudio();
-  const extraActions = [...appActions];
+  const extraActions: PaletteItem[] = [];
 
   if (studio.graph) {
     extraActions.push(

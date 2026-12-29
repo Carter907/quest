@@ -1,9 +1,8 @@
 import type { QstBackend, QstCapabilities } from '@qst/ui/backend';
 import type { curriculum, graph, practice, quiz, quizzes } from '@qst/ui/models';
-import type { ThemeMode } from '@qst/ui/stores/types';
 import type { StudioClient } from './studioClient';
 
-/** Gives the shared learner components the graph that is open in Studio. */
+/** Gives the shared learner components the graph that is open in the editor. */
 export class StudioBackend implements QstBackend {
   readonly capabilities: QstCapabilities;
 
@@ -96,10 +95,6 @@ export class StudioBackend implements QstBackend {
   async openExternalUrl(url: string): Promise<void> {
     if (!url) return;
     await this.client.openExternalUrl(url);
-  }
-
-  setNativeTheme(theme: ThemeMode): void {
-    this.client.setNativeTheme(theme);
   }
 
   private requireGraphDir(): string {

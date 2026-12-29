@@ -22,7 +22,6 @@ export interface LayoutStoreHost {
   readonly rememberGraphPanes?: boolean;
   isQuizRunning(): boolean;
   onGraphCenterViewChange(): void;
-  onThemeChange?(theme: ThemeMode): void;
 }
 
 export class LayoutStore<TRightTab extends string = RightTab> {
@@ -446,7 +445,6 @@ export class LayoutStore<TRightTab extends string = RightTab> {
       }
     }
     writeStorage(PREF_KEYS.theme, this.theme);
-    this.host.onThemeChange?.(this.theme);
   }
 
   setTheme(mode: ThemeMode) {

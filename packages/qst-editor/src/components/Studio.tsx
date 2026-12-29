@@ -4,7 +4,6 @@ import { observer } from 'mobx-react-lite';
 import { QstProvider } from '@qst/ui/backend';
 import { PANEL_WIDTH_CONFIGS } from '@qst/ui/stores/panelWidths';
 import PanelResizeHandle from '@qst/ui/components/layout/PanelResizeHandle';
-import type { PaletteItem } from '@qst/ui/components/layout/CommandPalette';
 import type { StudioStore } from '../stores/studioStore';
 import StatusBar from './layout/StatusBar';
 import ToastViewport from './layout/ToastViewport';
@@ -29,10 +28,6 @@ export interface StudioProps {
   topBar: ReactNode;
   /** Shown while no graph is open. */
   start: ReactNode;
-  /** The app's own dialogs. */
-  dialogs?: ReactNode;
-  /** The app's own entries in the search box. */
-  paletteActions?: PaletteItem[];
   renderEssayDictationSlot?: ComponentProps<typeof QstProvider>['renderEssayDictationSlot'];
 }
 
@@ -41,8 +36,6 @@ const Studio = observer(function Studio({
   store: studio,
   topBar,
   start,
-  dialogs,
-  paletteActions,
   renderEssayDictationSlot
 }: StudioProps) {
   useEffect(() => {
@@ -105,7 +98,6 @@ const Studio = observer(function Studio({
         isCmd &&
         (e.key === 'e' || e.key === 'E') &&
         !studio.showCommandPalette &&
-        !studio.showNewGraphModal &&
         !studio.showSettingsModal &&
         !studio.showNewGuideModal &&
         !studio.lifecycleModal &&
@@ -179,20 +171,13 @@ const Studio = observer(function Studio({
         true
       );
     });
-    const offCloseRequested = studio.client.onCloseRequested(() => {
-      void studio.curriculum.runWithUnsavedGuard('close Quest Studio', () => {
-        studio.editor.handleWindowCloseRequested();
-      });
-    });
 
     const disposeDirtyReaction = reaction(
       () =>
         studio.editor.isGuideDraftDirty ||
         studio.curriculum.isDraftDirty ||
         studio.builder.isDirty,
-      (dirty) => {
-        studio.editor.syncUnsavedChangesToHost(dirty);
-      },
+      (dirty) => studio.client.setHasUnsavedChanges(dirty),
       { fireImmediately: true }
     );
 
@@ -203,7 +188,6 @@ const Studio = observer(function Studio({
       window.removeEventListener('keydown', handleGlobalKeydown);
       window.removeEventListener('resize', handleResize);
       offWorkspaceChanged();
-      offCloseRequested();
       disposeDirtyReaction();
     };
   }, [studio]);
@@ -228,8 +212,7 @@ const Studio = observer(function Studio({
     >
       <div className="flex flex-col h-full w-full bg-primary overflow-hidden">
         {topBar}
-        <CommandPalette appActions={paletteActions} />
-        {dialogs}
+        <CommandPalette />
         <WorkspaceSettingsModal />
         <GraphHealthDrawer />
         <NewGuideModal />

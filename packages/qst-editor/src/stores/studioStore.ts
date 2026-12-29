@@ -28,7 +28,7 @@ export interface GuideLifecycleModalState {
   guideId: string;
 }
 
-/** Everything Studio shows and edits. The app supplies a client that reads and saves graphs. */
+/** Everything the editor shows and edits. The app supplies a client that reads and saves graphs. */
 export class StudioStore implements QstAppState {
   private refreshInFlight = false;
   private pendingRefresh: WorkspaceChangeFlags | null = null;
@@ -41,13 +41,11 @@ export class StudioStore implements QstAppState {
   // Workspace & Top-Level Navigation State
   graphDir: string = '';
   graph: graph.GraphDTO | null = null;
-  recentGraphs: string[] = [];
   workspaceMode: WorkspaceMode = 'graph';
   statusMessage: string = 'Ready';
 
   // Global Modals & Drawers
   showCommandPalette: boolean = false;
-  showNewGraphModal: boolean = false;
   showSettingsModal: boolean = false;
   settingsInitialTab: 'manifest' | 'tours' = 'manifest';
   showHealthDrawer: boolean = false;
@@ -92,8 +90,7 @@ export class StudioStore implements QstAppState {
         return self.selectedGuideId;
       },
       isQuizRunning: () => this.quiz.quizSession.stage === 'running',
-      onGraphCenterViewChange: () => {},
-      onThemeChange: (theme) => this.backend.setNativeTheme?.(theme)
+      onGraphCenterViewChange: () => {}
     });
 
     this.editor = new EditorStore({
@@ -336,7 +333,7 @@ export class StudioStore implements QstAppState {
   }
 
   get storageNamespace(): string {
-    return this.graphDir || 'qst-studio';
+    return this.graphDir;
   }
 
   get graphCenterView(): GraphCenterView {
@@ -373,8 +370,7 @@ export class StudioStore implements QstAppState {
     this.guideRenderedBlocks = parseMarkdownBlocksWithLines(detail?.body || '');
   }
 
-  /** Opens a graph, or the most recent one if `graphDir` is empty. */
-  async init(graphDir = '') {
+  async init(graphDir: string) {
     if (this.initPromise) {
       return this.initPromise;
     }
@@ -384,18 +380,9 @@ export class StudioStore implements QstAppState {
         this.practice.loadPrefs();
         this.quiz.loadPrefs();
       });
-      await this.loadRecents();
-      await this.handleLoadGraph(graphDir || this.recentGraphs[0] || '');
+      await this.handleLoadGraph(graphDir);
     })();
     return this.initPromise;
-  }
-
-  async loadRecents() {
-    try {
-      this.recentGraphs = await this.client.getRecentGraphs();
-    } catch {
-      this.recentGraphs = [];
-    }
   }
 
   /** Saves edits in both editors, then continues. Asks first if some can't be saved. */
@@ -407,21 +394,8 @@ export class StudioStore implements QstAppState {
 
   // --- Global Modal & Drawer Triggers ---
 
-  openNewGraphModal() {
-    void this.runAfterSaving('create a new knowledge graph', () => {
-      this.showSettingsModal = false;
-      this.showHealthDrawer = false;
-      this.showNewGraphModal = true;
-    });
-  }
-
-  closeNewGraphModal() {
-    this.showNewGraphModal = false;
-  }
-
   openSettingsModal(tab: 'manifest' | 'tours' = 'manifest') {
     if (!this.graph) return;
-    this.showNewGraphModal = false;
     this.showHealthDrawer = false;
     this.settingsInitialTab = tab;
     this.showSettingsModal = true;
@@ -464,29 +438,6 @@ export class StudioStore implements QstAppState {
     } catch (err) {
       console.warn('Failed to refresh graph health:', err);
     }
-  }
-
-  async selectParentDirectory(): Promise<string> {
-    try {
-      return (await this.client.selectParentDirectory()) || '';
-    } catch (err: any) {
-      this.statusMessage = `Folder dialog error: ${errorText(err)}`;
-      return '';
-    }
-  }
-
-  async createGraphWorkspace(
-    parentDir: string,
-    folderName: string,
-    input: ManifestDraft
-  ): Promise<graph.GraphMutationResultDTO> {
-    const res = await this.client.createGraphWorkspace(parentDir, folderName, input);
-    if (res.saved && res.dir_path) {
-      this.showNewGraphModal = false;
-      await this.handleLoadGraph(res.dir_path);
-      this.statusMessage = `Created workspace "${res.graph?.title || input.title}"`;
-    }
-    return res;
   }
 
   /** Saves the settings. If `baseRevision` is out of date, loads the newer graph and throws `ChangedError`. */
@@ -861,7 +812,6 @@ export class StudioStore implements QstAppState {
       this.graph = loadedGraph;
       this.allItems = await this.backend.loadAllItems();
       this.practice.onGraphLoaded(this.graph);
-      await this.loadRecents();
       await this.refreshGraphHealth();
       await this.practice.loadHistory();
       await this.quiz.loadHistory();
@@ -1032,17 +982,6 @@ export class StudioStore implements QstAppState {
     this.graphCenterView = this.graphCenterView === 'map' ? 'reader' : 'map';
   }
 
-  async handleNativeFolderPick() {
-    try {
-      const selected = await this.client.selectGraphDirectory();
-      if (selected) {
-        await this.handleLoadGraph(selected);
-      }
-    } catch (err: any) {
-      this.statusMessage = `Folder picker error: ${errorText(err)}`;
-    }
-  }
-
   applySegmentRange(segmentStr: string) {
     this.selectedRanges = segmentToRanges(toFileBody(this.selectedGuide?.body), segmentStr);
   }
@@ -1129,7 +1068,6 @@ export class StudioStore implements QstAppState {
   handleStudyKeydown(e: KeyboardEvent): boolean {
     if (
       this.showCommandPalette ||
-      this.showNewGraphModal ||
       this.showSettingsModal ||
       this.showHealthDrawer ||
       this.showNewGuideModal ||

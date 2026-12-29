@@ -6,7 +6,7 @@ import type { LayoutStore } from './stores/layoutStore';
 import type { PracticeStore } from './stores/practiceStore';
 import type { QuizStore } from './stores/quizStore';
 import type { LineRange } from './stores/segments';
-import type { ThemeMode, WorkspaceMode } from './stores/types';
+import type { WorkspaceMode } from './stores/types';
 
 export interface QstCapabilities {
   mathliveFontsDir: string;
@@ -49,7 +49,6 @@ export interface QstBackend {
   readonly imageVersion?: string;
   openMaterial?(material: curriculum.CurriculumMaterialDTO): Promise<void> | void;
   openExternalUrl?(url: string): Promise<void> | void;
-  setNativeTheme?(theme: ThemeMode): void;
 }
 
 export interface QstAppState {

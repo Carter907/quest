@@ -202,16 +202,6 @@ export class EditorStore {
     void this.saveGuideDraft({ automatic: true });
   }
 
-  syncUnsavedChangesToHost(dirty: boolean) {
-    void this.host.client.setHasUnsavedChanges(dirty).catch(() => {
-      // The host only uses this to warn before closing, so editing can go on without it.
-    });
-  }
-
-  handleWindowCloseRequested() {
-    void this.runWithUnsavedGuard('close Quest Studio', () => this.host.client.confirmClose());
-  }
-
   async resolveUnsavedGuard(choice: 'cancel' | 'discard' | 'save') {
     const pending = this.pendingUnsavedGuard;
     if (!pending) return;

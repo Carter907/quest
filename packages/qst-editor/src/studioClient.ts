@@ -1,8 +1,7 @@
 import type { DictationClient } from '@qst/ui/stores/dictationStore';
-import type { ThemeMode } from '@qst/ui/stores/types';
 import type { curriculum, graph, practice, quiz, quizzes, workspace } from './models';
 
-/** The parts of an open graph that changed outside Studio. */
+/** The parts of an open graph that changed outside the editor. */
 export interface WorkspaceChangeFlags {
   graph?: boolean;
   items?: boolean;
@@ -10,7 +9,7 @@ export interface WorkspaceChangeFlags {
   curriculums?: boolean;
 }
 
-/** What went wrong, ready to show. Studio's Go methods fail with plain text, not an `Error`. */
+/** What went wrong, ready to show. */
 export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -19,24 +18,14 @@ export function errorText(err: unknown): string {
 export class ChangedError extends Error {}
 
 /**
- * Everything Studio's interface asks of the program that runs it. Only an implementation of this may use that
- * program's own API. `dir` is the graph's folder.
+ * Everything the editor asks of the app that shows it. Only an implementation of this may use the app's own API.
+ * `dir` is the graph's folder, or the name that stands in for it.
  *
  * Saving a guide, curriculum, question or graph's settings, or deleting a question, takes the revision that the user saw,
  * and throws `ChangedError` if that is no longer the version on disk.
  */
 export interface StudioClient {
   // Graphs
-  getRecentGraphs(): Promise<string[]>;
-  /** Asks the user for a graph's folder. Returns an empty string if they cancel. */
-  selectGraphDirectory(): Promise<string>;
-  /** Asks the user where to create a graph. Returns an empty string if they cancel. */
-  selectParentDirectory(): Promise<string>;
-  createGraphWorkspace(
-    parentDir: string,
-    folderName: string,
-    input: graph.ManifestInputDTO
-  ): Promise<graph.GraphMutationResultDTO>;
   loadGraph(dir: string): Promise<graph.GraphDTO>;
   updateManifest(
     dir: string,
@@ -139,18 +128,15 @@ export interface StudioClient {
   /** Clears a curriculum's checkmarks and returns how many there were. */
   resetCurriculumProgress(dir: string, curriculumId: string): Promise<number>;
 
-  // Files, links and the window
+  // Files, links and the page
   /** Where the page loads MathLive's fonts from. */
   readonly mathliveFontsDir: string;
   /** Maps an image reference in a file of `sourceDir` to a URL the page can load. */
   resolveImageUrl(src: string, sourceDir: string, dir: string): string;
   openWorkspaceMaterial(dir: string, path: string): Promise<void>;
   openExternalUrl(url: string): Promise<void>;
-  setNativeTheme(theme: ThemeMode): void;
-  /** Keeps the window from closing before `onCloseRequested` listeners can save. */
-  setHasUnsavedChanges(dirty: boolean): Promise<void>;
-  onCloseRequested(listener: () => void): () => void;
-  confirmClose(): Promise<void>;
+  /** While there are unsaved changes, warns before the page closes. */
+  setHasUnsavedChanges(dirty: boolean): void;
 
   /** Null where dictation isn't available. */
   readonly dictation: DictationClient | null;
