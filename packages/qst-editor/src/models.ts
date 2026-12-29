@@ -265,6 +265,8 @@ export namespace workspace {
     curriculum_refs: curriculum.GuideRefImpactDTO[];
     quiz_refs: quizzes.GuideRefImpactDTO[];
     practice_record_count: number;
+    /** The reader's own notes. Renaming moves them, and deleting keeps them. */
+    note_count: number;
     blocking_errors: graph.ValidationIssueDTO[];
     can_proceed: boolean;
   }

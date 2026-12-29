@@ -191,8 +191,9 @@ describe('graphHelpers', () => {
           { curriculum_id: 'cs101', curriculum_title: 'CS101', unit_id: 'u1', unit_title: 'Unit 1' },
           { curriculum_id: 'cs101', curriculum_title: 'CS101', unit_id: 'u2', unit_title: 'Unit 2' }
         ],
-        practice_record_count: 1
+        practice_record_count: 1,
+        note_count: 2
       } as unknown as workspace.ImpactPreviewDTO)
-    ).toBe('Updated 3 guides, 1 tour, 3 questions, 1 curriculum, 1 practice record');
+    ).toBe('Updated 3 guides, 1 tour, 3 questions, 1 curriculum, 1 practice record, 2 notes');
   });
 });

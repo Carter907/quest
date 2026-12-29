@@ -373,6 +373,11 @@ export function formatRenameImpactDetail(
     );
   }
 
+  const noteCount = preview.note_count || 0;
+  if (noteCount > 0) {
+    parts.push(`${noteCount} note${noteCount === 1 ? '' : 's'}`);
+  }
+
   if (parts.length === 0) return undefined;
   return `Updated ${parts.join(', ')}`;
 }

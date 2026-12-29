@@ -23,6 +23,7 @@ function ImpactPreviewList({
   const quizQuestions = quizzes.reduce((sum, q) => sum + q.question_count, 0);
   const quizCount = preview.quiz_item_count || 0;
   const practiceCount = preview.practice_record_count || 0;
+  const noteCount = preview.note_count || 0;
 
   const hasAny =
     prereqs.length > 0 ||
@@ -31,7 +32,8 @@ function ImpactPreviewList({
     curriculums.length > 0 ||
     quizzes.length > 0 ||
     quizCount > 0 ||
-    practiceCount > 0;
+    practiceCount > 0 ||
+    noteCount > 0;
 
   if (!hasAny) {
     return (
@@ -136,6 +138,19 @@ function ImpactPreviewList({
         <div className="text-[11.5px] text-body">
           <span className="text-muted font-medium">Practice history:</span> {practiceCount} record
           {practiceCount === 1 ? '' : 's'}
+        </div>
+      )}
+
+      {noteCount > 0 && (
+        <div className="text-[11.5px] text-body">
+          <span className="text-muted font-medium">Your notes:</span> {noteCount} note
+          {noteCount === 1 ? '' : 's'}
+          {mode === 'delete' && (
+            <span className="text-dim">
+              {' '}
+              — will stay under “Guides no longer here” in the Notes tab
+            </span>
+          )}
         </div>
       )}
     </div>
