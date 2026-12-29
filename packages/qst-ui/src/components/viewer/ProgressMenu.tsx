@@ -80,7 +80,7 @@ const ProgressMenu = observer(function ProgressMenu() {
                   aria-pressed={!studio.welcomeOpen && studio.workspaceMode === mode}
                   className={`w-full flex items-center justify-between bg-transparent border-none text-[12px] px-2.5 py-[9px] cursor-pointer text-left hover:bg-card-hover ${
                     !studio.welcomeOpen && studio.workspaceMode === mode
-                      ? 'text-accent font-semibold'
+                      ? 'text-main font-semibold'
                       : 'text-main'
                   }`}
                   onClick={() => {

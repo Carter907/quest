@@ -149,7 +149,7 @@ const GuideSidebar = observer(function GuideSidebar(props: GuideSidebarProps) {
           <span className="flex items-center gap-1.5 min-w-0 mr-1.5">
             <span
               className={`text-xs whitespace-nowrap overflow-hidden text-ellipsis ${
-                isSelected ? 'font-semibold text-accent' : 'font-medium text-main'
+                isSelected ? 'font-semibold text-main' : 'font-medium text-main'
               } ${
                 hasError
                   ? 'underline decoration-dotted decoration-status-error/75 underline-offset-[3px]'
@@ -251,7 +251,7 @@ const GuideSidebar = observer(function GuideSidebar(props: GuideSidebarProps) {
                 type="button"
                 className={`w-6 h-6 flex items-center justify-center border-none rounded-[2px] cursor-pointer transition-colors ${
                   effectiveViewMode === 'tree'
-                    ? 'bg-selection text-accent'
+                    ? 'bg-selection text-main'
                     : 'bg-transparent text-dim hover:text-main hover:bg-tint'
                 }`}
                 onClick={() =>

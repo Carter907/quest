@@ -569,7 +569,7 @@ const CurriculumView = observer(function CurriculumView({
                                     className={`text-[13px] font-medium truncate transition-colors ${
                                       g.completed
                                         ? 'line-through text-dim'
-                                        : 'text-main group-hover:text-accent'
+                                        : 'text-main'
                                     }`}
                                   >
                                     {g.title}
@@ -668,8 +668,8 @@ const CurriculumView = observer(function CurriculumView({
                                   backend.openExternalUrl ? (
                                     <button
                                       type="button"
-                                      className={`text-left bg-transparent border-none p-0 text-[13px] leading-snug cursor-pointer hover:underline ${
-                                        r.completed ? 'line-through text-dim' : 'text-accent'
+                                      className={`text-left bg-transparent border-none p-0 text-[13px] leading-snug cursor-pointer ${
+                                        r.completed ? 'line-through text-dim' : 'text-main underline decoration-dim underline-offset-[3px] hover:decoration-main'
                                       }`}
                                       onClick={(e) => {
                                         e.preventDefault();
@@ -683,8 +683,8 @@ const CurriculumView = observer(function CurriculumView({
                                       href={r.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className={`text-[13px] leading-snug hover:underline ${
-                                        r.completed ? 'line-through text-dim' : 'text-accent'
+                                      className={`text-[13px] leading-snug ${
+                                        r.completed ? 'line-through text-dim' : 'text-main underline decoration-dim underline-offset-[3px] hover:decoration-main'
                                       }`}
                                     >
                                       <InlineMarkdown text={r.title} /> ↗
@@ -749,13 +749,13 @@ const CurriculumView = observer(function CurriculumView({
                               disabled={!m.exists}
                               className={`flex items-center gap-2 min-w-0 text-left bg-transparent border-none p-0 text-[13px] ${
                                 m.exists
-                                  ? 'text-accent hover:underline cursor-pointer'
+                                  ? 'text-main cursor-pointer'
                                   : 'text-dim cursor-not-allowed'
                               }`}
                               onClick={() => void backend.openMaterial?.(m)}
                               title={m.exists ? `Open ${m.path}` : `Missing file: ${m.path}`}
                             >
-                              <span className="truncate">{m.title}</span>
+                              <span className={`truncate ${m.exists ? 'underline decoration-dim underline-offset-[3px] hover:decoration-main' : ''}`}>{m.title}</span>
                               {m.exists ? (
                                 <span className="text-[11px] shrink-0">↗</span>
                               ) : (
@@ -769,10 +769,10 @@ const CurriculumView = observer(function CurriculumView({
                               href={materialUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-2 min-w-0 text-[13px] text-accent hover:underline"
+                              className="flex items-center gap-2 min-w-0 text-[13px] text-main"
                               title={`Open ${m.title} in new tab`}
                             >
-                              <span className="truncate">{m.title}</span>
+                              <span className="truncate underline decoration-dim underline-offset-[3px] hover:decoration-main">{m.title}</span>
                               <span className="text-[11px] shrink-0">↗</span>
                             </a>
                           ) : (
@@ -857,7 +857,7 @@ const CurriculumView = observer(function CurriculumView({
                                       className={`text-[13px] font-medium truncate transition-colors ${
                                         q.completed
                                           ? 'line-through text-dim'
-                                          : 'text-main group-hover:text-accent'
+                                          : 'text-main'
                                       }`}
                                     >
                                       {q.title}

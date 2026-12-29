@@ -547,7 +547,7 @@ const NodeInspector = observer(function NodeInspector() {
                               type="button"
                               className={`w-full text-left border-none px-2 py-1 rounded text-xs flex justify-between items-center ${
                                 picked
-                                  ? 'bg-selection text-accent font-semibold'
+                                  ? 'bg-selection text-main font-semibold'
                                   : 'bg-transparent text-main hover:bg-card-hover'
                               }`}
                               onClick={() => setNewSubGuideTarget(cand.id)}

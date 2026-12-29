@@ -4,7 +4,7 @@
   --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, Cambria, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Quest Studio Dark Palette — Neutral Graphite, Compass Gold & Silver */
+  /* Quest Studio Dark Palette — Neutral Graphite & Silver */
   --color-primary: #111214;
   --color-surface: #16181b;
   --color-card: #1d2024;
@@ -22,17 +22,19 @@
   --color-dim: #727a86;
   --color-dark: #111214;
 
-  --color-accent: #c4aa2b;
-  --color-accent-hover: #d9c04a;
-  --color-accent-surface: #28230f;
-  --color-accent-ink: #f0e6b0;
+  /* Gold for the Quest star and its glow only. Everything else uses the neutral accent. */
+  --color-brand: #c4aa2b;
+  --color-accent: #c9d0da;
+  --color-accent-hover: #eef1f5;
+  --color-accent-surface: #24282e;
+  --color-accent-ink: #eef1f5;
   --color-accent-secondary: #c9d0da;
   --color-accent-secondary-hover: #e6e9ee;
   --color-accent-secondary-surface: #24282e;
   --color-accent-secondary-ink: #eef1f5;
   --color-silver: #c9d0da;
   --color-danger: #e06c6c;
-  --color-selection: rgba(196, 170, 43, 0.13);
+  --color-selection: rgba(238, 241, 245, 0.10);
 
   /* Theme-adaptive subtle tints, scrims & semantic status accents */
   --color-tint: rgba(238, 241, 245, 0.035);
@@ -43,7 +45,7 @@
   --color-scrim-strong: rgba(8, 9, 11, 0.74);
 
   --color-status-success: #3ec48f;
-  --color-status-info: #5ba8e6;
+  --color-status-info: #c9d0da;
   --color-status-warn: #e8893c;
   --color-status-error: #e06c6c;
   --color-status-action: #a78bfa;
@@ -72,7 +74,7 @@
   --hljs-string: #5cc99d;
   --hljs-variable: #e8893c;
   --hljs-comment: #7a828f;
-  --hljs-tag: #c4aa2b;
+  --hljs-tag: #c9d0da;
   --hljs-addition-fg: #8ce0bc;
   --hljs-addition-bg: rgba(62, 196, 143, 0.16);
   --hljs-deletion-fg: #f5bcbc;
@@ -96,7 +98,7 @@
 }
 
 :root[data-theme="light"] {
-  /* Quest Studio Light Palette — Clean Studio Paper, Deep Gold & Slate */
+  /* Quest Studio Light Palette — Clean Studio Paper & Slate */
   --color-primary: #f7f8fa;
   --color-surface: #ffffff;
   --color-card: #f0f2f5;
@@ -114,17 +116,17 @@
   --color-dim: #707885;
   --color-dark: #ffffff;
 
-  --color-accent: #75620f;
-  --color-accent-hover: #5c4d0a;
-  --color-accent-surface: #f8f3dc;
-  --color-accent-ink: #5c4d0a;
+  --color-accent: #434a54;
+  --color-accent-hover: #16181c;
+  --color-accent-surface: #e6e9ef;
+  --color-accent-ink: #16181c;
   --color-accent-secondary: #434a54;
   --color-accent-secondary-hover: #2c313a;
   --color-accent-secondary-surface: #e6e9ef;
   --color-accent-secondary-ink: #16181c;
   --color-silver: #434a54;
   --color-danger: #be3a3a;
-  --color-selection: rgba(117, 98, 15, 0.09);
+  --color-selection: rgba(22, 24, 28, 0.08);
 
   --color-tint: rgba(22, 24, 28, 0.035);
   --color-tint-hover: rgba(22, 24, 28, 0.075);
@@ -134,7 +136,7 @@
   --color-scrim-strong: rgba(22, 24, 28, 0.42);
 
   --color-status-success: #167956;
-  --color-status-info: #1d6496;
+  --color-status-info: #434a54;
   --color-status-warn: #994809;
   --color-status-error: #be3a3a;
   --color-status-action: #6d49a8;
@@ -160,7 +162,7 @@
   --hljs-string: #167956;
   --hljs-variable: #994809;
   --hljs-comment: #707885;
-  --hljs-tag: #75620f;
+  --hljs-tag: #434a54;
   --hljs-addition-fg: #126144;
   --hljs-addition-bg: rgba(22, 121, 86, 0.12);
   --hljs-deletion-fg: #992626;

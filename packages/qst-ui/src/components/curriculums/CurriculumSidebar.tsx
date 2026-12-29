@@ -171,7 +171,7 @@ const CurriculumSidebar = observer(function CurriculumSidebar(
                   <div className="flex flex-col min-w-0">
                     <span
                       className={`text-xs whitespace-nowrap overflow-hidden text-ellipsis ${
-                        isSelected ? 'font-semibold text-accent' : 'font-medium text-main'
+                        isSelected ? 'font-semibold text-main' : 'font-medium text-main'
                       }`}
                     >
                       {displayTitle}

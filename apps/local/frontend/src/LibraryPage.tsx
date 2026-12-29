@@ -22,7 +22,7 @@ function NoteEntry({ kind, note }: { kind: NoteKind; note: NoteSummary }) {
         {note.problem ? (
           note.name
         ) : (
-          <a href={notePath(kind, note.name)} className="text-main no-underline hover:text-accent">
+          <a href={notePath(kind, note.name)} className="text-main no-underline underline-offset-[3px] hover:underline">
             {note.name}
           </a>
         )}

@@ -203,7 +203,7 @@ const QuizSidebar = observer(function QuizSidebar() {
             >
               <span
                 className={`text-xs whitespace-nowrap overflow-hidden text-ellipsis ${
-                  isSelected ? 'font-semibold text-accent' : 'font-medium text-main'
+                  isSelected ? 'font-semibold text-main' : 'font-medium text-main'
                 }`}
               >
                 {qSummary.title}

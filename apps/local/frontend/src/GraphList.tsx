@@ -39,7 +39,7 @@ function GraphRow({ graph, aside, brief }: GraphRowProps) {
             <a
               href={link}
               title={description || undefined}
-              className="text-main no-underline group-hover:text-accent after:absolute after:inset-0"
+              className="text-main no-underline underline-offset-[3px] group-hover:underline after:absolute after:inset-0"
             >
               {title}
             </a>

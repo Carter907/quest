@@ -48,14 +48,13 @@
   font-style: italic;
 }
 .qst-prose a {
-  color: var(--color-accent);
+  color: var(--color-main);
   text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+  border-bottom: 1px solid var(--color-dim);
   transition: border-color 130ms ease, color 130ms ease;
 }
 .qst-prose a:hover {
-  color: var(--color-accent-hover);
-  border-bottom-color: var(--color-accent-hover);
+  border-bottom-color: var(--color-main);
 }
 .qst-prose ul,
 .qst-prose ol {

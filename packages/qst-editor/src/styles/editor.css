@@ -1,10 +1,10 @@
 /* CodeMirror highlight colors */
 :root {
   --editor-active-line: rgba(238, 241, 245, 0.028);
-  --editor-selection-match: rgba(196, 170, 43, 0.22);
+  --editor-selection-match: rgba(238, 241, 245, 0.16);
 }
 
 :root[data-theme="light"] {
   --editor-active-line: rgba(22, 24, 28, 0.03);
-  --editor-selection-match: rgba(117, 98, 15, 0.14);
+  --editor-selection-match: rgba(22, 24, 28, 0.12);
 }

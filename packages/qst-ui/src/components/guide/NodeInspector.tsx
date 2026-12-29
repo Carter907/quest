@@ -232,7 +232,7 @@ const NodeInspector = observer(function NodeInspector({
                     <div
                       key={step}
                       className={`flex items-center gap-1.5 text-xs ${
-                        step === guide.id ? 'font-semibold text-accent' : 'text-body'
+                        step === guide.id ? 'font-semibold text-main' : 'text-body'
                       }`}
                     >
                       <span className="text-dim text-[11px] w-4">{idx + 1}.</span>
