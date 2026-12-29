@@ -98,7 +98,9 @@ The MCP server and an app can write to the same graph at once. Today there is no
   - [x] **Graphs with a broken file:** if a questions, quiz or curriculum file can't be read, the library page says so and opens the graph in Edit.
   - [x] **Graph settings:** a button beside the graph's title in Edit.
   - [x] **HTML course files:** pictures in the same folder load. Scripts are blocked on purpose.
-- [ ] Try it on Windows without WSL, and on macOS.
+- [ ] Try the downloads by hand:
+  - [x] **Windows without WSL:** reading, editing, saving, live updates and `quest mcp` work on Windows 11 with Chrome. Dictation wasn't tried.
+  - [ ] **macOS:** releases only check that the Apple silicon download starts. The Intel one has never been run.
 - [x] Remove Studio and its build and release steps, after the maintainer agrees.
 
 These differences are expected to stay:
