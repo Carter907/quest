@@ -83,18 +83,6 @@ func GetHistory(dirPath string) (map[string]PracticeRecordDTO, error) {
 	return store.Records, nil
 }
 
-// GetRecord returns a practice record for a specific question item.
-func GetRecord(dirPath string, itemID string) (*PracticeRecordDTO, error) {
-	store, err := loadHistory(dirPath)
-	if err != nil {
-		return nil, err
-	}
-	if rec, exists := store.Records[itemID]; exists {
-		return &rec, nil
-	}
-	return nil, nil
-}
-
 // RecordAttempt updates practice attempts and accuracy for a question.
 func RecordAttempt(dirPath string, itemID string, guideID string, correct bool) error {
 	unlock, err := graphlock.Lock(dirPath)
@@ -143,18 +131,6 @@ func GetQuizHistory(dirPath string) (map[string]QuizPracticeRecordDTO, error) {
 		return nil, err
 	}
 	return store.QuizRecords, nil
-}
-
-// GetQuizRecord returns a practice record for a specific standalone quiz question.
-func GetQuizRecord(dirPath string, quizID string, itemID string) (*QuizPracticeRecordDTO, error) {
-	store, err := loadHistory(dirPath)
-	if err != nil {
-		return nil, err
-	}
-	if rec, exists := store.QuizRecords[QuizRecordKey(quizID, itemID)]; exists {
-		return &rec, nil
-	}
-	return nil, nil
 }
 
 // RecordQuizAttempt updates practice attempts and accuracy for a standalone quiz question.
@@ -327,26 +303,6 @@ func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
 		return 0, err
 	}
 	return removed, nil
-}
-
-// CountCurriculumChecks counts saved manual checkoff entries belonging to curriculumID.
-func CountCurriculumChecks(dirPath string, curriculumID string) (int, error) {
-	id := strings.TrimSpace(curriculumID)
-	if id == "" {
-		return 0, nil
-	}
-	store, err := loadHistory(dirPath)
-	if err != nil {
-		return 0, err
-	}
-	prefix := id + "::"
-	count := 0
-	for k, v := range store.CurriculumProgress {
-		if strings.HasPrefix(k, prefix) && v.Completed {
-			count++
-		}
-	}
-	return count, nil
 }
 
 // RenameCurriculumRefs migrates all curriculum checkoff keys from oldID::* to newID::* in .practice_history.json.

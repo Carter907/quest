@@ -201,8 +201,13 @@ func TestRenameMoveDuplicateDeleteCurriculum(t *testing.T) {
 	if _, err := Get(dir, "ml-foundations"); err == nil {
 		t.Fatalf("expected deleted curriculum to not be found")
 	}
-	cnt, err := practice.CountCurriculumChecks(dir, "ml-foundations")
-	if err != nil || cnt != 0 {
-		t.Fatalf("expected 0 remaining checks after delete, got %d err=%v", cnt, err)
+	checks, err := practice.GetCurriculumProgress(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key := range checks {
+		if strings.HasPrefix(key, "ml-foundations::") {
+			t.Errorf("check %q is left after delete", key)
+		}
 	}
 }

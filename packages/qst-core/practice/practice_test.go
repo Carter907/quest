@@ -14,19 +14,9 @@ func TestPracticeHistoryEmptyWorkspace(t *testing.T) {
 		t.Fatalf("expected empty history, got %+v err=%v", hist, err)
 	}
 
-	rec, err := GetRecord(dir, "q-1")
-	if err != nil || rec != nil {
-		t.Fatalf("expected nil record, got %+v err=%v", rec, err)
-	}
-
 	qHist, err := GetQuizHistory(dir)
 	if err != nil || len(qHist) != 0 {
 		t.Fatalf("expected empty quiz history, got %+v err=%v", qHist, err)
-	}
-
-	qRec, err := GetQuizRecord(dir, "quiz-1", "q-1")
-	if err != nil || qRec != nil {
-		t.Fatalf("expected nil quiz record, got %+v err=%v", qRec, err)
 	}
 
 	curr, err := GetCurriculumProgress(dir)
@@ -64,10 +54,11 @@ func TestRecordAttemptAndQuizAttempt(t *testing.T) {
 		t.Fatalf("RecordAttempt 3 failed: %v", err)
 	}
 
-	rec, err := GetRecord(dir, "item-1")
-	if err != nil || rec == nil {
-		t.Fatalf("GetRecord failed: %+v err=%v", rec, err)
+	hist, err := GetHistory(dir)
+	if err != nil {
+		t.Fatal(err)
 	}
+	rec := hist["item-1"]
 	if rec.Attempts != 2 || rec.Correct != 1 || rec.LastCorrect || rec.GuideID != "guide-a" || rec.LastPracticedAt == "" {
 		t.Fatalf("unexpected practice record: %+v", rec)
 	}
@@ -80,16 +71,17 @@ func TestRecordAttemptAndQuizAttempt(t *testing.T) {
 		t.Fatalf("RecordQuizAttempt 2 failed: %v", err)
 	}
 
-	qRec, err := GetQuizRecord(dir, "midterm", "q-1")
-	if err != nil || qRec == nil {
-		t.Fatalf("GetQuizRecord failed: %+v err=%v", qRec, err)
+	qHist, err := GetQuizHistory(dir)
+	if err != nil {
+		t.Fatal(err)
 	}
+	qRec := qHist[QuizRecordKey("midterm", "q-1")]
 	if qRec.Key != QuizRecordKey("midterm", "q-1") || qRec.Attempts != 2 || qRec.Correct != 1 || !qRec.LastCorrect {
 		t.Fatalf("unexpected quiz record: %+v", qRec)
 	}
 
 	// Verify guide records remained intact.
-	hist, err := GetHistory(dir)
+	hist, err = GetHistory(dir)
 	if err != nil || len(hist) != 2 {
 		t.Fatalf("expected 2 guide records intact, got %+v err=%v", hist, err)
 	}
@@ -131,12 +123,16 @@ func TestCurriculumCheckAndGuideCascades(t *testing.T) {
 		t.Fatalf("expected 2 renamed records, got %d err=%v", updated, err)
 	}
 
-	rec1, _ := GetRecord(dir, "item-1")
-	if rec1 == nil || rec1.GuideID != "atomic_structure" {
+	renamed, err := GetHistory(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec1 := renamed["item-1"]
+	if rec1.GuideID != "atomic_structure" {
 		t.Fatalf("expected item-1 guide_id to be updated, got %+v", rec1)
 	}
-	rec3, _ := GetRecord(dir, "item-3")
-	if rec3 == nil || rec3.GuideID != "bonds" {
+	rec3 := renamed["item-3"]
+	if rec3.GuideID != "bonds" {
 		t.Fatalf("expected item-3 guide_id untouched, got %+v", rec3)
 	}
 
@@ -200,12 +196,6 @@ func TestCurriculumLifecyclePracticeCascades(t *testing.T) {
 	}
 	if _, err := SetCurriculumCheck(dir, mlOpsRead, true); err != nil {
 		t.Fatalf("SetCurriculumCheck failed: %v", err)
-	}
-
-	// Count should count only completed checks for "ml" (2) and not touch "ml-ops".
-	cnt, err := CountCurriculumChecks(dir, "ml")
-	if err != nil || cnt != 2 {
-		t.Fatalf("expected 2 completed checks for ml, got %d err=%v", cnt, err)
 	}
 
 	// Rename "ml" -> "machine-learning" should migrate all 3 entries for "ml" and leave "ml-ops" intact.

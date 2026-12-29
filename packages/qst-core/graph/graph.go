@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 
 	"gopkg.in/yaml.v3"
@@ -193,53 +192,6 @@ func GetLearningPath(dirPath string, targetID string) ([]string, error) {
 		return nil, err
 	}
 	return computePrerequisitePath(targetID, guidesMap)
-}
-
-// GetSubtreePath computes the recursive sub-guide sequence bottom-up from foundational leaves to rootID.
-func GetSubtreePath(dirPath string, rootID string) ([]string, error) {
-	guidesMap, err := parseGraphDir(dirPath)
-	if err != nil {
-		return nil, err
-	}
-	return computeSubtreePath(rootID, guidesMap)
-}
-
-// GetTourGuides returns the ordered guide IDs for the named tour in the manifest.
-func GetTourGuides(dirPath string, tourName string) ([]string, error) {
-	graph, err := parseManifest(dirPath)
-	if err != nil {
-		return nil, err
-	}
-	for _, tour := range graph.Tours {
-		if tour.Name == tourName {
-			if tour.Guides == nil {
-				return []string{}, nil
-			}
-			return tour.Guides, nil
-		}
-	}
-	return nil, fmt.Errorf("tour %q not found", tourName)
-}
-
-// GetGuideScopes returns a map of guide ID to frontmatter scope.
-func GetGuideScopes(dirPath string) (map[string]string, error) {
-	guidesMap, err := parseGraphDir(dirPath)
-	if err != nil {
-		return nil, err
-	}
-	scopes := make(map[string]string, len(guidesMap))
-	for id, g := range guidesMap {
-		scopes[id] = g.Scope
-	}
-	return scopes, nil
-}
-
-// SaveGuideContent writes raw markdown content (frontmatter + body) directly to disk.
-func SaveGuideContent(filePath string, rawContent string) error {
-	if filePath == "" {
-		return fmt.Errorf("file path is empty")
-	}
-	return atomicfile.Write(filePath, []byte(rawContent))
 }
 
 func parseManifest(dirPath string) (*GraphDTO, error) {
@@ -562,19 +514,6 @@ func parseGraphDir(dirPath string) (map[string]GuideDetailDTO, error) {
 func computePrerequisitePath(targetID string, guides map[string]GuideDetailDTO) ([]string, error) {
 	return computePostOrderPath(targetID, guides, func(g GuideDetailDTO) []string {
 		return g.Prerequisites
-	})
-}
-
-// computeSubtreePath collects a guide and all recursive sub-guides bottom-up using DFS.
-func computeSubtreePath(rootID string, guides map[string]GuideDetailDTO) ([]string, error) {
-	return computePostOrderPath(rootID, guides, func(g GuideDetailDTO) []string {
-		ids := make([]string, 0, len(g.SubGuides))
-		for _, sg := range g.SubGuides {
-			if strings.TrimSpace(sg.Guide) != "" {
-				ids = append(ids, sg.Guide)
-			}
-		}
-		return ids
 	})
 }
 

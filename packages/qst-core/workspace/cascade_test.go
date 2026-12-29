@@ -191,9 +191,9 @@ func TestPreviewAndRenameGuideCascade(t *testing.T) {
 	}
 
 	// Verify manifest tour updated.
-	tourGuides, err := graph.GetTourGuides(dir, "Main Tour")
-	if err != nil || tourGuides[0] != "alpha_def" {
-		t.Fatalf("manifest tour not updated: %+v err=%v", tourGuides, err)
+	g, err := graph.Load(dir)
+	if err != nil || g.Tours[0].Name != "Main Tour" || g.Tours[0].Guides[0] != "alpha_def" {
+		t.Fatalf("manifest tour not updated: %+v err=%v", g, err)
 	}
 
 	// Verify items.yaml updated.
@@ -220,9 +220,9 @@ func TestPreviewAndRenameGuideCascade(t *testing.T) {
 	}
 
 	// Verify practice history record updated.
-	rec, err := practice.GetRecord(dir, "Q_A1")
-	if err != nil || rec == nil || rec.GuideID != "alpha_def" {
-		t.Fatalf("practice history record not updated: %+v err=%v", rec, err)
+	history, err := practice.GetHistory(dir)
+	if err != nil || history["Q_A1"].GuideID != "alpha_def" {
+		t.Fatalf("practice history record not updated: %+v err=%v", history, err)
 	}
 
 	// 4. Case-only rename on mapping curriculum ref (def_b -> Def_B).
@@ -290,8 +290,11 @@ func TestPreviewAndDeleteGuideBlockingAndCascade(t *testing.T) {
 	if len(itemsB) != 0 || len(itemsA) != 1 {
 		t.Fatalf("unexpected items after delete: itemsB=%d itemsA=%d", len(itemsB), len(itemsA))
 	}
-	recB, _ := practice.GetRecord(dir, "Q_B1")
-	if recB != nil {
+	history, err := practice.GetHistory(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recB, exists := history["Q_B1"]; exists {
 		t.Fatalf("expected Q_B1 practice record deleted, got %+v", recB)
 	}
 

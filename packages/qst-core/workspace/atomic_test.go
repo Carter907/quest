@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -66,7 +67,11 @@ func TestSavesReplaceFilesInsteadOfOverwriting(t *testing.T) {
 			return err
 		}},
 		{"save raw guide", []string{guide}, func(dir string) error {
-			return graph.SaveGuideContent(filepath.Join(dir, filepath.FromSlash(guide)), "changed")
+			res, err := graph.SaveGuide(dir, graph.SaveGuideRequest{ID: "def_b", RawMode: true, RawContent: "changed"})
+			if err == nil && !res.Saved {
+				err = fmt.Errorf("not saved: %+v", res.Validation)
+			}
+			return err
 		}},
 		{"rename guide", []string{items, history, track, beta}, rename},
 		{"delete guide", []string{items, history, track, beta}, remove},

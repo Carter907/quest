@@ -168,8 +168,9 @@ func TestChangeRenamesQuiz(t *testing.T) {
 	if got := after["quizzes/set/betas.yaml"]; strings.Replace(got, "# Quiz comment\n", "", 1) != want || got == want {
 		t.Errorf("quiz:\n%s\nwant, with its comment:\n%s", got, want)
 	}
-	record, err := practice.GetQuizRecord(dir, "betas", "set/beta__1")
-	if err != nil || record == nil || record.Attempts != 1 || record.QuizID != "betas" {
+	records, err := practice.GetQuizHistory(dir)
+	record := records[practice.QuizRecordKey("betas", "set/beta__1")]
+	if err != nil || record.Attempts != 1 || record.QuizID != "betas" {
 		t.Errorf("progress = %+v, %v", record, err)
 	}
 	if !strings.Contains(after[".practice_history.json"], "core-track::u1::quiz::betas") {

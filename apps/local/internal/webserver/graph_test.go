@@ -174,8 +174,8 @@ func TestProgress(t *testing.T) {
 		t.Errorf("curriculum: %v, want %v", got.CurriculumChecks, want)
 	}
 	// The progress is in the graph, for other programs to read.
-	if saved, err := practice.GetRecord(dir, "q1"); err != nil || saved == nil || saved.Attempts != 2 || saved.Correct != 1 {
-		t.Errorf("saved record: %+v, %v", saved, err)
+	if saved, err := practice.GetHistory(dir); err != nil || saved["q1"].Attempts != 2 || saved["q1"].Correct != 1 {
+		t.Errorf("saved records: %+v, %v", saved, err)
 	}
 }
 

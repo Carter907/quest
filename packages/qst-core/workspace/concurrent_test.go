@@ -86,8 +86,8 @@ func TestProgramsSavingAtOnceLoseNothing(t *testing.T) {
 	if items, err := quiz.GetItems(dir, ""); err != nil || len(items) != len(itemsBefore)+saves {
 		t.Errorf("got %d questions, want %d (err = %v)", len(items), len(itemsBefore)+saves, err)
 	}
-	if rec, err := practice.GetRecord(dir, "shared"); err != nil || rec == nil || rec.Attempts != saves {
-		t.Errorf("practice record = %+v, want %d attempts (err = %v)", rec, saves, err)
+	if history, err := practice.GetHistory(dir); err != nil || history["shared"].Attempts != saves {
+		t.Errorf("practice record = %+v, want %d attempts (err = %v)", history["shared"], saves, err)
 	}
 	if checks, err := practice.GetCurriculumProgress(dir); err != nil || len(checks) != len(checksBefore)+saves {
 		t.Errorf("got %d checkmarks, want %d (err = %v)", len(checks), len(checksBefore)+saves, err)
