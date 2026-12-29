@@ -6,7 +6,7 @@
     <title>Quest — Local-First Knowledge Graphs &amp; Interactive Study</title>
     <meta
       name="description"
-      content="Quest is a local-first desktop studio and static web publisher for structured study guides, prerequisite maps, math practice drills, and curriculums."
+      content="Quest is a local-first study workspace and static web publisher for structured study guides, prerequisite maps, math practice drills, and curriculums."
     />
     <meta property="og:title" content="Quest — Local-First Knowledge Graphs &amp; Interactive Study" />
     <meta
@@ -130,7 +130,7 @@
             class="btn btn-primary"
           >
             <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download" /></svg>
-            <span>Download Studio</span>
+            <span>Download Quest</span>
           </a>
         </div>
       </div>
@@ -289,10 +289,10 @@
 
             <p class="mt-5 text-base leading-relaxed text-muted">
               Organize study guides, prerequisite maps, practice drills, and curriculums as plain Markdown and YAML
-              files—written by hand or generated with your own AI tools. Study offline in
-              <strong class="font-medium text-body">Quest Studio</strong>, or publish an unlisted web app with
-              <code class="rounded-[2px] bg-card px-1.5 py-0.5 text-xs text-body">qst-web</code> so anyone can practice
-              in their browser without an account.
+              files—written by hand or generated with your own AI tools. Study and edit offline with
+              <strong class="font-medium text-body">Quest</strong> on your own computer, or publish an unlisted web app
+              with <code class="rounded-[2px] bg-card px-1.5 py-0.5 text-xs text-body">qst-web</code> so anyone can
+              practice in their browser without an account.
             </p>
 
             <div class="mt-8 flex flex-wrap items-center gap-4">
@@ -303,7 +303,7 @@
                 class="btn btn-primary btn-lg"
               >
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download" /></svg>
-                <span>Download Quest Studio</span>
+                <span>Download Quest</span>
               </a>
               <a
                 href="#preview"
@@ -873,7 +873,7 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
               </h2>
               <p class="mt-3 text-sm leading-relaxed text-muted">
                 A Quest workspace is just a folder of Markdown guides and YAML files. There is no proprietary database
-                or locked-in cloud format. Write notes and drills yourself in Quest Studio, version them in Git, or use
+                or locked-in cloud format. Write notes and drills yourself in Quest, version them in Git, or use
                 your own AI assistant to scaffold a knowledge graph, question bank, and study curriculum for whatever
                 you want to learn next.
               </p>
@@ -892,10 +892,11 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
           <!-- Restrained 2x2 Capability Overview -->
           <div class="mt-14 grid gap-x-10 gap-y-8 border-t border-border pt-12 sm:grid-cols-2">
             <div>
-              <h3 class="text-sm font-semibold text-main">Quest Studio (Desktop)</h3>
+              <h3 class="text-sm font-semibold text-main">Quest on Your Computer</h3>
               <p class="mt-2 text-sm leading-relaxed text-muted">
-                Read, edit, and practice locally with live Markdown/KaTeX preview, a visual Question Builder, graph
-                health validation, safe cascade renames, and offline Whisper dictation.
+                Read, edit, and practice in your browser while your files stay on your computer, with live
+                Markdown/KaTeX preview, a visual Question Builder, graph health validation, safe cascade renames, and
+                offline Whisper dictation. Claude can connect to help you write graphs.
               </p>
             </div>
 
@@ -939,13 +940,14 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
           </h2>
 
           <div class="mt-8 grid gap-8 lg:grid-cols-2">
-            <!-- Left: Quest Studio -->
+            <!-- Left: Quest -->
             <div class="flex flex-col justify-between rounded-[2px] border border-border bg-surface p-6">
               <div>
-                <h3 class="text-base font-semibold text-main">Quest Studio Desktop</h3>
+                <h3 class="text-base font-semibold text-main">Quest</h3>
                 <p class="mt-2 text-sm leading-relaxed text-muted">
-                  Download the desktop app for macOS (Universal), Windows, or Linux to open an existing workspace or
-                  start a new knowledge graph offline.
+                  Download Quest for macOS, Windows, or Linux, run
+                  <code class="text-body">quest serve</code> with the folder that holds your graphs, and open the link
+                  it prints. Everything stays on your computer.
                 </p>
               </div>
               <div class="mt-6 flex flex-wrap items-center gap-3">
