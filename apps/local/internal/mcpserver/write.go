@@ -35,7 +35,7 @@ func (s *server) addWritingTools(m *mcp.Server) {
 	addReadTool(m, "preview_change", "Preview a rename or delete",
 		"See what renaming or deleting something would do, without doing it. Show the user every file and effect it lists, and ask if they agree.", s.previewChange)
 	addWriteTool(m, "confirm_change", "Rename or delete",
-		"Make a change from preview_change. Call it only after the user has seen the preview and clearly said yes. The token stops working if the graph or its saved progress changes.", s.confirmChange)
+		"Make a change from preview_change. Call it only after the user has seen the preview and clearly said yes. The token stops working if the graph, its saved progress or the reader's notes change.", s.confirmChange)
 	addReadTool(m, "check_graph", "Check a graph", "Find problems in a graph's guides, links, questions, quizzes and curriculums. It can't tell whether an answer is right.", s.checkGraph)
 }
 
@@ -524,7 +524,7 @@ func (in changeInput) change() workspace.Change {
 
 type changeOutput struct {
 	Files       []string `json:"files" jsonschema:"every file that is renamed, changed or deleted"`
-	Effects     []string `json:"effects" jsonschema:"what happens to links, questions and saved progress, and what is left to edit"`
+	Effects     []string `json:"effects" jsonschema:"what happens to links, questions, saved progress and the reader's notes, and what is left to edit"`
 	NewProblems []string `json:"new_problems" jsonschema:"problems that check_graph will report because of this"`
 	Token       string   `json:"token,omitempty" jsonschema:"pass this to confirm_change with the same change"`
 }

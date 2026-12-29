@@ -10,6 +10,7 @@ import (
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/quest/packages/qst-core/journal"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/quizzes"
@@ -65,7 +66,9 @@ func editGraph[In, Out any](l *openLibrary, edit func(dir string, r *http.Reques
 		switch {
 		case errors.Is(err, revision.ErrChanged):
 			writeError(w, http.StatusConflict, err.Error())
-		case errors.Is(err, errMissing):
+		case errors.Is(err, journal.ErrNotFound):
+			writeError(w, http.StatusNotFound, err.Error())
+		case errors.Is(err, errMissing), errors.Is(err, journal.ErrInvalid):
 			writeError(w, http.StatusBadRequest, err.Error())
 		case err != nil:
 			writeError(w, http.StatusInternalServerError, err.Error())
