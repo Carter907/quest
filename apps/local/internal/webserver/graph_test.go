@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Carter907/quest/packages/qst-core/journal"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 )
 
@@ -213,5 +214,43 @@ func TestProgressRefusals(t *testing.T) {
 	}
 	if data, err := os.ReadFile(filepath.Join(dir, ".practice_history.json")); err != nil || string(data) != "{oops" {
 		t.Errorf("damaged file became %q, %v", data, err)
+	}
+}
+
+// A graph in one of the library's folders has a slash in its name, which its address holds as %2F.
+func TestGraphInFolder(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "My maps", "PostGIS")
+	writeFiles(t, dir, map[string]string{
+		"manifest.yaml":  "title: PostGIS\nscopes: [concept]\n",
+		"Points.md":      "---\nscope: concept\n---\n# Points\n",
+		"images/a b.svg": "<svg/>",
+		"items.yaml":     "items: [{id: q1, guide_id: Points, type: essay, prompt: Why}]\n",
+	})
+	h := testHandler(t, root)
+	if got := getGraphs(t, h); len(got) != 1 || got[0].Name != "My maps/PostGIS" || got[0].Title != "PostGIS" || got[0].Problem != "" {
+		t.Fatalf("graphs: %+v", got)
+	}
+
+	const target = "/api/libraries/open/graphs/My%20maps%2FPostGIS"
+	if got := get[map[string]any](t, h, target+"/guides/Points"); !strings.Contains(got["body"].(string), "# Points") {
+		t.Errorf("guide: %v", got)
+	}
+	if w := send(h, "GET", target+"/images/images/a%20b.svg"); w.Code != http.StatusOK || w.Body.String() != "<svg/>" {
+		t.Errorf("image: got %d %q", w.Code, w.Body)
+	}
+	if w := send(h, "POST", target+"/progress/practice", body(`{"item_id":"q1","guide_id":"Points","correct":true}`)); w.Code != http.StatusOK {
+		t.Errorf("progress: got %d %q", w.Code, w.Body)
+	}
+	if saved, err := practice.GetHistory(dir); err != nil || saved["q1"].Attempts != 1 {
+		t.Errorf("saved progress: %+v, %v", saved, err)
+	}
+	if note := sendEditFor[journal.Note](t, h, "POST", target+"/journal", journalEntry{GuideID: "Points", Text: "Why?"}); note.ID == "" {
+		t.Errorf("note: %+v", note)
+	}
+	for _, page := range []string{"/graphs/My%20maps%2FPostGIS", "/studio/My%20maps%2FPostGIS/guide/Points"} {
+		if w := send(h, "GET", page); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Quest") {
+			t.Errorf("%s: got %d %q", page, w.Code, w.Body)
+		}
 	}
 }

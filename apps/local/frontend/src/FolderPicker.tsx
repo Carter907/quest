@@ -4,7 +4,7 @@ import { loadFolder, loadRecentFolders, openLibrary, type Folder, type FolderSum
 
 function describe({ is_graph, graph_count }: Folder): string {
   if (is_graph) return 'A single graph';
-  if (graph_count === 0) return 'No graphs yet';
+  if (graph_count === 0) return 'No graphs directly inside';
   return graph_count === 1 ? '1 graph' : `${graph_count} graphs`;
 }
 

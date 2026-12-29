@@ -30,7 +30,7 @@ describe('graph addresses', () => {
   });
 
   it('reads back every name', () => {
-    for (const name of ['sql-basics', 'My graph', 'C & C++', 'a#b?c', '50%', 'Größe']) {
+    for (const name of ['sql-basics', 'My graph', 'C & C++', 'a#b?c', '50%', 'Größe', 'Maps/PostGIS']) {
       expect(parseGraphPath(graphPath(name))).toEqual({ studio: false, name, rest: '' });
       expect(parseGraphPath(studioPath(name))).toEqual({ studio: true, name, rest: '' });
     }
@@ -54,7 +54,7 @@ describe('library addresses', () => {
   it('reads back every note', () => {
     for (const kind of ['styles', 'learners'] as const) {
       expect(parse(notePath(kind))).toEqual({ kind, name: null });
-      for (const name of ['Sam', 'new', 'C & C++', 'a#b', '50%', 'Größe']) {
+      for (const name of ['Sam', 'new', 'C & C++', 'a#b', '50%', 'Größe', 'Maps/PostGIS']) {
         expect(parse(notePath(kind, name))).toEqual({ kind, name });
       }
     }

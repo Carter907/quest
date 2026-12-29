@@ -114,7 +114,7 @@ type noInput struct{}
 // --- Graphs ---
 
 type graphSummary struct {
-	Graph       string `json:"graph" jsonschema:"the folder name, which other tools take as their graph input"`
+	Graph       string `json:"graph" jsonschema:"the folder, such as calculus or Maps/PostGIS, which other tools take as their graph input"`
 	Title       string `json:"title,omitempty"`
 	Description string `json:"description,omitempty"`
 	GuideCount  int    `json:"guide_count"`

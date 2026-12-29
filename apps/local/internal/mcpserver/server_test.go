@@ -159,6 +159,29 @@ func TestReadGraphs(t *testing.T) {
 	}
 }
 
+func TestGraphInFolder(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{
+		"library/Math/calculus/manifest.yaml": manifest,
+		"library/Math/calculus/Limit.md":      guide("prerequisites: []", "# Limit\n"),
+	})
+	session := connect(t, root, "library")
+	var list listGraphsOutput
+	wantOK(t, call(t, session, "list_graphs", nil, &list))
+	if len(list.Graphs) != 1 || list.Graphs[0].Graph != "Math/calculus" {
+		t.Fatalf("graphs = %+v", list.Graphs)
+	}
+	var g readGraphOutput
+	wantOK(t, call(t, session, "read_graph", map[string]any{"graph": "Math/calculus"}, &g))
+	if g.Title != "Calculus" || len(g.Guides) != 1 {
+		t.Errorf("graph = %+v", g)
+	}
+	wantOK(t, call(t, session, "save_plan", map[string]any{"graph": "Math/calculus", "plan": "course", "description": "d", "guides": []string{}, "text": "# Course"}, nil))
+	if _, err := os.Stat(filepath.Join(root, "library", "Math", "calculus", ".plans", "course.md")); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestOneGraphAsLibrary(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, map[string]string{"calculus/manifest.yaml": manifest, "calculus/Limit.md": guide("prerequisites: []", "# Limit\n")})

@@ -22,7 +22,7 @@ func openFolder(path string) (*library.Library, error) {
 	}
 	lib, err := library.Open(path)
 	if err == nil {
-		_, err = lib.GraphNames()
+		_, err = os.ReadDir(path)
 	}
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -37,8 +37,9 @@ func openFolder(path string) (*library.Library, error) {
 type folderDTO struct {
 	Path string `json:"path"`
 	// Parent is empty at the top of a drive.
-	Parent     string         `json:"parent"`
-	IsGraph    bool           `json:"is_graph"`
+	Parent  string `json:"parent"`
+	IsGraph bool   `json:"is_graph"`
+	// GraphCount leaves out graphs one folder down, because looking for them can take minutes in a system folder.
 	GraphCount int            `json:"graph_count"`
 	Folders    []subfolderDTO `json:"folders"`
 }
@@ -91,11 +92,7 @@ func readFolder(path string) (*folderDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	names, err := lib.GraphNames()
-	if err != nil {
-		return nil, err
-	}
-	out := &folderDTO{Path: path, IsGraph: lib.IsGraph(), GraphCount: len(names), Folders: []subfolderDTO{}}
+	out := &folderDTO{Path: path, IsGraph: lib.IsGraph(), Folders: []subfolderDTO{}}
 	if parent := filepath.Dir(path); parent != path {
 		out.Parent = parent
 	}
@@ -112,7 +109,11 @@ func readFolder(path string) (*folderDTO, error) {
 		} else if !entry.IsDir() {
 			continue
 		}
-		out.Folders = append(out.Folders, subfolderDTO{Name: entry.Name(), Path: inner, IsGraph: graph.IsGraph(inner)})
+		isGraph := graph.IsGraph(inner)
+		out.Folders = append(out.Folders, subfolderDTO{Name: entry.Name(), Path: inner, IsGraph: isGraph})
+		if isGraph && entry.IsDir() {
+			out.GraphCount++
+		}
 	}
 	slices.SortStableFunc(out.Folders, func(a, b subfolderDTO) int {
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))

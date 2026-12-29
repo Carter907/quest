@@ -11,7 +11,7 @@
 | Repository | This one, in `apps/local/`, so the app can reuse `qst-core`, `qst-ui` and the editors from Studio |
 | First users | The maintainer, from a terminal. Keep machine-specific assumptions out, and add installers later. |
 | Modes | One app with a switch, labelled Read and Edit. Reader hides the editing tools, and Studio adds them around the same page. |
-| What it opens | A library folder that holds several graphs. Opening a single graph also works. The app can switch to any other folder on the computer, one library at a time. |
+| What it opens | A library folder that holds several graphs, directly or one folder down, such as `Maps/PostGIS`. Opening a single graph also works. The app can switch to any other folder on the computer, one library at a time. |
 | Where Claude runs | Claude Code or Claude Desktop, through MCP. The app has no chat of its own. |
 | MCP process | A separate command, so it works with the app closed |
 | Learners and teaching styles | Two separate things. A learner is who is studying: background, goals, time and preferences. A teaching style is how to teach: tone, guide structure and question mix. |

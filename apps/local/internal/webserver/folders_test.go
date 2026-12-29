@@ -23,13 +23,13 @@ func folderURL(path string) string {
 func TestFolders(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{
-		"lib/demo/manifest.yaml": "title: Demo\nscopes: [concept]\n",
-		"lib/demo/basics/One.md": "# One",
-		"lib/Zoo/notes.txt":      "x",
-		"lib/apples/notes.txt":   "x",
-		"lib/.hidden/notes.txt":  "x",
-		"lib/private.txt":        "x",
-		"elsewhere/notes.txt":    "x",
+		"lib/demo/manifest.yaml":  "title: Demo\nscopes: [concept]\n",
+		"lib/demo/basics/One.md":  "# One",
+		"lib/Zoo/a/manifest.yaml": "title: Not counted\nscopes: [concept]\n",
+		"lib/apples/notes.txt":    "x",
+		"lib/.hidden/notes.txt":   "x",
+		"lib/private.txt":         "x",
+		"elsewhere/notes.txt":     "x",
 	})
 	lib := filepath.Join(root, "lib")
 	h := testHandler(t, lib)
@@ -45,7 +45,7 @@ func TestFolders(t *testing.T) {
 			t.Errorf("%s: got %+v, want %+v", target, got, want)
 		}
 	}
-	if got := get[folderDTO](t, h, folderURL(in("demo"))); !got.IsGraph || got.GraphCount != 1 || len(got.Folders) != 1 {
+	if got := get[folderDTO](t, h, folderURL(in("demo"))); !got.IsGraph || len(got.Folders) != 1 {
 		t.Errorf("graph: %+v", got)
 	}
 	// Other folders on the computer can be opened too, including hidden ones that the user names.

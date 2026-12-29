@@ -125,19 +125,45 @@ func (l *Library) CreateGraph(name string, settings graph.ManifestInputDTO) (*gr
 	return graph.CreateWorkspace(l.root, name, settings)
 }
 
-// GraphNames returns the folder name of every graph directly inside the library, or only the library's own if it is a
-// graph itself. Linked folders are left out, because they can lead outside the library.
+// GraphNames returns the name of every graph in the library, or only the library's own if it is a graph itself. A graph
+// can be directly inside the library, or in one of its folders, which gives it a name such as "Maps/PostGIS" on every
+// system. Linked folders are left out, because they can lead outside the library.
 func (l *Library) GraphNames() ([]string, error) {
 	if graph.IsGraph(l.root) {
 		return []string{filepath.Base(l.root)}, nil
 	}
-	entries, err := os.ReadDir(l.root)
+	folders, err := subfolders(l.root)
+	if err != nil {
+		return nil, err
+	}
+	names := []string{}
+	for _, folder := range folders {
+		if graph.IsGraph(filepath.Join(l.root, folder)) {
+			names = append(names, folder)
+			continue
+		}
+		inner, err := subfolders(filepath.Join(l.root, folder))
+		if err != nil {
+			continue // one folder that can't be read mustn't hide the other graphs
+		}
+		for _, name := range inner {
+			if graph.IsGraph(filepath.Join(l.root, folder, name)) {
+				names = append(names, folder+"/"+name)
+			}
+		}
+	}
+	return names, nil
+}
+
+// subfolders returns the names of the folders in dir that could be graphs or hold some.
+func subfolders(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
 	names := []string{}
 	for _, e := range entries {
-		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && graph.IsGraph(filepath.Join(l.root, e.Name())) {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && e.Name() != "node_modules" {
 			names = append(names, e.Name())
 		}
 	}
@@ -193,7 +219,7 @@ func (l *Library) GraphDir(name string) (string, error) {
 		}
 		dir := l.root
 		if !graph.IsGraph(l.root) {
-			dir = filepath.Join(l.root, name)
+			dir = filepath.Join(l.root, filepath.FromSlash(name))
 		}
 		if err := l.checkLinks(dir); err != nil {
 			return "", fmt.Errorf("graph %q can't be opened: %w", name, err)

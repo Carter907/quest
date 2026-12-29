@@ -14,7 +14,7 @@ import type {
 
 // These match apps/local/internal/webserver/library.go.
 export interface GraphSummary {
-  /** The graph's folder. */
+  /** The graph's folder, such as `calculus` or `Maps/PostGIS`. */
   name: string;
   title: string;
   description: string;
@@ -49,6 +49,7 @@ export interface Folder {
   /** Empty at the top of a drive. */
   parent: string;
   is_graph: boolean;
+  /** Graphs directly in the folder, not those one folder down. */
   graph_count: number;
   folders: FolderSummary[];
 }

@@ -106,7 +106,7 @@ type libraryDTO struct {
 }
 
 type graphSummaryDTO struct {
-	// Name is the graph's folder.
+	// Name is the graph's folder, such as "calculus" or "Maps/PostGIS".
 	Name            string `json:"name"`
 	Title           string `json:"title"`
 	Description     string `json:"description"`
