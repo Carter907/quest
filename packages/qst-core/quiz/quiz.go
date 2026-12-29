@@ -11,11 +11,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 	"github.com/Carter907/quest/packages/qst-core/revision"
-
-	"gopkg.in/yaml.v3"
 )
 
 // NormalizeChoiceKey returns a canonical key for detecting duplicate answer choices.
@@ -131,30 +128,22 @@ func getItemsFilePath(dirPath string) string {
 
 // GetItems returns all saved quiz items, optionally filtered by guideID.
 func GetItems(dirPath string, guideID string) ([]QuizItemDTO, error) {
-	data, err := os.ReadFile(getItemsFilePath(dirPath))
+	_, items, err := readBank(dirPath)
 	if os.IsNotExist(err) {
 		return []QuizItemDTO{}, nil
 	} else if err != nil {
 		return nil, err
 	}
-
-	var bank QuizBankFile
-	if err := yaml.Unmarshal(data, &bank); err != nil {
-		return nil, fmt.Errorf("failed to parse items.yaml: %w", err)
+	if items == nil {
+		items = []QuizItemDTO{}
 	}
-
-	if bank.Items == nil {
-		bank.Items = []QuizItemDTO{}
-	}
-
-	NormalizeLoadedItems(bank.Items)
 
 	if guideID == "" {
-		return bank.Items, nil
+		return items, nil
 	}
 
 	filtered := make([]QuizItemDTO, 0)
-	for _, item := range bank.Items {
+	for _, item := range items {
 		if item.GuideID == guideID {
 			filtered = append(filtered, item)
 		}
@@ -323,34 +312,21 @@ func saveItems(dirPath string, items []QuizItemDTO, check func(i int, existing *
 
 // saveItemsLocked is saveItems for a caller that holds the graph's lock.
 func saveItemsLocked(dirPath string, items []QuizItemDTO, check func(i int, existing *QuizItemDTO) error) error {
-	filePath := getItemsFilePath(dirPath)
-	var bank QuizBankFile
-
 	// Stop if the file can't be read, because saving would replace its questions with only these.
-	data, err := os.ReadFile(filePath)
+	data, before, err := readBank(dirPath)
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	if err := yaml.Unmarshal(data, &bank); err != nil {
-		return fmt.Errorf("failed to parse items.yaml: %w", err)
-	}
-
-	if bank.PackageID == "" {
-		base := filepath.Base(dirPath)
-		bank.PackageID = base + "-assessments"
-		bank.Title = base + " Question Bank"
-	}
+	after := itemPointers(before)
 
 	for i, item := range items {
 		if err := ValidateAndNormalizeItem(&item); err != nil {
 			return err
 		}
-		index := slices.IndexFunc(bank.Items, func(it QuizItemDTO) bool { return it.ID == item.ID })
+		index := slices.IndexFunc(after, func(it *QuizItemDTO) bool { return it.ID == item.ID })
 		var existing *QuizItemDTO
 		if index >= 0 {
-			// Fill in the same defaults as GetItems, so that both see the same revision.
-			NormalizeLoadedItems(bank.Items[index : index+1])
-			existing = &bank.Items[index]
+			existing = after[index]
 		}
 		if err := check(i, existing); err != nil {
 			return err
@@ -363,17 +339,20 @@ func saveItemsLocked(dirPath string, items []QuizItemDTO, check func(i int, exis
 			}
 		}
 		if existing != nil {
-			*existing = item
+			after[index] = &item
 		} else {
-			bank.Items = append(bank.Items, item)
+			after = append(after, &item)
 		}
 	}
+	return writeBank(dirPath, data, before, after)
+}
 
-	out, err := yaml.Marshal(&bank)
-	if err != nil {
-		return err
+func itemPointers(items []QuizItemDTO) []*QuizItemDTO {
+	out := make([]*QuizItemDTO, len(items))
+	for i := range items {
+		out[i] = &items[i]
 	}
-	return atomicfile.Write(filePath, out)
+	return out
 }
 
 // ValidateAndNormalizeItem validates a quiz item's prompt, type, and type-specific fields, normalizing defaults.
@@ -781,40 +760,30 @@ func deleteItem(dirPath string, itemID string, check func(existing *QuizItemDTO)
 	}
 	defer unlock()
 
-	filePath := getItemsFilePath(dirPath)
-	data, err := os.ReadFile(filePath)
+	data, before, err := readBank(dirPath)
 	if os.IsNotExist(err) {
 		return check(nil)
 	} else if err != nil {
 		return err
 	}
 
-	var bank QuizBankFile
-	if err := yaml.Unmarshal(data, &bank); err != nil {
-		return fmt.Errorf("failed to parse items.yaml: %w", err)
-	}
-
 	var existing *QuizItemDTO
-	filtered := make([]QuizItemDTO, 0, len(bank.Items))
-	for i, it := range bank.Items {
-		if it.ID != itemID {
-			filtered = append(filtered, it)
-		} else if existing == nil {
-			// Fill in the same defaults as GetItems, so that both see the same revision.
-			NormalizeLoadedItems(bank.Items[i : i+1])
-			existing = &bank.Items[i]
+	after := itemPointers(before)
+	for i := range before {
+		if before[i].ID == itemID {
+			if existing == nil {
+				existing = &before[i]
+			}
+			after[i] = nil
 		}
 	}
 	if err := check(existing); err != nil {
 		return err
 	}
-	bank.Items = filtered
-
-	out, err := yaml.Marshal(&bank)
-	if err != nil {
-		return err
+	if existing == nil {
+		return nil
 	}
-	return atomicfile.Write(filePath, out)
+	return writeBank(dirPath, data, before, after)
 }
 
 // CountItemsForGuide returns how many items in items.yaml are anchored to guideID.
@@ -829,76 +798,46 @@ func CountItemsForGuide(dirPath string, guideID string) (int, error) {
 // RenameGuideRefs rewrites guide_id from oldID to newID across items.yaml.
 // The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	filePath := getItemsFilePath(dirPath)
-	data, err := os.ReadFile(filePath)
-	if os.IsNotExist(err) {
-		return 0, nil
-	} else if err != nil {
-		return 0, err
-	}
-
-	var bank QuizBankFile
-	if err := yaml.Unmarshal(data, &bank); err != nil {
-		return 0, fmt.Errorf("failed to parse items.yaml: %w", err)
-	}
-
-	updated := 0
-	for i := range bank.Items {
-		if bank.Items[i].GuideID == oldID {
-			bank.Items[i].GuideID = newID
-			updated++
+	return editItems(dirPath, func(item *QuizItemDTO) *QuizItemDTO {
+		if item.GuideID != oldID {
+			return item
 		}
-	}
-	if updated == 0 {
-		return 0, nil
-	}
-
-	out, err := yaml.Marshal(&bank)
-	if err != nil {
-		return 0, err
-	}
-	if err := atomicfile.Write(filePath, out); err != nil {
-		return 0, err
-	}
-	return updated, nil
+		renamed := *item
+		renamed.GuideID = newID
+		return &renamed
+	})
 }
 
 // DeleteItemsForGuide removes all items in items.yaml anchored to guideID.
 // The caller must hold the graph's lock.
 func DeleteItemsForGuide(dirPath string, guideID string) (int, error) {
-	filePath := getItemsFilePath(dirPath)
-	data, err := os.ReadFile(filePath)
+	return editItems(dirPath, func(item *QuizItemDTO) *QuizItemDTO {
+		if item.GuideID == guideID {
+			return nil
+		}
+		return item
+	})
+}
+
+// editItems saves what edit returns for each item, where nil deletes it, and returns how many items changed.
+func editItems(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (int, error) {
+	data, before, err := readBank(dirPath)
 	if os.IsNotExist(err) {
 		return 0, nil
 	} else if err != nil {
 		return 0, err
 	}
 
-	var bank QuizBankFile
-	if err := yaml.Unmarshal(data, &bank); err != nil {
-		return 0, fmt.Errorf("failed to parse items.yaml: %w", err)
-	}
-
-	filtered := make([]QuizItemDTO, 0, len(bank.Items))
-	removed := 0
-	for _, it := range bank.Items {
-		if it.GuideID == guideID {
-			removed++
-			continue
+	changed := 0
+	after := itemPointers(before)
+	for i, item := range after {
+		after[i] = edit(item)
+		if after[i] != item {
+			changed++
 		}
-		filtered = append(filtered, it)
 	}
-	if removed == 0 {
+	if changed == 0 {
 		return 0, nil
 	}
-
-	bank.Items = filtered
-	out, err := yaml.Marshal(&bank)
-	if err != nil {
-		return 0, err
-	}
-	if err := atomicfile.Write(filePath, out); err != nil {
-		return 0, err
-	}
-	return removed, nil
+	return changed, writeBank(dirPath, data, before, after)
 }
