@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react';
 import { observer } from 'mobx-react-lite';
 import { renderMarkdownWithLatex } from '../../markdown';
+import PracticeSolution from './PracticeSolution';
 import type { PracticeResultState } from '../../stores/types';
 import type { quiz } from '../../models';
 
@@ -168,6 +169,8 @@ const PracticeOrderingCard = observer(function PracticeOrderingCard({
           </ol>
         </div>
       )}
+
+      <PracticeSolution source={card.solution} checked={checked} />
     </div>
   );
 });

@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { renderMarkdownWithLatex } from '../../markdown';
+import PracticeSolution from './PracticeSolution';
 import RichOptionSelect from './RichOptionSelect';
 import type { quiz } from '../../models';
 
@@ -54,8 +55,20 @@ const PracticeMatchingCard = observer(function PracticeMatchingCard({
             placeholder="Choose match..."
             disabled={checked}
           />
+          {checked && answer.pairs?.[pair.prompt] !== pair.target && (
+            <div className="col-start-3 text-[11px] flex items-center flex-wrap gap-1 text-main">
+              <span className="text-dim font-semibold uppercase text-[9px] tracking-[0.4px]">
+                Expected:
+              </span>
+              <span
+                className="qst-inline-md"
+                dangerouslySetInnerHTML={{ __html: renderMarkdownWithLatex(pair.target, true) }}
+              />
+            </div>
+          )}
         </div>
       ))}
+      <PracticeSolution source={card.solution} checked={checked} />
     </div>
   );
 });

@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import MarkdownView from '../shared/MarkdownView';
+import PracticeSolution from './PracticeSolution';
 import type { quiz } from '../../models';
 
 interface PracticeChoiceCardProps {
@@ -37,6 +38,7 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
         ? choices.map((ch) => {
             const selectedList: string[] = answer.selectedIds || [];
             const isSelected = selectedList.includes(ch.id);
+            const isMistake = checked && isSelected !== ch.correct;
             return (
               <button
                 key={ch.id}
@@ -54,10 +56,14 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
                 <span className="text-[11px] font-mono text-dim shrink-0">
                   {isSelected ? '[✓]' : '[ ]'}
                 </span>
-                <MarkdownView
-                  source={ch.text}
-                  className="flex-1 min-w-0 qst-prose qst-prose-compact"
-                />
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                  <MarkdownView source={ch.text} className="qst-prose qst-prose-compact" />
+                  {isMistake && ch.feedback && (
+                    <div className="text-muted">
+                      <MarkdownView source={ch.feedback} className="qst-prose qst-prose-compact" />
+                    </div>
+                  )}
+                </div>
               </button>
             );
           })
@@ -83,6 +89,7 @@ const PracticeChoiceCard = observer(function PracticeChoiceCard({
               </button>
             );
           })}
+      <PracticeSolution source={card.solution} checked={checked} />
     </div>
   );
 });

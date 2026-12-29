@@ -10,6 +10,7 @@ import { getExpectedMathAnswers, preloadComputeEngine } from '../../stores/mathG
 import type { PracticeResultState } from '../../stores/types';
 import RichOptionSelect from './RichOptionSelect';
 import MathFieldInput from './MathFieldInput';
+import PracticeSolution from './PracticeSolution';
 import type { quiz } from '../../models';
 
 interface PracticeBlankCardProps {
@@ -307,6 +308,8 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
           {answer.validationError}
         </div>
       )}
+
+      <PracticeSolution source={card.solution} checked={checked} />
     </div>
   );
 });

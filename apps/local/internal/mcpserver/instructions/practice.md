@@ -25,6 +25,7 @@ items:
 
 - **`id`** is where a learner's progress is saved. Never change or reuse one, even after deleting its question.
 - **`segment`** is the part of the guide that answers the question, written like a sub-guide's segment. `ALL` means the whole guide. A marker can be used only if a sub-guide uses it too.
+- **`solution`** is optional. Learners see it after they answer, whether they were right or wrong.
 - **`scope`** is optional, and must match the guide's.
 
 ## Question types
@@ -64,6 +65,7 @@ items:
 
 - Confirm that the segment really answers the question. No tool can check this.
 - Say in the feedback for a wrong choice what the learner has misunderstood.
+- In `multiple_answers`, learners see feedback only on the choices they got wrong. For a correct choice, say why it belongs.
 - Keep choices similar in length and detail, so that the longest isn't a clue.
 - Give `numerical`, `math_expression` and `essay` questions a `solution` or `feedback`.
 - Put quotes around text that holds ` #` or `: `, or YAML will cut it off or fail to read it.
