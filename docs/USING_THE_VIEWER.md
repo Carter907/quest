@@ -27,9 +27,11 @@ The two panel buttons in the top bar open what you need beside the text:
 
 **Copy code.** Move the mouse over a code block and click **Copy** in its corner. On a touch screen, the button is always there.
 
-**Change how it looks.** The **⋯** menu has light and dark themes, zoom, and the switch between the reader and the map.
+**Change how it looks.** The **⋯** menu has light and dark themes and zoom.
 
 ## Use the map
+
+The button beside search switches between the guide and the map.
 
 The map shows how guides connect. An arrow runs from a guide to the ones that build on it. A guide with a number beside a small arrow has smaller guides inside it.
 

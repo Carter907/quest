@@ -36,7 +36,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const ViewMenu = observer(function ViewMenu() {
   const studio = useViewer();
   const { open, setOpen, wrapRef, buttonRef } = useMenu();
-  const { layout, welcomeOpen } = studio;
+  const { layout } = studio;
 
   return (
     <div className="relative" ref={wrapRef}>
@@ -58,22 +58,6 @@ const ViewMenu = observer(function ViewMenu() {
 
       {open && (
         <div className="absolute top-8 right-0 w-60 bg-surface border border-border rounded-[2px] py-1 shadow-[var(--shadow-popover)]">
-          {studio.workspaceMode === 'graph' && studio.graph && (
-            <Row label="View">
-              <Choice
-                active={!welcomeOpen && layout.graphCenterView === 'reader'}
-                onClick={() => studio.openGraphView('reader')}
-              >
-                Reader
-              </Choice>
-              <Choice
-                active={!welcomeOpen && layout.graphCenterView === 'map'}
-                onClick={() => studio.openGraphView('map')}
-              >
-                Map
-              </Choice>
-            </Row>
-          )}
           <Row label="Theme">
             <Choice active={layout.theme === 'light'} onClick={() => layout.setTheme('light')}>
               Light
