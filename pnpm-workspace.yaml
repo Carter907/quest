@@ -1,6 +1,5 @@
 packages:
   - "packages/*"
-  - "apps/studio/frontend"
   - "apps/web-viewer"
   - "apps/local/frontend"
   - "apps/workers"

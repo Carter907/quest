@@ -105,5 +105,3 @@ jobs:
         with:
           files: release-assets/*
           generate_release_notes: true
-          # The README and the site send people to the latest release for Studio.
-          make_latest: "false"

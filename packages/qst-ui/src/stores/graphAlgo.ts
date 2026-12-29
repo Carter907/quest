@@ -111,7 +111,7 @@ export function filterItemsByScopes(
   });
 }
 
-/** Builds a graph-aware practice deck matching qst-studio's GetPracticeDeck semantics. */
+/** Builds a graph-aware practice deck. */
 export function buildPracticeDeck(
   g: graph.GraphDTO,
   allItems: quiz.QuizItemDTO[],

@@ -1,14 +1,14 @@
 # Plan: local app and MCP server
 
-- **Status:** design agreed 2026-12-28. Phases 1 to 3 are done.
-- **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Studio.
+- **Status:** design agreed 2026-12-28. Studio is retired, and what is left is in phase 6.
+- **Goal:** build graphs and curriculums by talking to Claude, then read and edit them in one local browser app that replaces Quest Studio, the desktop app.
 
 ## Decisions
 
 | Question | Decision |
 |---|---|
-| Desktop or browser | Browser only. Studio stays until the new app matches it, then is retired. |
-| Repository | This one, in `apps/local/`, so the app can reuse `qst-core`, `qst-ui` and Studio's editors |
+| Desktop or browser | Browser only. Studio stayed until the new app matched it, and is now retired. |
+| Repository | This one, in `apps/local/`, so the app can reuse `qst-core`, `qst-ui` and the editors from Studio |
 | First users | The maintainer, from a terminal. Keep machine-specific assumptions out, and add installers later. |
 | Modes | One app with a switch, labelled Read and Edit. Reader hides the editing tools, and Studio adds them around the same page. |
 | What it opens | A library folder that holds several graphs. Opening a single graph also works. The app can switch to any other folder on the computer, one library at a time. |
@@ -92,14 +92,14 @@ The MCP server and an app can write to the same graph at once. Today there is no
 ### 6. Retire Studio
 
 - [x] Check the new app against a list of Studio's features. Reading, practice, quizzes, curriculums, dictation, live updates and every editor match, because both apps share that code. The rest is below.
-- [ ] Close the gaps:
-  - [ ] **Downloads:** a `quest-vX.Y.Z` tag builds them for Windows, macOS and Linux. The first one still has to be released.
+- [x] Close the gaps:
+  - [x] **Downloads:** a `quest-vX.Y.Z` tag builds them for Windows, macOS and Linux.
   - [x] **Recent folders:** `quest serve` without a folder reopens the last one, and Open Folder lists the others, up to ten in all.
   - [x] **Graphs with a broken file:** if a questions, quiz or curriculum file can't be read, the library page says so and opens the graph in Edit.
   - [x] **Graph settings:** a button beside the graph's title in Edit.
   - [x] **HTML course files:** pictures in the same folder load. Scripts are blocked on purpose.
 - [ ] Try it on Windows without WSL, and on macOS.
-- [ ] Remove Studio and its build and release steps, after the maintainer agrees.
+- [x] Remove Studio and its build and release steps, after the maintainer agrees.
 
 These differences are expected to stay:
 
@@ -113,7 +113,7 @@ These differences are expected to stay:
 - **Other websites calling the local server:** listen on `127.0.0.1` only, check the `Host` and `Origin` headers, and require a session token. Don't copy the open CORS setting from `qst-web dev`.
 - **A tab left open after switching libraries:** refuse everything it asks for, so it can't change a graph with the same name in the new library. It works again once its library is reopened.
 - **Graphs without an approved plan:** Claude can edit guides, but needs a short plan before it adds any. The user can add guides in Studio mode without one.
-- **Older Studio builds:** they don't use the new lock, so release an updated Studio after phase 1.
+- **Studio still installed:** v0.13.0, its last release, doesn't lock files or refuse to save over newer ones, and saving a question drops the fields its editor doesn't show. Don't edit a graph in both apps at once.
 - **Reused question IDs:** refuse an ID that exists. Catching deleted ones needs a record of retired IDs.
 
 ## Checks

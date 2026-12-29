@@ -48,7 +48,7 @@ func TestGuideFiles(t *testing.T) {
 	if got := slices.Sorted(maps.Keys(scan.Guides)); !slices.Equal(got, want) {
 		t.Errorf("guides = %v, want %v", got, want)
 	}
-	// Studio offers these folders for guides.
+	// The editor offers these folders for guides.
 	wantFolders := []string{"Public", "algebra", "algebra/curriculums", "algebra/quizzes", "sub"}
 	if !slices.Equal(scan.Folders, wantFolders) {
 		t.Errorf("folders = %v, want %v", scan.Folders, wantFolders)

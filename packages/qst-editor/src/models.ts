@@ -7,8 +7,8 @@ import type {
 
 export type { practice } from '@qst/ui/models';
 
-// What Studio reads and saves beyond the learner's types in @qst/ui. `WailsClient` returns these from the generated
-// bindings without casts, so `make check` fails if a Go type stops matching.
+// What the editors read and save beyond the learner's types in @qst/ui. These match the Go types in qst-core, but no
+// check compares them, so change both together.
 
 export namespace graph {
   export type SubGuideDTO = uiGraph.SubGuideDTO;

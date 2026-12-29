@@ -2,16 +2,24 @@
 
 Quest turns a folder of Markdown and YAML files into an interactive study space, with linked guides, practice questions, quizzes and study plans. Your files stay on your computer in formats you can open anywhere.
 
-- **Quest Studio** is a desktop app for writing and studying graphs offline.
-- **`quest`** does the same in your browser, and lets Claude help you write graphs. It will replace Studio.
+- **`quest`** opens your graphs in your browser, to study and edit them offline, and lets Claude help you write them.
 - **`qst-web`** publishes a graph as an unlisted website that anyone with the link can study, with no account.
 
 See it at [qstweb.org](https://qstweb.org).
 
-## Use Quest Studio
+## Use Quest
 
-1. Download Studio for macOS, Windows or Linux from the [latest release](https://github.com/Carter907/quest/releases/latest).
-2. Open a folder that holds a graph, or create a new one.
+1. Download `quest` from the [latest release](https://github.com/Carter907/quest/releases/latest), and unpack it:
+
+   | System | File |
+   |---|---|
+   | Windows | `quest-windows-amd64.zip` |
+   | macOS with Apple silicon | `quest-darwin-arm64.tar.gz` |
+   | macOS with Intel | `quest-darwin-amd64.tar.gz` |
+   | Linux | `quest-linux-amd64.tar.gz` |
+
+2. In a terminal, go to the unpacked folder and run `./quest serve` with the folder that holds your graphs, such as `./quest serve ~/graphs`. Next time, `./quest serve` reopens it.
+3. Open the link it prints. The link works until you stop `quest` with Ctrl+C.
 
 A graph folder looks like this:
 
@@ -25,25 +33,13 @@ my-graph/
 └── .materials/          # PDFs and handouts
 ```
 
-**Dictation is optional.** To answer essay questions by voice in Studio or `quest serve`, put [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli` and a model file in `qst-studio/stt` inside your system's config folder, or set `WHISPER_BIN` and `WHISPER_MODEL`. It runs offline.
-
-## Use Quest in your browser
-
-1. Download `quest` from the newest [release](https://github.com/Carter907/quest/releases) named `quest-v…`, and unpack it:
-
-   | System | File |
-   |---|---|
-   | Windows | `quest-windows-amd64.zip` |
-   | macOS with Apple silicon | `quest-darwin-arm64.tar.gz` |
-   | macOS with Intel | `quest-darwin-amd64.tar.gz` |
-   | Linux | `quest-linux-amd64.tar.gz` |
-
-2. In a terminal, go to the unpacked folder and run `./quest serve` with the folder that holds your graphs, such as `./quest serve ~/graphs`. Next time, `./quest serve` reopens it.
-3. Open the link it prints. The link works until you stop `quest` with Ctrl+C.
-
 **The first time,** your system may warn that it doesn't know the developer, because the downloads aren't signed. On Windows, choose More info, then Run anyway. On macOS, choose Open Anyway in System Settings, under Privacy & Security.
 
 **To write graphs with Claude Code,** run `claude mcp add quest -- /path/to/quest mcp /path/to/graphs`.
+
+**Dictation is optional.** To answer essay questions by voice, put [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli` and a model file in `qst-studio/stt` inside your system's config folder, or set `WHISPER_BIN` and `WHISPER_MODEL`. It runs offline.
+
+**Quest Studio,** the earlier desktop app, is retired and gets no more fixes. `quest` opens the same folders.
 
 ## Develop
 
@@ -51,8 +47,6 @@ You need:
 
 - **Go** 1.27+
 - **Node.js** 22+ and **pnpm** 12+
-- **Wails v2**, for Studio: `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1`
-- **On Linux**, for Studio: `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`
 
 Set up once:
 
@@ -63,7 +57,6 @@ git config core.hooksPath .githooks   # checks commit messages
 
 | Command | What it does |
 |---|---|
-| `make studio-dev` | Run Studio with live reload |
 | `make viewer-dev` | Run the web viewer with live reload |
 | `make local-dev` | Run the local browser app with live reload |
 | `make site-dev` | Run the landing site with live reload |
@@ -84,7 +77,7 @@ Edits in `apps/web-viewer` and `packages/qst-ui` appear immediately. Reload the 
 
 ### Work on the local app
 
-`quest serve` opens a folder of graphs in your browser, where you can also create graphs, open another folder, and write the learners and teaching styles that Claude uses. Read and Edit at the top of a graph switch between studying it and changing it. It's unfinished, so Quest Studio still has features that it lacks. Run two terminals:
+`quest serve` opens a folder of graphs in your browser, where you can also create graphs, open another folder, and write the learners and teaching styles that Claude uses. Read and Edit at the top of a graph switch between studying it and changing it. Run two terminals:
 
 ```bash
 make build-local && ./apps/local/bin/quest serve ./examples   # prints a link
@@ -108,7 +101,6 @@ Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `Q
 
 - **Landing site:** `make site-preview` to test it, then `make site-deploy`.
 - **Viewer and Workers:** see [Deploying](./docs/WEB_PLATFORM.md#deploying).
-- **Studio:** push a `studio-vX.Y.Z` tag, and GitHub Actions builds the downloads and the release.
 - **`quest`:** push a `quest-vX.Y.Z` tag. GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
 
 ## More

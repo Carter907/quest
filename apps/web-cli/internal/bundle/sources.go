@@ -37,7 +37,7 @@ func sourcePaths(
 }
 
 // rejectOutsideSources returns an error naming every path that resolves outside absRoot.
-// Studio and the qst CLI follow such links, but a published bundle would expose the linked file.
+// The qst CLI follows such links, but a published bundle would expose the linked file.
 func rejectOutsideSources(absRoot string, paths []string) error {
 	rootReal, err := filepath.EvalSymlinks(absRoot)
 	if err != nil {

@@ -173,7 +173,7 @@ func TestProgress(t *testing.T) {
 	if want := map[string]bool{"one::u1::guide::x": true}; !reflect.DeepEqual(got.CurriculumChecks, want) {
 		t.Errorf("curriculum: %v, want %v", got.CurriculumChecks, want)
 	}
-	// Studio reads the same file.
+	// The progress is in the graph, for other programs to read.
 	if saved, err := practice.GetRecord(dir, "q1"); err != nil || saved == nil || saved.Attempts != 2 || saved.Correct != 1 {
 		t.Errorf("saved record: %+v, %v", saved, err)
 	}

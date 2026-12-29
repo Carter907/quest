@@ -19,7 +19,7 @@ import (
 
 const DefaultQuizMasteryThreshold = 0.80
 
-// --- DTOs returned to Wails frontend ---
+// --- DTOs returned to the frontends ---
 
 type ResourceLinkDTO struct {
 	Title string `json:"title" yaml:"title"`

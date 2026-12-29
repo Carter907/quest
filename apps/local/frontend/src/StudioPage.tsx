@@ -52,7 +52,7 @@ const StudioPage = observer(function StudioPage({ library, name }: GraphPageProp
   }, [ready, store, name]);
 
   useEffect(() => {
-    if (title) document.title = `${title} · Studio`;
+    if (title) document.title = `${title} · Edit`;
   }, [title]);
 
   /** Saves edits before following a link in this tab, and asks if some can't be saved. */

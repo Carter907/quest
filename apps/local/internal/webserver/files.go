@@ -10,7 +10,7 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
 )
 
-// imageTypes are the images that Studio shows and that can be published. The types are fixed here because
+// imageTypes are the images that quest shows and that can be published. The types are fixed here because
 // mime.TypeByExtension depends on the computer.
 var imageTypes = map[string]string{
 	".avif": "image/avif",

@@ -12,11 +12,7 @@ Thumbs.db
 .wrangler/
 apps/workers/*/wrangler.toml
 
-# Go & Wails build outputs
-apps/studio/build/bin/
-apps/studio/build/windows/installer/tmp/
-apps/studio/frontend/dist/
-apps/studio/frontend/package.json.md5
+# Go build outputs
 apps/web-cli/bin/
 apps/local/bin/
 /qst-web
