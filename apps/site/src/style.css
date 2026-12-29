@@ -95,350 +95,114 @@
   display: inline-block;
 }
 
-/* Radiant dual-tone Hero logo flare (Compass Gold cross-flare + Silver diagonal glint) */
-.hero-mark {
-  /* Center of the star within quest-mark.svg, so the glow sits behind it */
-  --star-x: 66.25%;
-  --star-y: 33.75%;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  isolation: isolate;
-}
+/* =========================================================================
+ * Painted Landscape Artwork
+ * Flat gray shapes with a few bold spots of color. Only this page uses these
+ * colors, so they live here and not in the shared tokens.
+ * ========================================================================= */
+.landscape {
+  --art-sky: #24282d;
+  --art-halo: #46433e;
+  --art-dot: #a3a9b1;
+  --art-far: #3b424a;
+  --art-mid: #3a4149;
+  --art-hill: #454c55;
+  --art-near: #15171a;
+  --art-path: #a9afb8;
+  --art-star: #d6b93a;
+  --art-red: #c4452f;
+  --art-green: #3f7d55;
+  --art-blue: #4a7196;
+  --art-shadow: #33383f;
+  --art-tree-mid: #30363d;
+  --art-tree-front: #1a1d20;
+  --art-trunk: #141619;
 
-.hero-mark-flare {
-  position: absolute;
-  top: var(--star-y);
-  left: var(--star-x);
-  width: 136px;
-  height: 136px;
-  transform: translate3d(-50%, -50%, 0);
-  pointer-events: none;
-  z-index: -1;
-  overflow: visible;
-  mix-blend-mode: screen;
-  will-change: transform, opacity;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
-}
-
-.hero-mark-flare-cardinal {
-  transform-origin: 100px 100px;
-  will-change: transform, opacity;
-  animation: hero-twinkle-cardinal 4.1s ease-in-out infinite;
-}
-
-.hero-mark-flare-diag {
-  transform: rotate(45deg);
-  transform-origin: 100px 100px;
-  will-change: transform, opacity;
-  animation: hero-twinkle-diag 3.1s ease-in-out infinite;
-  animation-delay: -1.3s;
-}
-
-.hero-mark::before,
-.hero-mark::after {
-  content: "";
-  position: absolute;
-  top: var(--star-y);
-  left: var(--star-x);
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: -2;
-  will-change: opacity;
-  transition: opacity 280ms ease;
-}
-
-/* Outer Compass Gold atmospheric aura */
-.hero-mark::before {
-  width: calc(100% + 32px);
-  height: calc(100% + 32px);
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--color-brand) 26%, transparent) 0%,
-    color-mix(in srgb, var(--color-brand) 10%, transparent) 44%,
-    transparent 74%
-  );
-  filter: blur(12px);
-  animation: hero-mark-radiance 4.8s ease-in-out infinite;
-}
-
-/* Inner Silver starlight core */
-.hero-mark::after {
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--color-silver) 60%, transparent) 0%,
-    color-mix(in srgb, var(--color-silver) 22%, transparent) 48%,
-    transparent 76%
-  );
-  filter: blur(6px);
-  animation: hero-mark-radiance 3.6s ease-in-out infinite;
-  animation-delay: -1.1s;
-}
-
-.hero-mark-img {
-  position: relative;
-  filter:
-    drop-shadow(0 0 6px color-mix(in srgb, var(--color-silver) 35%, transparent))
-    drop-shadow(0 0 16px color-mix(in srgb, var(--color-brand) 30%, transparent));
-  transition: filter 280ms ease;
-}
-
-.hero-mark:hover .hero-mark-flare {
-  opacity: 1;
-  transform: translate3d(-50%, -50%, 0) scale(1.12);
-}
-
-.hero-mark:hover::before {
-  opacity: 1;
-}
-
-.hero-mark:hover::after {
-  opacity: 1;
-}
-
-.hero-mark:hover .hero-mark-img {
-  filter:
-    drop-shadow(0 0 9px color-mix(in srgb, var(--color-silver) 85%, transparent))
-    drop-shadow(0 0 22px color-mix(in srgb, var(--color-brand) 85%, transparent));
-}
-
-/* Tuned cleaner flare on Light ("Clean Studio Paper") theme */
-:root[data-theme="light"] .hero-mark-flare {
-  mix-blend-mode: normal;
-  opacity: 0.65;
-}
-
-:root[data-theme="light"] .hero-mark::before {
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--color-brand) 24%, transparent) 0%,
-    color-mix(in srgb, var(--color-brand) 9%, transparent) 46%,
-    transparent 74%
-  );
-}
-
-:root[data-theme="light"] .hero-mark::after {
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--color-border-focus) 30%, transparent) 0%,
-    color-mix(in srgb, var(--color-border-focus) 11%, transparent) 48%,
-    transparent 76%
-  );
-}
-
-:root[data-theme="light"] .hero-mark-img {
-  filter:
-    drop-shadow(0 0 4px color-mix(in srgb, var(--color-border-focus) 38%, transparent))
-    drop-shadow(0 0 11px color-mix(in srgb, var(--color-brand) 36%, transparent));
-}
-
-@keyframes hero-mark-radiance {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes hero-twinkle-cardinal {
-  0%,
-  100% {
-    opacity: 0.62;
-    transform: scale(0.94);
-  }
-  28% {
-    opacity: 0.96;
-    transform: scale(1.03);
-  }
-  44% {
-    opacity: 0.72;
-    transform: scale(0.97);
-  }
-  66% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-  82% {
-    opacity: 0.78;
-    transform: scale(0.99);
-  }
-}
-
-@keyframes hero-twinkle-diag {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: rotate(45deg) scale(0.9);
-  }
-  35% {
-    opacity: 0.95;
-    transform: rotate(45deg) scale(1.08);
-  }
-  58% {
-    opacity: 0.55;
-    transform: rotate(45deg) scale(0.95);
-  }
-  78% {
-    opacity: 1;
-    transform: rotate(45deg) scale(1.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-mark-flare-cardinal,
-  .hero-mark-flare-diag {
-    animation: none;
-    opacity: 0.88;
-  }
-  .hero-mark::before,
-  .hero-mark::after {
-    animation: none;
-    opacity: 0.88;
-  }
-  .bp-art-signal {
-    animation: none;
-    opacity: 0;
-  }
-}
-
-/* Full-bleed Ambient Hero Blueprint Map Artwork */
-.hero-blueprint-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  opacity: 0.34;
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    transparent 24%,
-    rgba(0, 0, 0, 0.35) 48%,
-    rgba(0, 0, 0, 0.95) 72%,
-    rgba(0, 0, 0, 0.85) 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    transparent 24%,
-    rgba(0, 0, 0, 0.35) 48%,
-    rgba(0, 0, 0, 0.95) 72%,
-    rgba(0, 0, 0, 0.85) 100%
-  );
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  background: var(--art-sky);
 }
 
-@media (min-width: 768px) {
-  .hero-blueprint-backdrop {
-    opacity: 0.88;
-    mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      transparent 34%,
-      rgba(0, 0, 0, 0.28) 52%,
-      rgba(0, 0, 0, 0.95) 72%,
-      rgba(0, 0, 0, 0.9) 100%
-    );
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      transparent 34%,
-      rgba(0, 0, 0, 0.28) 52%,
-      rgba(0, 0, 0, 0.95) 72%,
-      rgba(0, 0, 0, 0.9) 100%
-    );
+:root[data-theme="light"] .landscape {
+  --art-sky: #e5e7ea;
+  --art-halo: #f5efdc;
+  --art-dot: #ffffff;
+  --art-far: #ced3d9;
+  --art-mid: #c5cad1;
+  --art-hill: #b9bfc7;
+  --art-near: #8d959f;
+  --art-path: #f4f2ea;
+  --art-star: #cfae2c;
+  --art-shadow: #a3aab3;
+  --art-tree-mid: #9fa8b2;
+  --art-tree-front: #737d89;
+  --art-trunk: #6a737e;
+}
+
+.art-halo { fill: var(--art-halo); }
+.art-dot { fill: var(--art-dot); }
+.art-far { fill: var(--art-far); }
+.art-mid { fill: var(--art-mid); }
+.art-hill { fill: var(--art-hill); }
+.art-near { fill: var(--art-near); }
+.art-path { fill: var(--art-path); }
+.art-star { fill: var(--art-star); }
+.art-red { fill: var(--art-red); }
+.art-green { fill: var(--art-green); }
+.art-blue { fill: var(--art-blue); }
+.art-shadow { fill: var(--art-shadow); }
+.art-tree-mid { fill: var(--art-tree-mid); }
+.art-tree-front { fill: var(--art-tree-front); }
+.art-trunk { fill: var(--art-trunk); }
+
+/* Paper texture: fine speckle, then soft uneven patches of paint */
+.landscape::before,
+.landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  mix-blend-mode: soft-light;
+}
+
+.landscape::before {
+  opacity: 0.18;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.landscape::after {
+  opacity: 0.26;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .03' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Below 1200px the painting sits under the text instead of behind it. */
+.landscape-hero {
+  padding-bottom: 330px;
+}
+
+.landscape-hero-art {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 705px);
+  width: 960px;
+  max-width: none;
+  height: 384px;
+  overflow: visible;
+}
+
+@media (min-width: 1200px) {
+  .landscape-hero {
+    min-height: 640px;
+    padding-bottom: 0;
   }
-}
 
-.bp-art-dot {
-  fill: var(--color-border);
-  opacity: 0.7;
-}
-
-.bp-art-frame-outer rect:first-child {
-  fill: var(--blueprint-depth-0);
-  stroke: var(--color-border);
-  stroke-width: 1.25;
-  opacity: 0.82;
-}
-
-.bp-art-frame-inner rect:first-child {
-  fill: var(--blueprint-depth-1);
-  stroke: var(--color-border);
-  stroke-width: 1.15;
-  opacity: 0.9;
-}
-
-.bp-art-frame-accent rect:first-child {
-  stroke: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
-}
-
-.bp-art-divider {
-  stroke: var(--color-border-subtle);
-  stroke-width: 1;
-}
-
-.bp-art-pin {
-  fill: var(--color-accent);
-  opacity: 0.75;
-}
-
-.bp-art-meta {
-  fill: var(--color-dim);
-  opacity: 0.45;
-}
-
-.bp-art-title {
-  fill: var(--color-muted);
-  opacity: 0.55;
-}
-
-.bp-art-tile {
-  fill: var(--blueprint-depth-2);
-  stroke: var(--color-border);
-  stroke-width: 1;
-}
-
-.bp-art-tile-accent {
-  stroke: color-mix(in srgb, var(--color-accent) 65%, var(--color-border));
-}
-
-.bp-art-edge {
-  stroke: var(--blueprint-edge-inactive);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.55;
-}
-
-.bp-art-edge-accent {
-  stroke: var(--color-accent);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.45;
-}
-
-.bp-art-signal {
-  stroke: var(--color-accent-hover);
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 10 130;
-  stroke-dashoffset: 10;
-  opacity: 0.9;
-  animation: bp-signal-flow 7.5s linear infinite;
-}
-
-@keyframes bp-signal-flow {
-  0% {
-    stroke-dashoffset: 10;
-  }
-  100% {
-    stroke-dashoffset: -100;
+  .landscape-hero-art {
+    left: calc(50% - 844px);
+    width: 1600px;
+    height: 640px;
   }
 }
 
