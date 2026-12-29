@@ -90,12 +90,15 @@ describe('saving a question with fields the editor does not show', () => {
     expect(disk.item).toEqual(question('multiple_choice', { ...bare, revision: 'r2' }));
   });
 
-  it('removes a solution that the user cleared', async () => {
-    const { builder, disk } = open(question('numerical'));
+  it.each(Object.keys(byType))('saves and clears the solution of a %s question', async (type) => {
+    const { builder, disk } = open(question(type));
+    builder.itemSolution = ' New solution ';
+    expect(builder.isDirty).toBe(true);
+    await builder.saveItem();
+    expect(disk.item).toEqual(question(type, { solution: 'New solution', revision: 'r2' }));
     builder.itemSolution = ' ';
     await builder.saveItem();
-    expect(disk.item.solution).toBeUndefined();
-    expect(disk.item.feedback).toBe('General feedback');
+    expect(disk.item).toEqual(question(type, { solution: undefined, revision: 'r3' }));
   });
 
   it('keeps shared fields when the type changes', async () => {
@@ -108,11 +111,11 @@ describe('saving a question with fields the editor does not show', () => {
   it('keeps outside changes to them when the user keeps their own edits', async () => {
     const { builder, disk } = open(question('multiple_choice'));
     builder.itemPrompt = 'Mine?';
-    disk.item = question('multiple_choice', { prompt: 'Theirs?', solution: 'Better', revision: 'other' });
+    disk.item = question('multiple_choice', { prompt: 'Theirs?', feedback: 'Better', revision: 'other' });
     await builder.saveItem();
     builder.keepLocalItem();
     await builder.saveItem();
-    expect(disk.item).toMatchObject({ prompt: 'Mine?', solution: 'Better' });
+    expect(disk.item).toMatchObject({ prompt: 'Mine?', feedback: 'Better' });
   });
 
   it('does not carry them into the next question', async () => {

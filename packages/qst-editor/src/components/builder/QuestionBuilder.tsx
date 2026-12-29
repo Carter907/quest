@@ -9,6 +9,7 @@ import MathSpecEditor from './MathSpecEditor';
 import SpellingSpecEditor from './SpellingSpecEditor';
 import MatchingEditor from './MatchingEditor';
 import OrderingEditor from './OrderingEditor';
+import SolutionEditor from './SolutionEditor';
 import SavedItemsList from './SavedItemsList';
 import { toFileBody } from '@qst/ui/stores/segments';
 import SegmentHint, { SEGMENT_PLACEHOLDER } from '../guide/SegmentHint';
@@ -167,83 +168,17 @@ const QuestionBuilder = observer(function QuestionBuilder() {
             ) : studio.builder.itemType === 'fill_in_the_blank' ? (
               <BlankEditor />
             ) : studio.builder.itemType === 'numerical' ? (
-              <>
-                <NumericSpecEditor spec={studio.builder.itemNumeric} />
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="item-num-solution-input" className="field-label">
-                    Worked Solution (Optional, Markdown &amp; $LaTeX$)
-                  </label>
-                  <textarea
-                    id="item-num-solution-input"
-                    rows={3}
-                    value={studio.builder.itemSolution}
-                    onChange={(e) => {
-                      studio.builder.itemSolution = e.target.value;
-                    }}
-                    className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
-                    placeholder="Step-by-step derivation revealed after checking..."
-                  />
-                </div>
-              </>
+              <NumericSpecEditor spec={studio.builder.itemNumeric} />
             ) : studio.builder.itemType === 'math_expression' ? (
-              <>
-                <MathSpecEditor spec={studio.builder.itemMath} />
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="item-math-solution-input" className="field-label">
-                    Worked Solution (Optional, Markdown &amp; $LaTeX$)
-                  </label>
-                  <textarea
-                    id="item-math-solution-input"
-                    rows={3}
-                    value={studio.builder.itemSolution}
-                    onChange={(e) => {
-                      studio.builder.itemSolution = e.target.value;
-                    }}
-                    className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
-                    placeholder="Step-by-step derivation revealed after checking..."
-                  />
-                </div>
-              </>
+              <MathSpecEditor spec={studio.builder.itemMath} />
             ) : studio.builder.itemType === 'spelling' ? (
-              <>
-                <SpellingSpecEditor spec={studio.builder.itemSpelling} />
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="item-spelling-solution-input" className="field-label">
-                    Explanation / Note (Optional, Markdown &amp; $LaTeX$)
-                  </label>
-                  <textarea
-                    id="item-spelling-solution-input"
-                    rows={2}
-                    value={studio.builder.itemSolution}
-                    onChange={(e) => {
-                      studio.builder.itemSolution = e.target.value;
-                    }}
-                    className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
-                    placeholder="Optional mnemonic or definition revealed after checking..."
-                  />
-                </div>
-              </>
+              <SpellingSpecEditor spec={studio.builder.itemSpelling} />
             ) : studio.builder.itemType === 'matching' ? (
               <MatchingEditor />
             ) : studio.builder.itemType === 'ordering' ? (
               <OrderingEditor />
-            ) : studio.builder.itemType === 'essay' ? (
-              <div className="flex flex-col gap-1">
-                <label htmlFor="item-solution-input" className="field-label">
-                  Reference Solution / Grading Rubric (Optional)
-                </label>
-                <textarea
-                  id="item-solution-input"
-                  rows={3}
-                  value={studio.builder.itemSolution}
-                  onChange={(e) => {
-                    studio.builder.itemSolution = e.target.value;
-                  }}
-                  className="w-full bg-card border border-border rounded-[4px] px-2 py-1.5 text-xs text-main resize-y font-inherit focus:outline-none focus:border-accent"
-                  placeholder="Reference explanation or solution points for grading..."
-                />
-              </div>
             ) : null}
+            <SolutionEditor />
           </>
         )}
 

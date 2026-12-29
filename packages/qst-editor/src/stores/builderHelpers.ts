@@ -198,9 +198,6 @@ export function buildSpellingSpecPayload(
   return { ok: true, spec };
 }
 
-/** Question types whose form has a box for the solution. */
-const TYPES_WITH_SOLUTION_BOX = ['numerical', 'math_expression', 'spelling', 'essay'];
-
 /**
  * Validates the question builder form state and constructs a QuizItemDTO payload. Fields that the form doesn't show
  * are kept from `original`, the question being edited, or null for a new one.
@@ -229,9 +226,7 @@ export function buildQuizItemPayload(
     points: original?.points,
     prompt: trimmedPrompt,
     feedback: original?.feedback,
-    solution: TYPES_WITH_SOLUTION_BOX.includes(form.itemType)
-      ? form.itemSolution.trim() || undefined
-      : original?.solution,
+    solution: form.itemSolution.trim() || undefined,
     created_at: original ? original.created_at : new Date().toISOString()
   };
 

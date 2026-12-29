@@ -9,6 +9,7 @@ import {
 } from '@qst/ui/stores/numericGrading';
 import { stripMathDelimiters } from '@qst/ui/stores/mathGrading';
 import { buildSpellingMask } from '@qst/ui/stores/spellingGrading';
+import { SolutionPreview } from './SolutionEditor';
 import type { EditableNumericSpec } from '../../stores/types';
 
 function previewNumericSpec(editable: EditableNumericSpec): NumericSpecLike {
@@ -173,36 +174,28 @@ const BuilderPreview = observer(function BuilderPreview() {
         (() => {
           const numExp = formatExpectedNumericSpec(previewNumericSpec(studio.builder.itemNumeric));
           return (
-            <>
-              <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
-                <span className="field-label">Expected Numerical Answer</span>
-                <div className="flex items-center gap-1.5 text-[11px] qst-inline-md flex-wrap">
-                  {numExp.primaryIsMarkdown ? (
-                    <span
-                      dangerouslySetInnerHTML={{
-                        __html: renderMarkdownWithLatex(numExp.primary, true)
-                      }}
-                    />
-                  ) : (
-                    <strong>{numExp.primary}</strong>
-                  )}
-                  {numExp.unit && (
-                    <span
-                      dangerouslySetInnerHTML={{
-                        __html: renderMarkdownWithLatex(numExp.unit, true)
-                      }}
-                    />
-                  )}
-                  {numExp.toleranceNote && <span>({numExp.toleranceNote})</span>}
-                </div>
+            <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
+              <span className="field-label">Expected Numerical Answer</span>
+              <div className="flex items-center gap-1.5 text-[11px] qst-inline-md flex-wrap">
+                {numExp.primaryIsMarkdown ? (
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: renderMarkdownWithLatex(numExp.primary, true)
+                    }}
+                  />
+                ) : (
+                  <strong>{numExp.primary}</strong>
+                )}
+                {numExp.unit && (
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: renderMarkdownWithLatex(numExp.unit, true)
+                    }}
+                  />
+                )}
+                {numExp.toleranceNote && <span>({numExp.toleranceNote})</span>}
               </div>
-              {studio.builder.itemSolution && (
-                <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
-                  <span className="field-label">Worked Solution:</span>
-                  <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
-                </div>
-              )}
-            </>
+            </div>
           );
         })()
       ) : studio.builder.itemType === 'math_expression' ? (
@@ -211,33 +204,25 @@ const BuilderPreview = observer(function BuilderPreview() {
             .map((a) => stripMathDelimiters(a))
             .filter(Boolean);
           return (
-            <>
-              <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
-                <span className="field-label">
-                  Expected Math Expression (
-                  {studio.builder.itemMath.gradingMode === 'exact' ? 'Exact Form' : 'Equivalent'})
-                </span>
-                <div className="flex items-center gap-1.5 text-[11px] qst-inline-md flex-wrap">
-                  {mathAnswers.length > 0 ? (
-                    <span
-                      dangerouslySetInnerHTML={{
-                        __html: mathAnswers
-                          .map((a) => renderMarkdownWithLatex(`$${a}$`, true))
-                          .join(' &nbsp;or&nbsp; ')
-                      }}
-                    />
-                  ) : (
-                    <strong>(unset)</strong>
-                  )}
-                </div>
+            <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-[5px]">
+              <span className="field-label">
+                Expected Math Expression (
+                {studio.builder.itemMath.gradingMode === 'exact' ? 'Exact Form' : 'Equivalent'})
+              </span>
+              <div className="flex items-center gap-1.5 text-[11px] qst-inline-md flex-wrap">
+                {mathAnswers.length > 0 ? (
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: mathAnswers
+                        .map((a) => renderMarkdownWithLatex(`$${a}$`, true))
+                        .join(' &nbsp;or&nbsp; ')
+                    }}
+                  />
+                ) : (
+                  <strong>(unset)</strong>
+                )}
               </div>
-              {studio.builder.itemSolution && (
-                <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
-                  <span className="field-label">Worked Solution:</span>
-                  <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
-                </div>
-              )}
-            </>
+            </div>
           );
         })()
       ) : studio.builder.itemType === 'spelling' ? (
@@ -254,53 +239,45 @@ const BuilderPreview = observer(function BuilderPreview() {
           });
           const alts = sp.acceptedAnswers.map((a) => a.trim()).filter(Boolean);
           return (
-            <>
-              <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-1.5">
-                <span className="field-label">
-                  Spelling Preview{sp.caseSensitive ? ' (Case-Sensitive)' : ''}
-                </span>
-                {answer ? (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {previewMask.answerChars.map((ch, idx) =>
-                      /\s/.test(ch) ? (
-                        <span key={idx} className="w-2.5" />
-                      ) : (
-                        <span
-                          key={idx}
-                          className={`inline-flex items-center justify-center min-w-[20px] h-[24px] px-1 rounded-[3px] border font-mono text-[11px] ${
-                            previewMask.revealed[idx]
-                              ? 'bg-card border-border text-main font-semibold'
-                              : 'bg-primary/50 border-dashed border-border-focus/60 text-dim'
-                          }`}
-                        >
-                          {previewMask.revealed[idx] ? ch : '_'}
-                        </span>
-                      )
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-[11px] text-dim">(No target word entered yet)</span>
-                )}
-                {answer && (
-                  <div className="text-[10.5px] text-muted">
-                    Answer: <code className="font-mono text-main">{answer}</code>
-                    {alts.length > 0 && (
-                      <span>
-                        {' '}
-                        · Also accepts:{' '}
-                        <code className="font-mono text-main">{alts.join(', ')}</code>
+            <div className="bg-surface border border-border rounded-[3px] p-2 flex flex-col gap-1.5">
+              <span className="field-label">
+                Spelling Preview{sp.caseSensitive ? ' (Case-Sensitive)' : ''}
+              </span>
+              {answer ? (
+                <div className="flex flex-wrap items-center gap-1">
+                  {previewMask.answerChars.map((ch, idx) =>
+                    /\s/.test(ch) ? (
+                      <span key={idx} className="w-2.5" />
+                    ) : (
+                      <span
+                        key={idx}
+                        className={`inline-flex items-center justify-center min-w-[20px] h-[24px] px-1 rounded-[3px] border font-mono text-[11px] ${
+                          previewMask.revealed[idx]
+                            ? 'bg-card border-border text-main font-semibold'
+                            : 'bg-primary/50 border-dashed border-border-focus/60 text-dim'
+                        }`}
+                      >
+                        {previewMask.revealed[idx] ? ch : '_'}
                       </span>
-                    )}
-                  </div>
-                )}
-              </div>
-              {studio.builder.itemSolution && (
-                <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
-                  <span className="field-label">Explanation:</span>
-                  <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
+                    )
+                  )}
+                </div>
+              ) : (
+                <span className="text-[11px] text-dim">(No target word entered yet)</span>
+              )}
+              {answer && (
+                <div className="text-[10.5px] text-muted">
+                  Answer: <code className="font-mono text-main">{answer}</code>
+                  {alts.length > 0 && (
+                    <span>
+                      {' '}
+                      · Also accepts:{' '}
+                      <code className="font-mono text-main">{alts.join(', ')}</code>
+                    </span>
+                  )}
                 </div>
               )}
-            </>
+            </div>
           );
         })()
       ) : studio.builder.itemType === 'matching' ? (
@@ -364,12 +341,8 @@ const BuilderPreview = observer(function BuilderPreview() {
             </div>
           )}
         </div>
-      ) : studio.builder.itemType === 'essay' && studio.builder.itemSolution ? (
-        <div className="bg-surface border border-border rounded-[3px] p-2 text-[11px]">
-          <span className="field-label">Reference Solution / Rubric:</span>
-          <MarkdownView source={studio.builder.itemSolution} className="qst-prose mt-1" />
-        </div>
       ) : null}
+      <SolutionPreview />
     </div>
   );
 });
