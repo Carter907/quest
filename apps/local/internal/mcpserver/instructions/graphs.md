@@ -75,6 +75,7 @@ tours: []
 - Leave `strict_coverage` off unless the user wants it, because it counts headings and blank lines too.
 - `authors` (a list) and `license` are optional and need `format: 2`. Add them only when the user asks, because anyone who gets the graph can see them.
 - `sources` is optional and needs `format: 3`. It lists the works the graph is based on, and is covered below.
+- `subjects` is optional and needs `format: 4`. It names the broad fields the graph belongs to, and is covered below.
 - Raise `format` only for these fields, and never lower it. Older tools can't open a newer format.
 - Don't loosen these settings to make a check pass. A failure usually points to a real gap in the design.
 
@@ -96,6 +97,19 @@ sources:
 - Anyone who gets the graph can see the list, so save only entries the user has approved.
 - For a private file, name the work and leave out its file name and location. The style guide can say that it's in `.materials/`, but shouldn't name the file either.
 
+### Subjects
+
+`subjects` helps readers find the graph among others:
+
+```yaml
+subjects: [Mathematics, Engineering]
+```
+
+- List up to three broad fields, main one first. One is often enough.
+- Use names that other graphs share. Look at the ones in `list_graphs` first, then at these: Arts, Business, Computer Science, Data and AI, Education, Engineering, Health, History, Languages, Law, Mathematics, Philosophy, Programming, Science, Social Science. Any other name works if none of them fits.
+- Leave out narrower topics. The title says what the graph is about, and tags say what each guide is about.
+- Add them only when the user asks or agrees, because anyone who gets the graph can see them.
+
 ## Guides
 
 ```markdown
@@ -105,7 +119,7 @@ prerequisites: [Slope]
 sub_guides:
   - guide: Limit
     segment: "## Limits"
-tags: [calculus]
+tags: [rates-of-change]
 ---
 
 # Derivative
@@ -126,6 +140,12 @@ Write from the lowest scope up, so that each parent can be written around finish
 - Don't hard-wrap paragraphs, because a single line break shows as one. Put a blank line between blocks.
 - Connect guides with graph links, not `[text](Other.md)`, which breaks in the web viewer.
 - Use relative paths for images, in a folder such as `images/`.
+
+**Tags.** They name the topics a guide is about, so that readers can find others on the same topic. Write them in lowercase with hyphens, and reuse the graph's existing tags where they fit. Leave out:
+
+- The subject of the whole graph, such as `calculus` in a calculus graph, because every guide would have it.
+- Chapters and parts, such as `chapter-1`. Use tours or curriculums.
+- The kind of guide, such as `definition` or `overview`. Use `scope` or the title.
 
 **Folders.** Group guides by topic. Every visible `.md` file counts as a guide, so keep notes in a hidden folder. Files in `public/`, `node_modules/`, `assets/` and `vendor/`, and in the top-level `quizzes/` and `curriculums/`, are never read as guides.
 

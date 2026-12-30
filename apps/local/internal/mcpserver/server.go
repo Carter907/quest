@@ -53,9 +53,9 @@ func New(lib *library.Library, learnersDir string, version string) *mcp.Server {
 		&mcp.Implementation{Name: "quest", Title: "Quest", Version: version},
 		&mcp.ServerOptions{Instructions: serverInstructions},
 	)
-	addReadTool(m, "list_graphs", "List graphs", "List every graph in the library with its title and size.", s.listGraphs)
+	addReadTool(m, "list_graphs", "List graphs", "List every graph in the library with its title, subjects and size.", s.listGraphs)
 	addReadTool(m, "read_graph", "Read a graph's outline",
-		"Get a graph's settings, sources, style guide, plans, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
+		"Get a graph's settings, subjects, sources, style guide, plans, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
 	addReadTool(m, "read_guides", "Read guides",
 		fmt.Sprintf("Get the full text of up to %d guides from one graph.", maxGuides), s.readGuides)
 	addReadTool(m, "read_plan", "Read a plan", "Get the full text of one of a graph's plans, and which of its guides the user has approved.", s.readPlan)
@@ -114,11 +114,12 @@ type noInput struct{}
 // --- Graphs ---
 
 type graphSummary struct {
-	Graph       string `json:"graph" jsonschema:"the folder, such as calculus or Maps/PostGIS, which other tools take as their graph input"`
-	Title       string `json:"title,omitempty"`
-	Description string `json:"description,omitempty"`
-	GuideCount  int    `json:"guide_count"`
-	Problem     string `json:"problem,omitempty" jsonschema:"why the graph can't be opened"`
+	Graph       string   `json:"graph" jsonschema:"the folder, such as calculus or Maps/PostGIS, which other tools take as their graph input"`
+	Title       string   `json:"title,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Subjects    []string `json:"subjects,omitempty" jsonschema:"the broad fields the graph belongs to, main one first"`
+	GuideCount  int      `json:"guide_count"`
+	Problem     string   `json:"problem,omitempty" jsonschema:"why the graph can't be opened"`
 }
 
 type listGraphsOutput struct {
@@ -138,7 +139,7 @@ func (s *server) listGraphs(noInput) (listGraphsOutput, error) {
 		} else if g, err := graph.Load(dir); err != nil {
 			summary.Problem = err.Error()
 		} else {
-			summary.Title, summary.Description, summary.GuideCount = g.Title, g.Description, len(g.Guides)
+			summary.Title, summary.Description, summary.Subjects, summary.GuideCount = g.Title, g.Description, g.Subjects, len(g.Guides)
 		}
 		out.Graphs = append(out.Graphs, summary)
 	}
@@ -155,6 +156,7 @@ type guideOutline struct {
 	Folder        string              `json:"folder,omitempty"`
 	Prerequisites []string            `json:"prerequisites,omitempty"`
 	SubGuides     []graph.SubGuideDTO `json:"sub_guides,omitempty" jsonschema:"guides this one is built from, with the part of its text that covers each"`
+	Tags          []string            `json:"tags,omitempty" jsonschema:"the topics it is about"`
 	QuestionCount int                 `json:"question_count,omitempty"`
 	ParseError    string              `json:"parse_error,omitempty"`
 }
@@ -168,6 +170,7 @@ type studyFile struct {
 type readGraphOutput struct {
 	Title            string            `json:"title"`
 	Description      string            `json:"description,omitempty"`
+	Subjects         []string          `json:"subjects,omitempty" jsonschema:"the broad fields the graph belongs to, main one first"`
 	Scopes           []string          `json:"scopes" jsonschema:"smallest to largest"`
 	RelaxedSubguides bool              `json:"relaxed_subguides"`
 	RequireSubguides bool              `json:"require_subguides"`
@@ -190,12 +193,13 @@ func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
 	if err != nil {
 		return readGraphOutput{}, err
 	}
-	g, err := graph.Load(dir)
+	loaded, err := graph.LoadFull(dir)
 	if err != nil {
 		return readGraphOutput{}, err
 	}
+	g := loaded.Graph
 	out := readGraphOutput{
-		Title: g.Title, Description: g.Description, Scopes: g.Scopes,
+		Title: g.Title, Description: g.Description, Subjects: g.Subjects, Scopes: g.Scopes,
 		RelaxedSubguides: g.RelaxedSubguides, RequireSubguides: g.RequireSubguides, StrictCoverage: g.StrictCoverage,
 		Authors: g.Authors, License: g.License, Sources: g.Sources, ManifestRevision: g.ManifestRevision,
 		Guides: make([]guideOutline, 0, len(g.Guides)), Tours: g.Tours,
@@ -213,7 +217,7 @@ func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
 		out.Guides = append(out.Guides, guideOutline{
 			QuestionCount: questionCounts[guide.ID],
 			ID:            guide.ID, Scope: guide.Scope, Folder: guide.FolderPath,
-			Prerequisites: guide.Prerequisites, SubGuides: guide.SubGuides, ParseError: guide.ParseError,
+			Prerequisites: guide.Prerequisites, SubGuides: guide.SubGuides, Tags: loaded.Guides[guide.ID].Tags, ParseError: guide.ParseError,
 		})
 	}
 
@@ -255,9 +259,8 @@ type readGuidesInput struct {
 
 type guideText struct {
 	guideOutline
-	Tags     []string `json:"tags,omitempty"`
-	Body     string   `json:"body" jsonschema:"Markdown. Line 1 is the first line after the frontmatter."`
-	Revision string   `json:"revision" jsonschema:"identifies this version of the guide"`
+	Body     string `json:"body" jsonschema:"Markdown. Line 1 is the first line after the frontmatter."`
+	Revision string `json:"revision" jsonschema:"identifies this version of the guide"`
 }
 
 type readGuidesOutput struct {
@@ -290,9 +293,9 @@ func (s *server) readGuides(in readGuidesInput) (readGuidesOutput, error) {
 		out.Guides = append(out.Guides, guideText{
 			guideOutline: guideOutline{
 				ID: guide.ID, Scope: guide.Scope, Folder: guide.FolderPath,
-				Prerequisites: guide.Prerequisites, SubGuides: guide.SubGuides, ParseError: guide.ParseError,
+				Prerequisites: guide.Prerequisites, SubGuides: guide.SubGuides, Tags: guide.Tags, ParseError: guide.ParseError,
 			},
-			Tags: guide.Tags, Body: guide.Body, Revision: guide.Revision,
+			Body: guide.Body, Revision: guide.Revision,
 		})
 	}
 	if len(missing) > 0 {

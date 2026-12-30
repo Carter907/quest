@@ -21,7 +21,7 @@ import (
 
 func (s *server) addWritingTools(m *mcp.Server) {
 	addWriteTool(m, "create_graph", "Create a graph", "Create an empty graph in the library. Save its plan next, because new guides need an approved one.", s.createGraph)
-	addWriteTool(m, "update_graph", "Change a graph's settings or tours", "Change a graph's title, description, sources, rules or tours. Anything you leave out stays as it is.", s.updateGraph)
+	addWriteTool(m, "update_graph", "Change a graph's settings or tours", "Change a graph's title, description, subjects, sources, rules or tours. Anything you leave out stays as it is.", s.updateGraph)
 	addWriteTool(m, "save_guide", "Save a guide",
 		"Create a guide that the user has approved in a plan, or edit one by passing its revision. In an edit, anything you leave out stays as it is. The result lists problems with the guide that you should fix.", s.saveGuide)
 	addReadTool(m, "read_questions", "Read a guide's questions", "Get the practice questions about one guide, with the revision of each.", s.readQuestions)
@@ -131,6 +131,7 @@ type updateGraphInput struct {
 	ManifestRevision string             `json:"manifest_revision" jsonschema:"from read_graph"`
 	Title            *string            `json:"title,omitempty"`
 	Description      *string            `json:"description,omitempty"`
+	Subjects         *[]string          `json:"subjects,omitempty" jsonschema:"up to three broad fields, such as Mathematics, main one first. This replaces the current list. Set it only when the user asks or agrees, because anyone who gets the graph can see it."`
 	Scopes           []string           `json:"scopes,omitempty" jsonschema:"every layer, from smallest to largest"`
 	RelaxedSubguides *bool              `json:"relaxed_subguides,omitempty"`
 	RequireSubguides *bool              `json:"require_subguides,omitempty"`
@@ -163,7 +164,8 @@ func (s *server) updateGraph(in updateGraphInput) (savedGraphOutput, error) {
 		RelaxedSubguides: valueOr(in.RelaxedSubguides, g.RelaxedSubguides),
 		StrictCoverage:   valueOr(in.StrictCoverage, g.StrictCoverage),
 		RequireSubguides: valueOr(in.RequireSubguides, g.RequireSubguides),
-		Sources:          valueOr(in.Sources, nil), // nil keeps the saved sources
+		Subjects:         valueOr(in.Subjects, nil), // nil keeps the saved subjects
+		Sources:          valueOr(in.Sources, nil),  // nil keeps the saved sources
 		Tours:            valueOr(in.Tours, g.Tours),
 		BaseRevision:     in.ManifestRevision,
 	}
@@ -193,7 +195,7 @@ type saveGuideInput struct {
 	Scope         *string              `json:"scope,omitempty" jsonschema:"one of the graph's scopes. Needed for a new guide."`
 	Prerequisites *[]string            `json:"prerequisites,omitempty" jsonschema:"guides of the same scope to read first"`
 	SubGuides     *[]graph.SubGuideDTO `json:"sub_guides,omitempty" jsonschema:"lower guides this one is built from. Each segment is the part of this guide's body that covers it, such as '## Limits'."`
-	Tags          *[]string            `json:"tags,omitempty"`
+	Tags          *[]string            `json:"tags,omitempty" jsonschema:"the topics it is about, in lowercase with hyphens, such as rates-of-change. Reuse tags from read_graph where they fit."`
 	Body          *string              `json:"body,omitempty" jsonschema:"the whole text in Markdown, without frontmatter. Needed for a new guide."`
 	Revision      string               `json:"revision,omitempty" jsonschema:"to edit a guide, the revision from read_guides. Leave it out to create one."`
 }

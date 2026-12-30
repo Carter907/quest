@@ -188,6 +188,38 @@ func TestUpdateGraphSources(t *testing.T) {
 	}
 }
 
+func TestUpdateGraphSubjects(t *testing.T) {
+	session, dir := newGraph(t)
+	read := func() (g readGraphOutput) {
+		t.Helper()
+		wantOK(t, call(t, session, "read_graph", args{"graph": "demo"}, &g))
+		return g
+	}
+	update := func(change args) string {
+		change["graph"], change["manifest_revision"] = "demo", read().ManifestRevision
+		return call(t, session, "update_graph", change, nil)
+	}
+	want := []string{"Mathematics", "Data and AI"}
+
+	wantOK(t, update(args{"subjects": want}))
+	if got := read().Subjects; !reflect.DeepEqual(got, want) {
+		t.Errorf("subjects = %q, want %q", got, want)
+	}
+	if file := readFile(t, dir, "manifest.yaml"); !strings.Contains(file, "format: 4") {
+		t.Errorf("manifest = %q", file)
+	}
+	wantError(t, update(args{"subjects": []string{"A", "B", "C", "D"}}), "up to 3")
+	wantError(t, update(args{"subjects": []string{"Law", "law"}}), "Duplicate subject")
+	wantOK(t, update(args{"title": "New"}))
+	if got := read().Subjects; !reflect.DeepEqual(got, want) {
+		t.Errorf("subjects after another edit = %q, want %q", got, want)
+	}
+	wantOK(t, update(args{"subjects": []string{}}))
+	if got := read().Subjects; len(got) != 0 {
+		t.Errorf("subjects after clearing = %q", got)
+	}
+}
+
 func TestCreateGraphRefusals(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, map[string]string{"library/calculus/manifest.yaml": manifest})

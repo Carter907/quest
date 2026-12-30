@@ -124,6 +124,7 @@ func TestReadGraphs(t *testing.T) {
 		"library/calculus/quizzes/a.yaml":          "title: A\nitems: [{type: essay, prompt: p}]\n",
 		"library/calculus/curriculums/broken.yaml": "units: [",
 		"library/broken/manifest.yaml":             "scopes: [",
+		"library/shapes/manifest.yaml":             "format: 4\ntitle: Shapes\nsubjects: [Mathematics, Arts]\nscopes: [concept]\n",
 		"library/notes/readme.md":                  "Not a graph.",
 		"library/.hidden/manifest.yaml":            manifest,
 	})
@@ -131,8 +132,9 @@ func TestReadGraphs(t *testing.T) {
 
 	var list listGraphsOutput
 	wantOK(t, call(t, session, "list_graphs", nil, &list))
-	if len(list.Graphs) != 2 || list.Graphs[0].Graph != "broken" || list.Graphs[0].Problem == "" ||
-		!reflect.DeepEqual(list.Graphs[1], graphSummary{Graph: "calculus", Title: "Calculus", Description: "Limits first.", GuideCount: 2}) {
+	if len(list.Graphs) != 3 || list.Graphs[0].Graph != "broken" || list.Graphs[0].Problem == "" ||
+		!reflect.DeepEqual(list.Graphs[1], graphSummary{Graph: "calculus", Title: "Calculus", Description: "Limits first.", GuideCount: 2}) ||
+		!reflect.DeepEqual(list.Graphs[2], graphSummary{Graph: "shapes", Title: "Shapes", Subjects: []string{"Mathematics", "Arts"}}) {
 		t.Errorf("graphs = %+v", list.Graphs)
 	}
 
@@ -141,6 +143,11 @@ func TestReadGraphs(t *testing.T) {
 	if g.StyleGuide != "Be brief." || len(g.Guides) != 2 || len(g.Tours) != 1 || g.ManifestRevision == "" ||
 		!reflect.DeepEqual(g.Quizzes, []studyFile{{ID: "a", Title: "A"}}) {
 		t.Errorf("graph = %+v", g)
+	}
+	for _, guide := range g.Guides {
+		if tagged := reflect.DeepEqual(guide.Tags, []string{"core"}); tagged != (guide.ID == "Derivative") {
+			t.Errorf("%s has tags %q", guide.ID, guide.Tags)
+		}
 	}
 	// The broken curriculum is reported, and the rest is still there.
 	if len(g.Problems) != 1 || !strings.Contains(g.Problems[0], "broken.yaml") {
@@ -441,10 +448,10 @@ func TestInstructionExamples(t *testing.T) {
 		}
 		return out
 	}
-	graphYAML, practice := blocks("graphs", "yaml", 3), blocks("practice", "yaml", 3)
+	graphYAML, practice := blocks("graphs", "yaml", 4), blocks("practice", "yaml", 3)
 	derivative := blocks("graphs", "markdown", 1)[0] + "\n## Limits\n\nText.\n"
 	lower := "---\nscope: %s\nprerequisites: []\n---\n# %s\n\n## Meaning\n\nText.\n"
-	manifest := strings.NewReplacer("format: 1\n", "format: 3\n", "tours: []\n", graphYAML[1]+graphYAML[2]).Replace(graphYAML[0])
+	manifest := strings.NewReplacer("format: 1\n", "format: 4\n", "tours: []\n", strings.Join(graphYAML[1:], "")).Replace(graphYAML[0])
 	root := t.TempDir()
 	write(t, root, map[string]string{
 		"manifest.yaml":           manifest,
