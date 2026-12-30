@@ -48,24 +48,24 @@ function NextSteps({ fileName }: { fileName: string }) {
         it online for free with Netlify:
       </p>
       <ol className="m-0 pl-5 list-decimal flex flex-col gap-1">
-        <li>Unzip the file.</li>
         <li>
-          Open{' '}
-          <a href="https://app.netlify.com/drop" target="_blank" rel="noreferrer" className={LINK}>
-            Netlify Drop
-          </a>{' '}
-          and drag the unzipped folder onto the page.
+          Sign in to{' '}
+          <a href="https://app.netlify.com" target="_blank" rel="noreferrer" className={LINK}>
+            Netlify
+          </a>
+          , or create a free account.
         </li>
-        <li>Sign up to claim the site, or Netlify will delete it.</li>
+        <li>Add a project, and drop in the ZIP file.</li>
+        <li>When Netlify asks, publish it publicly.</li>
         <li>Copy the site’s link and send it to anyone.</li>
       </ol>
       <p className="m-0">
-        Any other host for static websites works too. The site needs one, so opening its index.html on
-        your computer shows nothing.
+        Any other host for static websites works too, but some need you to unzip the file first. The
+        site needs a host, so opening its index.html on your computer shows nothing.
       </p>
       <p className="m-0">
-        To update the site, share the graph again and upload the new folder to the same site. Its link
-        and your readers’ progress stay the same.
+        To update the site, share the graph again and drop the new file on the project’s Deploys page
+        in Netlify. The link and your readers’ progress stay the same.
       </p>
     </>
   );
