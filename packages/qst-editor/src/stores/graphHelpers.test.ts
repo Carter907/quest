@@ -11,7 +11,8 @@ import {
   manifestDraftEquals,
   manifestDraftFromGraph,
   moveArrayItem,
-  slugifyFolderName
+  slugifyFolderName,
+  suggestedSubjects
 } from './graphHelpers';
 import type { graph, workspace } from '../models';
 
@@ -20,6 +21,7 @@ describe('graphHelpers', () => {
     const d = defaultManifestDraft('Systems', 'Core systems');
     expect(d.title).toBe('Systems');
     expect(d.description).toBe('Core systems');
+    expect(d.subjects).toEqual([]);
     expect(d.authors).toEqual([]);
     expect(d.license).toBe('');
     expect(d.sources).toEqual([]);
@@ -149,6 +151,24 @@ describe('graphHelpers', () => {
     b.tours[0].guides.push('extra');
     expect(manifestDraftEquals(a, b)).toBe(false);
     expect(a.tours[0].guides).toEqual(['variables', 'pointers']);
+  });
+
+  it('tracks edits to subjects, including their order', () => {
+    const g = { title: 'Intro', subjects: ['Science', 'Law'] } as graph.GraphDTO;
+    const saved = manifestDraftFromGraph(g);
+    expect(saved.subjects).toEqual(['Science', 'Law']);
+
+    expect(manifestDraftEquals(saved, { ...saved, subjects: ['Science', 'Law'] })).toBe(true);
+    expect(manifestDraftEquals(saved, { ...saved, subjects: ['Law', 'Science'] })).toBe(false);
+    expect(manifestDraftEquals(saved, { ...saved, subjects: ['Science'] })).toBe(false);
+    expect(manifestDraftFromGraph({ title: 'Intro' } as graph.GraphDTO).subjects).toEqual([]);
+  });
+
+  it('suggests only subjects that are not chosen yet', () => {
+    expect(suggestedSubjects([])).toContain('Mathematics');
+    const rest = suggestedSubjects([' mathematics', 'My own field']);
+    expect(rest).not.toContain('Mathematics');
+    expect(rest).toContain('Science');
   });
 
   it('tracks edits to authors and license', () => {

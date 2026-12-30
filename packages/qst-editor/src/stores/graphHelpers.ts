@@ -2,9 +2,32 @@ import type { graph, workspace } from '../models';
 
 export type SourceDraft = Required<graph.SourceDTO>;
 
+/** The most subjects a graph can have, matching qst-core. */
+export const MAX_SUBJECTS = 3;
+
+/** Broad fields to suggest, so that graphs about the same thing use the same name. */
+const SUBJECT_NAMES = [
+  'Arts',
+  'Business',
+  'Computer Science',
+  'Data and AI',
+  'Education',
+  'Engineering',
+  'Health',
+  'History',
+  'Languages',
+  'Law',
+  'Mathematics',
+  'Philosophy',
+  'Programming',
+  'Science',
+  'Social Science'
+];
+
 export interface ManifestDraft {
   title: string;
   description: string;
+  subjects: string[];
   authors: string[];
   license: string;
   sources: SourceDraft[];
@@ -44,6 +67,7 @@ export function defaultManifestDraft(title = '', description = ''): ManifestDraf
   return {
     title,
     description,
+    subjects: [],
     authors: [],
     license: '',
     sources: [],
@@ -59,6 +83,7 @@ export function manifestDraftFromGraph(g: graph.GraphDTO): ManifestDraft {
   return {
     title: g.title || '',
     description: g.description || '',
+    subjects: [...(g.subjects || [])],
     authors: [...(g.authors || [])],
     license: g.license || '',
     sources: (g.sources || []).map((s) => ({
@@ -76,6 +101,12 @@ export function manifestDraftFromGraph(g: graph.GraphDTO): ManifestDraft {
       guides: [...(t.guides || [])]
     }))
   };
+}
+
+/** The common subjects that aren't in the list yet. */
+export function suggestedSubjects(chosen: string[]): string[] {
+  const used = new Set(chosen.map((name) => name.trim().toLowerCase()));
+  return SUBJECT_NAMES.filter((name) => !used.has(name.toLowerCase()));
 }
 
 /** The sources to save. One with text but no title is kept, so that saving reports it. */
@@ -322,6 +353,10 @@ export function manifestDraftEquals(a: ManifestDraft, b: ManifestDraft): boolean
     a.require_subguides !== b.require_subguides
   ) {
     return false;
+  }
+  if (a.subjects.length !== b.subjects.length) return false;
+  for (let i = 0; i < a.subjects.length; i++) {
+    if (a.subjects[i] !== b.subjects[i]) return false;
   }
   if (a.authors.length !== b.authors.length) return false;
   for (let i = 0; i < a.authors.length; i++) {

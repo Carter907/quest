@@ -22,6 +22,7 @@ export namespace graph {
   }
 
   export interface GraphDTO extends uiGraph.GraphDTO {
+    subjects: string[];
     authors: string[];
     license: string;
     sources: SourceDTO[];
@@ -80,6 +81,7 @@ export namespace graph {
   export interface ManifestInputDTO {
     title: string;
     description: string;
+    subjects?: string[];
     authors?: string[];
     license?: string;
     sources?: SourceDTO[];

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStudio } from '../useStudio';
 import SourcesEditor from './SourcesEditor';
+import SubjectsEditor from './SubjectsEditor';
 import {
   filledSources,
   manifestDraftEquals,
@@ -158,6 +159,7 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
       const input = {
         title: draft.title.trim(),
         description: draft.description.trim(),
+        subjects: draft.subjects.map((name) => name.trim()).filter(Boolean),
         authors: draft.authors.map((name) => name.trim()).filter(Boolean),
         license: draft.license.trim(),
         sources: filledSources(draft.sources),
@@ -279,6 +281,14 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
                   className="input-field textarea text-xs"
                 />
               </div>
+
+              <SubjectsEditor
+                subjects={draft.subjects}
+                onChange={(subjects) => {
+                  setDraft((prev) => (prev ? { ...prev, subjects } : prev));
+                  clearErrors();
+                }}
+              />
 
               <div className="flex flex-col gap-1">
                 <div className="grid grid-cols-2 gap-3">

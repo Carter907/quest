@@ -97,6 +97,7 @@ export default function NewGraphModal({
       const res = await onCreate(parentDir.trim(), folderName.trim(), {
         title: draft.title.trim(),
         description: draft.description.trim(),
+        subjects: draft.subjects,
         authors: draft.authors,
         license: draft.license,
         sources: draft.sources,
