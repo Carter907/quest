@@ -152,6 +152,7 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 		})
 	}
 
+	issues = append(issues, subjectIssues(manifest)...)
 	issues = append(issues, creditIssues(manifest)...)
 	issues = append(issues, sourceIssues(manifest)...)
 

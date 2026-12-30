@@ -8,7 +8,7 @@ import (
 
 // SupportedFormat is the newest manifest format this version can read. The qst CLI defines
 // the formats, so change it there first.
-const SupportedFormat = 3
+const SupportedFormat = 4
 
 // newGraphFormat is the format written to new graphs, unless their fields need a later one.
 const newGraphFormat = 1

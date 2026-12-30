@@ -154,6 +154,7 @@ func cloneManifest(src *GraphDTO) *GraphDTO {
 		return nil
 	}
 	dst := *src
+	dst.Subjects = append([]string{}, src.Subjects...)
 	dst.Authors = append([]string{}, src.Authors...)
 	dst.Sources = append([]SourceDTO{}, src.Sources...)
 	dst.Scopes = append([]string{}, src.Scopes...)

@@ -38,6 +38,7 @@ type GraphDTO struct {
 	Format           int               `json:"-" yaml:"format"`
 	Title            string            `json:"title" yaml:"title"`
 	Description      string            `json:"description" yaml:"description"`
+	Subjects         []string          `json:"subjects" yaml:"subjects"`
 	Authors          []string          `json:"authors" yaml:"authors"`
 	License          string            `json:"license" yaml:"license"`
 	Sources          []SourceDTO       `json:"sources" yaml:"sources"`
@@ -240,6 +241,9 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 }
 
 func normalizeManifestSlices(graph *GraphDTO) {
+	if graph.Subjects == nil {
+		graph.Subjects = []string{}
+	}
 	if graph.Authors == nil {
 		graph.Authors = []string{}
 	}

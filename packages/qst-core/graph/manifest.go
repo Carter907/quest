@@ -19,9 +19,10 @@ const DefaultManifestFilename = "manifest.yaml"
 type ManifestInputDTO struct {
 	Title            string      `json:"title"`
 	Description      string      `json:"description"`
-	Authors          []string    `json:"authors,omitempty"` // nil keeps the saved authors
-	License          *string     `json:"license,omitempty"` // nil keeps the saved license
-	Sources          []SourceDTO `json:"sources,omitempty"` // nil keeps the saved sources
+	Subjects         []string    `json:"subjects,omitempty"` // nil keeps the saved subjects
+	Authors          []string    `json:"authors,omitempty"`  // nil keeps the saved authors
+	License          *string     `json:"license,omitempty"`  // nil keeps the saved license
+	Sources          []SourceDTO `json:"sources,omitempty"`  // nil keeps the saved sources
 	Scopes           []string    `json:"scopes"`
 	RelaxedSubguides bool        `json:"relaxed_subguides"`
 	StrictCoverage   bool        `json:"strict_coverage"`
@@ -56,6 +57,7 @@ type manifestFileDoc struct {
 	Format           int         `yaml:"format,omitempty"`
 	Title            string      `yaml:"title"`
 	Description      string      `yaml:"description"`
+	Subjects         []string    `yaml:"subjects,omitempty,flow"`
 	Authors          []string    `yaml:"authors,omitempty,flow"`
 	License          string      `yaml:"license,omitempty"`
 	Sources          []SourceDTO `yaml:"sources,omitempty"`
@@ -85,6 +87,7 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 		Format:           m.Format,
 		Title:            m.Title,
 		Description:      m.Description,
+		Subjects:         m.Subjects,
 		Authors:          m.Authors,
 		License:          m.License,
 		Sources:          m.Sources,
@@ -142,6 +145,10 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 		})
 	}
 
+	subjects := make([]string, 0, len(input.Subjects))
+	for _, s := range input.Subjects {
+		subjects = append(subjects, strings.TrimSpace(s))
+	}
 	authors := make([]string, 0, len(input.Authors))
 	for _, a := range input.Authors {
 		authors = append(authors, strings.TrimSpace(a))
@@ -154,6 +161,7 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 	return GraphDTO{
 		Title:            strings.TrimSpace(input.Title),
 		Description:      strings.TrimSpace(input.Description),
+		Subjects:         subjects,
 		Authors:          authors,
 		License:          license,
 		Sources:          trimSources(input.Sources),
@@ -250,6 +258,9 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 
 	proposed := manifestFromInput(input, manifestFile)
 	proposed.Format = currentManifest.Format
+	if input.Subjects == nil {
+		proposed.Subjects = currentManifest.Subjects
+	}
 	if input.Authors == nil {
 		proposed.Authors = currentManifest.Authors
 	}
