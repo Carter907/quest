@@ -19,7 +19,7 @@ learner ──> <graph-id>.qstweb.org ──> edge-router ┘
 | [`apps/workers/edge-router`](../apps/workers/edge-router/src/index.ts) | Serves each graph's subdomain from R2 |
 | [`apps/web-viewer`](../apps/web-viewer) | The learner app, shared by every published graph |
 
-A release holds only data. The viewer is uploaded separately under its own version, so its large math libraries and fonts aren't copied into every graph. `qst-web build --standalone` combines the two for any static host.
+A release holds only data. The viewer is uploaded separately under its own version, so its large math libraries and fonts aren't copied into every graph. Websites that people share from `quest` hold both, as [described below](#websites-for-any-host).
 
 ## Decisions
 
@@ -31,6 +31,17 @@ A release holds only data. The viewer is uploaded separately under its own versi
 - **Uploads go straight to R2.** Presigned URLs keep large media out of the Worker's memory and time limits.
 - **Serving and publishing are separate Workers.** The public one never needs the publisher key or the upload credentials.
 - **Progress and notes stay in the learner's browser.** There are no accounts. Learners can export and import them to move devices.
+
+## Websites for any host
+
+Share in `quest` and `qst-web build --standalone` both make a whole website, which its author uploads to any static host. The rest of this guide is about `qstweb.org` and hosts like it, except where it names these websites. [`site.go`](../packages/bundle/site.go) makes them from the viewer's export build, `apps/web-viewer/dist-export/`.
+
+- **They work in any folder.** Files load from relative addresses, and guide links look like `#/guide/Loops`, because a static host can't send every address to one page.
+- **Progress belongs to the website's address and folder.** Two graphs on one host stay apart, and an updated website keeps its readers' progress. Moving it to another address starts them again.
+- **Each website keeps the viewer it was made with.** A fix reaches its readers only when the author shares the graph again.
+- **The author chooses the course files.** `quest` leaves them all out unless they're ticked. `qst-web` includes them all.
+- **Search engines are asked to stay away.** Only the viewer's `robots` meta tag does this, and the author can remove it when sharing. The host sets every header, so the rules below about headers don't apply.
+- **Uploading is up to the author.** `quest` never sends a graph anywhere, and never holds a host's key.
 
 ## Privacy and security rules
 
@@ -57,6 +68,7 @@ The CLI, viewer and Workers are deployed separately, and published graphs keep t
 | Saved learner progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in learners' browsers |
 | Learners' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in learners' browsers, and [`journal.go`](../packages/qst-core/journal/journal.go), because backups from the local app use the same format |
 
+- **Keep shared websites updatable.** Their readers' progress is saved under names from `progressKey()` in `storage.ts`, so a new version must still find it.
 - **Add fields instead of changing them.** Give each new field a safe default in [`provider.ts`](../apps/web-viewer/src/data/provider.ts), because older releases won't have it.
 - **Bump `SchemaVersion` for a breaking change.** The viewer doesn't check the version, so it must also keep reading older releases.
 - **Never publish local details.** The bundle structs leave out file paths, raw source and modified times. They also nest shared `qst-core` types such as `QuizItemDTO`, so a field added there is published too.

@@ -2,8 +2,8 @@
 
 Quest turns a folder of Markdown and YAML files into an interactive study space, with linked guides, practice questions, quizzes and study plans. Your files stay on your computer in formats you can open anywhere.
 
-- **`quest`** opens your graphs in your browser, to study and edit them offline, and lets Claude help you write them.
-- **`qst-web`** publishes a graph as an unlisted website that anyone with the link can study, with no account.
+- **`quest`** opens your graphs in your browser, to study and edit them offline, and lets Claude help you write them. It can also turn a graph into a website that you put online yourself.
+- **`qst-web`** is for running your own Quest web host. It publishes graphs there as unlisted websites.
 
 See it at [qstweb.org](https://qstweb.org).
 
@@ -40,6 +40,23 @@ my-graph/
 **Dictation is optional.** To answer essay questions by voice, put [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli` and a model file in `qst-studio/stt` inside your system's config folder, or set `WHISPER_BIN` and `WHISPER_MODEL`. It runs offline.
 
 **Quest Studio,** the earlier desktop app, is retired and gets no more fixes. `quest` opens the same folders.
+
+## Share a graph
+
+A shared graph is a website that anyone with the link can read and practice with, with no account.
+
+1. Open the graph in `quest`, and click **Share** beside its title. In a narrow window, the button is only in Read.
+2. Tick the course files to include. Only share files you have the right to. The others show as unavailable. Images in your guides are always included.
+3. Click **Download website**.
+4. Create a free [Netlify](https://app.netlify.com) account, add a project, and drop in the ZIP file. When Netlify asks, publish it publicly.
+
+Any other host for static websites works too, in any folder of the site. Some need you to unzip the file first. The website needs a host, so opening its `index.html` on your computer shows nothing.
+
+- **To update it,** share the graph again and upload the new file to the same site. On Netlify, drop it on the project's Deploys page. Readers keep their progress as long as the address stays the same.
+- **Anyone with the link can open it.** Search engines are asked not to list it, unless you allow them when you share.
+- **Your own progress and notes are never included.**
+- **Large course files can be a problem.** [Netlify suggests](https://docs.netlify.com/start/quickstarts/netlify-drop-quickstart/) staying under 50 MB in total and 10 MB for each file. The website itself takes about 15 MB, before your images and course files.
+- **Free Netlify sites show a [Powered by Netlify badge](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/).** Newer free accounts can't turn it off, but each reader can close it.
 
 ## Develop
 
@@ -86,12 +103,14 @@ make local-dev                                                # then open that l
 
 To try it without live reload, run only the first command and open its link. Without a folder, `quest serve` reopens the last one.
 
-## Publish a graph
+## Publish to a Quest web host
+
+To put one graph online, [share it](#share-a-graph) instead. This is for a host that you run yourself.
 
 ```bash
 make build                                                        # builds the viewer and qst-web
 ./apps/web-cli/bin/qst-web dev ./my-graph                         # preview at http://127.0.0.1:4173
-./apps/web-cli/bin/qst-web build ./my-graph --standalone --out ./site   # export for any static host
+./apps/web-cli/bin/qst-web build ./my-graph --standalone --out ./site   # the website that Share makes, with every course file
 ./apps/web-cli/bin/qst-web publish ./my-graph                     # publish to a Quest web host
 ```
 

@@ -21,6 +21,7 @@
 | Tailored curriculums | Saved in the graph in today's format, with no personal details |
 | Progress | One file per graph, as today, and not split by learner |
 | Reader's notes | One file per graph, like progress. Claude can't read them through MCP, but previews of renames and deletes say how many a guide has. |
+| Sharing | A Share button downloads the graph as a website, which the user puts online. `quest` never uploads anything. |
 | Authoring instructions | Supplied by the MCP server. The `quest-knowledge-graph` skill becomes a pointer to it. |
 
 ## How it fits together

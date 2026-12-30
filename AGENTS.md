@@ -10,11 +10,11 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by the local app and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for `quest serve` |
-| `packages/bundle/` | Go: compiles a graph into the files that the web viewer reads |
+| `packages/bundle/` | Go: compiles a graph into the files that the web viewer reads, and into a whole website for Share and `qst-web build --standalone` |
 | `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
 | `apps/local/` | `quest`: the MCP server, `quest check` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
-| `apps/web-viewer/` | The learner app served for every published graph. A second build, `dist-export/`, is for websites that work in any folder of any host |
+| `apps/web-viewer/` | The learner app served for every published graph. A second build, `dist-export/`, is for websites that work in any folder of any host. It is built into the `quest` program |
 | `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
 | `apps/site/` | Landing page at qstweb.org |
 | `examples/intro-graph/` | Small graph for manual testing |
