@@ -119,13 +119,15 @@ type graphSummaryDTO struct {
 	// Name is the graph's folder, such as "calculus" or "Maps/PostGIS".
 	Name string `json:"name"`
 	// Folder is the library folder that holds the graph, or empty if the library itself does.
-	Folder          string `json:"folder"`
-	Title           string `json:"title"`
-	Description     string `json:"description"`
-	GuideCount      int    `json:"guide_count"`
-	QuestionCount   int    `json:"question_count"`
-	QuizCount       int    `json:"quiz_count"`
-	CurriculumCount int    `json:"curriculum_count"`
+	Folder      string `json:"folder"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	// Subjects helps the filter find the graph. The page doesn't show them.
+	Subjects        []string `json:"subjects"`
+	GuideCount      int      `json:"guide_count"`
+	QuestionCount   int      `json:"question_count"`
+	QuizCount       int      `json:"quiz_count"`
+	CurriculumCount int      `json:"curriculum_count"`
 	// LastUsed is when the graph was last opened or practiced, or empty.
 	LastUsed string `json:"last_used"`
 	// Problem is what can't be read, or empty. A graph that has one opens only in the editor, if CanEdit is true.
@@ -176,7 +178,7 @@ func (l *openLibrary) getGraphs(w http.ResponseWriter, _ *http.Request) {
 		summary, err := l.summarize(name, opened)
 		if err != nil {
 			// One broken graph mustn't hide the others.
-			summary = graphSummaryDTO{Name: name, Title: name, Problem: err.Error()}
+			summary = graphSummaryDTO{Name: name, Title: name, Subjects: []string{}, Problem: err.Error()}
 		}
 		if folder, _, nested := strings.Cut(name, "/"); nested {
 			summary.Folder = folder
@@ -245,7 +247,7 @@ func (l *openLibrary) summarize(name string, opened library.OpenedDates) (graphS
 	quizList, quizzesErr := quizzes.List(dir)
 	curriculums, curriculumsErr := curriculum.List(dir)
 	summary := graphSummaryDTO{
-		Name: name, Title: g.Title, Description: g.Description,
+		Name: name, Title: g.Title, Description: g.Description, Subjects: g.Subjects,
 		GuideCount: len(g.Guides), QuestionCount: len(questions),
 		QuizCount: len(quizList), CurriculumCount: len(curriculums),
 		LastUsed: lastUsed(dir, opened),

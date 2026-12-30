@@ -222,7 +222,7 @@ func getGraphs(t *testing.T, h http.Handler) []graphSummaryDTO {
 func TestGraphs(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "My library")
 	writeFiles(t, root, map[string]string{
-		"demo/manifest.yaml":        "title: Demo\ndescription: A test\nscopes: [concept]\n",
+		"demo/manifest.yaml":        "format: 4\ntitle: Demo\ndescription: A test\nsubjects: [Law, Data and AI]\nscopes: [concept]\n",
 		"demo/Loops.md":             "---\nscope: concept\n---\n# Loops\n",
 		"demo/items.yaml":           "items: [{id: q1, guide_id: Loops, type: essay, prompt: Why}, {id: q2, guide_id: Loops, type: essay, prompt: How}]\n",
 		"demo/quizzes/first.yaml":   "title: First\nitems: [{id: a, type: essay, prompt: Why}]\n",
@@ -247,12 +247,12 @@ func TestGraphs(t *testing.T) {
 	if bad := got[0]; bad.Title != "Bad" || !bad.CanEdit || !strings.Contains(bad.Problem, "items.yaml") || !strings.Contains(bad.Problem, "broken.yaml") {
 		t.Errorf("graph with broken study files: %+v", bad)
 	}
-	if lost := got[3]; lost.Name != "lost" || lost.Title != "lost" || lost.CanEdit || !strings.Contains(lost.Problem, "manifest") {
+	if lost := got[3]; lost.Name != "lost" || lost.Title != "lost" || lost.CanEdit || lost.Subjects == nil || !strings.Contains(lost.Problem, "manifest") {
 		t.Errorf("graph with a broken manifest: %+v", lost)
 	}
 	want := []graphSummaryDTO{
-		{Name: "demo", Title: "Demo", Description: "A test", GuideCount: 1, QuestionCount: 2, QuizCount: 1, CurriculumCount: 1, CanEdit: true},
-		{Name: "empty", Title: "Empty", CanEdit: true},
+		{Name: "demo", Title: "Demo", Description: "A test", Subjects: []string{"Law", "Data and AI"}, GuideCount: 1, QuestionCount: 2, QuizCount: 1, CurriculumCount: 1, CanEdit: true},
+		{Name: "empty", Title: "Empty", Subjects: []string{}, CanEdit: true},
 	}
 	if !reflect.DeepEqual(got[1:3], want) {
 		t.Errorf("got %+v, want %+v", got[1:3], want)

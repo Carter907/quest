@@ -73,7 +73,7 @@ The MCP server and an app can write to the same graph at once. Today there is no
 
 ### 4. Browser reader
 
-- [x] **Library page:** `quest serve` lists the graphs: the five used last, then all of them by title, with a section for each folder. A library of ten or more has a filter. The browser app is built into the program, so it runs from any folder.
+- [x] **Library page:** `quest serve` lists the graphs: the five used last, then all of them by title, with a section for each folder. A library of ten or more has a filter, which looks in titles, folders, subjects and descriptions. The browser app is built into the program, so it runs from any folder.
 - [x] **Graph data:** `quest serve` sends guides, questions, images and course files, and saves progress to the graph.
 - [x] Reading, map, practice, quizzes and curriculums.
 - [x] Live updates when files change.

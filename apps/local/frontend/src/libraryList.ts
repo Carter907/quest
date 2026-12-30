@@ -57,19 +57,23 @@ export function groupGraphs(graphs: GraphSummary[]): GraphSection[] {
 
 /**
  * The graphs that hold every word of the query, by title. Those with all of them in the title or folder come first, so
- * that "sql" finds SQL Basics before a graph that only mentions SQL.
+ * that "sql" finds SQL Basics before a graph that only mentions SQL. Next are those that also need their subjects, then
+ * those that need their description.
  */
 export function filterGraphs(graphs: GraphSummary[], query: string): GraphSummary[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const holds = (text: string) => words.every((word) => text.toLowerCase().includes(word));
   const named: GraphSummary[] = [];
+  const about: GraphSummary[] = [];
   const described: GraphSummary[] = [];
   for (const graph of [...graphs].sort(byTitle)) {
     const names = `${graphTitle(graph)}\n${graph.name}`;
+    const withSubjects = `${names}\n${graph.subjects.join('\n')}`;
     if (holds(names)) named.push(graph);
-    else if (holds(`${names}\n${graphDescription(graph)}`)) described.push(graph);
+    else if (holds(withSubjects)) about.push(graph);
+    else if (holds(`${withSubjects}\n${graphDescription(graph)}`)) described.push(graph);
   }
-  return [...named, ...described];
+  return [...named, ...about, ...described];
 }
 
 /** A short date, such as "Today", "Dec 21" or "Dec 21, 2025". */

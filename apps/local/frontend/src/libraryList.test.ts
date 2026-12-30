@@ -16,6 +16,7 @@ function graph(name: string, title: string, more: Partial<GraphSummary> = {}): G
     folder: name.includes('/') ? name.split('/')[0] : '',
     title,
     description: '',
+    subjects: [],
     guide_count: 1,
     question_count: 0,
     quiz_count: 0,
@@ -105,6 +106,17 @@ describe('filterGraphs', () => {
     expect(names(filterGraphs(all, 'knowledge POST'))).toEqual(['GIS Knowledge/PostGIS']);
     expect(names(filterGraphs(all, 'cop'))).toEqual(['COP_3514']);
     expect(filterGraphs(all, 'sql maps')).toEqual([]);
+  });
+
+  it('puts matching subjects between names and descriptions', () => {
+    const maths = [
+      graph('a', 'Algorithms', { description: 'Needs some mathematics' }),
+      graph('c', 'Calculus', { subjects: ['Mathematics', 'Data and AI'] }),
+      graph('d', 'Discrete Mathematics')
+    ];
+    expect(names(filterGraphs(maths, 'mathematics'))).toEqual(['d', 'c', 'a']);
+    expect(names(filterGraphs(maths, 'calculus data'))).toEqual(['c']);
+    expect(filterGraphs(maths, 'law')).toEqual([]);
   });
 
   it('ignores the starter text that the page hides', () => {

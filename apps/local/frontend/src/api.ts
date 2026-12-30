@@ -20,6 +20,8 @@ export interface GraphSummary {
   folder: string;
   title: string;
   description: string;
+  /** Helps the filter find the graph. The page doesn't show them. */
+  subjects: string[];
   guide_count: number;
   question_count: number;
   quiz_count: number;
