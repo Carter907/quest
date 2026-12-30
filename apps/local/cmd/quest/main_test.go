@@ -116,7 +116,7 @@ func TestServeReopensLastFolder(t *testing.T) {
 		}
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait() // it was killed, so this is always an error
-		if strings.Contains(stderr.String(), "built without the browser app") {
+		if strings.Contains(stderr.String(), "built without its browser app") {
 			t.Skip("needs the browser app")
 		}
 		if !strings.Contains(printed, "/open?token=") || strings.Contains(printed, "Reopening "+lib+"\n") != (len(args) == 3) {
