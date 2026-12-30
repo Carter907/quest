@@ -126,7 +126,7 @@ Run `qst-web help` for the other commands.
 
 - **Landing site:** `make site-preview` to test it, then `make site-deploy`.
 - **Viewer and Workers:** see [Deploying](./docs/WEB_PLATFORM.md#deploying).
-- **`quest`:** push a `quest-vX.Y.Z` tag. GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
+- **`quest`:** push a `vX.Y.Z` tag, following [the versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md). GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
 
 ## More
 

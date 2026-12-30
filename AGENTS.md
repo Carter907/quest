@@ -62,6 +62,13 @@ Before showing a change, run `make check` and `make test`. Run `make build` too 
 - **Add tests** when you change parsing, validation, bundling, saving or grading.
 - **Run Vite production builds one at a time.** Each can use over 2 GB of memory. `pnpm -r --workspace-concurrency=1 --if-present run build` does this.
 
+## Releases
+
+[qst's versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md) also cover `quest`: how to choose a version number, what counts as a breaking change, and how to tag. Only tag a release when the user asks.
+
+- **Check tags the way `qst` does.** `scripts/check-release-tag.sh` is a copy of the script in `qst`, so change both together.
+- **New manifest formats** go in the table in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#format-version), with the first version of `quest` that supports them.
+
 ## Commits
 
 Use `git commit -s` and Conventional Commits with a concise subject and no changelog body. Split by subsystem and leave out unrelated uncommitted edits, including those in files you also changed.

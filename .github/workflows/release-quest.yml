@@ -3,7 +3,7 @@ name: Release quest
 on:
   push:
     tags:
-      - "quest-v*"
+      - "v*"
   workflow_dispatch:
 
 permissions:
@@ -15,21 +15,20 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Get the version from the tag
         id: version
         shell: bash
         run: |
           version=test
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            if [[ ! "$GITHUB_REF_NAME" =~ ^quest-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::Invalid release tag '$GITHUB_REF_NAME'. Expected quest-vMAJOR.MINOR.PATCH (e.g. quest-v0.1.0)."
-              exit 1
-            fi
-            version="${GITHUB_REF_NAME#quest-v}"
+            ./scripts/check-release-tag.sh "$GITHUB_REF_NAME"
+            version="${GITHUB_REF_NAME#v}"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
         with:
@@ -91,7 +90,7 @@ jobs:
 
   release:
     needs: try
-    if: startsWith(github.ref, 'refs/tags/quest-v')
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -105,3 +104,4 @@ jobs:
         with:
           files: release-assets/*
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-rc.') }}
