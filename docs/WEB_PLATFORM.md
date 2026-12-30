@@ -24,7 +24,7 @@ A release holds only data. The viewer is uploaded separately under its own versi
 ## Decisions
 
 - **Each graph gets its own subdomain.** Browsers then keep each graph's progress and security policy separate, and root-relative paths like `/assets/app.js` work unchanged.
-- **Graphs are unlisted, not private.** The 128-bit random graph ID is the only protection: anyone with the link can read the graph and share it.
+- **Graphs are unlisted, not private.** The 128-bit random graph ID is the only protection: anyone with the link can read the graph and share it. The [catalog](#catalog) lists only graphs that the maintainer adds.
 - **The graph ID stays the same and the release hash changes.** Shared links survive edits. `qst-web publish --new` creates a separate graph instead.
 - **Publishing switches one pointer.** Files upload under a new release hash first, then one KV write makes them live. Rollback points back to an earlier release without moving files.
 - **Updates may take about a minute.** KV is eventually consistent, which is fine for study material and avoids running a database.
@@ -42,6 +42,20 @@ Share in `quest` and `qst-web build --standalone` both make a whole website, whi
 - **The author chooses the course files.** `quest` leaves them all out unless they're ticked. `qst-web` includes them all.
 - **Search engines are asked to stay away.** Only the viewer's `robots` meta tag does this, and the author can remove it when sharing. The host sets every header, so the rules below about headers don't apply.
 - **Uploading is up to the author.** `quest` never sends a graph anywhere, and never holds a host's key.
+
+## Catalog
+
+[`catalog.json`](../apps/site/catalog.json) lists graphs that the maintainer picked for `qstweb.org`, on any host. `pnpm catalog` changes it by copying each graph's title, description and subjects from the `data/manifest.json` on its website.
+
+```bash
+pnpm catalog add https://example.com/calculus/   # list a graph
+pnpm catalog refresh                             # copy the latest details of every graph
+pnpm catalog remove https://example.com/calculus/
+```
+
+- **Only graphs with subjects can be listed.** Add them in the graph's settings, then publish it again first.
+- **Listing a graph gives its address away for good.** Removing it from the catalog doesn't make the address secret again. To hide a graph on a Quest web host, run `qst-web delete`, then `qst-web publish --new`. The new address starts readers' progress again.
+- **Other websites aren't trusted.** [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, and pages must show them as plain text.
 
 ## Privacy and security rules
 
@@ -62,7 +76,7 @@ The CLI, viewer and Workers are deployed separately, and published graphs keep t
 
 | Contract | Defined in | Must match |
 |---|---|---|
-| Release files and `manifest.json` | [`bundle.go`](../packages/bundle/bundle.go) | [`models.ts`](../packages/qst-ui/src/models.ts) |
+| Release files and `manifest.json` | [`bundle.go`](../packages/bundle/bundle.go) | [`models.ts`](../packages/qst-ui/src/models.ts), and [`catalog.ts`](../apps/site/src/catalog.ts) for the title, description and subjects |
 | KV records and publish API | [`types.ts`](../apps/workers/shared/src/types.ts) | [`client.go`](../apps/web-cli/internal/publish/client.go) |
 | Allowed file types | `allowedMaterialExtensions` in `bundle.go` | `ALLOWED_DATA_EXTENSIONS` in [`validation.ts`](../apps/workers/shared/src/validation.ts), and `imageTypes` in [`files.go`](../apps/local/internal/webserver/files.go) for images |
 | Saved learner progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in learners' browsers |

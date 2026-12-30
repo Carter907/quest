@@ -16,7 +16,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
 | `apps/web-viewer/` | The learner app served for every published graph. A second build, `dist-export/`, is for websites that work in any folder of any host. It is built into the `quest` program |
 | `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
-| `apps/site/` | Landing page at qstweb.org |
+| `apps/site/` | Landing page at qstweb.org, and `catalog.json`, which `pnpm catalog` keeps up to date |
 | `examples/intro-graph/` | Small graph for manual testing |
 
 Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `web-viewer` or `workers`. It has the privacy rules and data contracts.

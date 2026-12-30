@@ -220,6 +220,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.1.0
         version: 4.3.5(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0))
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       tailwindcss:
         specifier: ^4.1.0
         version: 4.3.5

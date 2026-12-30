@@ -9,6 +9,7 @@
     "dev:viewer": "pnpm --filter @qst/web-viewer dev",
     "dev:local": "pnpm --filter @qst/local dev",
     "dev:site": "pnpm --filter @qst/site dev",
+    "catalog": "node apps/site/scripts/catalog.ts",
     "deploy:site": "pnpm --filter @qst/site run deploy"
   }
 }
