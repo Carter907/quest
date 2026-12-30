@@ -126,3 +126,16 @@ func TestCreateWorkspaceWithSources(t *testing.T) {
 		t.Errorf("expected format 3 with the source, got:\n%s", got)
 	}
 }
+
+func TestShownSources(t *testing.T) {
+	got := ShownSources([]SourceDTO{
+		{Title: " Book ", URL: " https://example.com ", Note: "Sets the order."},
+		{Title: " ", By: "Ada"},
+		{Title: "Script", URL: "javascript:alert(1)"},
+		{Title: "File", URL: ".materials/book.pdf"},
+	})
+	want := []SourceDTO{{Title: "Book", URL: "https://example.com", Note: "Sets the order."}, {Title: "Script"}, {Title: "File"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ShownSources = %+v, want %+v", got, want)
+	}
+}

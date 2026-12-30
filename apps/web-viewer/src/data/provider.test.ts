@@ -16,9 +16,16 @@ describe('loadManifest', () => {
     expect(graph.license).toEqual(license);
   });
 
-  it('loads releases published without credits', async () => {
+  it('reads the sources', async () => {
+    const sources = [{ title: 'Book', by: 'Ada' }];
+    const { graph } = await publish({ title: 'Test', sources });
+    expect(graph.sources).toEqual(sources);
+  });
+
+  it('loads releases published without credits or sources', async () => {
     const { graph } = await publish({ title: 'Test' });
     expect(graph.authors).toEqual([]);
     expect(graph.license).toBeNull();
+    expect(graph.sources).toEqual([]);
   });
 });

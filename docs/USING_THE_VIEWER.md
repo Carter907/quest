@@ -4,7 +4,7 @@ The viewer is where you read a graph and practice what it teaches. You don't nee
 
 ## Find your way around
 
-A graph opens on its welcome page, which lists every guide. The main button opens the first guide, or the last one you read. To come back later, open the menu under the graph's title and choose **About this graph**.
+A graph opens on its welcome page, which lists every guide, then the books and sites the graph is based on if its author named them. The main button opens the first guide, or the last one you read. To come back later, open the menu under the graph's title and choose **About this graph**.
 
 The tabs beside the title switch between the parts of a graph:
 

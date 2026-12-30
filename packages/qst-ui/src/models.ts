@@ -370,6 +370,7 @@ export namespace curriculum {
 export interface BundleGraphDTO extends graph.GraphDTO {
   authors: string[];
   license: { name: string; url?: string } | null;
+  sources: { title: string; by?: string; url?: string; note?: string }[];
 }
 
 /** What the viewer needs to know about a graph before it opens a guide. */

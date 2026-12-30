@@ -4,6 +4,7 @@ import { KNOWLEDGE_GRAPH_HELP, QUEST_URL } from '../../stores/viewer/helpLinks';
 import { useViewer } from './useViewer';
 import GuideContents from './GuideContents';
 import HelpAnchor from './HelpAnchor';
+import SourceList from './SourceList';
 
 /** Introduces the graph: what it covers, how big it is and where to begin. */
 const Welcome = observer(function Welcome() {
@@ -94,6 +95,7 @@ const Welcome = observer(function Welcome() {
           </div>
         )}
         <GuideContents />
+        <SourceList sources={studio.manifest?.graph.sources ?? []} />
         {studio.options.creditQuest && (
           <p className="mt-10 mb-0">
             <HelpAnchor

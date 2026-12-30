@@ -21,6 +21,8 @@ type graphOutlineDTO struct {
 	*graph.GraphDTO
 	// License replaces the manifest's text with a name and link that are ready to show.
 	License *licenseDTO `json:"license"`
+	// Sources replaces the manifest's list with the ones that are safe to show.
+	Sources []graph.SourceDTO `json:"sources"`
 }
 
 type licenseDTO struct {
@@ -51,7 +53,7 @@ func loadGraph(dir string, _ *http.Request) (*graphDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &graphDTO{Graph: graphOutlineDTO{GraphDTO: g}, ItemCountsByGuide: map[string]int{}}
+	out := &graphDTO{Graph: graphOutlineDTO{GraphDTO: g, Sources: graph.ShownSources(g.Sources)}, ItemCountsByGuide: map[string]int{}}
 	if license := graph.ResolveLicense(g.License); license.Name != "" {
 		out.Graph.License = &licenseDTO{Name: license.Name, URL: license.URL}
 	}

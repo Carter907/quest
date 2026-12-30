@@ -54,6 +54,22 @@ func isWebURL(text string) bool {
 	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Hostname() != ""
 }
 
+// ShownSources returns the sources that are safe to show. Graphs are shown even when they break the rules, so this
+// drops sources without a title and links that aren't web addresses.
+func ShownSources(sources []SourceDTO) []SourceDTO {
+	shown := make([]SourceDTO, 0, len(sources))
+	for _, s := range trimSources(sources) {
+		if s.Title == "" {
+			continue
+		}
+		if !isWebURL(s.URL) {
+			s.URL = ""
+		}
+		shown = append(shown, s)
+	}
+	return shown
+}
+
 func trimSources(sources []SourceDTO) []SourceDTO {
 	trimmed := make([]SourceDTO, 0, len(sources))
 	for _, s := range sources {

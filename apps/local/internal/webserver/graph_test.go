@@ -19,7 +19,7 @@ func demoGraph(t *testing.T) (string, http.Handler) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "library", "My demo")
 	writeFiles(t, dir, map[string]string{
-		"manifest.yaml":            "format: 2\ntitle: Demo\nlicense: MIT\nscopes: [concept]\n",
+		"manifest.yaml":            "format: 3\ntitle: Demo\nlicense: MIT\nsources: [{title: Book, by: Ada}]\nscopes: [concept]\n",
 		"basics/What is a loop.md": "---\nscope: concept\n---\n# Loops\n\n![A loop](images/loop.svg)\n",
 		"basics/images/loop.svg":   "<svg/>",
 		"items.yaml":               "items: [{id: q1, guide_id: What is a loop, type: essay, prompt: Why}]\n",
@@ -38,6 +38,18 @@ func demoGraph(t *testing.T) (string, http.Handler) {
 
 const demoURL = "/api/libraries/open/graphs/My%20demo"
 
+// A graph opens for reading even with mistakes in it, so a link that could run code has to be left out.
+func TestGraphLeavesOutUnsafeSourceLink(t *testing.T) {
+	dir, h := demoGraph(t)
+	writeFiles(t, dir, map[string]string{
+		"manifest.yaml": "format: 3\ntitle: Demo\nsources: [{title: Book, url: \"javascript:alert(1)\"}]\nscopes: [concept]\n",
+	})
+	outline := get[map[string]any](t, h, demoURL)["graph"].(map[string]any)
+	if got := outline["sources"]; !reflect.DeepEqual(got, []any{map[string]any{"title": "Book"}}) {
+		t.Errorf("sources: %v", got)
+	}
+}
+
 func TestGraph(t *testing.T) {
 	_, h := demoGraph(t)
 
@@ -46,6 +58,9 @@ func TestGraph(t *testing.T) {
 	outline := g["graph"].(object)
 	if outline["title"] != "Demo" || outline["license"].(object)["name"] != "MIT" {
 		t.Errorf("graph: %v", outline)
+	}
+	if got := outline["sources"]; !reflect.DeepEqual(got, []any{object{"title": "Book", "by": "Ada"}}) {
+		t.Errorf("sources: %v", got)
 	}
 	if got := outline["guides"].([]any)[0].(object); got["id"] != "What is a loop" || got["folder_path"] != "basics" {
 		t.Errorf("guide outline: %v", got)

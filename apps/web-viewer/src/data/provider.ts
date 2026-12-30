@@ -46,6 +46,7 @@ export class FetchDataProvider implements DataProvider {
     }
     manifest.graph.authors = manifest.graph.authors || [];
     manifest.graph.license = manifest.graph.license || null;
+    manifest.graph.sources = manifest.graph.sources || [];
     manifest.graph.scopes = manifest.graph.scopes || [];
     manifest.graph.tours = manifest.graph.tours || [];
     manifest.graph.guides = manifest.graph.guides || [];

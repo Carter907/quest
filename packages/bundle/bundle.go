@@ -99,6 +99,7 @@ type ManifestGraph struct {
 	Description      string                 `json:"description"`
 	Authors          []string               `json:"authors,omitempty"`
 	License          *ManifestLicense       `json:"license,omitempty"`
+	Sources          []graph.SourceDTO      `json:"sources,omitempty"`
 	Scopes           []string               `json:"scopes"`
 	RelaxedSubguides bool                   `json:"relaxed_subguides"`
 	StrictCoverage   bool                   `json:"strict_coverage"`
@@ -443,6 +444,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			Description:      ws.Graph.Description,
 			Authors:          publishedAuthors(ws.Graph.Authors),
 			License:          publishedLicense(ws.Graph.License),
+			Sources:          graph.ShownSources(ws.Graph.Sources),
 			Scopes:           nonNilStrings(ws.Graph.Scopes),
 			RelaxedSubguides: ws.Graph.RelaxedSubguides,
 			StrictCoverage:   ws.Graph.StrictCoverage,
