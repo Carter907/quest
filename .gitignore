@@ -26,10 +26,13 @@ dist/
 dist-export/
 .vite/
 coverage/
-# This empty file lets quest build before its browser app has been.
+# These empty files let quest build before its browser app and web viewer have been.
 !apps/local/frontend/dist/
 apps/local/frontend/dist/*
 !apps/local/frontend/dist/.keep
+!apps/web-viewer/dist-export/
+apps/web-viewer/dist-export/*
+!apps/web-viewer/dist-export/.keep
 *.tsbuildinfo
 
 # Local QST runtime data

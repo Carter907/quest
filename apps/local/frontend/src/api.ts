@@ -89,6 +89,22 @@ export interface Progress {
   curriculum_checks: Record<string, boolean>;
 }
 
+/** What to show before a graph is shared. Matches apps/local/internal/webserver/share.go. */
+export interface Share {
+  file_name: string;
+  /** Errors stop the download. The other lists are empty if there are any. */
+  errors: string[];
+  warnings: string[];
+  /** Course files that can be included. `size` is in bytes. */
+  materials: { path: string; title: string; size: number }[];
+}
+
+export interface ShareChoices {
+  /** The paths of the course files to include. */
+  materials: string[];
+  allow_search: boolean;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -110,17 +126,29 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function send<T>(path: string, init?: RequestInit): Promise<{ body: T; headers: Headers }> {
+  const res = await getAnswer(path, init);
+  const body = await res.json().catch(() => null);
+  if (body === null) throw failedAnswer(res);
+  return { body: body as T, headers: res.headers };
+}
+
+function failedAnswer(res: Response, message?: string): ApiError {
+  return new ApiError(message || `quest answered with an error (${res.status})`, res.status);
+}
+
+/** Fails with the server's own message if it refuses the request. */
+async function getAnswer(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(path, init);
   } catch {
     throw new Error("Can't reach quest. Check that quest serve is still running.");
   }
-  const body = await res.json().catch(() => null);
-  if (!res.ok || body === null) {
-    throw new ApiError(body?.error || `quest answered with an error (${res.status})`, res.status);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw failedAnswer(res, body?.error);
   }
-  return { body: body as T, headers: res.headers };
+  return res;
 }
 
 function jsonBody(method: string, body: object): RequestInit {
@@ -273,6 +301,16 @@ export class GraphApi {
 
   private noteUrl(id: string): string {
     return `${this.root}/journal/${encodeURIComponent(id)}`;
+  }
+
+  share(): Promise<Share> {
+    return request(`${this.root}/share`);
+  }
+
+  /** Makes a website from the graph, and returns it as a ZIP. */
+  async downloadSite(choices: ShareChoices): Promise<Blob> {
+    const res = await getAnswer(`${this.root}/share`, jsonBody('POST', choices));
+    return res.blob();
   }
 
   /** Gets what the editors need beyond the reader's data. */

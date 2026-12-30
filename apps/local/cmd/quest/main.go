@@ -16,6 +16,7 @@ import (
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/apps/local/internal/mcpserver"
 	"github.com/Carter907/quest/apps/local/internal/webserver"
+	webviewer "github.com/Carter907/quest/apps/web-viewer"
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/workspace"
 
@@ -175,7 +176,7 @@ func runServe(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return webserver.Run(ctx, lib, recent, opened, learnersDir(config), frontend.Files(), *port, os.Stdout)
+	return webserver.Run(ctx, lib, recent, opened, learnersDir(config), frontend.Files(), webviewer.Files(), *port, os.Stdout)
 }
 
 // configDir is the user's private folder for what every library shares.

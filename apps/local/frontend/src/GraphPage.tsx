@@ -10,6 +10,7 @@ import { GraphBackend } from './graphBackend';
 import { watchGraph } from './liveUpdates';
 import ModeSwitch from './ModeSwitch';
 import { graphPath, studioPath } from './routes';
+import ShareButton from './ShareButton';
 import { useMarkOpened } from './useMarkOpened';
 
 configure({ enforceActions: 'never' });
@@ -56,7 +57,12 @@ export default function GraphPage({ library, name }: GraphPageProps) {
   return (
     <Viewer
       store={store}
-      modeSwitch={<EditSwitch name={name} store={store} />}
+      modeSwitch={
+        <>
+          <ShareButton library={library} name={name} />
+          <EditSwitch name={name} store={store} />
+        </>
+      }
       renderEssayDictationSlot={(props) => <EssayDictation client={dictation} {...props} />}
     />
   );

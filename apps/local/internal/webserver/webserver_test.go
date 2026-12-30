@@ -31,6 +31,12 @@ var testApp = fstest.MapFS{
 	"assets/app.js": {Data: []byte("app")},
 }
 
+// testViewer makes the websites that users download.
+var testViewer = fstest.MapFS{
+	"index.html":       {Data: []byte(`<meta name="robots" content="noindex, nofollow" /><script src="./assets/viewer.js"></script>`)},
+	"assets/viewer.js": {Data: []byte("viewer")},
+}
+
 func writeFiles(t *testing.T, root string, files map[string]string) {
 	t.Helper()
 	for name, content := range files {
@@ -65,7 +71,7 @@ func testOpened(t *testing.T) *library.Opened {
 const testLibrary = "open"
 
 func testHandler(t *testing.T, root string) http.Handler {
-	h := newHandler(openTestLibrary(t, root), testRecent(t), testOpened(t), filepath.Join(t.TempDir(), "learners"), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, root), testRecent(t), testOpened(t), filepath.Join(t.TempDir(), "learners"), testApp, testViewer, 4180, testToken)
 	id := libraryID(root)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = strings.Replace(r.URL.Path, "/libraries/"+testLibrary+"/", "/libraries/"+id+"/", 1)
@@ -285,7 +291,7 @@ func TestRun(t *testing.T) {
 	out, in := io.Pipe()
 	stopped := make(chan error, 1)
 	go func() {
-		stopped <- Run(ctx, openTestLibrary(t, root), testRecent(t), testOpened(t), t.TempDir(), testApp, 0, in)
+		stopped <- Run(ctx, openTestLibrary(t, root), testRecent(t), testOpened(t), t.TempDir(), testApp, testViewer, 0, in)
 		_ = in.Close()
 	}()
 
@@ -352,9 +358,12 @@ func TestRun(t *testing.T) {
 	}
 }
 
-func TestRunWithoutApp(t *testing.T) {
-	err := Run(context.Background(), openTestLibrary(t, t.TempDir()), testRecent(t), testOpened(t), t.TempDir(), fstest.MapFS{".keep": {}}, 0, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "make build-local") {
-		t.Errorf("got %v", err)
+func TestRunWithoutBuiltParts(t *testing.T) {
+	missing := fstest.MapFS{".keep": {}}
+	for name, parts := range map[string][2]fstest.MapFS{"app": {missing, testViewer}, "viewer": {testApp, missing}} {
+		err := Run(context.Background(), openTestLibrary(t, t.TempDir()), testRecent(t), testOpened(t), t.TempDir(), parts[0], parts[1], 0, io.Discard)
+		if err == nil || !strings.Contains(err.Error(), "make build-local") {
+			t.Errorf("no %s: got %v", name, err)
+		}
 	}
 }

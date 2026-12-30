@@ -101,7 +101,7 @@ func TestSwitchLibrary(t *testing.T) {
 		"second/demo/One.md":        guide,
 	})
 	first, second := filepath.Join(root, "first"), filepath.Join(root, "second")
-	h := newHandler(openTestLibrary(t, first), testRecent(t), testOpened(t), t.TempDir(), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, first), testRecent(t), testOpened(t), t.TempDir(), testApp, testViewer, 4180, testToken)
 	graphsURL := func(library string) string { return "/api/libraries/" + libraryID(library) + "/graphs" }
 	switchTo := func(path string) *httptest.ResponseRecorder {
 		return send(h, "POST", "/api/library", body(toJSON(t, switchLibraryRequest{Path: path})))
@@ -188,7 +188,7 @@ func TestOpensWithoutSavingRecentFolders(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"file": "x", "next/notes.txt": "x"})
 	recent := library.NewRecent(filepath.Join(root, "file", "recent.json")) // a file can't hold another
-	h := newHandler(openTestLibrary(t, root), recent, testOpened(t), t.TempDir(), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, root), recent, testOpened(t), t.TempDir(), testApp, testViewer, 4180, testToken)
 	next := filepath.Join(root, "next")
 	if w := send(h, "POST", "/api/library", body(toJSON(t, switchLibraryRequest{Path: next}))); w.Code != http.StatusOK {
 		t.Errorf("got %d %q", w.Code, w.Body)

@@ -23,6 +23,7 @@ func exportViewer() fstest.MapFS {
 	return fstest.MapFS{
 		"index.html":    {Data: []byte(viewerIndex)},
 		"assets/app.js": {Data: []byte("viewer")},
+		".keep":         {},
 	}
 }
 

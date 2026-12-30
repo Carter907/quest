@@ -182,7 +182,8 @@ func TestCannotPublishOrCommit(t *testing.T) {
 		names := strings.Fields(line)
 		isWebserver := strings.HasSuffix(names[0], "/apps/local/internal/webserver")
 		for _, name := range names[1:] {
-			network := name == "net" || strings.HasPrefix(name, "net/")
+			// net/url only works with the text of addresses, so it can't reach the network.
+			network := name == "net" || strings.HasPrefix(name, "net/") && name != "net/url"
 			if name == "os/exec" && names[0] != whisper || (network || name == whisper) && !isWebserver {
 				t.Errorf("%s imports %s", names[0], name)
 			}

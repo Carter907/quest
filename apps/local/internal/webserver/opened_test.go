@@ -76,7 +76,7 @@ func TestReadsWithoutSavingOpened(t *testing.T) {
 	writeFiles(t, root, map[string]string{"file": "x", "lib/demo/manifest.yaml": "title: Demo\nscopes: [concept]\n"})
 	opened := library.NewOpened(filepath.Join(root, "file", "opened.json")) // a file can't hold another
 	lib := filepath.Join(root, "lib")
-	h := newHandler(openTestLibrary(t, lib), testRecent(t), opened, t.TempDir(), testApp, 4180, testToken)
+	h := newHandler(openTestLibrary(t, lib), testRecent(t), opened, t.TempDir(), testApp, testViewer, 4180, testToken)
 	graphs := "/api/libraries/" + libraryID(lib) + "/graphs"
 	if w := send(h, "POST", graphs+"/demo/opened"); w.Code != http.StatusInternalServerError {
 		t.Errorf("saving: got %d %q", w.Code, w.Body)

@@ -21,9 +21,10 @@ build-ts:
 build-cli:
 	go build -o apps/web-cli/bin/qst-web ./apps/web-cli/cmd/qst-web
 
-# quest with its browser app, and none of the other frontends
+# quest with the browser app and web viewer that are built into it
 build-local:
 	pnpm --filter @qst/local build
+	pnpm --filter @qst/web-viewer build:export
 	$(MAKE) build-quest
 
 build-quest:

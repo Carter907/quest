@@ -60,7 +60,7 @@ func (b *CompiledBundle) eachSiteFile(opts SiteOptions, write func(name string, 
 	}
 
 	err = fs.WalkDir(opts.Viewer, ".", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || name == "index.html" {
+		if err != nil || entry.IsDir() || name == "index.html" || name == ".keep" { // .keep is only for building quest
 			return err
 		}
 		data, err := fs.ReadFile(opts.Viewer, name)

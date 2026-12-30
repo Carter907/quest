@@ -5,10 +5,12 @@ import { mathliveFontsPlugin } from '@qst/ui/vite/mathliveFontsPlugin';
 
 const devDataTarget = process.env.QST_DEV_DATA_URL || 'http://127.0.0.1:4173';
 
-/** Leaves out the older copies of each font, which only old browsers need. */
-const woff2Only: Plugin = {
-  name: 'woff2-only',
+const exportOnly: Plugin = {
+  name: 'export-only',
   generateBundle(_, bundle) {
+    // Git keeps this file, so that quest can build before the viewer has been.
+    this.emitFile({ type: 'asset', fileName: '.keep', source: '' });
+    // Leave out the older copies of each font, which only old browsers need.
     for (const name of Object.keys(bundle)) {
       if (/\.(woff|ttf)$/.test(name)) delete bundle[name];
     }
@@ -27,7 +29,7 @@ export default defineConfig(({ mode }) => ({
       mountPath: '/assets/mathlive/fonts',
       outSubDir: 'assets/mathlive/fonts'
     }),
-    mode === 'export' && woff2Only
+    mode === 'export' && exportOnly
   ],
   server: {
     fs: {

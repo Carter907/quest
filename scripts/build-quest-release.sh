@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Builds the downloads of quest for every system into apps/local/bin/release/. Run "make build-local" first, because
-# the browser app is built into the program.
+# the browser app and web viewer are built into the program.
 #
 # Usage:
 #   ./scripts/build-quest-release.sh <version>
@@ -14,10 +14,12 @@ fi
 version="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if [[ ! -f apps/local/frontend/dist/index.html ]]; then
-  echo 'error: the browser app is missing, so run "make build-local" first' >&2
-  exit 1
-fi
+for built in apps/local/frontend/dist apps/web-viewer/dist-export; do
+  if [[ ! -f "$built/index.html" ]]; then
+    echo "error: $built is missing, so run \"make build-local\" first" >&2
+    exit 1
+  fi
+done
 
 out="$PWD/apps/local/bin/release"
 rm -rf "$out"

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"strings"
 	"time"
@@ -21,6 +22,8 @@ import (
 type openLibrary struct {
 	library *library.Library
 	opened  *library.Opened
+	// viewer shows the graph in the websites that users download.
+	viewer fs.FS
 	// id is part of the address of every graph. It keeps a page that is still open from an earlier library away from a
 	// graph with the same name in this one.
 	id  string
@@ -35,8 +38,8 @@ func libraryID(root string) string {
 	return fmt.Sprintf("%x", hash[:8])
 }
 
-func newOpenLibrary(lib *library.Library, opened *library.Opened) *openLibrary {
-	l := &openLibrary{library: lib, opened: opened, id: libraryID(lib.Root()), closed: make(chan struct{})}
+func newOpenLibrary(lib *library.Library, opened *library.Opened, viewer fs.FS) *openLibrary {
+	l := &openLibrary{library: lib, opened: opened, viewer: viewer, id: libraryID(lib.Root()), closed: make(chan struct{})}
 	api := http.NewServeMux()
 	api.HandleFunc("GET /graphs", l.getGraphs)
 	api.HandleFunc("POST /graphs", l.createGraph)
@@ -59,6 +62,8 @@ func newOpenLibrary(lib *library.Library, opened *library.Opened) *openLibrary {
 	api.HandleFunc("POST /graphs/{graph}/journal/{entry}/delete", editGraph(l, deleteJournalEntry))
 	api.HandleFunc("GET /graphs/{graph}/manifest", serveGraph(l, loadManifest))
 	api.HandleFunc("GET /graphs/{graph}/problems", serveGraph(l, loadProblems))
+	api.HandleFunc("GET /graphs/{graph}/share", serveGraph(l, loadShare))
+	api.HandleFunc("POST /graphs/{graph}/share", l.downloadSite)
 	api.HandleFunc("GET /graphs/{graph}/stats", serveGraph(l, loadStats))
 	api.HandleFunc("GET /graphs/{graph}/folders", serveGraph(l, loadFolders))
 	api.HandleFunc("GET /graphs/{graph}/quizzes", serveGraph(l, loadQuizList))
@@ -151,7 +156,7 @@ func (s *server) switchLibrary(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	next := newOpenLibrary(lib, s.opened)
+	next := newOpenLibrary(lib, s.opened, s.viewer)
 	if next.id != s.current.Load().id {
 		close(s.current.Swap(next).closed)
 	}

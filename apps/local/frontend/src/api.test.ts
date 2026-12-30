@@ -103,4 +103,19 @@ describe('GraphApi', () => {
     await new GraphApi('lib1', 'Maps/PostGIS').markOpened();
     expect(requests).toEqual([['POST', '/api/libraries/lib1/graphs/Maps%2FPostGIS/opened']]);
   });
+
+  it('downloads a website, or explains why it cannot', async () => {
+    let sent: unknown;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      sent = [init?.method, url, JSON.parse(String(init?.body))];
+      return new Response('zip');
+    });
+    const api = new GraphApi('lib1', 'Maps/PostGIS');
+    const choices = { materials: ['.materials/a b.pdf'], allow_search: true };
+    expect(await (await api.downloadSite(choices)).text()).toBe('zip');
+    expect(sent).toEqual(['POST', '/api/libraries/lib1/graphs/Maps%2FPostGIS/share', choices]);
+
+    answer('{"error":"The graph has errors now."}', 409);
+    await expect(api.downloadSite(choices)).rejects.toThrow('The graph has errors now.');
+  });
 });

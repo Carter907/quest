@@ -16,6 +16,7 @@ import { dictation } from './dictation';
 import type { GraphPageProps } from './GraphPage';
 import ModeSwitch from './ModeSwitch';
 import { graphPath, studioPath } from './routes';
+import ShareButton from './ShareButton';
 import { ServerClient } from './studioClient';
 import { currentRoute, leaveEditor, openRoute } from './studioRoute';
 import { useMarkOpened } from './useMarkOpened';
@@ -113,6 +114,17 @@ const StudioPage = observer(function StudioPage({ library, name }: GraphPageProp
           </button>
         )}
       </nav>
+      {store.graph && (
+        <ShareButton
+          library={library}
+          name={name}
+          before={(open) => void store.runAfterSaving('share the graph', open)}
+          onShowErrors={() => store.openHealthDrawer('issues')}
+          // The bar has no room for it in narrower windows, where the reader still has it.
+          className="hidden min-[1080px]:inline-flex"
+          labelClassName="hidden min-[1280px]:inline"
+        />
+      )}
       <ModeSwitch
         mode="edit"
         otherUrl={addBasePath(buildRouteUrl(currentRoute(store)), graphPath(name))}
