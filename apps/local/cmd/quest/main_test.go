@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -89,6 +90,19 @@ func TestVersion(t *testing.T) {
 	out, err := questCommand(t, "version").Output()
 	if err != nil || strings.TrimSpace(string(out)) != version() || version() == "" {
 		t.Errorf("printed %q, %v, want %q", out, err, version())
+	}
+}
+
+func TestModuleVersion(t *testing.T) {
+	for recorded, want := range map[string]string{
+		"v0.4.0":      "0.4.0",
+		"v0.4.0-rc.1": "0.4.0-rc.1",
+		"(devel)":     "(devel)",
+	} {
+		info := &debug.BuildInfo{Main: debug.Module{Version: recorded}}
+		if got := moduleVersion(info); got != want {
+			t.Errorf("moduleVersion(%q) = %q, want %q", recorded, got, want)
+		}
 	}
 }
 

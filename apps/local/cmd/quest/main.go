@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"syscall"
 
 	"github.com/Carter907/quest/apps/local/frontend"
@@ -197,7 +198,12 @@ func version() string {
 		return release
 	}
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		return info.Main.Version
+		return moduleVersion(info)
 	}
 	return "unknown"
+}
+
+// moduleVersion is the version that Go recorded for a source build, written like the version of a download.
+func moduleVersion(info *debug.BuildInfo) string {
+	return strings.TrimPrefix(info.Main.Version, "v")
 }
