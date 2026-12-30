@@ -14,6 +14,14 @@ export namespace graph {
     data_path?: string;
   }
 
+  /** A work that a graph is based on. */
+  export interface SourceDTO {
+    title: string;
+    by?: string;
+    url?: string;
+    note?: string;
+  }
+
   export interface TourDTO {
     name: string;
     guides: string[];
@@ -370,7 +378,7 @@ export namespace curriculum {
 export interface BundleGraphDTO extends graph.GraphDTO {
   authors: string[];
   license: { name: string; url?: string } | null;
-  sources: { title: string; by?: string; url?: string; note?: string }[];
+  sources: graph.SourceDTO[];
 }
 
 /** What the viewer needs to know about a graph before it opens a guide. */

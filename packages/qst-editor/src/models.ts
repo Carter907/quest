@@ -13,6 +13,7 @@ export type { practice } from '@qst/ui/models';
 export namespace graph {
   export type SubGuideDTO = uiGraph.SubGuideDTO;
   export type TourDTO = uiGraph.TourDTO;
+  export type SourceDTO = uiGraph.SourceDTO;
 
   export interface GuideSummaryDTO extends uiGraph.GuideSummaryDTO {
     folder_path: string;
@@ -23,6 +24,7 @@ export namespace graph {
   export interface GraphDTO extends uiGraph.GraphDTO {
     authors: string[];
     license: string;
+    sources: SourceDTO[];
     manifest_file: string;
     manifest_revision: string;
     guides: GuideSummaryDTO[];
@@ -80,6 +82,7 @@ export namespace graph {
     description: string;
     authors?: string[];
     license?: string;
+    sources?: SourceDTO[];
     scopes: string[];
     relaxed_subguides: boolean;
     strict_coverage: boolean;

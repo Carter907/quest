@@ -99,6 +99,7 @@ export default function NewGraphModal({
         description: draft.description.trim(),
         authors: draft.authors,
         license: draft.license,
+        sources: draft.sources,
         scopes: draft.scopes,
         relaxed_subguides: draft.relaxed_subguides,
         strict_coverage: draft.strict_coverage,

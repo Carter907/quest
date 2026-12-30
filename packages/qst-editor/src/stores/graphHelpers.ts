@@ -1,10 +1,13 @@
 import type { graph, workspace } from '../models';
 
+export type SourceDraft = Required<graph.SourceDTO>;
+
 export interface ManifestDraft {
   title: string;
   description: string;
   authors: string[];
   license: string;
+  sources: SourceDraft[];
   scopes: string[];
   relaxed_subguides: boolean;
   strict_coverage: boolean;
@@ -43,6 +46,7 @@ export function defaultManifestDraft(title = '', description = ''): ManifestDraf
     description,
     authors: [],
     license: '',
+    sources: [],
     scopes: ['definition', 'description', 'explanation', 'lesson'],
     relaxed_subguides: false,
     strict_coverage: false,
@@ -57,6 +61,12 @@ export function manifestDraftFromGraph(g: graph.GraphDTO): ManifestDraft {
     description: g.description || '',
     authors: [...(g.authors || [])],
     license: g.license || '',
+    sources: (g.sources || []).map((s) => ({
+      title: s.title || '',
+      by: s.by || '',
+      url: s.url || '',
+      note: s.note || ''
+    })),
     scopes: [...(g.scopes || [])],
     relaxed_subguides: Boolean(g.relaxed_subguides),
     strict_coverage: Boolean(g.strict_coverage),
@@ -66,6 +76,11 @@ export function manifestDraftFromGraph(g: graph.GraphDTO): ManifestDraft {
       guides: [...(t.guides || [])]
     }))
   };
+}
+
+/** The sources to save. One with text but no title is kept, so that saving reports it. */
+export function filledSources(sources: SourceDraft[]): SourceDraft[] {
+  return sources.filter((s) => [s.title, s.by, s.url, s.note].some((text) => text.trim()));
 }
 
 export function slugifyFolderName(title: string): string {
@@ -311,6 +326,12 @@ export function manifestDraftEquals(a: ManifestDraft, b: ManifestDraft): boolean
   if (a.authors.length !== b.authors.length) return false;
   for (let i = 0; i < a.authors.length; i++) {
     if (a.authors[i] !== b.authors[i]) return false;
+  }
+  if (a.sources.length !== b.sources.length) return false;
+  for (let i = 0; i < a.sources.length; i++) {
+    const x = a.sources[i];
+    const y = b.sources[i];
+    if (x.title !== y.title || x.by !== y.by || x.url !== y.url || x.note !== y.note) return false;
   }
   if (a.scopes.length !== b.scopes.length) return false;
   for (let i = 0; i < a.scopes.length; i++) {

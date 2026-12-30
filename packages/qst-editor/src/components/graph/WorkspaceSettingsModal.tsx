@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStudio } from '../useStudio';
+import SourcesEditor from './SourcesEditor';
 import {
+  filledSources,
   manifestDraftEquals,
   manifestDraftFromGraph,
   moveArrayItem,
@@ -158,6 +160,7 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
         description: draft.description.trim(),
         authors: draft.authors.map((name) => name.trim()).filter(Boolean),
         license: draft.license.trim(),
+        sources: filledSources(draft.sources),
         scopes: draft.scopes,
         relaxed_subguides: draft.relaxed_subguides,
         strict_coverage: draft.strict_coverage,
@@ -322,6 +325,14 @@ const WorkspaceSettingsModal = observer(function WorkspaceSettingsModal() {
                 </span>
               </div>
             </div>
+
+            <SourcesEditor
+              sources={draft.sources}
+              onChange={(sources) => {
+                setDraft((prev) => (prev ? { ...prev, sources } : prev));
+                clearErrors();
+              }}
+            />
 
             {/* Scope Ladder */}
             <div className="flex flex-col gap-1.5">

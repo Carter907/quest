@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultManifestDraft,
+  filledSources,
   formatGuideIssueTooltip,
   formatRenameImpactDetail,
   getFolderIssueSummary,
@@ -21,6 +22,7 @@ describe('graphHelpers', () => {
     expect(d.description).toBe('Core systems');
     expect(d.authors).toEqual([]);
     expect(d.license).toBe('');
+    expect(d.sources).toEqual([]);
     expect(d.scopes).toEqual(['definition', 'description', 'explanation', 'lesson']);
     expect(d.require_subguides).toBe(true);
     expect(d.relaxed_subguides).toBe(false);
@@ -163,6 +165,27 @@ describe('graphHelpers', () => {
     const empty = manifestDraftFromGraph({ title: 'Intro' } as graph.GraphDTO);
     expect(empty.authors).toEqual([]);
     expect(empty.license).toBe('');
+  });
+
+  it('tracks edits to sources', () => {
+    const g = { title: 'Intro', sources: [{ title: 'Book', by: 'Ada' }] } as graph.GraphDTO;
+    const saved = manifestDraftFromGraph(g);
+    const book = { title: 'Book', by: 'Ada', url: '', note: '' };
+    expect(saved.sources).toEqual([book]);
+
+    expect(manifestDraftEquals(saved, { ...saved, sources: [{ ...book }] })).toBe(true);
+    expect(manifestDraftEquals(saved, { ...saved, sources: [] })).toBe(false);
+    for (const field of ['title', 'by', 'url', 'note']) {
+      const sources = [{ ...book, [field]: 'changed' }];
+      expect(manifestDraftEquals(saved, { ...saved, sources })).toBe(false);
+    }
+    expect(manifestDraftFromGraph({ title: 'Intro' } as graph.GraphDTO).sources).toEqual([]);
+  });
+
+  it('saves every source that has any text', () => {
+    const blank = { title: ' ', by: '', url: '', note: '' };
+    const untitled = { ...blank, url: 'https://example.com' };
+    expect(filledSources([blank, untitled])).toEqual([untitled]);
   });
 
   it('formats concise rename impact summaries and deduplicates guide/curriculum refs', () => {

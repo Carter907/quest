@@ -157,12 +157,14 @@ func TestEditSettings(t *testing.T) {
 	license := "CC-BY-4.0"
 	edit := graph.ManifestInputDTO{
 		Title: "New title", Description: "About loops", License: &license, Scopes: []string{"concept"},
+		Sources:      []graph.SourceDTO{{Title: "Notes", URL: "https://example.com"}},
 		Tours:        []graph.TourDTO{{Name: "Start", Guides: []string{"What is a loop"}}},
 		BaseRevision: get[graph.GraphDTO](t, h, demoURL+"/manifest").ManifestRevision,
 	}
 	saved := sendEdit(t, h, "PUT", demoURL+"/manifest", edit)
 	got := get[graph.GraphDTO](t, h, demoURL+"/manifest")
-	if !saved.Saved || got.Title != "New title" || got.License != license || !reflect.DeepEqual(got.Tours, edit.Tours) {
+	if !saved.Saved || got.Title != "New title" || got.License != license || !reflect.DeepEqual(got.Tours, edit.Tours) ||
+		!reflect.DeepEqual(got.Sources, edit.Sources) {
 		t.Errorf("save: %+v, then %+v", saved, got)
 	}
 	if saved.Graph.ManifestRevision != got.ManifestRevision {
