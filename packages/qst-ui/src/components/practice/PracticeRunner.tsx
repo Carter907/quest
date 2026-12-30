@@ -181,7 +181,7 @@ const PracticeRunner = observer(function PracticeRunner() {
             )}
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
+          <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-3.5">
             <div className="flex flex-col gap-[5px] bg-card border border-border rounded-[5px] px-2.5 py-[9px]">
               <div className="flex justify-between items-center">
                 <span className="field-label">Mastery</span>
@@ -358,7 +358,7 @@ const PracticeRunner = observer(function PracticeRunner() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-[11px]">
+        <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-[11px]">
           <div className="flex items-center justify-between gap-1.5">
             {studio.practice.practiceScope !== 'guide' && card.guide_id && (
               <span
@@ -586,7 +586,7 @@ const PracticeRunner = observer(function PracticeRunner() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
+      <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-3.5">
         <div className="flex flex-col gap-[3px]">
           <span className="text-[9px] font-bold uppercase tracking-[0.6px] text-dim">
             Practice Complete

@@ -119,7 +119,7 @@ const CurriculumInspector = observer(function CurriculumInspector({
       ) : editorSlot ? (
         editorSlot
       ) : studio.layout.activeCurriculumTab === 'overview' ? (
-        <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+        <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-3">
           {/* Track Summary Card */}
           <div className="bg-card border border-border rounded-[2px] px-3 py-2.5 flex flex-col gap-1.5 min-w-0">
             <div className="flex items-start justify-between gap-2 min-w-0">
@@ -243,7 +243,7 @@ const CurriculumInspector = observer(function CurriculumInspector({
           )}
         </div>
       ) : studio.layout.activeCurriculumTab === 'resources' ? (
-        <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-4">
           {detail.resources.primary_spine.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <span className="field-label">Primary Spine</span>
@@ -322,7 +322,7 @@ const CurriculumInspector = observer(function CurriculumInspector({
           ))}
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+        <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-col gap-0.5">
               <span className="field-label">Capstone Sign-Off</span>

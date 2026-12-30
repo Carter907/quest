@@ -54,6 +54,9 @@
 }
 
 :root {
+  /* Kept clear at the bottom of the page, for a host's badge in the bottom right corner. */
+  --corner-space: 0px;
+
   /* Nested Blueprint Map surface depth steps & edge stroke */
   --blueprint-depth-0: #1a1d22;
   --blueprint-depth-1: #20242b;

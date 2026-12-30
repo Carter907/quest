@@ -431,7 +431,7 @@ const CurriculumView = observer(function CurriculumView({
 
       {/* Scrollable Active Unit Body */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0">
-        <div className="max-w-[820px] mx-auto px-6 py-6 flex flex-col gap-6">
+        <div className="max-w-[820px] mx-auto px-6 pt-6 pb-[calc(24px+var(--corner-space))] flex flex-col gap-6">
           {/* Pinned Goal Callout */}
           {unit.goal && (
             <div className="bg-surface border border-border border-l-2 border-l-accent/60 rounded-[6px] px-4 py-3 text-[13px] text-body leading-relaxed">

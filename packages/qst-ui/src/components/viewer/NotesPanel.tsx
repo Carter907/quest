@@ -217,7 +217,7 @@ const NotesPanel = observer(function NotesPanel({ notes }: { notes: NotesStore }
   const groups = notes.groups;
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+    <div className="flex-1 overflow-y-auto p-3 pb-[calc(12px+var(--corner-space))] flex flex-col gap-3">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <div className="editorial-tab-group" role="group" aria-label="Which notes to show">
           {(['guide', 'all'] as const).map((view) => (

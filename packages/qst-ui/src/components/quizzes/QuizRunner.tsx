@@ -99,7 +99,7 @@ const QuizRunnerContent = observer(function QuizRunnerContent() {
 
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
-        <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-10 flex flex-col justify-start">
+        <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-[calc(40px+var(--corner-space))] flex flex-col justify-start">
           <div className="bg-surface border border-border rounded-[2px] px-6 py-[22px] flex flex-col gap-4">
             <div className="flex justify-between items-start gap-3">
               <div className="flex flex-col gap-1.5 min-w-0">
@@ -270,7 +270,7 @@ const QuizRunnerContent = observer(function QuizRunnerContent() {
 
     return (
       <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
-        <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-10 flex flex-col justify-start">
+        <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-[calc(40px+var(--corner-space))] flex flex-col justify-start">
           {card && (() => {
             const qType = card.type || 'multiple_choice';
             return (
@@ -514,7 +514,7 @@ const QuizRunnerContent = observer(function QuizRunnerContent() {
 
   return (
     <main className="flex-1 h-full overflow-y-auto bg-primary flex flex-col">
-      <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-10 flex flex-col justify-start">
+      <div className="flex-1 w-full max-w-[700px] mx-auto px-6 pt-7 pb-[calc(40px+var(--corner-space))] flex flex-col justify-start">
         <div className="bg-surface border border-border rounded-[6px] px-6 py-[22px] flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-bold uppercase tracking-[0.6px] text-dim">

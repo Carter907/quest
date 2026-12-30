@@ -1384,7 +1384,7 @@ const MetroMapView = observer(function MetroMapView({
         {/* Bottom-right Compact Legend */}
         <div
           data-blueprint-interactive="true"
-          className="hidden sm:flex items-center gap-3 absolute bottom-3 right-3 bg-surface/92 border border-border rounded-[2px] px-2.5 py-1.5 text-[10px] text-muted shadow-[var(--shadow-float)] pointer-events-none"
+          className="hidden sm:flex items-center gap-3 absolute bottom-[calc(12px+var(--corner-space))] right-3 bg-surface/92 border border-border rounded-[2px] px-2.5 py-1.5 text-[10px] text-muted shadow-[var(--shadow-float)] pointer-events-none"
         >
           <div className="flex items-center gap-1.5">
             <span className="font-mono text-silver">→</span>

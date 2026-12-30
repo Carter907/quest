@@ -25,7 +25,7 @@ const Welcome = observer(function Welcome() {
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-primary">
-      <div className="max-w-[576px] mx-auto px-4 py-10 sm:py-16">
+      <div className="max-w-[576px] mx-auto px-4 pt-10 sm:pt-16 pb-[calc(40px+var(--corner-space))] sm:pb-[calc(64px+var(--corner-space))]">
         {studio.options.libraryUrl && (
           <a
             href={studio.options.libraryUrl}
