@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"mime"
 	"os"
 	"path/filepath"
@@ -167,7 +166,15 @@ type CompiledBundle struct {
 	ReleaseHash string
 	Manifest    Manifest
 	Files       map[string]CompiledFile // keyed by CompiledFile.Path
+	Materials   []Material              // every usable course file that a curriculum lists, even if left out
 	Warnings    []string
+}
+
+// Material is a course file that a curriculum lists, such as a PDF.
+type Material struct {
+	Path  string // Forward-slash path in the graph's folder (e.g. ".materials/week-1.pdf")
+	Title string // From the first curriculum that lists it
+	Size  int64
 }
 
 // SortedFiles returns all compiled files in deterministic lexicographical path order.
@@ -197,6 +204,8 @@ func (b *CompiledBundle) TotalSize() int64 {
 type CompileOptions struct {
 	// Now overrides the manifest built_at timestamp (defaults to time.Now().UTC()).
 	Now func() time.Time
+	// IncludeMaterial reports whether to include a course file, by its Material.Path. Nil includes them all.
+	IncludeMaterial func(path string) bool
 }
 
 // Compile reads a qst workspace directory and builds a deterministic split-JSON CompiledBundle.
@@ -352,6 +361,8 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	}
 	curriculumSlugs := assignUniqueSlugs(curriculumIDs)
 
+	var materials []Material
+	seenMaterials := make(map[string]bool)
 	manifestCurriculums := make([]ManifestCurriculumSummary, 0, len(curriculumList))
 	for i := range curriculumList {
 		c := curriculumList[i]
@@ -365,12 +376,17 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			}
 			for mi := range c.Units[ui].Materials {
 				m := &c.Units[ui].Materials[mi]
-				dataPath, ok, warn := bundleCurriculumMaterial(absRoot, m.Path, files)
+				material, dataPath, warn := bundleCurriculumMaterial(absRoot, m.Path, opts.IncludeMaterial, files)
 				if warn != "" {
 					media.warnings = append(media.warnings, warn)
 				}
-				m.Exists = ok
+				m.Exists = dataPath != ""
 				m.DataPath = dataPath
+				if material.Path != "" && !seenMaterials[material.Path] {
+					seenMaterials[material.Path] = true
+					material.Title = m.Title
+					materials = append(materials, material)
+				}
 			}
 		}
 
@@ -458,15 +474,16 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		ReleaseHash: releaseHash,
 		Manifest:    manifest,
 		Files:       files,
+		Materials:   materials,
 		Warnings:    media.warnings,
 	}, nil
 }
 
 // WriteOptions controls how a CompiledBundle is emitted to disk.
 type WriteOptions struct {
-	// Standalone merges ViewerDir into outDir and places data files under outDir/data/.
+	// Standalone writes a website that works in any folder, as WriteZip does.
 	Standalone bool
-	// ViewerDir is the path to the built React viewer dist directory (required when Standalone is true).
+	// ViewerDir is the path to the viewer's export build (required when Standalone is true).
 	ViewerDir string
 	// Clean removes outDir before writing when true.
 	Clean bool
@@ -475,14 +492,16 @@ type WriteOptions struct {
 // WriteToDir writes the compiled bundle to outDir.
 // In data-only mode (Standalone == false), files are written directly under outDir (manifest.json, guides/*, ...).
 // In standalone mode (Standalone == true), ViewerDir is copied to outDir and data files are written under outDir/data/.
+// Search engines are asked not to list it.
 func (b *CompiledBundle) WriteToDir(outDir string, opts WriteOptions) error {
+	var site SiteOptions
 	if opts.Standalone {
 		if strings.TrimSpace(opts.ViewerDir) == "" {
-			return fmt.Errorf("standalone export requires a viewer dist directory (--viewer-dir)")
+			return fmt.Errorf("standalone export requires the viewer's export build (--viewer-dir)")
 		}
-		indexPath := filepath.Join(opts.ViewerDir, "index.html")
-		if _, err := os.Stat(indexPath); err != nil {
-			return fmt.Errorf("viewer dist directory %q is missing index.html: %w", opts.ViewerDir, err)
+		site = SiteOptions{Viewer: os.DirFS(opts.ViewerDir)}
+		if _, err := siteIndex(site); err != nil {
+			return fmt.Errorf("viewer directory %q: %w", opts.ViewerDir, err)
 		}
 	}
 
@@ -495,20 +514,18 @@ func (b *CompiledBundle) WriteToDir(outDir string, opts WriteOptions) error {
 		return fmt.Errorf("create output dir: %w", err)
 	}
 
-	dataRoot := outDir
-	if opts.Standalone {
-		if err := copyDir(opts.ViewerDir, outDir); err != nil {
-			return fmt.Errorf("copy viewer assets: %w", err)
-		}
-		dataRoot = filepath.Join(outDir, "data")
-	}
-
-	for _, f := range b.SortedFiles() {
-		dest := filepath.Join(dataRoot, filepath.FromSlash(f.Path))
+	write := func(name string, data []byte) error {
+		dest := filepath.Join(outDir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
-			return fmt.Errorf("create dir for %s: %w", f.Path, err)
+			return err
 		}
-		if err := os.WriteFile(dest, f.Data, 0644); err != nil {
+		return os.WriteFile(dest, data, 0644)
+	}
+	if opts.Standalone {
+		return b.eachSiteFile(site, write)
+	}
+	for _, f := range b.SortedFiles() {
+		if err := write(f.Path, f.Data); err != nil {
 			return fmt.Errorf("write %s: %w", f.Path, err)
 		}
 	}
@@ -661,33 +678,6 @@ func sanitizeSlug(id string) string {
 	return s
 }
 
-func copyDir(srcDir string, dstDir string) error {
-	return filepath.WalkDir(srcDir, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		rel, err := filepath.Rel(srcDir, path)
-		if err != nil {
-			return err
-		}
-		if rel == "." {
-			return nil
-		}
-		target := filepath.Join(dstDir, rel)
-		if d.IsDir() {
-			return os.MkdirAll(target, 0755)
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-			return err
-		}
-		return os.WriteFile(target, data, 0644)
-	})
-}
-
 // publishedAuthors drops blank names, because compiling doesn't enforce the graph rules.
 func publishedAuthors(authors []string) []string {
 	var names []string
@@ -728,41 +718,58 @@ func nonNilTours(s []graph.TourDTO) []graph.TourDTO {
 	return s
 }
 
-func bundleCurriculumMaterial(absRoot string, rawPath string, files map[string]CompiledFile) (string, bool, string) {
+// bundleCurriculumMaterial finds a course file and adds it to files if include allows it. The returned material has no
+// path if the file can't be used. The data path is empty if the file was left out.
+func bundleCurriculumMaterial(
+	absRoot string,
+	rawPath string,
+	include func(path string) bool,
+	files map[string]CompiledFile,
+) (material Material, dataPath string, warning string) {
 	trimmed := strings.TrimSpace(rawPath)
 	if trimmed == "" {
-		return "", false, ""
+		return Material{}, "", ""
 	}
 
 	targetReal, err := curriculum.ValidateMaterialPathWithExts(absRoot, trimmed, allowedMaterialExtensions)
 	if err != nil {
-		return "", false, fmt.Sprintf("curriculum material %q skipped: %v", rawPath, err)
+		return Material{}, "", fmt.Sprintf("curriculum material %q skipped: %v", rawPath, err)
 	}
 
-	data, err := os.ReadFile(targetReal)
+	info, err := os.Stat(targetReal)
 	if err != nil {
-		return "", false, fmt.Sprintf("curriculum material %q unreadable: %v", rawPath, err)
+		return Material{}, "", fmt.Sprintf("curriculum material %q unreadable: %v", rawPath, err)
 	}
 
 	rootReal, err := filepath.EvalSymlinks(filepath.Clean(absRoot))
 	if err != nil {
-		return "", false, fmt.Sprintf("curriculum material %q failed to resolve workspace root: %v", rawPath, err)
+		return Material{}, "", fmt.Sprintf("curriculum material %q failed to resolve workspace root: %v", rawPath, err)
 	}
 	rel, err := filepath.Rel(rootReal, targetReal)
 	if err != nil {
-		return "", false, fmt.Sprintf("curriculum material %q failed to compute relative path: %v", rawPath, err)
+		return Material{}, "", fmt.Sprintf("curriculum material %q failed to compute relative path: %v", rawPath, err)
+	}
+
+	relSlash := filepath.ToSlash(rel)
+	material = Material{Path: relSlash, Size: info.Size()}
+	if include != nil && !include(relSlash) {
+		return material, "", ""
+	}
+
+	data, err := os.ReadFile(targetReal)
+	if err != nil {
+		return Material{}, "", fmt.Sprintf("curriculum material %q unreadable: %v", rawPath, err)
 	}
 
 	// Strip leading dot from directory segments like ".materials/" or ".references/" so R2/data paths stay clean.
-	relSlash := filepath.ToSlash(rel)
 	if strings.HasPrefix(relSlash, ".materials/") {
 		relSlash = strings.TrimPrefix(relSlash, ".materials/")
 	} else if strings.HasPrefix(relSlash, ".references/") {
 		relSlash = "references/" + strings.TrimPrefix(relSlash, ".references/")
 	}
-	dataPath := "materials/" + relSlash
+	dataPath = "materials/" + relSlash
 	if _, exists := files[dataPath]; !exists {
 		addCompiledFile(files, dataPath, data)
 	}
-	return dataPath, true, ""
+	return material, dataPath, ""
 }

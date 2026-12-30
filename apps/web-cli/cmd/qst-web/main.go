@@ -113,8 +113,8 @@ Run "qst-web <command> -h" for command-specific flags.`)
 func runBuild(args []string) error {
 	fs := flag.NewFlagSet("build", flag.ContinueOnError)
 	outDir := fs.String("out", "./dist", "Output directory for compiled bundle")
-	standalone := fs.Bool("standalone", false, "Merge built React viewer assets with /data/* for standalone static hosting")
-	viewerDir := fs.String("viewer-dir", "", "Path to built viewer dist directory (auto-detected if omitted in --standalone mode)")
+	standalone := fs.Bool("standalone", false, "Write a website that works in any folder of any static host")
+	viewerDir := fs.String("viewer-dir", "", "Path to the viewer's export build (auto-detected if omitted in --standalone mode)")
 	clean := fs.Bool("clean", true, "Remove existing output directory before writing")
 
 	workspaceDir, flagArgs := splitLeadingPositional(args)
@@ -125,12 +125,12 @@ func runBuild(args []string) error {
 		workspaceDir = fs.Arg(0)
 	}
 	if workspaceDir == "" {
-		return errors.New("usage: qst-web build <workspace-dir> [--out ./dist] [--standalone] [--viewer-dir ./apps/web-viewer/dist]")
+		return errors.New("usage: qst-web build <workspace-dir> [--out ./dist] [--standalone] [--viewer-dir ./apps/web-viewer/dist-export]")
 	}
 
 	resolvedViewerDir := *viewerDir
 	if *standalone && resolvedViewerDir == "" {
-		resolvedViewerDir = detectViewerDistDir()
+		resolvedViewerDir = detectViewerDir("dist-export")
 	}
 
 	compiled, err := bundle.Compile(workspaceDir, bundle.CompileOptions{})
@@ -181,7 +181,7 @@ func runDev(args []string) error {
 
 	resolvedViewerDir := *viewerDir
 	if resolvedViewerDir == "" {
-		resolvedViewerDir = detectViewerDistDir()
+		resolvedViewerDir = detectViewerDir("dist")
 	}
 
 	srv, err := devserver.New(devserver.Options{
@@ -724,11 +724,12 @@ func splitLeadingPositional(args []string) (string, []string) {
 	return "", args
 }
 
-func detectViewerDistDir() string {
+// detectViewerDir finds one of the viewer's builds, "dist" or "dist-export", from a folder of this repository.
+func detectViewerDir(build string) string {
 	candidates := []string{
-		filepath.Join("apps", "web-viewer", "dist"),
-		filepath.Join("..", "web-viewer", "dist"),
-		filepath.Join("..", "..", "apps", "web-viewer", "dist"),
+		filepath.Join("apps", "web-viewer", build),
+		filepath.Join("..", "web-viewer", build),
+		filepath.Join("..", "..", "apps", "web-viewer", build),
 	}
 	for _, c := range candidates {
 		if _, err := os.Stat(filepath.Join(c, "index.html")); err == nil {

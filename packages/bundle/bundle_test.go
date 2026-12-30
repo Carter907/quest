@@ -296,7 +296,7 @@ func TestWriteToDirDataOnlyAndStandalone(t *testing.T) {
 
 	// 2. Standalone export
 	viewerDir := filepath.Join(t.TempDir(), "viewer-dist")
-	writeFile(t, filepath.Join(viewerDir, "index.html"), "<!doctype html><html><body>Viewer</body></html>")
+	writeFile(t, filepath.Join(viewerDir, "index.html"), viewerIndex)
 	writeFile(t, filepath.Join(viewerDir, "assets", "app.js"), "console.log('viewer');")
 
 	standaloneOut := filepath.Join(t.TempDir(), "standalone-out")
