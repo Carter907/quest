@@ -55,7 +55,7 @@ func New(lib *library.Library, learnersDir string, version string) *mcp.Server {
 	)
 	addReadTool(m, "list_graphs", "List graphs", "List every graph in the library with its title and size.", s.listGraphs)
 	addReadTool(m, "read_graph", "Read a graph's outline",
-		"Get a graph's settings, style guide, plans, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
+		"Get a graph's settings, sources, style guide, plans, tours, quizzes and curriculums, and how its guides are linked. Use read_guides for the text of guides.", s.readGraph)
 	addReadTool(m, "read_guides", "Read guides",
 		fmt.Sprintf("Get the full text of up to %d guides from one graph.", maxGuides), s.readGuides)
 	addReadTool(m, "read_plan", "Read a plan", "Get the full text of one of a graph's plans, and which of its guides the user has approved.", s.readPlan)
@@ -166,22 +166,23 @@ type studyFile struct {
 }
 
 type readGraphOutput struct {
-	Title            string          `json:"title"`
-	Description      string          `json:"description,omitempty"`
-	Scopes           []string        `json:"scopes" jsonschema:"smallest to largest"`
-	RelaxedSubguides bool            `json:"relaxed_subguides"`
-	RequireSubguides bool            `json:"require_subguides"`
-	StrictCoverage   bool            `json:"strict_coverage"`
-	Authors          []string        `json:"authors,omitempty"`
-	License          string          `json:"license,omitempty"`
-	ManifestRevision string          `json:"manifest_revision" jsonschema:"identifies this version of the settings and tours"`
-	StyleGuide       string          `json:"style_guide,omitempty" jsonschema:"the graph's own rules, which win over a shared teaching style"`
-	Guides           []guideOutline  `json:"guides"`
-	Plans            []plans.Summary `json:"plans"`
-	Tours            []graph.TourDTO `json:"tours"`
-	Quizzes          []studyFile     `json:"quizzes"`
-	Curriculums      []studyFile     `json:"curriculums"`
-	Problems         []string        `json:"problems,omitempty" jsonschema:"parts of the graph that couldn't be read"`
+	Title            string            `json:"title"`
+	Description      string            `json:"description,omitempty"`
+	Scopes           []string          `json:"scopes" jsonschema:"smallest to largest"`
+	RelaxedSubguides bool              `json:"relaxed_subguides"`
+	RequireSubguides bool              `json:"require_subguides"`
+	StrictCoverage   bool              `json:"strict_coverage"`
+	Authors          []string          `json:"authors,omitempty"`
+	License          string            `json:"license,omitempty"`
+	Sources          []graph.SourceDTO `json:"sources,omitempty" jsonschema:"the works the graph is based on. Work from these when you write guides."`
+	ManifestRevision string            `json:"manifest_revision" jsonschema:"identifies this version of the settings and tours"`
+	StyleGuide       string            `json:"style_guide,omitempty" jsonschema:"the graph's own rules, which win over a shared teaching style"`
+	Guides           []guideOutline    `json:"guides"`
+	Plans            []plans.Summary   `json:"plans"`
+	Tours            []graph.TourDTO   `json:"tours"`
+	Quizzes          []studyFile       `json:"quizzes"`
+	Curriculums      []studyFile       `json:"curriculums"`
+	Problems         []string          `json:"problems,omitempty" jsonschema:"parts of the graph that couldn't be read"`
 }
 
 func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
@@ -196,7 +197,7 @@ func (s *server) readGraph(in graphInput) (readGraphOutput, error) {
 	out := readGraphOutput{
 		Title: g.Title, Description: g.Description, Scopes: g.Scopes,
 		RelaxedSubguides: g.RelaxedSubguides, RequireSubguides: g.RequireSubguides, StrictCoverage: g.StrictCoverage,
-		Authors: g.Authors, License: g.License, ManifestRevision: g.ManifestRevision,
+		Authors: g.Authors, License: g.License, Sources: g.Sources, ManifestRevision: g.ManifestRevision,
 		Guides: make([]guideOutline, 0, len(g.Guides)), Tours: g.Tours,
 		Plans: []plans.Summary{}, Quizzes: []studyFile{}, Curriculums: []studyFile{},
 	}

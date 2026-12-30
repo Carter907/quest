@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Carter907/quest/packages/qst-core/curriculum"
+	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/plans"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 
@@ -155,6 +156,35 @@ func TestUpdateGraph(t *testing.T) {
 	wantOK(t, call(t, session, "read_graph", args{"graph": "demo"}, &g))
 	if g.Title != "New" || g.Description != "d" || !reflect.DeepEqual(g.Authors, []string{"Ada"}) || g.License != "CC0-1.0" || len(g.Scopes) != 2 {
 		t.Errorf("graph = %+v", g)
+	}
+}
+
+func TestUpdateGraphSources(t *testing.T) {
+	session, _ := newGraph(t)
+	read := func() (g readGraphOutput) {
+		t.Helper()
+		wantOK(t, call(t, session, "read_graph", args{"graph": "demo"}, &g))
+		return g
+	}
+	update := func(change args) string {
+		change["graph"], change["manifest_revision"] = "demo", read().ManifestRevision
+		return call(t, session, "update_graph", change, nil)
+	}
+	want := []graph.SourceDTO{{Title: "Book", By: "Ada", Note: "Sets the order."}, {Title: "Notes", URL: "https://example.com"}}
+
+	wantOK(t, update(args{"sources": want}))
+	if got := read().Sources; !reflect.DeepEqual(got, want) {
+		t.Errorf("sources = %+v, want %+v", got, want)
+	}
+	wantError(t, update(args{"sources": []args{{"title": "Book", "url": ".materials/book.pdf"}}}), "must start with http")
+	wantError(t, update(args{"sources": []args{{"title": "Book", "path": ".materials/book.pdf"}}}), "path")
+	wantOK(t, update(args{"title": "New"}))
+	if got := read().Sources; !reflect.DeepEqual(got, want) {
+		t.Errorf("sources after another edit = %+v, want %+v", got, want)
+	}
+	wantOK(t, update(args{"sources": []args{}}))
+	if got := read().Sources; len(got) != 0 {
+		t.Errorf("sources after clearing = %+v", got)
 	}
 }
 

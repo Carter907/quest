@@ -21,7 +21,7 @@ import (
 
 func (s *server) addWritingTools(m *mcp.Server) {
 	addWriteTool(m, "create_graph", "Create a graph", "Create an empty graph in the library. Save its plan next, because new guides need an approved one.", s.createGraph)
-	addWriteTool(m, "update_graph", "Change a graph's settings or tours", "Change a graph's title, description, rules or tours. Anything you leave out stays as it is.", s.updateGraph)
+	addWriteTool(m, "update_graph", "Change a graph's settings or tours", "Change a graph's title, description, sources, rules or tours. Anything you leave out stays as it is.", s.updateGraph)
 	addWriteTool(m, "save_guide", "Save a guide",
 		"Create a guide that the user has approved in a plan, or edit one by passing its revision. In an edit, anything you leave out stays as it is. The result lists problems with the guide that you should fix.", s.saveGuide)
 	addReadTool(m, "read_questions", "Read a guide's questions", "Get the practice questions about one guide, with the revision of each.", s.readQuestions)
@@ -127,17 +127,18 @@ func (s *server) createGraph(in createGraphInput) (savedGraphOutput, error) {
 }
 
 type updateGraphInput struct {
-	Graph            string           `json:"graph" jsonschema:"a graph from list_graphs"`
-	ManifestRevision string           `json:"manifest_revision" jsonschema:"from read_graph"`
-	Title            *string          `json:"title,omitempty"`
-	Description      *string          `json:"description,omitempty"`
-	Scopes           []string         `json:"scopes,omitempty" jsonschema:"every layer, from smallest to largest"`
-	RelaxedSubguides *bool            `json:"relaxed_subguides,omitempty"`
-	RequireSubguides *bool            `json:"require_subguides,omitempty"`
-	StrictCoverage   *bool            `json:"strict_coverage,omitempty"`
-	Authors          []string         `json:"authors,omitempty" jsonschema:"set only when the user asks, because anyone who gets the graph can see it"`
-	License          *string          `json:"license,omitempty" jsonschema:"set only when the user asks"`
-	Tours            *[]graph.TourDTO `json:"tours,omitempty" jsonschema:"every tour, each with its guides in reading order. This replaces the current tours."`
+	Graph            string             `json:"graph" jsonschema:"a graph from list_graphs"`
+	ManifestRevision string             `json:"manifest_revision" jsonschema:"from read_graph"`
+	Title            *string            `json:"title,omitempty"`
+	Description      *string            `json:"description,omitempty"`
+	Scopes           []string           `json:"scopes,omitempty" jsonschema:"every layer, from smallest to largest"`
+	RelaxedSubguides *bool              `json:"relaxed_subguides,omitempty"`
+	RequireSubguides *bool              `json:"require_subguides,omitempty"`
+	StrictCoverage   *bool              `json:"strict_coverage,omitempty"`
+	Authors          []string           `json:"authors,omitempty" jsonschema:"set only when the user asks, because anyone who gets the graph can see it"`
+	License          *string            `json:"license,omitempty" jsonschema:"set only when the user asks"`
+	Sources          *[]graph.SourceDTO `json:"sources,omitempty" jsonschema:"every work the graph is based on. This replaces the current list. Set it only after the user has seen and approved the list, because anyone who gets the graph can see it. Each has a title and optionally by (who made it), url (starting with http:// or https://) and note (how the graph uses it)."`
+	Tours            *[]graph.TourDTO   `json:"tours,omitempty" jsonschema:"every tour, each with its guides in reading order. This replaces the current tours."`
 }
 
 func (s *server) updateGraph(in updateGraphInput) (savedGraphOutput, error) {
@@ -162,6 +163,7 @@ func (s *server) updateGraph(in updateGraphInput) (savedGraphOutput, error) {
 		RelaxedSubguides: valueOr(in.RelaxedSubguides, g.RelaxedSubguides),
 		StrictCoverage:   valueOr(in.StrictCoverage, g.StrictCoverage),
 		RequireSubguides: valueOr(in.RequireSubguides, g.RequireSubguides),
+		Sources:          valueOr(in.Sources, nil), // nil keeps the saved sources
 		Tours:            valueOr(in.Tours, g.Tours),
 		BaseRevision:     in.ManifestRevision,
 	}

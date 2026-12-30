@@ -31,8 +31,8 @@ Settle the subject, audience, sources and rough size. Ask only about what you ca
 New guides need the user's approval:
 
 1. Save the plan. A new graph has to be created first, because its plan is kept in it. The plan holds the goal, decisions, table of guides and progress, and lists every new guide by its exact name.
-2. Show the user the plan in chat, and ask if they approve it.
-3. Record the approval only after they clearly say yes. If they ask for changes, save those and ask again.
+2. Show the user the plan in chat, with the list of sources you propose for the manifest, and ask if they approve both.
+3. Record the approval, and save the sources with `update_graph`, only after they clearly say yes. If they ask for changes, save those and ask again.
 
 Approval covers the guides the plan lists. Ticking off progress or rewording the plan keeps it, but a guide added later needs a new yes. Editing guides that already exist doesn't need a plan.
 
@@ -74,8 +74,27 @@ tours: []
 - Name a new graph's file `manifest.yaml`.
 - Leave `strict_coverage` off unless the user wants it, because it counts headings and blank lines too.
 - `authors` (a list) and `license` are optional and need `format: 2`. Add them only when the user asks, because anyone who gets the graph can see them.
-- Raise `format` to 2 only for credits, and never lower it. Older tools can't open format 2.
+- `sources` is optional and needs `format: 3`. It lists the works the graph is based on, and is covered below.
+- Raise `format` only for these fields, and never lower it. Older tools can't open a newer format.
 - Don't loosen these settings to make a check pass. A failure usually points to a real gap in the design.
+
+### Sources
+
+`sources` tells readers what the graph is based on, and tells you what to work from:
+
+```yaml
+sources:
+  - title: A First Course in Limits, 2nd edition
+    by: Ada Park and Ben Ruiz
+    note: Sets the topics and their order.
+  - title: Open Calculus Notes
+    url: https://example.com/calculus
+```
+
+- List only works used to choose the topics, set their order or check facts. Further reading belongs in guides and curriculums.
+- Only `title` is required. A `url` must start with `http://` or `https://`.
+- Anyone who gets the graph can see the list, so save only entries the user has approved.
+- For a private file, name the work and leave out its file name and location. The style guide can say that it's in `.materials/`, but shouldn't name the file either.
 
 ## Guides
 

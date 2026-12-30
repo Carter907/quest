@@ -441,12 +441,13 @@ func TestInstructionExamples(t *testing.T) {
 		}
 		return out
 	}
-	graphYAML, practice := blocks("graphs", "yaml", 2), blocks("practice", "yaml", 3)
+	graphYAML, practice := blocks("graphs", "yaml", 3), blocks("practice", "yaml", 3)
 	derivative := blocks("graphs", "markdown", 1)[0] + "\n## Limits\n\nText.\n"
 	lower := "---\nscope: %s\nprerequisites: []\n---\n# %s\n\n## Meaning\n\nText.\n"
+	manifest := strings.NewReplacer("format: 1\n", "format: 3\n", "tours: []\n", graphYAML[1]+graphYAML[2]).Replace(graphYAML[0])
 	root := t.TempDir()
 	write(t, root, map[string]string{
-		"manifest.yaml":           strings.Replace(graphYAML[0], "tours: []\n", graphYAML[1], 1),
+		"manifest.yaml":           manifest,
 		"Derivative.md":           derivative,
 		"Limit.md":                fmt.Sprintf(lower, "definition", "Limit"),
 		"Rate.md":                 fmt.Sprintf(lower, "definition", "Rate"),
