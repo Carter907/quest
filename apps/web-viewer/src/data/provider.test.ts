@@ -22,8 +22,14 @@ describe('loadManifest', () => {
     expect(graph.sources).toEqual(sources);
   });
 
-  it('loads releases published without credits or sources', async () => {
+  it('reads the subjects', async () => {
+    const { graph } = await publish({ title: 'Test', subjects: ['Mathematics', 'Law'] });
+    expect(graph.subjects).toEqual(['Mathematics', 'Law']);
+  });
+
+  it('loads releases published without subjects, credits or sources', async () => {
     const { graph } = await publish({ title: 'Test' });
+    expect(graph.subjects).toEqual([]);
     expect(graph.authors).toEqual([]);
     expect(graph.license).toBeNull();
     expect(graph.sources).toEqual([]);

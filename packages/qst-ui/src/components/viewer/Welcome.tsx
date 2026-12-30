@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { describeGuides, joinNames, pluralize } from '../../stores/viewer/graphSummary';
+import { describeGuides, describeSubjects, joinNames, pluralize } from '../../stores/viewer/graphSummary';
 import { KNOWLEDGE_GRAPH_HELP, QUEST_URL } from '../../stores/viewer/helpLinks';
 import { useViewer } from './useViewer';
 import GuideContents from './GuideContents';
@@ -12,6 +12,7 @@ const Welcome = observer(function Welcome() {
   const { graph, practiceProgress, questionCount, resumeGuideId, startGuideId } = studio;
   if (!graph) return null;
 
+  const subjects = studio.manifest?.graph.subjects ?? [];
   const authors = studio.manifest?.graph.authors ?? [];
   const license = studio.manifest?.graph.license;
 
@@ -41,6 +42,11 @@ const Welcome = observer(function Welcome() {
         {graph.description && (
           <p className="mt-3 mb-0 font-serif text-[16px] sm:text-[17px] leading-[1.6] text-body">
             {graph.description}
+          </p>
+        )}
+        {subjects.length > 0 && (
+          <p className="mt-4 mb-0 text-xs leading-[1.6] text-muted wrap-anywhere">
+            {describeSubjects(subjects)}
           </p>
         )}
         {(authors.length > 0 || license) && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { graph } from '../../models';
-import { describeGuides, joinNames } from './graphSummary';
+import { describeGuides, describeSubjects, joinNames } from './graphSummary';
 
 function makeGraph(guides: [id: string, scope: string][]): graph.GraphDTO {
   return {
@@ -37,5 +37,14 @@ describe('joinNames', () => {
     expect(joinNames(['Ada'])).toBe('Ada');
     expect(joinNames(['Ada', 'Ben'])).toBe('Ada and Ben');
     expect(joinNames(['Ada', 'Ben', 'Cy'])).toBe('Ada, Ben and Cy');
+  });
+});
+
+describe('describeSubjects', () => {
+  it('lists subjects in the manifest order', () => {
+    expect(describeSubjects(['Mathematics'])).toBe('Subject: Mathematics');
+    expect(describeSubjects(['Science', 'Data and AI', 'Law'])).toBe(
+      'Subjects: Science, Data and AI, Law'
+    );
   });
 });

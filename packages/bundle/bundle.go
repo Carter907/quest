@@ -97,6 +97,7 @@ type ManifestGuideSummary struct {
 type ManifestGraph struct {
 	Title            string                 `json:"title"`
 	Description      string                 `json:"description"`
+	Subjects         []string               `json:"subjects,omitempty"`
 	Authors          []string               `json:"authors,omitempty"`
 	License          *ManifestLicense       `json:"license,omitempty"`
 	Sources          []graph.SourceDTO      `json:"sources,omitempty"`
@@ -442,7 +443,8 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 		Graph: ManifestGraph{
 			Title:            ws.Graph.Title,
 			Description:      ws.Graph.Description,
-			Authors:          publishedAuthors(ws.Graph.Authors),
+			Subjects:         publishedNames(ws.Graph.Subjects),
+			Authors:          publishedNames(ws.Graph.Authors),
 			License:          publishedLicense(ws.Graph.License),
 			Sources:          graph.ShownSources(ws.Graph.Sources),
 			Scopes:           nonNilStrings(ws.Graph.Scopes),
@@ -682,15 +684,15 @@ func sanitizeSlug(id string) string {
 	return s
 }
 
-// publishedAuthors drops blank names, because compiling doesn't enforce the graph rules.
-func publishedAuthors(authors []string) []string {
-	var names []string
-	for _, author := range authors {
-		if name := strings.TrimSpace(author); name != "" {
-			names = append(names, name)
+// publishedNames drops blank names, because compiling doesn't enforce the graph rules.
+func publishedNames(names []string) []string {
+	var published []string
+	for _, name := range names {
+		if name = strings.TrimSpace(name); name != "" {
+			published = append(published, name)
 		}
 	}
-	return names
+	return published
 }
 
 func publishedLicense(text string) *ManifestLicense {

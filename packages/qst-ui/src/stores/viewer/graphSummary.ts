@@ -21,3 +21,8 @@ export function describeGuides(g: graph.GraphDTO): string {
 export function joinNames(names: string[]): string {
   return new Intl.ListFormat('en-GB').format(names);
 }
+
+/** Such as "Subjects: Mathematics, Data and AI". A comma keeps names that contain "and" apart. */
+export function describeSubjects(subjects: string[]): string {
+  return `${subjects.length === 1 ? 'Subject' : 'Subjects'}: ${subjects.join(', ')}`;
+}

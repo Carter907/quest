@@ -376,6 +376,7 @@ export namespace curriculum {
 
 /** A graph with its credits ready to show. */
 export interface BundleGraphDTO extends graph.GraphDTO {
+  subjects: string[];
   authors: string[];
   license: { name: string; url?: string } | null;
   sources: graph.SourceDTO[];

@@ -19,7 +19,7 @@ func demoGraph(t *testing.T) (string, http.Handler) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "library", "My demo")
 	writeFiles(t, dir, map[string]string{
-		"manifest.yaml":            "format: 3\ntitle: Demo\nlicense: MIT\nsources: [{title: Book, by: Ada}]\nscopes: [concept]\n",
+		"manifest.yaml":            "format: 4\ntitle: Demo\nsubjects: [Programming]\nlicense: MIT\nsources: [{title: Book, by: Ada}]\nscopes: [concept]\n",
 		"basics/What is a loop.md": "---\nscope: concept\n---\n# Loops\n\n![A loop](images/loop.svg)\n",
 		"basics/images/loop.svg":   "<svg/>",
 		"items.yaml":               "items: [{id: q1, guide_id: What is a loop, type: essay, prompt: Why}]\n",
@@ -58,6 +58,9 @@ func TestGraph(t *testing.T) {
 	outline := g["graph"].(object)
 	if outline["title"] != "Demo" || outline["license"].(object)["name"] != "MIT" {
 		t.Errorf("graph: %v", outline)
+	}
+	if got := outline["subjects"]; !reflect.DeepEqual(got, []any{"Programming"}) {
+		t.Errorf("subjects: %v", got)
 	}
 	if got := outline["sources"]; !reflect.DeepEqual(got, []any{object{"title": "Book", "by": "Ada"}}) {
 		t.Errorf("sources: %v", got)
