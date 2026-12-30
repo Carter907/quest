@@ -163,7 +163,7 @@ func TestIncludeMaterial(t *testing.T) {
 	writeFile(t, filepath.Join(ws, "qst.yaml"), "title: T\nscopes: [concept]\n")
 	writeFile(t, filepath.Join(ws, "guides", "A.md"), "---\nscope: concept\n---\n# A\n\n![Figure](../.materials/figure.png)\n")
 	writeFile(t, filepath.Join(ws, ".materials", "book.pdf"), "a whole book")
-	writeFile(t, filepath.Join(ws, ".materials", "week 1", "sheet.pdf"), "sheet")
+	writeFile(t, filepath.Join(ws, ".materials", ".week 1", "sheet.pdf"), "sheet")
 	writeFile(t, filepath.Join(ws, ".materials", "figure.png"), "figure")
 	writeFile(t, filepath.Join(ws, "curriculums", "plan.yaml"), `id: plan
 title: Plan
@@ -172,7 +172,7 @@ units:
     title: One
     materials:
       - {title: Book, path: .materials/book.pdf}
-      - {title: Sheet, path: .materials/week 1/sheet.pdf}
+      - {title: Sheet, path: .materials/.week 1/sheet.pdf}
       - {title: Lost, path: .materials/lost.pdf}
   - id: u2
     title: Two
@@ -181,16 +181,16 @@ units:
 `)
 	listed := []Material{
 		{Path: ".materials/book.pdf", Title: "Book", Size: 12},
-		{Path: ".materials/week 1/sheet.pdf", Title: "Sheet", Size: 5},
+		{Path: ".materials/.week 1/sheet.pdf", Title: "Sheet", Size: 5},
 	}
 
 	for name, test := range map[string]struct {
 		include func(string) bool
 		want    []string
 	}{
-		"all by default": {nil, []string{"materials/book.pdf", "materials/week 1/sheet.pdf"}},
+		"all by default": {nil, []string{"materials/_.week 1/sheet.pdf", "materials/book.pdf"}},
 		"none":           {func(string) bool { return false }, nil},
-		"one":            {func(path string) bool { return path == ".materials/week 1/sheet.pdf" }, []string{"materials/week 1/sheet.pdf"}},
+		"one":            {func(path string) bool { return path == ".materials/.week 1/sheet.pdf" }, []string{"materials/_.week 1/sheet.pdf"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			compiled, err := Compile(ws, CompileOptions{IncludeMaterial: test.include})
@@ -202,6 +202,9 @@ units:
 			}
 			var got []string
 			for _, f := range compiled.SortedFiles() {
+				if strings.Contains("/"+f.Path, "/.") {
+					t.Errorf("some hosts won't serve %s", f.Path)
+				}
 				if strings.HasPrefix(f.Path, "materials/") {
 					got = append(got, f.Path)
 				} else if strings.Contains(string(f.Data), "a whole book") {
@@ -211,7 +214,7 @@ units:
 			if !reflect.DeepEqual(got, test.want) {
 				t.Errorf("included %v, want %v", got, test.want)
 			}
-			if _, ok := compiled.Files["media/.materials/figure.png"]; !ok {
+			if _, ok := compiled.Files["media/_.materials/figure.png"]; !ok {
 				t.Error("an image in a guide was left out")
 			}
 

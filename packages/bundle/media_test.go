@@ -93,10 +93,58 @@ func TestCompileMediaSymlinks(t *testing.T) {
 					if warnings != "" {
 						t.Fatalf("unexpected warnings: %s", warnings)
 					}
-				} else if !strings.Contains(warnings, "skipped media path escaping workspace: \""+tt.target+"\"") {
+				} else if !strings.Contains(warnings, "image \""+tt.target+"\" is outside the graph") {
 					t.Fatalf("missing escape warning, got: %q", warnings)
 				}
 			}
 		})
+	}
+}
+
+func TestRewriteMarkdownMedia(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"a.png", "my map.png", "plan (1).png", ".materials/a.png", "_.materials/a.png", "folder/b.png"} {
+		writeFile(t, filepath.Join(root, "images", filepath.FromSlash(name)), name)
+	}
+	for name, tt := range map[string]struct {
+		text, want string
+		warning    string
+	}{
+		"plain":            {text: `![A](a.png)`, want: `![A](/data/media/images/a.png)`},
+		"double quotes":    {text: `![A](a.png "Title")`, want: `![A](/data/media/images/a.png "Title")`},
+		"single quotes":    {text: `![A](a.png 'Title')`, want: `![A](/data/media/images/a.png 'Title')`},
+		"encoded space":    {text: `![A](my%20map.png)`, want: `![A](/data/media/images/my%20map.png)`},
+		"angle brackets":   {text: `![A](<my map.png> "Title")`, want: `![A](/data/media/images/my%20map.png "Title")`},
+		"brackets in name": {text: `![A](<plan (1).png>) ![B](plan%20(1).png)`, want: `![A](/data/media/images/plan%20%281%29.png) ![B](/data/media/images/plan%20%281%29.png)`},
+		"brackets in alt":  {text: `![A [b] \]](a.png)`, want: `![A [b] \]](/data/media/images/a.png)`},
+		"dot folder":       {text: `![A](.materials/a.png) ![B](_.materials/a.png)`, want: `![A](/data/media/images/_.materials/a.png) ![B](/data/media/images/__.materials/a.png)`},
+		"HTML":             {text: `<img alt="a > b" src='my map.png' width=9>`, want: `<img alt="a > b" src="/data/media/images/my%20map.png" width=9>`},
+		"HTML data-src":    {text: `<img data-src="a.png">`, want: `<img data-src="a.png">`},
+		"other sites":      {text: `![A](https://example.com/a.png)`, want: `![A](https://example.com/a.png)`},
+		"not an image":     {text: `[A](gone.png)`, want: `[A](gone.png)`},
+		"missing":          {text: "![A](gone.png)\n![A](gone.png)", want: "![A](gone.png)\n![A](gone.png)", warning: `here: image "gone.png" doesn't exist`},
+		"missing HTML":     {text: `<img src="gone.png">`, want: `<img src="gone.png">`, warning: `here: image "gone.png" doesn't exist`},
+		"a folder":         {text: `![A](folder)`, want: `![A](folder)`, warning: `here: image "folder" isn't a file`},
+		"code span":        {text: "`![A](gone.png)` ``a ` ![B](a.png)`` ![C](a.png)", want: "`![A](gone.png)` ``a ` ![B](a.png)`` ![C](/data/media/images/a.png)"},
+		"code block":       {text: "```md\n![A](gone.png)\n``\n<img src=\"a.png\">\n```\n![B](a.png)\n", want: "```md\n![A](gone.png)\n``\n<img src=\"a.png\">\n```\n![B](/data/media/images/a.png)\n"},
+		"code in a list":   {text: "- ~~~\n  ![A](gone.png)\n  ~~~\n- ![B](a.png)", want: "- ~~~\n  ![A](gone.png)\n  ~~~\n- ![B](/data/media/images/a.png)"},
+		"open code block":  {text: "```\n![A](gone.png)", want: "```\n![A](gone.png)"},
+		"stray backticks":  {text: "A ` here.\n\n![A](a.png)\n\nAnother ` here, and \\`![B](a.png)\\`.", want: "A ` here.\n\n![A](/data/media/images/a.png)\n\nAnother ` here, and \\`![B](/data/media/images/a.png)\\`."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			media := newMediaCollector(root)
+			if got := media.rewriteMarkdownMedia(tt.text, filepath.Join(root, "images"), "here"); got != tt.want {
+				t.Errorf("got  %s\nwant %s", got, tt.want)
+			}
+			if got := strings.Join(media.warnings, "\n"); got != tt.warning {
+				t.Errorf("warnings: %q, want %q", got, tt.warning)
+			}
+		})
+	}
+
+	media := newMediaCollector(root)
+	media.rewriteMarkdownMedia("![A](.materials/a.png) ![B](_.materials/a.png)", filepath.Join(root, "images"), "here")
+	if string(media.files["media/images/_.materials/a.png"]) != ".materials/a.png" || string(media.files["media/images/__.materials/a.png"]) != "_.materials/a.png" {
+		t.Errorf("images were mixed up: %v", media.files)
 	}
 }

@@ -250,7 +250,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	manifestGuides := make([]ManifestGuideSummary, 0, len(ws.Graph.Guides))
 	for _, gs := range ws.Graph.Guides {
 		detail := ws.Guides[gs.ID]
-		rewrittenBody := media.rewriteMarkdownMedia(detail.Body, filepath.Dir(detail.Path))
+		rewrittenBody := media.rewriteMarkdownMedia(detail.Body, filepath.Dir(detail.Path), fmt.Sprintf("guide %q", gs.ID))
 
 		webDetail := bundleGuideDetail{
 			ID:            detail.ID,
@@ -284,7 +284,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	// 2. Rewrite media in items.yaml and compile items.json
 	itemCounts := make(map[string]int)
 	for i := range items {
-		rewriteQuizItemMedia(&items[i], absRoot, media)
+		rewriteQuizItemMedia(&items[i], absRoot, fmt.Sprintf("question %q", items[i].ID), media)
 		if items[i].GuideID != "" {
 			itemCounts[items[i].GuideID]++
 		}
@@ -306,9 +306,10 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	for i := range standaloneList {
 		q := standaloneList[i]
 		qDir := filepath.Dir(q.FilePath)
-		q.Description = media.rewriteMarkdownMedia(q.Description, qDir)
+		where := fmt.Sprintf("quiz %q", q.ID)
+		q.Description = media.rewriteMarkdownMedia(q.Description, qDir, where)
 		for j := range q.Items {
-			rewriteQuizItemMedia(&q.Items[j], qDir, media)
+			rewriteQuizItemMedia(&q.Items[j], qDir, where, media)
 		}
 
 		webQuiz := bundleStandaloneQuizDetail{
@@ -367,12 +368,13 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	for i := range curriculumList {
 		c := curriculumList[i]
 		cDir := filepath.Dir(c.FilePath)
-		c.Description = media.rewriteMarkdownMedia(c.Description, cDir)
+		where := fmt.Sprintf("curriculum %q", c.ID)
+		c.Description = media.rewriteMarkdownMedia(c.Description, cDir, where)
 
 		for ui := range c.Units {
-			c.Units[ui].Goal = media.rewriteMarkdownMedia(c.Units[ui].Goal, cDir)
+			c.Units[ui].Goal = media.rewriteMarkdownMedia(c.Units[ui].Goal, cDir, where)
 			for pi := range c.Units[ui].Projects {
-				c.Units[ui].Projects[pi].Summary = media.rewriteMarkdownMedia(c.Units[ui].Projects[pi].Summary, cDir)
+				c.Units[ui].Projects[pi].Summary = media.rewriteMarkdownMedia(c.Units[ui].Projects[pi].Summary, cDir, where)
 			}
 			for mi := range c.Units[ui].Materials {
 				m := &c.Units[ui].Materials[mi]
@@ -532,13 +534,13 @@ func (b *CompiledBundle) WriteToDir(outDir string, opts WriteOptions) error {
 	return nil
 }
 
-func rewriteQuizItemMedia(item *quiz.QuizItemDTO, baseDir string, media *mediaCollector) {
-	item.Prompt = media.rewriteMarkdownMedia(item.Prompt, baseDir)
-	item.Feedback = media.rewriteMarkdownMedia(item.Feedback, baseDir)
-	item.Solution = media.rewriteMarkdownMedia(item.Solution, baseDir)
+func rewriteQuizItemMedia(item *quiz.QuizItemDTO, baseDir string, where string, media *mediaCollector) {
+	item.Prompt = media.rewriteMarkdownMedia(item.Prompt, baseDir, where)
+	item.Feedback = media.rewriteMarkdownMedia(item.Feedback, baseDir, where)
+	item.Solution = media.rewriteMarkdownMedia(item.Solution, baseDir, where)
 	for i := range item.Choices {
-		item.Choices[i].Text = media.rewriteMarkdownMedia(item.Choices[i].Text, baseDir)
-		item.Choices[i].Feedback = media.rewriteMarkdownMedia(item.Choices[i].Feedback, baseDir)
+		item.Choices[i].Text = media.rewriteMarkdownMedia(item.Choices[i].Text, baseDir, where)
+		item.Choices[i].Feedback = media.rewriteMarkdownMedia(item.Choices[i].Feedback, baseDir, where)
 	}
 }
 
@@ -767,7 +769,7 @@ func bundleCurriculumMaterial(
 	} else if strings.HasPrefix(relSlash, ".references/") {
 		relSlash = "references/" + strings.TrimPrefix(relSlash, ".references/")
 	}
-	dataPath = "materials/" + relSlash
+	dataPath = "materials/" + visiblePath(relSlash)
 	if _, exists := files[dataPath]; !exists {
 		addCompiledFile(files, dataPath, data)
 	}
