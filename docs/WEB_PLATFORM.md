@@ -56,6 +56,8 @@ pnpm catalog remove https://example.com/calculus/
 - **Only graphs with subjects can be listed.** Add them in the graph's settings, then publish it again first.
 - **Listing a graph gives its address away for good.** Removing it from the catalog doesn't make the address secret again. To hide a graph on a Quest web host, run `qst-web delete`, then `qst-web publish --new`. The new address starts readers' progress again.
 - **Other websites aren't trusted.** [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, and pages must show them as plain text.
+- **Deploy the site to show a change.** [`catalogHtml.ts`](../apps/site/src/catalogHtml.ts) writes the list into `qstweb.org/catalog` when the site is built. A graph appears under each of its subjects.
+- **Search engines can find the catalog page.** Listing a graph doesn't change whether they may show the graph itself.
 
 ## Privacy and security rules
 
