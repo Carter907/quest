@@ -49,10 +49,11 @@ A shared graph is a website that anyone with the link can read and practice with
 2. Tick the course files to include. Only share files you have the right to. The others show as unavailable. Images in your guides are always included.
 3. Click **Download website**.
 4. Create a free [Netlify](https://app.netlify.com) account, add a project, and drop in the ZIP file. When Netlify asks, publish it publicly.
+5. If you want a different name in the link, change it before you send the link to anyone.
 
 Any other host for static websites works too, in any folder of the site. Some need you to unzip the file first. The website needs a host, so opening its `index.html` on your computer shows nothing.
 
-- **To update it,** share the graph again and upload the new file to the same site. On Netlify, drop it on the project's Deploys page. Readers keep their progress as long as the address stays the same.
+- **To update it,** share the graph again and upload the new file to the same site. On Netlify, drop it on the project's Deploys page. Keep the same address, because a new one breaks the old link and readers lose their progress.
 - **Anyone with the link can open it.** Search engines are asked not to list it, unless you allow them when you share.
 - **Your own progress and notes are never included.**
 - **Large course files can be a problem.** [Netlify suggests](https://docs.netlify.com/start/quickstarts/netlify-drop-quickstart/) staying under 50 MB in total and 10 MB for each file. The website itself takes about 15 MB, before your images and course files.

@@ -57,6 +57,7 @@ function NextSteps({ fileName }: { fileName: string }) {
         </li>
         <li>Add a project, and drop in the ZIP file.</li>
         <li>When Netlify asks, publish it publicly.</li>
+        <li>If you want a different name in the link, change it now.</li>
         <li>Copy the site’s link and send it to anyone.</li>
       </ol>
       <p className="m-0">
@@ -65,7 +66,8 @@ function NextSteps({ fileName }: { fileName: string }) {
       </p>
       <p className="m-0">
         To update the site, share the graph again and drop the new file on the project’s Deploys page
-        in Netlify. The link and your readers’ progress stay the same.
+        in Netlify. Keep the same name, because a new one breaks the old link and your readers lose
+        their progress.
       </p>
     </>
   );
