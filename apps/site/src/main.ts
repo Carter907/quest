@@ -3,10 +3,10 @@ import { initBlueprintPreview } from './blueprintPreview';
 const THEME_STORAGE_KEY = 'qst_theme';
 
 const PREVIEW_CAPTIONS: string[] = [
-  'Markdown study guides with KaTeX math, syntax highlighting, and prerequisite links.',
-  'Client-side MathLive symbolic, numeric, spelling, and multiple-choice practice drills.',
-  'Nested Blueprint Map organizing sub-guides into collapsible architectural frames with orthogonal prerequisite arrows.',
-  'Structured curriculum units with progress tracking and bundled .materials/ handouts.'
+  'A guide is a short page of Markdown, with math, code and links to what comes first.',
+  'Practice questions can be multiple choice, math, spelling, essays and more.',
+  'The map shows which guides come first, and groups small ones inside larger topics.',
+  'A curriculum is a study plan that puts guides, quizzes and handouts in order.'
 ];
 
 interface PracticeChoice {

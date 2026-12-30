@@ -114,7 +114,12 @@ make build                                                        # builds the v
 ./apps/web-cli/bin/qst-web publish ./my-graph                     # publish to a Quest web host
 ```
 
-Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `QST_WEB_API_KEY`. Run `qst-web help` for the other commands.
+Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `QST_WEB_API_KEY`. Each graph gets an unlisted address that stays the same when you publish again.
+
+- **To undo an update,** run `qst-web rollback ./my-graph`.
+- **To show the graph inside another website,** such as Canvas, add `--allow-embed https://canvas.example.edu` when you publish.
+
+Run `qst-web help` for the other commands.
 
 ## Deploy
 

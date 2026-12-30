@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quest — Local-First Knowledge Graphs &amp; Interactive Study</title>
+    <title>Quest — Write, study and share what you know</title>
     <meta
       name="description"
-      content="Quest is a local-first study workspace and static web publisher for structured study guides, prerequisite maps, math practice drills, and curriculums."
+      content="Write short guides and practice questions, study them on your own computer, and share them as a website that anyone can open. Free and open source."
     />
-    <meta property="og:title" content="Quest — Local-First Knowledge Graphs &amp; Interactive Study" />
+    <meta property="og:title" content="Quest — Write, study and share what you know" />
     <meta
       property="og:description"
-      content="Build study guides, prerequisite maps, practice drills, and curriculums from plain Markdown and YAML—by hand or with AI tools—and publish unlisted web apps."
+      content="Write short guides and practice questions, study them on your own computer, and share them as a website that anyone can open."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://qstweb.org/" />
@@ -233,15 +233,13 @@
         <div class="relative z-10 mx-auto max-w-5xl px-4 py-18 sm:px-6 sm:py-24">
           <div class="max-w-2xl">
             <h1 class="font-editorial text-4xl font-bold tracking-tight text-main sm:text-5xl sm:leading-[1.1]">
-              A local-first workspace for structured study.
+              Write what you know. Study&nbsp;it. Share&nbsp;it.
             </h1>
 
             <p class="mt-5 text-base leading-relaxed text-muted">
-              Organize study guides, prerequisite maps, practice drills, and curriculums as plain Markdown and YAML
-              files—written by hand or generated with your own AI tools. Study and edit offline with
-              <strong class="font-medium text-body">Quest</strong> on your own computer, or publish an unlisted web app
-              with <code class="rounded-[2px] bg-card px-1.5 py-0.5 text-xs text-body">qst-web</code> so anyone can
-              practice in their browser without an account.
+              Quest turns a folder of plain files into linked study guides with practice questions, quizzes and a map
+              of what to learn first. It runs on your own computer, and turns your work into a website when you want
+              to share it.
             </p>
 
             <div class="mt-8 flex flex-wrap items-center gap-4">
@@ -259,12 +257,12 @@
                 class="btn btn-secondary btn-lg"
               >
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-interface" /></svg>
-                <span>Interactive Preview</span>
+                <span>Try the Preview</span>
               </a>
             </div>
 
             <p class="mt-7 font-mono text-xs text-muted">
-              macOS · Windows · Linux &nbsp;/&nbsp; Self-learners &amp; educators &nbsp;/&nbsp; Open source (GPLv3)
+              Windows · macOS · Linux &nbsp;/&nbsp; No account &nbsp;/&nbsp; Free and open source
             </p>
           </div>
         </div>
@@ -280,8 +278,7 @@
                 <span>Plain files, interactive study</span>
               </h2>
               <p class="mt-2 text-sm leading-relaxed text-muted">
-                Every view in Quest is driven directly by Markdown and YAML in your workspace. Switch tabs or interact
-                with the previews below.
+                You write the source, and Quest makes the output. These previews are interactive, so try them.
               </p>
             </div>
 
@@ -556,7 +553,7 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
                     </div>
 
                     <div class="mt-5 flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
-                      <span class="text-dim">Graded 100% client-side — no server or account needed</span>
+                      <span class="text-dim">Graded in your browser, with no account</span>
                       <button type="button" id="practice-reset" class="btn btn-ghost btn-sm hidden">
                         Reset
                       </button>
@@ -789,7 +786,7 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
                     </div>
 
                     <div class="mt-5 flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
-                      <span class="text-dim">Progress persists locally per published graph in localStorage</span>
+                      <span class="text-dim">Your progress stays on your own device</span>
                       <span id="curriculum-done-badge" class="font-mono text-[11px] text-accent opacity-0 transition-opacity">
                         Unit complete
                       </span>
@@ -802,7 +799,7 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
             <!-- Caption Bar -->
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
               <span id="preview-caption">
-                Markdown study guides with KaTeX math, syntax highlighting, and prerequisite links.
+                A guide is a short page of Markdown, with math, code and links to what comes first.
               </span>
               <span id="preview-counter" class="font-mono text-dim">1 / 4</span>
             </div>
@@ -810,77 +807,73 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
         </div>
       </section>
 
-      <!-- How Quest Works (Merged Workspace + Capabilities) -->
+      <!-- What people do with Quest, in order -->
       <section id="overview" class="border-b border-border py-16 sm:py-20">
         <div class="mx-auto max-w-5xl px-4 sm:px-6">
-          <!-- Plain-Text & AI-Friendly Workspace Block -->
-          <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-            <div class="lg:col-span-7">
-              <h2 class="font-editorial flex items-center gap-2.5 text-2xl font-bold tracking-tight text-main sm:text-3xl">
-                <svg class="icon icon-md text-dim" aria-hidden="true"><use href="#icon-layers" /></svg>
-                <span>Plain files you own—written by hand or with AI</span>
-              </h2>
+          <h2 class="font-editorial flex items-center gap-2.5 text-2xl font-bold tracking-tight text-main sm:text-3xl">
+            <svg class="icon icon-md text-dim" aria-hidden="true"><use href="#icon-layers" /></svg>
+            <span>How it works</span>
+          </h2>
+
+          <div class="mt-8 grid gap-x-10 gap-y-10 md:grid-cols-3">
+            <div>
+              <h3 class="font-editorial text-xl font-bold tracking-tight text-main">Write</h3>
               <p class="mt-3 text-sm leading-relaxed text-muted">
-                A Quest workspace is just a folder of Markdown guides and YAML files. There is no proprietary database
-                or locked-in cloud format. Write notes and drills yourself in Quest, version them in Git, or use
-                your own AI assistant to scaffold a knowledge graph, question bank, and study curriculum for whatever
-                you want to learn next.
+                Split a subject into short guides, and link each one to what a reader should know first. Together they
+                make a knowledge graph. Add practice questions, quizzes and a study plan when you're ready.
+              </p>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                Write in Quest or any text editor, or connect Claude and work on it together.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="font-editorial text-xl font-bold tracking-tight text-main">Study</h3>
+              <p class="mt-3 text-sm leading-relaxed text-muted">
+                Follow the map from the first guide to the last, and practice as you go. Quest grades most
+                answers for you, including math, and shows which topics need another look.
+              </p>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                It all works offline, and you can keep notes beside the text.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="font-editorial text-xl font-bold tracking-tight text-main">Share</h3>
+              <p class="mt-3 text-sm leading-relaxed text-muted">
+                Click <strong class="font-medium text-body">Share</strong> to download your work as a website, then put
+                it on any web host. Several are free.
+              </p>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                Anyone with the link can read and practice, with no account or download. Your own progress and notes
+                are never included.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-14 grid grid-cols-1 items-start gap-8 border-t border-border pt-12 lg:grid-cols-12">
+            <div class="lg:col-span-7">
+              <h3 class="font-editorial text-xl font-bold tracking-tight text-main">Your files stay yours</h3>
+              <p class="mt-3 text-sm leading-relaxed text-muted">
+                Everything you write is a folder of Markdown and YAML files on your computer. You can open them
+                without Quest, back them up like any other folder, or keep their history in Git.
               </p>
             </div>
 
             <div class="lg:col-span-5">
-              <pre class="overflow-x-auto rounded-[2px] border border-border bg-surface p-4 text-xs leading-6 text-body"><code>my-study-graph/
-├── manifest.yaml        <span class="text-dim"># scopes &amp; rules</span>
-├── guides/*.md          <span class="text-dim"># Markdown + KaTeX</span>
-├── items.yaml           <span class="text-dim"># practice drills</span>
-├── curriculums/*.yaml   <span class="text-dim"># study tracks</span>
+              <pre class="overflow-x-auto rounded-[2px] border border-border bg-surface p-4 text-xs leading-6 text-body"><code>my-graph/
+├── manifest.yaml        <span class="text-dim"># title &amp; settings</span>
+├── guides/*.md          <span class="text-dim"># study guides</span>
+├── items.yaml           <span class="text-dim"># practice questions</span>
+├── quizzes/*.yaml       <span class="text-dim"># quizzes</span>
+├── curriculums/*.yaml   <span class="text-dim"># study plans</span>
 └── .materials/          <span class="text-dim"># PDFs &amp; handouts</span></code></pre>
-            </div>
-          </div>
-
-          <!-- Restrained 2x2 Capability Overview -->
-          <div class="mt-14 grid gap-x-10 gap-y-8 border-t border-border pt-12 sm:grid-cols-2">
-            <div>
-              <h3 class="text-sm font-semibold text-main">Quest on Your Computer</h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted">
-                Read, edit, and practice in your browser while your files stay on your computer, with live
-                Markdown/KaTeX preview, a visual Question Builder, graph health validation, safe cascade renames, and
-                offline Whisper dictation. Claude can connect to help you write graphs.
-              </p>
-            </div>
-
-            <div>
-              <h3 class="text-sm font-semibold text-main">Client-Side Practice &amp; Curriculums</h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted">
-                Group guides, quizzes, and bundled <code class="text-body">.materials/</code> handouts into study units.
-                Symbolic math (MathLive + Compute Engine), numeric tolerance, spelling, and quiz grading all run locally
-                in the browser.
-              </p>
-            </div>
-
-            <div>
-              <h3 class="text-sm font-semibold text-main">Nested Blueprint Map</h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted">
-                Declare <code class="text-body">sub_guides</code> and <code class="text-body">prerequisites</code> in
-                guide frontmatter to generate collapsible architectural frames with orthogonal dependency arrows. Trace
-                what a topic builds on and jump straight to the guide.
-              </p>
-            </div>
-
-            <div>
-              <h3 class="text-sm font-semibold text-main">Unlisted Static Publishing</h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted">
-                Publish a workspace to an unlisted 128-bit <code class="text-body">*.qstweb.org</code> subdomain with
-                isolated <code class="text-body">localStorage</code>, atomic rollbacks, optional
-                <code class="text-body">--allow-embed</code> for Canvas/LMS, or a <code class="text-body">--standalone</code>
-                folder for any static host.
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Clean 2-Column Get Started -->
+      <!-- Get started, then share -->
       <section id="quickstart" class="py-16 sm:py-20">
         <div class="mx-auto max-w-5xl px-4 sm:px-6">
           <h2 class="font-editorial flex items-center gap-2.5 text-2xl font-bold tracking-tight text-main sm:text-3xl">
@@ -889,15 +882,26 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
           </h2>
 
           <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
-            <!-- Left: Quest -->
-            <div class="flex flex-col justify-between rounded-[2px] border border-border bg-surface p-6">
+            <div class="flex min-w-0 flex-col justify-between rounded-[2px] border border-border bg-surface p-6">
               <div>
-                <h3 class="text-base font-semibold text-main">Quest</h3>
-                <p class="mt-2 text-sm leading-relaxed text-muted">
-                  Download Quest for macOS, Windows, or Linux, run
-                  <code class="text-body">quest serve</code> with the folder that holds your graphs, and open the link
-                  it prints. Everything stays on your computer.
-                </p>
+                <h3 class="text-base font-semibold text-main">Open Quest</h3>
+                <ol class="mt-3 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted">
+                  <li>Download Quest for your system, and unpack it.</li>
+                  <li>
+                    Open a terminal in the unpacked folder, and run:
+                    <div class="mt-2 flex items-start justify-between gap-2 rounded-[2px] border border-border bg-primary/60 py-1.5 pr-1.5 pl-3">
+                      <pre id="cmd-serve" class="min-w-0 overflow-x-auto text-xs leading-6 text-body"><code>mkdir graphs
+./quest serve graphs</code></pre>
+                      <button type="button" data-copy-target="cmd-serve" class="btn btn-secondary btn-sm shrink-0">
+                        <svg class="icon icon-sm" data-copy-icon aria-hidden="true"><use href="#icon-copy" /></svg>
+                        <span data-copy-label>Copy</span>
+                      </button>
+                    </div>
+                  </li>
+                  <li>
+                    Open the link it prints, and click <strong class="font-medium text-body">New Graph</strong>.
+                  </li>
+                </ol>
               </div>
               <div class="mt-6 flex flex-wrap items-center gap-3">
                 <a
@@ -907,41 +911,50 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
                   class="btn btn-primary"
                 >
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download" /></svg>
-                  <span>Download Latest Release</span>
+                  <span>Download Quest</span>
                 </a>
                 <a
-                  href="https://github.com/Carter907/quest"
+                  href="https://github.com/Carter907/quest#use-quest"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="btn btn-secondary"
                 >
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-github" /></svg>
-                  <span>View Source on GitHub</span>
+                  <span>Setup Help</span>
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-external-link" /></svg>
                 </a>
               </div>
             </div>
 
-            <!-- Right: Quest Web CLI -->
-            <div class="flex flex-col rounded-[2px] border border-border bg-surface">
-              <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
-                <span class="text-xs font-semibold text-main">Quest Web CLI</span>
-                <button
-                  type="button"
-                  data-copy-target="cmd-cli"
-                  class="btn btn-secondary btn-sm"
-                >
-                  <svg class="icon icon-sm" data-copy-icon aria-hidden="true"><use href="#icon-copy" /></svg>
-                  <span data-copy-label>Copy</span>
-                </button>
+            <div class="flex min-w-0 flex-col justify-between rounded-[2px] border border-border bg-surface p-6">
+              <div>
+                <h3 class="text-base font-semibold text-main">Share a graph</h3>
+                <ol class="mt-3 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted">
+                  <li>Open the graph, and click <strong class="font-medium text-body">Share</strong> beside its title.</li>
+                  <li>Choose which course files to include, and download the website.</li>
+                  <li>
+                    Add it to a web host. On
+                    <a
+                      href="https://app.netlify.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-body underline decoration-border underline-offset-[3px] hover:text-main"
+                      >Netlify</a
+                    >, a free account is enough, and you drop in the file as it is.
+                  </li>
+                  <li>Send the link to anyone.</li>
+                </ol>
               </div>
-              <pre id="cmd-cli" class="flex-1 overflow-x-auto p-4 text-xs leading-6 text-body"><code><span class="text-dim"># Preview locally with auto-rebuild</span>
-qst-web dev ./my-graph
-
-<span class="text-dim"># Export a self-contained static site</span>
-qst-web build ./my-graph --standalone --out ./dist
-
-<span class="text-dim"># Publish to an unlisted *.qstweb.org URL</span>
-qst-web publish ./my-graph</code></pre>
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <a
+                  href="https://github.com/Carter907/quest#share-a-graph"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-secondary"
+                >
+                  <span>More About Sharing</span>
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-external-link" /></svg>
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -1014,10 +1027,7 @@ qst-web publish ./my-graph</code></pre>
     <!-- Minimal Footer -->
     <footer class="border-t border-border">
       <div class="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-dim sm:flex-row sm:items-center sm:px-6">
-        <p>
-          Quest is open source (GPLv3). Unlisted graphs on <code class="text-body">*.qstweb.org</code> are isolated and
-          never indexed or listed here.
-        </p>
+        <p>Quest is free and open source, under the GPLv3.</p>
         <div class="flex items-center gap-5 text-muted">
           <a
             href="https://github.com/Carter907/quest"
