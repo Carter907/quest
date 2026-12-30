@@ -9,11 +9,11 @@ import (
 	"github.com/Carter907/quest/packages/qst-core/graph"
 )
 
-func TestGuideEditsKeepCredits(t *testing.T) {
-	const credits = "authors: [Ada, Ben]\nlicense: CC-BY-4.0\n"
+func TestGuideEditsKeepCreditsAndSources(t *testing.T) {
+	const credits = "authors: [Ada, Ben]\nlicense: CC-BY-4.0\nsources:\n  - title: Book\n    by: Cy\n"
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"manifest.yaml": "format: 2\ntitle: Test\n" + credits + "scopes: [definition]\ntours:\n  - name: Tour\n    guides: [Guide, Other]\n",
+		"manifest.yaml": "format: 3\ntitle: Test\n" + credits + "scopes: [definition]\ntours:\n  - name: Tour\n    guides: [Guide, Other]\n",
 		"Guide.md":      "---\nscope: definition\n---\n# Guide\n",
 		"Other.md":      "---\nscope: definition\n---\n# Other\n",
 	} {
@@ -35,8 +35,8 @@ func TestGuideEditsKeepCredits(t *testing.T) {
 		if !strings.Contains(got, tour) {
 			t.Fatalf("%s: expected %q in the tour, got:\n%s", step, tour, got)
 		}
-		if !strings.HasPrefix(got, "format: 2\n") || !strings.Contains(got, credits) {
-			t.Errorf("%s: expected the format and credits to be kept, got:\n%s", step, got)
+		if !strings.HasPrefix(got, "format: 3\n") || !strings.Contains(got, credits) {
+			t.Errorf("%s: expected the format, credits and sources to be kept, got:\n%s", step, got)
 		}
 	}
 

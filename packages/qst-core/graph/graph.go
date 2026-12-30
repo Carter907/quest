@@ -40,6 +40,7 @@ type GraphDTO struct {
 	Description      string            `json:"description" yaml:"description"`
 	Authors          []string          `json:"authors" yaml:"authors"`
 	License          string            `json:"license" yaml:"license"`
+	Sources          []SourceDTO       `json:"sources" yaml:"sources"`
 	Scopes           []string          `json:"scopes" yaml:"scopes"`
 	RelaxedSubguides bool              `json:"relaxed_subguides" yaml:"relaxed_subguides"`
 	StrictCoverage   bool              `json:"strict_coverage" yaml:"strict_coverage"`
@@ -241,6 +242,9 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 func normalizeManifestSlices(graph *GraphDTO) {
 	if graph.Authors == nil {
 		graph.Authors = []string{}
+	}
+	if graph.Sources == nil {
+		graph.Sources = []SourceDTO{}
 	}
 	if graph.Scopes == nil {
 		graph.Scopes = []string{}

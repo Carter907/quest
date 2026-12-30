@@ -17,16 +17,17 @@ import (
 const DefaultManifestFilename = "manifest.yaml"
 
 type ManifestInputDTO struct {
-	Title            string    `json:"title"`
-	Description      string    `json:"description"`
-	Authors          []string  `json:"authors,omitempty"` // nil keeps the saved authors
-	License          *string   `json:"license,omitempty"` // nil keeps the saved license
-	Scopes           []string  `json:"scopes"`
-	RelaxedSubguides bool      `json:"relaxed_subguides"`
-	StrictCoverage   bool      `json:"strict_coverage"`
-	RequireSubguides bool      `json:"require_subguides"`
-	Tours            []TourDTO `json:"tours"`
-	BaseRevision     string    `json:"base_revision,omitempty"` // the ManifestRevision this edit started from
+	Title            string      `json:"title"`
+	Description      string      `json:"description"`
+	Authors          []string    `json:"authors,omitempty"` // nil keeps the saved authors
+	License          *string     `json:"license,omitempty"` // nil keeps the saved license
+	Sources          []SourceDTO `json:"sources,omitempty"` // nil keeps the saved sources
+	Scopes           []string    `json:"scopes"`
+	RelaxedSubguides bool        `json:"relaxed_subguides"`
+	StrictCoverage   bool        `json:"strict_coverage"`
+	RequireSubguides bool        `json:"require_subguides"`
+	Tours            []TourDTO   `json:"tours"`
+	BaseRevision     string      `json:"base_revision,omitempty"` // the ManifestRevision this edit started from
 }
 
 type GraphMutationResultDTO struct {
@@ -52,16 +53,17 @@ func DefaultManifestInput(title string, description string) ManifestInputDTO {
 }
 
 type manifestFileDoc struct {
-	Format           int       `yaml:"format,omitempty"`
-	Title            string    `yaml:"title"`
-	Description      string    `yaml:"description"`
-	Authors          []string  `yaml:"authors,omitempty,flow"`
-	License          string    `yaml:"license,omitempty"`
-	Scopes           []string  `yaml:"scopes"`
-	RelaxedSubguides bool      `yaml:"relaxed_subguides"`
-	StrictCoverage   bool      `yaml:"strict_coverage"`
-	RequireSubguides bool      `yaml:"require_subguides"`
-	Tours            []TourDTO `yaml:"tours"`
+	Format           int         `yaml:"format,omitempty"`
+	Title            string      `yaml:"title"`
+	Description      string      `yaml:"description"`
+	Authors          []string    `yaml:"authors,omitempty,flow"`
+	License          string      `yaml:"license,omitempty"`
+	Sources          []SourceDTO `yaml:"sources,omitempty"`
+	Scopes           []string    `yaml:"scopes"`
+	RelaxedSubguides bool        `yaml:"relaxed_subguides"`
+	StrictCoverage   bool        `yaml:"strict_coverage"`
+	RequireSubguides bool        `yaml:"require_subguides"`
+	Tours            []TourDTO   `yaml:"tours"`
 }
 
 func serializeManifest(m *GraphDTO) ([]byte, error) {
@@ -85,6 +87,7 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 		Description:      m.Description,
 		Authors:          m.Authors,
 		License:          m.License,
+		Sources:          m.Sources,
 		Scopes:           scopes,
 		RelaxedSubguides: m.RelaxedSubguides,
 		StrictCoverage:   m.StrictCoverage,
@@ -153,6 +156,7 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 		Description:      strings.TrimSpace(input.Description),
 		Authors:          authors,
 		License:          license,
+		Sources:          trimSources(input.Sources),
 		Scopes:           scopes,
 		RelaxedSubguides: input.RelaxedSubguides,
 		StrictCoverage:   input.StrictCoverage,
@@ -251,6 +255,9 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 	}
 	if input.License == nil {
 		proposed.License = currentManifest.License
+	}
+	if input.Sources == nil {
+		proposed.Sources = currentManifest.Sources
 	}
 	raiseFormat(&proposed)
 	extra := scanExtraIssues(scan)

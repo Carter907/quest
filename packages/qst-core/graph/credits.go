@@ -44,6 +44,9 @@ func raiseFormat(m *GraphDTO) {
 	if usesCredits(m) && m.Format < creditsFormat {
 		m.Format = creditsFormat
 	}
+	if len(m.Sources) > 0 && m.Format < sourcesFormat {
+		m.Format = sourcesFormat
+	}
 }
 
 // creditIssues checks the optional authors and license fields.
