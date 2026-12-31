@@ -14,6 +14,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 8 | `chore!: change the license to AGPLv3` | Committed |
 | 9 | `feat(viewer): link to the license and source` | Committed |
 | 10 | `feat(engine): add the engine from quest`, in `qst` | Committed |
+| 11 | `refactor: use the engine from qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -439,3 +440,62 @@ The change was committed in a throwaway clone of `qst`. A throwaway copy of `que
 - **Tests on Windows and macOS:** the code was only built and vetted for them. The tests ran on Linux.
 - **Browser app and MCP:** neither was used. Step 11 checks them.
 - **Comments in the engine:** some still describe it as a copy of code in `qst`, or name files that are only in `quest`, such as `packages/qst-ui/src/stores/segments.ts`. This step only changes import paths, so they are left for step 11.
+
+## Step 11: use the engine from qst
+
+### Change
+
+- `packages/qst-core`: deleted. 23 Go files import `github.com/Carter907/qst/engine/...` instead.
+- `go.mod`: requires `qst` at `dca929e`, the commit from step 10. `golang.org/x/sys` and `gopkg.in/yaml.v3` are now indirect dependencies, at the same versions.
+- `apps/local/cmd/quest/main_test.go`: `TestCannotPublishOrCommit` checks every package from a `github.com/Carter907/` module. It fails if it finds none from this repository or none from the engine.
+- `packages/qst-ui/src/stores/testdata/segments.json`: moved here from `qst-core`. The TypeScript tests use it.
+- `scripts/sync-segments.sh`: new. It copies `segments.json` from the required version of `qst`, or compares the two with `--check`. `make check` and CI run the comparison, and `make sync-segments` makes the copy.
+- `.gitignore`: `go.work` and `go.work.sum`.
+- `.githooks/commit-msg`: `core` is no longer a suggested scope.
+- `AGENTS.md`, `README.md`, `docs/` and code comments: new paths and rules. `AGENTS.md` has a new section on changing the engine.
+
+In `qst`, comments in 11 engine files no longer call the engine a copy of the `qst` code, or name `quest` files as if they were in `qst`. That is a separate commit there, and `quest` doesn't need it.
+
+### The engine
+
+Before the change, `engine/` at `dca929e` was compared with `packages/qst-core`. With the import paths changed back, the two folders were identical.
+
+### Test
+
+With only the imports changed, the old `TestCannotPublishOrCommit` failed, as the plan expected. The new one passes. In a throwaway copy with a local engine, it failed when the engine imported `os/exec`, and again when it imported `net/http`.
+
+The `segments.json` comparison passes, fails after the copy is changed, and passes again after `make sync-segments`.
+
+### Full checks
+
+| Command | Result |
+|---|---|
+| `make check` | Passed |
+| `make test` | Passed |
+| `make build-local` and `make build` | Passed |
+| `gofmt -l packages apps/local apps/web-cli` | No files listed |
+| `go build ./...` for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+| The engine's tests, run with the dependency versions of `quest` | Passed |
+| In `qst`, with the new comments: `golangci-lint`, build, CLI documentation parity and tests | Passed |
+
+### Real graphs
+
+`quest check` from before and after the change ran on 29 graph folders. The output and exit code were the same for all 29.
+
+### Tried in the browser app and through MCP
+
+The program from `make build-local` ran on a copy of `examples/intro-graph`.
+
+| What | Result |
+|---|---|
+| Rename a guide through MCP, with `preview_change` and `confirm_change` | The guide, the prerequisite, the tour and the quiz that name it were updated. `check_graph` found no problems. |
+| Open the graph in Chrome | It showed the renamed guide |
+| Edit another guide and save | The text was on disk, and the graph was still valid |
+| Share | The dialog found no problems. The ZIP was downloaded through the API, unpacked two folders deep and served by a plain file server. The site showed both changes. |
+
+### Not covered
+
+- **CI:** the changed workflow hasn't run on GitHub, because nothing is pushed.
+- **Windows and macOS:** the code was only built for them.
+- **The download button in Share:** it wasn't clicked. The API request it sends was used instead.
+- **Engine tests:** `make test` and CI here no longer run them. They run in `qst`.
