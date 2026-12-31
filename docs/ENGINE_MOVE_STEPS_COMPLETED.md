@@ -570,3 +570,70 @@ Two made-up graphs, one with odd files and one with a cycle, gave the same resul
 - **`FormatResolvedRanges` and `HasResilientSelectors`:** `qst inspect` uses them for display. The plan doesn't list them here, so step 15 has to bring them or replace them.
 - **Guides the old code skips:** the new functions include them if they are passed in. Step 15 has the commands leave them out.
 - **Tests on Windows and macOS:** the code was only built and linted for them.
+
+## Step 13: add .kng archives
+
+This step changes the `qst` repository.
+
+### Change
+
+- `engine/archive/`: new, ported from `internal/graph/archive.go`. `Pack` writes a `.kng` file and returns the files it left out. `Unpack` writes the files of one to a folder.
+- `engine/graph/graph.go`: `IsGuidePath`, `IsIgnoredDir` and `WalkDir` are exported, so that packing and loading share one rule for which files are guides.
+- `cmd/free.go`: uses `Unpack`. It still doesn't check the graph.
+- `AGENTS.md`: the section on archives names the new package.
+
+`qst form` still uses the old code, and step 16 moves it. `qst build` and `qst serve` use the old code until step 20 removes them.
+
+### Differences from the old code
+
+- **Fixed:** `qst free graph.kng .` works. It used to stop with "illegal file path" at the first file, because the check for files outside the folder didn't understand `.`.
+- Errors from closing a file are returned, for example when the disk is full. The old code ignored them, and could report success for an incomplete archive or file.
+
+### Test
+
+The tests for this code came with it. New ones cover unpacking into the current folder, more kinds of paths that lead outside the folder, and symbolic links in an archive, which become normal files.
+
+With the check for files outside the folder removed, its test failed. With the old check put back, the test for the current folder failed.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...` | 0 problems |
+| `golangci-lint run ./engine/... ./cmd/...` with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine cmd` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All but `gofmt` ran in a clean clone with the change committed. The Go tests of `quest` also passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+A throwaway program compared the old and the new code. It used 37 graph folders, some of them copies of each other or test data, and a made-up graph with odd files.
+
+| What | Compared | Differences |
+|---|---|---|
+| Pack a graph: names, order, content, permissions and times in the archive, and the files left out | 38 graphs, 2,383 files | 0 |
+| Unpack an archive: names, content and permissions | 190 archives, 10,820 files and folders | 0 |
+
+Of the 190 archives, 152 were made by `qst form` from all seven release tags, `v0.1.0-rc.1` to `v0.1.0`. The other 38 came from the current code. A release couldn't pack every graph, because `form` checks it first and older versions refuse some of them.
+
+### Tried with qst free
+
+The old and the new program ran the same commands. Output and exit codes were the same, apart from the fix for `.`.
+
+| Command | Result |
+|---|---|
+| Unpack `examples/intro-graph` | Identical to the original folder |
+| Unpack to a folder given as an argument, and with `-o` | Worked |
+| Unpack an archive with a file named `../../evil.txt` | Refused, exit code 1 |
+| Unpack an archive that isn't a valid graph | Worked, as before |
+| Unpack a file that doesn't exist | Error, exit code 1 |
+
+### Not covered
+
+- **Windows and macOS:** the code was only built and linted for them.
+- **Closing errors:** no test covers them, because that needs a full disk.
+- **An unpack that stops halfway** leaves the files it already wrote, as before.
