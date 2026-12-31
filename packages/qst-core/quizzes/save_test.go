@@ -161,3 +161,45 @@ func TestSaveQuizKeepsFileAndIDs(t *testing.T) {
 		t.Errorf("missing quiz: got error %v", err)
 	}
 }
+
+func TestRenameQuizKeepsTheRestOfTheFile(t *testing.T) {
+	// Writing the solution again adds a blank line to it.
+	const question = "type:   essay   # c\n    prompt: \"Why?\"\n\n    solution: >\n      one\n        two\n      three\n"
+	tests := []struct{ name, before, after string }{
+		{
+			"ids",
+			"# Mine\nid:   'old'   # c\n\ntitle: old\nitems:\n  - id: old__1\n    " + question,
+			"# Mine\nid:   'new'   # c\n\ntitle: old\nitems:\n  - id: old__1\n    " + question,
+		},
+		{
+			"no ids",
+			"# Mine\ntitle:   old\n\nitems:\n  # first\n  - " + question + "\n  -\n  - {type: essay,  prompt: b}\n",
+			"# Mine\nid: new\ntitle:   old\n\nitems:\n  # first\n  - id: old__1\n    " + question +
+				"\n  -\n  - {id: old__2, type: essay,  prompt: b}\n",
+		},
+	}
+	for _, tt := range tests {
+		for _, newline := range []string{"\n", "\r\n"} {
+			t.Run(tt.name, func(t *testing.T) {
+				dir := t.TempDir()
+				path := filepath.Join(quizzesDir(dir), "old.yaml")
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(strings.ReplaceAll(tt.before, "\n", newline)), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				if err := Rename(dir, "old", "new"); err != nil {
+					t.Fatal(err)
+				}
+				got, err := os.ReadFile(filepath.Join(quizzesDir(dir), "new.yaml"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if want := strings.ReplaceAll(tt.after, "\n", newline); string(got) != want {
+					t.Errorf("got:\n%s\nwant:\n%s", got, want)
+				}
+			})
+		}
+	}
+}

@@ -126,21 +126,19 @@ func Rename(dirPath string, oldID string, newID string) error {
 	if err != nil {
 		return err
 	}
-	data, err = studyfile.SetID(data, newID, func(root *yaml.Node) {
-		items := guiderefs.Field(root, "items")
-		if items == nil {
-			return
-		}
+	data, err = guiderefs.SetIDs(data, func(root *yaml.Node) []guiderefs.NewID {
+		ids := []guiderefs.NewID{{Mapping: root, ID: newID}}
 		next := 0
-		for _, item := range items.Content {
+		for _, item := range guiderefs.Entries(guiderefs.Field(root, "items")) {
 			if item.Tag == "!!null" || next == len(old.Items) {
 				continue // loading skips empty entries
 			}
 			if item.Kind == yaml.MappingNode {
-				studyfile.SetText(item, "id", old.Items[next].ID)
+				ids = append(ids, guiderefs.NewID{Mapping: item, ID: old.Items[next].ID})
 			}
 			next++
 		}
+		return ids
 	})
 	if err != nil {
 		return err

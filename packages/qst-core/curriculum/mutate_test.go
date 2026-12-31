@@ -211,3 +211,36 @@ func TestRenameMoveDuplicateDeleteCurriculum(t *testing.T) {
 		}
 	}
 }
+
+func TestRenameCurriculumKeepsTheRestOfTheFile(t *testing.T) {
+	// Writing the description again adds a blank line to it.
+	const rest = "title:   Old\n\ndescription: >\n  one\n    two\n  three\nunits:\n    - id: u1   # c\n      title: \"One\"\n"
+	tests := []struct{ name, before, after string }{
+		{"id", "# Mine\nid:   \"old\"   # c\n" + rest, "# Mine\nid:   \"new\"   # c\n" + rest},
+		{"no id", "# Mine\n" + rest, "# Mine\nid: new\n" + rest},
+	}
+	for _, tt := range tests {
+		for _, newline := range []string{"\n", "\r\n"} {
+			t.Run(tt.name, func(t *testing.T) {
+				dir := t.TempDir()
+				path := filepath.Join(curriculumsDir(dir), "old.yaml")
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(strings.ReplaceAll(tt.before, "\n", newline)), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := Rename(dir, "old", "new"); err != nil {
+					t.Fatal(err)
+				}
+				got, err := os.ReadFile(filepath.Join(curriculumsDir(dir), "new.yaml"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if want := strings.ReplaceAll(tt.after, "\n", newline); string(got) != want {
+					t.Errorf("got:\n%s\nwant:\n%s", got, want)
+				}
+			})
+		}
+	}
+}

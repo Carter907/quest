@@ -1,4 +1,5 @@
-// Package guiderefs renames and removes guides and quizzes in the files that name them: quizzes and curriculums.
+// Package guiderefs renames and removes guides and quizzes in the files that name them, quizzes and curriculums, and
+// sets the ids of those files.
 //
 // It changes only the text that has to change. If a file's layout doesn't allow that, it writes the whole file again,
 // which keeps comments but not blank lines or indentation.
@@ -150,6 +151,21 @@ func (f *file) nextLine(start int) int {
 		return start + i + 1
 	}
 	return len(f.content)
+}
+
+// replaceScalar returns the edit that changes a scalar's text and keeps its quotes. It reports false for forms it doesn't
+// handle.
+func (f *file) replaceScalar(n *yaml.Node, value string) (textEdit, bool) {
+	start, ok := f.offset(n)
+	if !ok {
+		return textEdit{}, false
+	}
+	length, ok := scalarLength(string(f.content[start:f.nextLine(start)]), n)
+	text := formatScalar(value, n.Style)
+	if length == 0 {
+		text = " " + text // a missing value starts right after its colon
+	}
+	return textEdit{start, start + length, text}, ok
 }
 
 // scalarLength returns the length in bytes of the scalar n as written at the start of text. It reports false for forms

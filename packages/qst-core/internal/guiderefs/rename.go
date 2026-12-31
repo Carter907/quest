@@ -37,15 +37,11 @@ func Rename(data []byte, oldID, newID string, findNames func(root *yaml.Node) []
 func (f *file) replaceNames(names []*yaml.Node, newID string) []byte {
 	var edits []textEdit
 	for _, n := range names {
-		start, ok := f.offset(n)
+		edit, ok := f.replaceScalar(n, newID)
 		if !ok {
 			return nil
 		}
-		length, ok := scalarLength(string(f.content[start:f.nextLine(start)]), n)
-		if !ok {
-			return nil
-		}
-		edits = append(edits, textEdit{start, start + length, formatScalar(newID, n.Style)})
+		edits = append(edits, edit)
 	}
 	return f.apply(edits)
 }

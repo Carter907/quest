@@ -8,9 +8,12 @@ import (
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/internal/guiderefs"
 	"github.com/Carter907/quest/packages/qst-core/internal/studyfile"
 	"github.com/Carter907/quest/packages/qst-core/practice"
 	"github.com/Carter907/quest/packages/qst-core/revision"
+
+	"gopkg.in/yaml.v3"
 )
 
 // --- Mutation Input & Result DTOs ---
@@ -760,7 +763,10 @@ func Rename(dirPath string, oldID string, newID string) (*RenameCurriculumResult
 	if err != nil {
 		return nil, err
 	}
-	if data, err = studyfile.SetID(data, cleanNewID, nil); err != nil {
+	data, err = guiderefs.SetIDs(data, func(root *yaml.Node) []guiderefs.NewID {
+		return []guiderefs.NewID{{Mapping: root, ID: cleanNewID}}
+	})
+	if err != nil {
 		return nil, err
 	}
 

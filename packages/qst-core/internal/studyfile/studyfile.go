@@ -181,43 +181,6 @@ func HasSecondDocument(data []byte) bool {
 	return decoder.Decode(&doc) == nil && decoder.Decode(&doc) != io.EOF
 }
 
-// SetID returns a quiz or curriculum file with a different ID. It calls edit, unless it is nil, to change more of the
-// file. Comments and everything else stay.
-func SetID(data []byte, id string, edit func(root *yaml.Node)) ([]byte, error) {
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return nil, err
-	}
-	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("the file must be a list of named fields")
-	}
-	SetText(doc.Content[0], "id", id)
-	if edit != nil {
-		edit(doc.Content[0])
-	}
-	return Encode(&doc)
-}
-
-// SetText sets a text field, and puts it first if the mapping doesn't have it.
-func SetText(mapping *yaml.Node, name string, value string) {
-	text := &yaml.Node{}
-	text.SetString(value)
-	for i := 0; i+1 < len(mapping.Content); i += 2 {
-		if mapping.Content[i].Value == name {
-			old := mapping.Content[i+1]
-			if old.Kind == yaml.ScalarNode && strings.TrimSpace(old.Value) == value {
-				return // leave it as its author wrote it
-			}
-			text.HeadComment, text.LineComment, text.FootComment = old.HeadComment, old.LineComment, old.FootComment
-			mapping.Content[i+1] = text
-			return
-		}
-	}
-	key := &yaml.Node{}
-	key.SetString(name)
-	mapping.Content = append([]*yaml.Node{key, text}, mapping.Content...)
-}
-
 // Encode writes a document as YAML with two-space indents.
 func Encode(doc any) ([]byte, error) {
 	var buf bytes.Buffer
