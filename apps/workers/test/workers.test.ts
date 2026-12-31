@@ -375,7 +375,7 @@ test('end-to-end Publish API -> Edge Router serving, isolation, rollback, and de
   );
   assert.equal(missingData.status, 404);
 
-  // Verify /robots.txt
+  // Verify /robots.txt lets Google and Bing in to read noindex, and blocks everyone else
   const robotsResp = await handleEdgeRequest(
     new Request(`https://${graphA.graph_id}.${BASE_DOMAIN}/robots.txt`),
     edgeEnv,
@@ -383,7 +383,18 @@ test('end-to-end Publish API -> Edge Router serving, isolation, rollback, and de
     cache
   );
   assert.equal(robotsResp.status, 200);
-  assert.equal(await robotsResp.text(), 'User-agent: *\nDisallow: /\n');
+  assert.equal(
+    await robotsResp.text(),
+    'User-agent: Googlebot\nUser-agent: bingbot\nAllow: /\n\nUser-agent: *\nDisallow: /\n'
+  );
+  const crawledData = await handleEdgeRequest(
+    new Request(`https://${graphA.graph_id}.${BASE_DOMAIN}/data/manifest.json`),
+    edgeEnv,
+    undefined,
+    cache
+  );
+  assert.equal(crawledData.status, 200);
+  assert.equal(crawledData.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
 
   // 5. Publish v2 and verify atomic update + instant rollback to v1
   const relV2 = '2222222222222222';

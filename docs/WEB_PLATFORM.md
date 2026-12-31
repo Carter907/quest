@@ -68,14 +68,14 @@ Changes to guides and questions need only the first step. Rolling a graph back c
 - **To publish from a new place, bring the record along first.** Change the path in `published.json`, or copy the graph's record to the other computer. It holds the manage token, so keep it private. If the record is lost, add `--graph-id` with the first part of the graph's address, and use the publisher key. Do that every time, because it doesn't save a new record.
 - **Other websites aren't trusted.** [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, and pages must show them as plain text.
 - **The list is part of the built page.** [`catalogHtml.ts`](../apps/site/src/catalogHtml.ts) writes it into `qstweb.org/catalog` when the site is built. A graph appears under each of its subjects.
-- **Search engines can find the catalog page.** Listing a graph doesn't change whether they may show the graph itself.
+- **Search engines can find the catalog page.** It links to every listed graph, but Google and Bing are still told not to show the graphs themselves.
 
 ## Privacy and security rules
 
 - **Use one wildcard TLS certificate.** A certificate per graph would list every graph ID in public Certificate Transparency logs.
 - **Return the same 404 whenever a graph can't be served.** Unknown, malformed, pending, suspended and deleted graphs all use `genericNotFoundResponse()`, so nobody can test which IDs exist.
 - **Send the security headers on every edge response.** They're built in [`headers.ts`](../apps/workers/shared/src/headers.ts). `Referrer-Policy: no-referrer` matters most, because it keeps the secret URL from reaching sites a guide links to.
-- **Keep graphs out of search.** That takes `robots.txt`, the `X-Robots-Tag` header and the viewer's `robots` meta tag.
+- **Keep graphs out of search.** The `X-Robots-Tag` header and the viewer's `robots` meta tag ask for this with `noindex`. `robots.txt` must let Google and Bing in, because they obey `noindex` only on pages they can read. It blocks every other crawler, so one that finds a link could still list a graph's address, but not its content.
 - **Keep the script policy at `'self'`.** Don't add inline scripts or `unsafe-eval`. This is why the theme script is a separate file.
 - **Block framing by default.** Only HTTPS origins listed in a graph's `embed_origins` may embed it.
 - **Keep the R2 bucket private.** Learners reach files only through `edge-router`.

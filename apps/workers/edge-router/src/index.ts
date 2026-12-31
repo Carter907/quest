@@ -136,6 +136,19 @@ function resolveRoute(
   };
 }
 
+/**
+ * Google and Bing may crawl, because they obey `noindex` only on pages they can read.
+ * A blocked page can still be listed by its address when another site links to it.
+ * Every other crawler stays blocked, since `noindex` covers search results and nothing else.
+ */
+const ROBOTS_TXT = `User-agent: Googlebot
+User-agent: bingbot
+Allow: /
+
+User-agent: *
+Disallow: /
+`;
+
 export async function handleEdgeRequest(
   request: Request,
   env: EdgeRouterEnv,
@@ -165,7 +178,7 @@ export async function handleEdgeRequest(
       'Cache-Control': 'public, max-age=86400'
     });
     applySecurityHeaders(headers);
-    return new Response(request.method === 'HEAD' ? null : 'User-agent: *\nDisallow: /\n', {
+    return new Response(request.method === 'HEAD' ? null : ROBOTS_TXT, {
       status: 200,
       headers
     });
