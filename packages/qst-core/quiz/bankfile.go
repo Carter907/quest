@@ -36,9 +36,19 @@ func parseBank(data []byte) ([]QuizItemDTO, error) {
 	return bank.Items, nil
 }
 
-// writeBank saves items.yaml, whose contents were data and questions were before. In after, each question has the same
-// position as in before, or is nil if it was deleted, and new questions follow. Only the lines that have to change do.
+// writeBank saves items.yaml with the contents that encodeBank returns.
 func writeBank(dirPath string, data []byte, before []QuizItemDTO, after []*QuizItemDTO) error {
+	out, err := encodeBank(dirPath, data, before, after)
+	if err != nil {
+		return err
+	}
+	return atomicfile.Write(getItemsFilePath(dirPath), out)
+}
+
+// encodeBank returns the new contents of items.yaml, whose contents were data and questions were before. In after, each
+// question has the same position as in before, or is nil if it was deleted, and new questions follow. Only the lines
+// that have to change do.
+func encodeBank(dirPath string, data []byte, before []QuizItemDTO, after []*QuizItemDTO) ([]byte, error) {
 	want := make([]QuizItemDTO, 0, len(after))
 	for _, item := range after {
 		if item != nil {
@@ -48,18 +58,18 @@ func writeBank(dirPath string, data []byte, before []QuizItemDTO, after []*QuizI
 
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return fmt.Errorf("failed to parse items.yaml: %w", err)
+		return nil, fmt.Errorf("failed to parse items.yaml: %w", err)
 	}
 	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
 		base := filepath.Base(dirPath)
 		out, err := yaml.Marshal(&QuizBankFile{PackageID: base + "-assessments", Title: base + " Question Bank", Items: want})
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if len(doc.Content) == 0 && len(bytes.TrimSpace(data)) > 0 {
 			out = slices.Concat(bytes.TrimRight(data, "\r\n"), []byte("\n"), out) // the file has only comments
 		}
-		return atomicfile.Write(getItemsFilePath(dirPath), out)
+		return out, nil
 	}
 
 	pairs := make([]nodePair, len(after))
@@ -67,13 +77,13 @@ func writeBank(dirPath string, data []byte, before []QuizItemDTO, after []*QuizI
 		if i < len(before) {
 			pairs[i].old = &yaml.Node{}
 			if err := pairs[i].old.Encode(before[i]); err != nil {
-				return err
+				return nil, err
 			}
 		}
 		if after[i] != nil {
 			pairs[i].new = &yaml.Node{}
 			if err := pairs[i].new.Encode(after[i]); err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
@@ -82,13 +92,13 @@ func writeBank(dirPath string, data []byte, before []QuizItemDTO, after []*QuizI
 	if err != nil || !holds(out, want) {
 		// An unusual layout. Writing the whole file again changes its formatting, but keeps comments and other fields.
 		if out, err = rewriteBank(data, &doc, pairs); err != nil {
-			return err
+			return nil, err
 		}
 		if !holds(out, want) {
-			return errors.New("items.yaml has a layout that can't be changed safely, so nothing was saved")
+			return nil, errors.New("items.yaml has a layout that can't be changed safely, so nothing was saved")
 		}
 	}
-	return atomicfile.Write(getItemsFilePath(dirPath), out)
+	return out, nil
 }
 
 // holds reports whether the contents of an items.yaml have exactly these questions.

@@ -109,21 +109,37 @@ func RenameQuizRefs(dirPath string, oldID string, newID string) (int, error) {
 }
 
 func renameRefs(dirPath string, list string, oldID string, newID string) (int, error) {
-	all, err := loadAllParsed(dirPath)
+	files, updated, err := planRename(dirPath, list, oldID, newID)
 	if err != nil {
 		return 0, err
 	}
+	return updated, atomicfile.WriteAll(files)
+}
 
+// PlanGuideRename returns the new contents, by path, of the curriculums that RenameGuideRefs would change. It writes
+// nothing.
+func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
+	files, _, err := planRename(dirPath, "guides", oldID, newID)
+	return files, err
+}
+
+func planRename(dirPath string, list string, oldID string, newID string) (map[string][]byte, int, error) {
+	all, err := loadAllParsed(dirPath)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	files := make(map[string][]byte)
 	totalUpdated := 0
 	for _, p := range all {
 		data, err := os.ReadFile(p.filePath)
 		if err != nil {
-			return totalUpdated, err
+			return nil, 0, err
 		}
 
 		var doc yaml.Node
 		if err := yaml.Unmarshal(data, &doc); err != nil {
-			return totalUpdated, fmt.Errorf("failed to parse curriculum YAML %s: %w", p.filePath, err)
+			return nil, 0, fmt.Errorf("failed to parse curriculum YAML %s: %w", p.filePath, err)
 		}
 
 		updatedInFile := renameInYAMLDoc(&doc, list, oldID, newID)
@@ -136,19 +152,17 @@ func renameRefs(dirPath string, list string, oldID string, newID string) (int, e
 		enc.SetIndent(2)
 		if err := enc.Encode(&doc); err != nil {
 			_ = enc.Close()
-			return totalUpdated, err
+			return nil, 0, err
 		}
 		if err := enc.Close(); err != nil {
-			return totalUpdated, err
+			return nil, 0, err
 		}
 
-		if err := atomicfile.Write(p.filePath, buf.Bytes()); err != nil {
-			return totalUpdated, err
-		}
+		files[p.filePath] = buf.Bytes()
 		totalUpdated += updatedInFile
 	}
 
-	return totalUpdated, nil
+	return files, totalUpdated, nil
 }
 
 func renameInYAMLDoc(doc *yaml.Node, list string, oldID string, newID string) int {

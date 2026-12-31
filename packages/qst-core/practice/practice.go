@@ -261,73 +261,86 @@ func CountRecordsForGuide(dirPath string, guideID string) (int, error) {
 // RenameGuideRefs updates guide_id fields and curriculum guide check keys when a guide is renamed.
 // The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	path := getPracticeHistoryPath(dirPath)
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return 0, nil
-	}
-
-	store, err := loadHistory(dirPath)
+	files, updated, err := planHistory(dirPath, renameGuide(oldID, newID))
 	if err != nil {
 		return 0, err
 	}
+	return updated, atomicfile.WriteAll(files)
+}
 
-	updated := 0
-	for itemID, rec := range store.Records {
-		if rec.GuideID == oldID {
-			rec.GuideID = newID
-			store.Records[itemID] = rec
-			updated++
+// PlanGuideRename returns the new contents, by path, of the files that RenameGuideRefs would change. It writes nothing.
+func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
+	files, _, err := planHistory(dirPath, renameGuide(oldID, newID))
+	return files, err
+}
+
+func renameGuide(oldID string, newID string) func(*PracticeHistoryStore) (int, bool) {
+	return func(store *PracticeHistoryStore) (int, bool) {
+		updated := 0
+		for itemID, rec := range store.Records {
+			if rec.GuideID == oldID {
+				rec.GuideID = newID
+				store.Records[itemID] = rec
+				updated++
+			}
 		}
+		checksChanged := renameChecks(store, "guide", oldID, newID)
+		return updated, updated > 0 || checksChanged
 	}
-
-	currChanged := renameChecks(store, "guide", oldID, newID)
-
-	if updated == 0 && !currChanged {
-		return 0, nil
-	}
-
-	data, err := json.MarshalIndent(store, "", "  ")
-	if err != nil {
-		return 0, err
-	}
-	if err := atomicfile.Write(path, data); err != nil {
-		return 0, err
-	}
-	return updated, nil
 }
 
 // DeleteRecordsForGuide removes practice records associated with guideID.
 // The caller must hold the graph's lock.
 func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
+	files, removed, err := planHistory(dirPath, deleteGuide(guideID))
+	if err != nil {
+		return 0, err
+	}
+	return removed, atomicfile.WriteAll(files)
+}
+
+// PlanGuideRemoval returns the new contents, by path, of the files that DeleteRecordsForGuide would change. It writes
+// nothing.
+func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error) {
+	files, _, err := planHistory(dirPath, deleteGuide(guideID))
+	return files, err
+}
+
+func deleteGuide(guideID string) func(*PracticeHistoryStore) (int, bool) {
+	return func(store *PracticeHistoryStore) (int, bool) {
+		removed := 0
+		for itemID, rec := range store.Records {
+			if rec.GuideID == guideID {
+				delete(store.Records, itemID)
+				removed++
+			}
+		}
+		return removed, removed > 0
+	}
+}
+
+// planHistory returns the new contents, by path, of the history if change reports that it changed it, and the count that
+// change returns. It writes nothing.
+func planHistory(dirPath string, change func(*PracticeHistoryStore) (count int, changed bool)) (map[string][]byte, int, error) {
 	path := getPracticeHistoryPath(dirPath)
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return 0, nil
+		return nil, 0, nil
 	}
 
 	store, err := loadHistory(dirPath)
 	if err != nil {
-		return 0, err
+		return nil, 0, err
 	}
-
-	removed := 0
-	for itemID, rec := range store.Records {
-		if rec.GuideID == guideID {
-			delete(store.Records, itemID)
-			removed++
-		}
-	}
-	if removed == 0 {
-		return 0, nil
+	count, changed := change(store)
+	if !changed {
+		return nil, 0, nil
 	}
 
 	data, err := json.MarshalIndent(store, "", "  ")
 	if err != nil {
-		return 0, err
+		return nil, 0, err
 	}
-	if err := atomicfile.Write(path, data); err != nil {
-		return 0, err
-	}
-	return removed, nil
+	return map[string][]byte{path: data}, count, nil
 }
 
 // RenameCurriculumRefs migrates all curriculum checkoff keys from oldID::* to newID::* in .practice_history.json.

@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 )
@@ -796,36 +797,65 @@ func CountItemsForGuide(dirPath string, guideID string) (int, error) {
 }
 
 // RenameGuideRefs rewrites guide_id from oldID to newID across items.yaml.
-// The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	return editItems(dirPath, func(item *QuizItemDTO) *QuizItemDTO {
+	return editItems(dirPath, renameGuide(oldID, newID))
+}
+
+// PlanGuideRename returns the new contents, by path, of the files that RenameGuideRefs would change. It writes nothing.
+func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
+	files, _, err := planItemEdits(dirPath, renameGuide(oldID, newID))
+	return files, err
+}
+
+func renameGuide(oldID string, newID string) func(*QuizItemDTO) *QuizItemDTO {
+	return func(item *QuizItemDTO) *QuizItemDTO {
 		if item.GuideID != oldID {
 			return item
 		}
 		renamed := *item
 		renamed.GuideID = newID
 		return &renamed
-	})
+	}
 }
 
 // DeleteItemsForGuide removes all items in items.yaml anchored to guideID.
-// The caller must hold the graph's lock.
 func DeleteItemsForGuide(dirPath string, guideID string) (int, error) {
-	return editItems(dirPath, func(item *QuizItemDTO) *QuizItemDTO {
+	return editItems(dirPath, deleteGuide(guideID))
+}
+
+// PlanGuideRemoval returns the new contents, by path, of the files that DeleteItemsForGuide would change. It writes
+// nothing.
+func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error) {
+	files, _, err := planItemEdits(dirPath, deleteGuide(guideID))
+	return files, err
+}
+
+func deleteGuide(guideID string) func(*QuizItemDTO) *QuizItemDTO {
+	return func(item *QuizItemDTO) *QuizItemDTO {
 		if item.GuideID == guideID {
 			return nil
 		}
 		return item
-	})
+	}
 }
 
 // editItems saves what edit returns for each item, where nil deletes it, and returns how many items changed.
 func editItems(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (int, error) {
+	files, changed, err := planItemEdits(dirPath, edit)
+	if err != nil {
+		return 0, err
+	}
+	return changed, atomicfile.WriteAll(files)
+}
+
+// planItemEdits returns the new contents, by path, of items.yaml if edit changes any question, and how many it changes.
+// It writes nothing.
+func planItemEdits(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (map[string][]byte, int, error) {
 	data, before, err := readBank(dirPath)
 	if os.IsNotExist(err) {
-		return 0, nil
+		return nil, 0, nil
 	} else if err != nil {
-		return 0, err
+		return nil, 0, err
 	}
 
 	changed := 0
@@ -837,7 +867,11 @@ func editItems(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (int, error
 		}
 	}
 	if changed == 0 {
-		return 0, nil
+		return nil, 0, nil
 	}
-	return changed, writeBank(dirPath, data, before, after)
+	out, err := encodeBank(dirPath, data, before, after)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string][]byte{getItemsFilePath(dirPath): out}, changed, nil
 }

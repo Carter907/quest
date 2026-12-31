@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -68,19 +69,47 @@ func TestDeleteGuideUpdatesQuizzesAndCurriculums(t *testing.T) {
 	}
 }
 
-func TestDeleteGuideChangesNothingIfAStudyFileFails(t *testing.T) {
-	for _, name := range []string{"quizzes/z.yaml", "curriculums/z.yaml"} {
-		dir := setupCascadeWorkspace(t)
-		writeFile(t, dir, "quizzes/beta.yaml", deleteQuizYAML)
-		writeFile(t, dir, name, "units: [unclosed\n")
-		before := readFiles(t, dir)
-
+func TestRenameAndDeleteChangeNothingIfAFileCantBeRead(t *testing.T) {
+	rename := func(dir string) error {
+		_, err := RenameGuide(dir, "def_b", "def_c")
+		return err
+	}
+	remove := func(dir string) error {
 		_, err := DeleteGuide(dir, "def_b", DeleteGuideOptions{UnlinkReferences: true, ItemAction: "delete"})
-		if err == nil || !strings.Contains(err.Error(), "z.yaml") {
-			t.Errorf("%s: err = %v, want one naming the file", name, err)
-		}
-		if after := readFiles(t, dir); !maps.Equal(before, after) {
-			t.Errorf("%s: files changed", name)
+		return err
+	}
+	// Deleting keeps the notes, so it doesn't need to read them.
+	tests := []struct {
+		name, content string
+		ops           map[string]func(string) error
+	}{
+		{"items.yaml", "items: [unclosed\n", map[string]func(string) error{"rename": rename, "delete": remove}},
+		{"quizzes/z.yaml", "items: [unclosed\n", map[string]func(string) error{"rename": rename, "delete": remove}},
+		{"curriculums/z.yaml", "units: [unclosed\n", map[string]func(string) error{"rename": rename, "delete": remove}},
+		{".practice_history.json", "{", map[string]func(string) error{"rename": rename, "delete": remove}},
+		{".notes.json", "{", map[string]func(string) error{"rename": rename}},
+	}
+	for _, tt := range tests {
+		for op, run := range tt.ops {
+			t.Run(op+" beside "+tt.name, func(t *testing.T) {
+				dir := setupCascadeWorkspace(t)
+				writeFile(t, dir, "quizzes/beta.yaml", deleteQuizYAML)
+				writeFile(t, dir, tt.name, tt.content)
+				before := readFiles(t, dir)
+
+				if err := run(dir); err == nil || !strings.Contains(err.Error(), "nothing was changed") {
+					t.Errorf("err = %v", err)
+				}
+				after := readFiles(t, dir)
+				for _, path := range slices.Sorted(maps.Keys(before)) {
+					if after[path] != before[path] {
+						t.Errorf("%s changed", path)
+					}
+				}
+				if len(after) != len(before) {
+					t.Errorf("files = %v, want %v", slices.Sorted(maps.Keys(after)), slices.Sorted(maps.Keys(before)))
+				}
+			})
 		}
 	}
 }

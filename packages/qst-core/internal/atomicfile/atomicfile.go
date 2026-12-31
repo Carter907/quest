@@ -2,8 +2,11 @@
 package atomicfile
 
 import (
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // tempPattern names the temporary files. They are hidden so that graph loading and file watchers ignore them.
@@ -40,6 +43,16 @@ func Write(path string, data []byte) error {
 	if err := os.Rename(tmp.Name(), path); err != nil {
 		_ = os.Remove(tmp.Name())
 		return err
+	}
+	return nil
+}
+
+// WriteAll writes each file, by path, as Write does. It stops at the first that fails.
+func WriteAll(files map[string][]byte) error {
+	for _, path := range slices.Sorted(maps.Keys(files)) {
+		if err := Write(path, files[path]); err != nil {
+			return fmt.Errorf("failed to write %s: %w", path, err)
+		}
 	}
 	return nil
 }

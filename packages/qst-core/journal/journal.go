@@ -67,8 +67,12 @@ func load(dirPath string) (*journalFile, error) {
 	return file, nil
 }
 
+func (f *journalFile) encode() ([]byte, error) {
+	return json.MarshalIndent(f, "", "  ")
+}
+
 func (f *journalFile) write(dirPath string) error {
-	data, err := json.MarshalIndent(f, "", "  ")
+	data, err := f.encode()
 	if err != nil {
 		return err
 	}
@@ -188,9 +192,18 @@ func Delete(dirPath string, id string, updatedAt string) error {
 // RenameGuideRefs moves a guide's notes to its new name. Each becomes a new version, or a page opened before the rename
 // could save it under the old name. The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) error {
-	file, err := load(dirPath)
+	files, err := PlanGuideRename(dirPath, oldID, newID)
 	if err != nil {
 		return err
+	}
+	return atomicfile.WriteAll(files)
+}
+
+// PlanGuideRename returns the new contents, by path, of the files that RenameGuideRefs would change. It writes nothing.
+func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
+	file, err := load(dirPath)
+	if err != nil {
+		return nil, err
 	}
 	changed := false
 	for id, note := range file.Notes {
@@ -201,7 +214,11 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) error {
 		}
 	}
 	if !changed {
-		return nil
+		return nil, nil
 	}
-	return file.write(dirPath)
+	data, err := file.encode()
+	if err != nil {
+		return nil, err
+	}
+	return map[string][]byte{filepath.Join(dirPath, FileName): data}, nil
 }

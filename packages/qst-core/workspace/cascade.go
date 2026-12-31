@@ -35,6 +35,25 @@ type DeleteGuideOptions struct {
 	ItemAction       string `json:"item_action"` // "delete" | "orphan"
 }
 
+// filePlan works out the new contents, by path, of the files of one kind that a rename or delete changes.
+type filePlan struct {
+	kind string
+	plan func() (map[string][]byte, error)
+}
+
+// planFiles runs every plan, and fails if a file that one needs can't be read.
+func planFiles(plans ...filePlan) (map[string][]byte, error) {
+	files := make(map[string][]byte)
+	for _, p := range plans {
+		planned, err := p.plan()
+		if err != nil {
+			return nil, fmt.Errorf("nothing was changed, because of a problem with %s: %w", p.kind, err)
+		}
+		maps.Copy(files, planned)
+	}
+	return files, nil
+}
+
 func collectCrossWorkspaceImpact(dirPath string, snap *graph.GraphSnapshot, guideID string) (*ImpactPreviewDTO, error) {
 	graphImpact := graph.InspectGraphImpact(snap, guideID)
 
@@ -131,25 +150,25 @@ func RenameGuide(dirPath string, oldID string, newID string) (*graph.GraphMutati
 		}, nil
 	}
 
+	// Plan these before the first write, so that a file that can't be read changes nothing.
+	files, err := planFiles(
+		filePlan{"items.yaml", func() (map[string][]byte, error) { return quiz.PlanGuideRename(dirPath, oldID, cleanNew) }},
+		filePlan{"curriculums", func() (map[string][]byte, error) { return curriculum.PlanGuideRename(dirPath, oldID, cleanNew) }},
+		filePlan{"practice history", func() (map[string][]byte, error) { return practice.PlanGuideRename(dirPath, oldID, cleanNew) }},
+		filePlan{"notes", func() (map[string][]byte, error) { return journal.PlanGuideRename(dirPath, oldID, cleanNew) }},
+		filePlan{"quizzes", func() (map[string][]byte, error) { return quizzes.PlanGuideRename(dirPath, oldID, cleanNew) }},
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	res, err := graph.ExecuteRename(dirPath, snap, plan, cleanNew)
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err := quiz.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
-		return nil, fmt.Errorf("renamed guide in graph, but failed updating items.yaml: %w", err)
-	}
-	if _, err := curriculum.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
-		return nil, fmt.Errorf("renamed guide in graph, but failed updating curriculums: %w", err)
-	}
-	if _, err := practice.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
-		return nil, fmt.Errorf("renamed guide in graph, but failed updating practice history: %w", err)
-	}
-	if err := journal.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
-		return nil, fmt.Errorf("renamed guide in graph, but failed updating notes: %w", err)
-	}
-	if _, err := quizzes.RenameGuideRefs(dirPath, oldID, cleanNew); err != nil {
-		return nil, fmt.Errorf("renamed guide in graph, but failed updating quizzes: %w", err)
+	if err := atomicfile.WriteAll(files); err != nil {
+		return nil, fmt.Errorf("renamed guide in graph, but %w", err)
 	}
 
 	res.Validation = graph.AddQuestionIssues(dirPath, plan.UpdatedGuides, res.Validation)
@@ -217,16 +236,22 @@ func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*grap
 	}
 
 	// Plan these before the first write, so that a file that can't be read changes nothing.
-	studyFiles := make(map[string][]byte)
+	var plans []filePlan
 	if opts.UnlinkReferences {
-		if studyFiles, err = quizzes.PlanGuideRemoval(dirPath, guideID); err != nil {
-			return nil, err
-		}
-		curriculumFiles, err := curriculum.PlanGuideRemoval(dirPath, guideID)
-		if err != nil {
-			return nil, err
-		}
-		maps.Copy(studyFiles, curriculumFiles)
+		plans = append(plans,
+			filePlan{"quizzes", func() (map[string][]byte, error) { return quizzes.PlanGuideRemoval(dirPath, guideID) }},
+			filePlan{"curriculums", func() (map[string][]byte, error) { return curriculum.PlanGuideRemoval(dirPath, guideID) }},
+		)
+	}
+	if itemAction == "delete" {
+		plans = append(plans,
+			filePlan{"items.yaml", func() (map[string][]byte, error) { return quiz.PlanGuideRemoval(dirPath, guideID) }},
+			filePlan{"practice history", func() (map[string][]byte, error) { return practice.PlanGuideRemoval(dirPath, guideID) }},
+		)
+	}
+	files, err := planFiles(plans...)
+	if err != nil {
+		return nil, err
 	}
 
 	res, err := graph.ExecuteDelete(dirPath, snap, plan)
@@ -234,19 +259,8 @@ func DeleteGuide(dirPath string, guideID string, opts DeleteGuideOptions) (*grap
 		return nil, err
 	}
 
-	for path, data := range studyFiles {
-		if err := atomicfile.Write(path, data); err != nil {
-			return nil, fmt.Errorf("deleted guide from graph, but failed updating %s: %w", path, err)
-		}
-	}
-
-	if itemAction == "delete" {
-		if _, err := quiz.DeleteItemsForGuide(dirPath, guideID); err != nil {
-			return nil, fmt.Errorf("deleted guide from graph, but failed deleting items.yaml entries: %w", err)
-		}
-		if _, err := practice.DeleteRecordsForGuide(dirPath, guideID); err != nil {
-			return nil, fmt.Errorf("deleted guide from graph, but failed cleaning practice history: %w", err)
-		}
+	if err := atomicfile.WriteAll(files); err != nil {
+		return nil, fmt.Errorf("deleted guide from graph, but %w", err)
 	}
 
 	res.Validation = graph.AddQuestionIssues(dirPath, plan.UpdatedGuides, res.Validation)

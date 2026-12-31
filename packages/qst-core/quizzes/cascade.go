@@ -82,6 +82,21 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 // comments and style. It returns the number of names changed.
 // The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
+	files, total, err := planRename(dirPath, oldID, newID)
+	if err != nil {
+		return 0, err
+	}
+	return total, atomicfile.WriteAll(files)
+}
+
+// PlanGuideRename returns the new contents, by path, of the quizzes that RenameGuideRefs would change. It writes nothing.
+func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
+	files, _, err := planRename(dirPath, oldID, newID)
+	return files, err
+}
+
+func planRename(dirPath string, oldID string, newID string) (map[string][]byte, int, error) {
+	files := make(map[string][]byte)
 	total := 0
 	err := walkQuizFiles(dirPath, func(path string) error {
 		data, err := os.ReadFile(path)
@@ -106,13 +121,11 @@ func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 		if err := enc.Close(); err != nil {
 			return err
 		}
-		if err := atomicfile.Write(path, buf.Bytes()); err != nil {
-			return err
-		}
+		files[path] = buf.Bytes()
 		total += updated
 		return nil
 	})
-	return total, err
+	return files, total, err
 }
 
 func renameGuideInYAMLDoc(doc *yaml.Node, oldID string, newID string) int {
