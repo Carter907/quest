@@ -1,4 +1,4 @@
-import { KNOWLEDGE_GRAPH_HELP, VIEWER_HELP } from '../../stores/viewer/helpLinks';
+import { KNOWLEDGE_GRAPH_HELP, QUEST_SOURCE, VIEWER_HELP } from '../../stores/viewer/helpLinks';
 import HelpAnchor from './HelpAnchor';
 import { useMenu } from './useMenu';
 
@@ -35,7 +35,7 @@ export default function HelpMenu() {
 
       {open && (
         <div className="absolute top-8 right-0 w-56 bg-surface border border-border rounded-[2px] py-1 shadow-[var(--shadow-popover)]">
-          {[VIEWER_HELP, KNOWLEDGE_GRAPH_HELP].map(({ label, url }) => (
+          {[VIEWER_HELP, KNOWLEDGE_GRAPH_HELP, QUEST_SOURCE].map(({ label, url }) => (
             <HelpAnchor
               key={url}
               href={url}
