@@ -76,7 +76,10 @@ type graphScanResult struct {
 	Folders     []string // sorted unique relative subdirectory paths (excluding root "")
 }
 
-var manifestCandidates = []string{"qst.yaml", "manifest.yaml", "quest.yaml"}
+var manifestCandidates = []string{DefaultManifestFilename, "quest.yaml"}
+
+// oldManifestFilename is no longer read. A folder that has it is still a graph, so that opening it says what to rename.
+const oldManifestFilename = "qst.yaml"
 
 // LoadedWorkspace holds the parsed manifest and all guide details from a qst directory.
 type LoadedWorkspace struct {
@@ -203,7 +206,7 @@ func parseManifest(dirPath string) (*GraphDTO, error) {
 
 // IsGraph reports whether a folder has a manifest, even one that can't be read.
 func IsGraph(dirPath string) bool {
-	for _, name := range manifestCandidates {
+	for _, name := range append(slices.Clone(manifestCandidates), oldManifestFilename) {
 		if info, err := os.Stat(filepath.Join(dirPath, name)); err == nil && !info.IsDir() {
 			return true
 		}
@@ -223,7 +226,10 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 		}
 	}
 	if err != nil {
-		return nil, "", fmt.Errorf("no qst.yaml, manifest.yaml, or quest.yaml found in %s", dirPath)
+		if _, statErr := os.Stat(filepath.Join(dirPath, oldManifestFilename)); statErr == nil {
+			return nil, "", fmt.Errorf("%s is no longer read, so rename it to %s", oldManifestFilename, DefaultManifestFilename)
+		}
+		return nil, "", fmt.Errorf("no manifest.yaml or quest.yaml found in %s", dirPath)
 	}
 
 	if err := checkFormat(data); err != nil {

@@ -160,7 +160,7 @@ func TestExportRefusesOtherViewers(t *testing.T) {
 
 func TestIncludeMaterial(t *testing.T) {
 	ws := t.TempDir()
-	writeFile(t, filepath.Join(ws, "qst.yaml"), "title: T\nscopes: [concept]\n")
+	writeFile(t, filepath.Join(ws, "manifest.yaml"), "title: T\nscopes: [concept]\n")
 	writeFile(t, filepath.Join(ws, "guides", "A.md"), "---\nscope: concept\n---\n# A\n\n![Figure](../.materials/figure.png)\n")
 	writeFile(t, filepath.Join(ws, ".materials", "book.pdf"), "a whole book")
 	writeFile(t, filepath.Join(ws, ".materials", ".week 1", "sheet.pdf"), "sheet")

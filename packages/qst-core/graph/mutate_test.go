@@ -84,12 +84,12 @@ func TestCreateWorkspaceAndUpdateManifest(t *testing.T) {
 	}
 }
 
-func TestUpdateManifestPreservesQstYamlFilename(t *testing.T) {
+func TestUpdateManifestPreservesQuestYamlFilename(t *testing.T) {
 	dir := t.TempDir()
-	qstYAML := `title: Legacy Name
+	questYAML := `title: Legacy Name
 scopes: [definition]
 `
-	if err := os.WriteFile(filepath.Join(dir, "qst.yaml"), []byte(qstYAML), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "quest.yaml"), []byte(questYAML), 0644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -102,10 +102,10 @@ scopes: [definition]
 	}
 
 	if _, err := os.Stat(filepath.Join(dir, "manifest.yaml")); !os.IsNotExist(err) {
-		t.Fatal("expected UpdateManifest not to create manifest.yaml when qst.yaml exists")
+		t.Fatal("expected UpdateManifest not to create manifest.yaml when quest.yaml exists")
 	}
 	loaded, err := Load(dir)
-	if err != nil || loaded.ManifestFile != "qst.yaml" || loaded.Title != "Updated Name" {
+	if err != nil || loaded.ManifestFile != "quest.yaml" || loaded.Title != "Updated Name" {
 		t.Fatalf("unexpected reloaded manifest: %+v err=%v", loaded, err)
 	}
 }

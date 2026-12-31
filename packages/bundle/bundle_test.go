@@ -18,7 +18,7 @@ func createSampleWorkspace(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 
-	writeFile(t, filepath.Join(root, "qst.yaml"), `title: Sample Graph
+	writeFile(t, filepath.Join(root, "manifest.yaml"), `title: Sample Graph
 description: Test workspace for qst-web compiler
 scopes:
   - definition
@@ -323,7 +323,7 @@ func TestWriteToDirDataOnlyAndStandalone(t *testing.T) {
 
 func TestCompileIntroGraphExample(t *testing.T) {
 	exampleDir := filepath.Clean(filepath.Join("..", "..", "examples", "intro-graph"))
-	if _, err := os.Stat(filepath.Join(exampleDir, "qst.yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(exampleDir, "manifest.yaml")); err != nil {
 		t.Fatalf("monorepo intro-graph example not present at %s: %v", exampleDir, err)
 	}
 
@@ -394,7 +394,7 @@ func TestCompileSanitizesPathsAndPreservesHints(t *testing.T) {
 func TestCompileStrictRejectsBrokenGuideAndUnsafeMaterials(t *testing.T) {
 	// 1. Empty items.yaml should marshal as [] rather than null.
 	emptyWS := t.TempDir()
-	writeFile(t, filepath.Join(emptyWS, "qst.yaml"), "title: Empty\nscopes: [definition]\n")
+	writeFile(t, filepath.Join(emptyWS, "manifest.yaml"), "title: Empty\nscopes: [definition]\n")
 	writeFile(t, filepath.Join(emptyWS, "guides", "intro.md"), "---\nscope: definition\n---\n# Intro\n")
 	writeFile(t, filepath.Join(emptyWS, "items.yaml"), "package_id: empty\ntitle: Empty Bank\n")
 

@@ -15,7 +15,7 @@ import (
 func createDevWorkspace(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	mustWrite(t, filepath.Join(root, "qst.yaml"), "title: Dev Preview Graph\nscopes:\n  - definition\n")
+	mustWrite(t, filepath.Join(root, "manifest.yaml"), "title: Dev Preview Graph\nscopes:\n  - definition\n")
 	mustWrite(t, filepath.Join(root, "guides", "intro.md"), "---\nscope: definition\n---\n# Intro\nHello v1\n")
 	return root
 }
@@ -75,7 +75,7 @@ func TestDevServerRoutingAndLiveReload(t *testing.T) {
 	}
 
 	// 5. Path traversal returns 404
-	req = httptest.NewRequest(http.MethodGet, "/data/../../qst.yaml", nil)
+	req = httptest.NewRequest(http.MethodGet, "/data/../../manifest.yaml", nil)
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound {

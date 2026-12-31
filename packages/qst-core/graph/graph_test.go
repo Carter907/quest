@@ -13,9 +13,9 @@ func TestLoadFullSymlinkedRoot(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	for name, content := range map[string]string{
-		"qst.yaml": "title: Linked\nscopes: [definition]\n",
-		"a.md":     "---\nscope: definition\n---\n# A\n",
-		"sub/b.md": "---\nscope: definition\n---\n# B\n",
+		"manifest.yaml": "title: Linked\nscopes: [definition]\n",
+		"a.md":          "---\nscope: definition\n---\n# A\n",
+		"sub/b.md":      "---\nscope: definition\n---\n# B\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatalf("write %s: %v", name, err)

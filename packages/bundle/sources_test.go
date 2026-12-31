@@ -22,7 +22,7 @@ func symlink(t *testing.T, target, link string) {
 func createLinkWorkspace(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "qst.yaml"), "title: Links\nscopes: [definition]\n")
+	writeFile(t, filepath.Join(root, "manifest.yaml"), "title: Links\nscopes: [definition]\n")
 	writeFile(t, filepath.Join(root, "guides", "intro.md"), "---\nscope: definition\n---\n# Intro\n")
 	return root
 }
@@ -33,7 +33,7 @@ func TestCompileRefusesSourcesLinkedOutsideWorkspace(t *testing.T) {
 		"items.yaml":            "items: []\n",
 		"quizzes/evil.yaml":     "title: Evil\nitems: []\n",
 		"curriculums/evil.yaml": "title: Evil\nunits: []\n",
-		"qst.yaml":              "title: Evil\nscopes: [definition]\n",
+		"manifest.yaml":         "title: Evil\nscopes: [definition]\n",
 	}
 
 	for name, content := range sources {

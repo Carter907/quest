@@ -61,7 +61,7 @@ func TestCompileMediaSymlinks(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			parent := t.TempDir()
 			root := filepath.Join(parent, "ws")
-			writeFile(t, filepath.Join(root, "qst.yaml"), "title: Links\nscopes: [definition]\n")
+			writeFile(t, filepath.Join(root, "manifest.yaml"), "title: Links\nscopes: [definition]\n")
 			writeFile(t, filepath.Join(root, "images", "real.svg"), "REAL-BYTES")
 			writeFile(t, filepath.Join(root, "intro.md"), "---\nscope: definition\n---\n# Intro\n\n![x]("+tt.target+")\n")
 			tt.setup(t, root)

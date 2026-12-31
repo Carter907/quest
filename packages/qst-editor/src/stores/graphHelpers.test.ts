@@ -123,12 +123,12 @@ describe('graphHelpers', () => {
       { severity: 'error', code: 'tour_empty_name', field: 'tours', message: 'No name' }
     ] as graph.ValidationIssueDTO[];
 
-    const groups = groupIssuesByGuide(issues, 'qst.yaml');
+    const groups = groupIssuesByGuide(issues, 'quest.yaml');
     expect(groups.map((g) => [g.label, g.isManifest])).toEqual([
       ['alpha', false],
       ['curriculums/', false],
       ['items.yaml', false],
-      ['qst.yaml', true],
+      ['quest.yaml', true],
       ['quizzes/', false]
     ]);
   });

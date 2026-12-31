@@ -25,7 +25,7 @@ A graph folder looks like this:
 
 ```text
 my-graph/
-├── manifest.yaml        # title, scopes and rules (qst.yaml and quest.yaml also work)
+├── manifest.yaml        # title, scopes and rules (quest.yaml also works)
 ├── guides/*.md          # study guides
 ├── items.yaml           # practice questions
 ├── quizzes/*.yaml       # standalone quizzes
