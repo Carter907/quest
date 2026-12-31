@@ -1,7 +1,6 @@
 package curriculum
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"strings"
@@ -78,14 +77,8 @@ func planRemoval(dirPath string, list string, id string) (map[string][]byte, err
 		if err != nil {
 			return nil, err
 		}
-		updated, err := guiderefs.Remove(data, id, func(root *yaml.Node) []*yaml.Node {
-			var lists []*yaml.Node
-			if units := findMappingValue(root, "units"); units != nil && units.Kind == yaml.SequenceNode {
-				for _, unit := range units.Content {
-					lists = append(lists, findMappingValue(unit, list))
-				}
-			}
-			return lists
+		updated, err := guiderefs.Remove(data, id, list, func(root *yaml.Node) []*yaml.Node {
+			return guiderefs.Entries(guiderefs.Field(root, "units"))
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to remove an entry from curriculum %s: %w", p.filePath, err)
@@ -97,7 +90,8 @@ func planRemoval(dirPath string, list string, id string) (map[string][]byte, err
 	return files, nil
 }
 
-// RenameGuideRefs rewrites matching guide references in curriculums/*.yaml while preserving YAML comments and style.
+// RenameGuideRefs changes a guide's name in the units of curriculums/*.yaml, and keeps the rest of each file as it is.
+// It returns the number of names changed.
 // The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	return renameRefs(dirPath, "guides", oldID, newID)
@@ -137,88 +131,31 @@ func planRename(dirPath string, list string, oldID string, newID string) (map[st
 			return nil, 0, err
 		}
 
-		var doc yaml.Node
-		if err := yaml.Unmarshal(data, &doc); err != nil {
-			return nil, 0, fmt.Errorf("failed to parse curriculum YAML %s: %w", p.filePath, err)
+		updated, count, err := guiderefs.Rename(data, oldID, newID, func(root *yaml.Node) []*yaml.Node {
+			return namesInUnits(root, list)
+		})
+		if err != nil {
+			return nil, 0, fmt.Errorf("failed to rename an entry in curriculum %s: %w", p.filePath, err)
 		}
-
-		updatedInFile := renameInYAMLDoc(&doc, list, oldID, newID)
-		if updatedInFile == 0 {
-			continue
+		if count > 0 {
+			files[p.filePath] = updated
+			totalUpdated += count
 		}
-
-		var buf bytes.Buffer
-		enc := yaml.NewEncoder(&buf)
-		enc.SetIndent(2)
-		if err := enc.Encode(&doc); err != nil {
-			_ = enc.Close()
-			return nil, 0, err
-		}
-		if err := enc.Close(); err != nil {
-			return nil, 0, err
-		}
-
-		files[p.filePath] = buf.Bytes()
-		totalUpdated += updatedInFile
 	}
 
 	return files, totalUpdated, nil
 }
 
-func renameInYAMLDoc(doc *yaml.Node, list string, oldID string, newID string) int {
-	if doc == nil {
-		return 0
-	}
-	root := doc
-	if root.Kind == yaml.DocumentNode && len(root.Content) > 0 {
-		root = root.Content[0]
-	}
-	if root.Kind != yaml.MappingNode {
-		return 0
-	}
-
-	unitsNode := findMappingValue(root, "units")
-	if unitsNode == nil || unitsNode.Kind != yaml.SequenceNode {
-		return 0
-	}
-
-	updated := 0
-	for _, unitNode := range unitsNode.Content {
-		if unitNode.Kind != yaml.MappingNode {
-			continue
-		}
-		listNode := findMappingValue(unitNode, list)
-		if listNode == nil || listNode.Kind != yaml.SequenceNode {
-			continue
-		}
-		for _, entry := range listNode.Content {
-			switch entry.Kind {
-			case yaml.ScalarNode:
-				if strings.TrimSpace(entry.Value) == oldID {
-					entry.Value = newID
-					updated++
-				}
-			case yaml.MappingNode:
-				if idNode := findMappingValue(entry, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode {
-					if strings.TrimSpace(idNode.Value) == oldID {
-						idNode.Value = newID
-						updated++
-					}
-				}
+// namesInUnits returns the names in one of the lists in each unit. An entry is a name, or a mapping with an id.
+func namesInUnits(root *yaml.Node, list string) []*yaml.Node {
+	var names []*yaml.Node
+	for _, unit := range guiderefs.Entries(guiderefs.Field(root, "units")) {
+		for _, entry := range guiderefs.Entries(guiderefs.Field(unit, list)) {
+			if entry.Kind == yaml.MappingNode {
+				entry = guiderefs.Field(entry, "id")
 			}
+			names = append(names, entry)
 		}
 	}
-	return updated
-}
-
-func findMappingValue(mapping *yaml.Node, key string) *yaml.Node {
-	if mapping == nil || mapping.Kind != yaml.MappingNode {
-		return nil
-	}
-	for i := 0; i+1 < len(mapping.Content); i += 2 {
-		if mapping.Content[i].Value == key {
-			return mapping.Content[i+1]
-		}
-	}
-	return nil
+	return names
 }

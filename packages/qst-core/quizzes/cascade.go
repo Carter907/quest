@@ -1,10 +1,10 @@
 package quizzes
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
@@ -64,8 +64,8 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 		if err != nil {
 			return err
 		}
-		updated, err := guiderefs.Remove(data, guideID, func(root *yaml.Node) []*yaml.Node {
-			return []*yaml.Node{findMappingValue(root, "related_guides")}
+		updated, err := guiderefs.Remove(data, guideID, "related_guides", func(root *yaml.Node) []*yaml.Node {
+			return []*yaml.Node{root}
 		})
 		if err != nil {
 			return fmt.Errorf("failed to remove guide from quiz %s: %w", path, err)
@@ -78,8 +78,8 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 	return files, err
 }
 
-// RenameGuideRefs rewrites a guide's name in the related_guides and questions of quizzes/*.yaml while preserving YAML
-// comments and style. It returns the number of names changed.
+// RenameGuideRefs changes a guide's name in the related_guides and questions of quizzes/*.yaml, and keeps the rest of
+// each file as it is. It returns the number of names changed.
 // The caller must hold the graph's lock.
 func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
 	files, total, err := planRename(dirPath, oldID, newID)
@@ -103,64 +103,24 @@ func planRename(dirPath string, oldID string, newID string) (map[string][]byte, 
 		if err != nil {
 			return err
 		}
-		var doc yaml.Node
-		if err := yaml.Unmarshal(data, &doc); err != nil {
-			return fmt.Errorf("failed to parse quiz YAML %s: %w", path, err)
+		updated, count, err := guiderefs.Rename(data, oldID, newID, guideNames)
+		if err != nil {
+			return fmt.Errorf("failed to rename guide in quiz %s: %w", path, err)
 		}
-		updated := renameGuideInYAMLDoc(&doc, oldID, newID)
-		if updated == 0 {
-			return nil
+		if count > 0 {
+			files[path] = updated
+			total += count
 		}
-
-		var buf bytes.Buffer
-		enc := yaml.NewEncoder(&buf)
-		enc.SetIndent(2)
-		if err := enc.Encode(&doc); err != nil {
-			return err
-		}
-		if err := enc.Close(); err != nil {
-			return err
-		}
-		files[path] = buf.Bytes()
-		total += updated
 		return nil
 	})
 	return files, total, err
 }
 
-func renameGuideInYAMLDoc(doc *yaml.Node, oldID string, newID string) int {
-	if len(doc.Content) == 0 {
-		return 0
+// guideNames returns the values in a quiz that name a guide. A question without a guide_id adds nil.
+func guideNames(root *yaml.Node) []*yaml.Node {
+	names := slices.Clone(guiderefs.Entries(guiderefs.Field(root, "related_guides")))
+	for _, item := range guiderefs.Entries(guiderefs.Field(root, "items")) {
+		names = append(names, guiderefs.Field(item, "guide_id"))
 	}
-	root := doc.Content[0]
-	updated := 0
-	rename := func(n *yaml.Node) {
-		if n != nil && n.Kind == yaml.ScalarNode && strings.TrimSpace(n.Value) == oldID {
-			n.Value = newID
-			updated++
-		}
-	}
-	if guides := findMappingValue(root, "related_guides"); guides != nil && guides.Kind == yaml.SequenceNode {
-		for _, guide := range guides.Content {
-			rename(guide)
-		}
-	}
-	if items := findMappingValue(root, "items"); items != nil && items.Kind == yaml.SequenceNode {
-		for _, item := range items.Content {
-			rename(findMappingValue(item, "guide_id"))
-		}
-	}
-	return updated
-}
-
-func findMappingValue(mapping *yaml.Node, key string) *yaml.Node {
-	if mapping.Kind != yaml.MappingNode {
-		return nil
-	}
-	for i := 0; i+1 < len(mapping.Content); i += 2 {
-		if mapping.Content[i].Value == key {
-			return mapping.Content[i+1]
-		}
-	}
-	return nil
+	return names
 }

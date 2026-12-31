@@ -9,6 +9,7 @@ import (
 
 	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
+	"github.com/Carter907/quest/packages/qst-core/internal/guiderefs"
 	"github.com/Carter907/quest/packages/qst-core/internal/studyfile"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
 	"github.com/Carter907/quest/packages/qst-core/revision"
@@ -126,7 +127,7 @@ func Rename(dirPath string, oldID string, newID string) error {
 		return err
 	}
 	data, err = studyfile.SetID(data, newID, func(root *yaml.Node) {
-		items := findMappingValue(root, "items")
+		items := guiderefs.Field(root, "items")
 		if items == nil {
 			return
 		}

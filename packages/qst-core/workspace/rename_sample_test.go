@@ -8,7 +8,6 @@ import (
 
 	"github.com/Carter907/quest/packages/qst-core/graph"
 	"github.com/Carter907/quest/packages/qst-core/quiz"
-	"gopkg.in/yaml.v3"
 )
 
 // testdata/rename is copied from internal/graph/testdata/rename in the qst repository, whose rename passes the same
@@ -22,31 +21,18 @@ func TestRenameSampleGraph(t *testing.T) {
 		t.Fatalf("RenameGuide failed: %+v %v", res, err)
 	}
 
-	// Saving can change how a file is written, so compare what the files say.
 	for _, name := range []string{"manifest.yaml", "quizzes/water.yaml", "curriculums/water.yaml"} {
-		if got, want := readYAML(t, filepath.Join(dir, name)), readYAML(t, filepath.Join(want, name)); !reflect.DeepEqual(got, want) {
-			t.Errorf("%s = %v, want %v", name, got, want)
+		if got, want := readFile(t, filepath.Join(dir, name)), readFile(t, filepath.Join(want, name)); got != want {
+			t.Errorf("%s:\n%s\nwant:\n%s", name, got, want)
 		}
 	}
+	// Saving can change how items and guides are written, so compare what they say.
 	if got, want := loadItems(t, dir), loadItems(t, want); !reflect.DeepEqual(got, want) {
 		t.Errorf("items.yaml = %+v, want %+v", got, want)
 	}
 	if got, want := loadGuides(t, dir), loadGuides(t, want); !reflect.DeepEqual(got, want) {
 		t.Errorf("guides = %+v, want %+v", got, want)
 	}
-}
-
-func readYAML(t *testing.T, path string) any {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var content any
-	if err := yaml.Unmarshal(data, &content); err != nil {
-		t.Fatal(err)
-	}
-	return content
 }
 
 func loadItems(t *testing.T, dir string) []quiz.QuizItemDTO {
