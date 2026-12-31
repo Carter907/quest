@@ -12,6 +12,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 6 | `fix(core): keep formatting when renaming or deleting a guide` | Committed |
 | 7 | `refactor(core): fix lint problems` | Committed |
 | 8 | `chore!: change the license to AGPLv3` | Committed |
+| 9 | `feat(viewer): link to the license and source` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -348,3 +349,46 @@ A license change has no new behavior, so there is no new test.
 - **Deploy:** the landing site hasn't been deployed, so qstweb.org still says GPLv3.
 - **Appearance:** the footers were checked as text, not looked at in a browser.
 - **Release archives:** `scripts/build-quest-release.sh` copies `LICENSE` into them. It wasn't run.
+
+## Step 9: link to the license and source
+
+### Change
+
+- `packages/qst-ui/src/components/viewer/HelpMenu.tsx`: the Help menu has a third link, "Quest license and source code". It opens the repository in a new tab.
+- `packages/qst-ui/src/stores/viewer/helpLinks.ts`: the link's label and address.
+- `packages/qst-ui/src/components/viewer/helpMenu.test.tsx`: new test.
+
+The Help menu is in the top bar of every viewer page, so the link is always within reach. The label names Quest because the welcome page can show the graph's own license. Like the other help links, it sends no referrer, because a published graph's address is secret.
+
+### Test
+
+The new test failed before the change and passes after it. It checks the link's address and label, and that it sends no referrer.
+
+### Full checks
+
+| Command | Result |
+|---|---|
+| `make check` | Passed |
+| `make test` | Passed |
+| `pnpm -r --workspace-concurrency=1 --if-present run build` | Passed |
+| `make build-cli build-local` | Passed |
+| `gofmt -l packages apps/local apps/web-cli` | No files listed |
+
+### Tried in Chrome
+
+A copy of `examples/intro-graph` was opened in all three places. Each showed the link on one line in the Help menu.
+
+| Where | How | Page |
+|---|---|---|
+| Local app | `quest serve` | A guide, in Read mode |
+| Published graph | `qst-web dev`, which serves the same viewer | Welcome page |
+| Website made with Share | ZIP downloaded through the `quest serve` API, unpacked two folders deep and served by a plain file server | Welcome page |
+
+Clicking the link in the local app opened the repository on GitHub.
+
+### Not covered
+
+- **License on GitHub:** the repository there still has GPLv3 until step 8 is pushed.
+- **Graphs that are already published:** nothing was deployed or published, so they don't have the link yet. Websites already made with Share need to be made again.
+- **Pages outside the viewer:** the local app's library page and its Edit mode have no Help menu, so they don't have the link. The plan only covers the viewer.
+- **Narrow screens and the light theme:** neither was tried. The menu's size and colors didn't change.
