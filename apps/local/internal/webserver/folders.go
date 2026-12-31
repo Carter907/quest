@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Carter907/qst/engine/graph"
 	"github.com/Carter907/quest/apps/local/internal/library"
-	"github.com/Carter907/quest/packages/qst-core/graph"
 )
 
 // openFolder opens a folder that the user chose, with errors that make sense in the folder browser.

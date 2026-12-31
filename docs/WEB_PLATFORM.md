@@ -94,12 +94,12 @@ The CLI, viewer and Workers are deployed separately, and published graphs keep t
 | KV records and publish API | [`types.ts`](../apps/workers/shared/src/types.ts) | [`client.go`](../apps/web-cli/internal/publish/client.go) |
 | Allowed file types | `allowedMaterialExtensions` in `bundle.go` | `ALLOWED_DATA_EXTENSIONS` in [`validation.ts`](../apps/workers/shared/src/validation.ts), and `imageTypes` in [`files.go`](../apps/local/internal/webserver/files.go) for images |
 | Saved learner progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in learners' browsers |
-| Learners' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in learners' browsers, and [`journal.go`](../packages/qst-core/journal/journal.go), because backups from the local app use the same format |
+| Learners' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in learners' browsers, and [`journal.go`](https://github.com/Carter907/qst/blob/main/engine/journal/journal.go) in `qst`, because backups from the local app use the same format |
 
 - **Keep shared websites updatable.** Their readers' progress is saved under names from `progressKey()` in `storage.ts`, so a new version must still find it.
 - **Add fields instead of changing them.** Give each new field a safe default in [`provider.ts`](../apps/web-viewer/src/data/provider.ts), because older releases won't have it.
 - **Bump `SchemaVersion` for a breaking change.** The viewer doesn't check the version, so it must also keep reading older releases.
-- **Never publish local details.** The bundle structs leave out file paths, raw source and modified times. They also nest shared `qst-core` types such as `QuizItemDTO`, so a field added there is published too.
+- **Never publish local details.** The bundle structs leave out file paths, raw source and modified times. They also nest shared engine types such as `QuizItemDTO`, so a field added there is published too.
 - **Keep the release hash repeatable.** The same content must always give the same hash, so leave timestamps and random values out of it.
 - **Compile strictly.** The CLI uses `LoadFullStrict` and refuses source files that link outside the workspace. `quest` loads tolerantly because the author is still editing.
 

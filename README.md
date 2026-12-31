@@ -78,7 +78,7 @@ git config core.hooksPath .githooks   # checks commit messages
 | `make viewer-dev` | Run the web viewer with live reload |
 | `make local-dev` | Run the local browser app with live reload |
 | `make site-dev` | Run the landing site with live reload |
-| `make check` | Type checks and `go vet` |
+| `make check` | Type checks, `go vet`, and checks that copied files match |
 | `make test` | All TypeScript and Go tests |
 | `make build` | Build every frontend, `qst-web` and `quest` |
 

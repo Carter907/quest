@@ -7,8 +7,8 @@ import type {
 
 export type { practice } from '@qst/ui/models';
 
-// What the editors read and save beyond the learner's types in @qst/ui. These match the Go types in qst-core, but no
-// check compares them, so change both together.
+// What the editors read and save beyond the learner's types in @qst/ui. These match the Go types of the engine in the
+// qst repository, but no check compares them, so change both together.
 
 export namespace graph {
   export type SubGuideDTO = uiGraph.SubGuideDTO;

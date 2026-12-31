@@ -12,6 +12,10 @@ Thumbs.db
 .wrangler/
 apps/workers/*/wrangler.toml
 
+# Trying quest with a local copy of qst
+go.work
+go.work.sum
+
 # Go build outputs
 apps/web-cli/bin/
 apps/local/bin/

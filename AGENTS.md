@@ -6,7 +6,6 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 
 | Folder | What it is |
 |---|---|
-| `packages/qst-core/` | Go: loads, validates and edits graphs, questions, quizzes, curriculums, practice history, readers' notes, learners, teaching styles and plans |
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by the local app and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for `quest serve` |
@@ -19,19 +18,20 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `apps/site/` | Landing page at qstweb.org and its `/catalog` page, built from `catalog.json`. [Updating it](./docs/WEB_PLATFORM.md#catalog) takes `pnpm catalog` and a deploy |
 | `examples/intro-graph/` | Small graph for manual testing |
 
+**The engine** is in the [`qst`](https://github.com/Carter907/qst) repository, in `engine/`. This Go code loads, validates and edits graphs, questions, quizzes, curriculums, practice history, readers' notes, learners, teaching styles and plans. In this guide, `engine/` always means that folder. [Changing it](#changing-the-engine) takes a commit in `qst` first.
+
 Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `web-viewer` or `workers`. It has the privacy rules and data contracts.
 
 ## Rules
 
 ### Graphs and Go
 
-- **The `qst` CLI defines graph syntax and validation.** Match its behavior here. If the CLI looks wrong, raise it and fix it there first, then align `quest`.
-- **Find guide files the way `qst` does.** [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#guide-files) defines the rule. `packages/qst-core/graph/testdata/guide_files.json` is a copy of the examples in `qst`, so change both together.
-- **Change the segment resolvers together.** `packages/qst-core/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `packages/qst-core/graph/testdata/segments.json`. Add a case there for every behavior change.
+- **`qst` defines graph syntax and validation.** Its [format guide](https://github.com/Carter907/qst/blob/main/docs/format.md) has the rules, including which files are guides. Read and check graphs with the engine, and don't write a second version of a rule here. If a rule looks wrong, raise it and fix it in `qst`.
+- **Change the segment resolvers together.** `engine/graph/segments.go` and `packages/qst-ui/src/stores/segments.ts` share `engine/graph/testdata/segments.json`. Add a case there for every behavior change, then run `make sync-segments` to copy it to `packages/qst-ui`.
 - **Keep segments as the author wrote them.** Resolve `## Heading` and `@id` to lines only for display and links. Never save resolved lines over the original.
-- **Rename and delete guides through `packages/qst-core/workspace`.** Renaming also updates questions, quizzes, curriculums, practice history and readers' notes. Deleting updates quizzes and curriculums, and can remove questions and their practice records, but keeps the notes. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
-- **Never lose a reader's notes.** They can't be redone like answers. `packages/qst-core/journal` and `packages/qst-ui/src/stores/viewer/browserNotes.ts` follow the same rules: refuse to save over a newer version, and never write over notes that can't be read.
-- **Keep app code out of `qst-core`.** Pages and requests belong in `apps/local/internal/`, and dictation in `packages/whisper`.
+- **Rename and delete guides through `engine/workspace`.** Renaming also updates questions, quizzes, curriculums, practice history and readers' notes. Deleting updates quizzes and curriculums, and can remove questions and their practice records, but keeps the notes. The places that name a guide are defined in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files).
+- **Never lose a reader's notes.** They can't be redone like answers. `engine/journal` and `packages/qst-ui/src/stores/viewer/browserNotes.ts` follow the same rules: refuse to save over a newer version, and never write over notes that can't be read.
+- **Keep app code out of the engine.** Pages and requests belong in `apps/local/internal/`, and dictation in `packages/whisper`.
 - **Keep other sites out of `quest serve`.** Every `/api/` route goes through the checks in `apps/local/internal/webserver/webserver.go`: this computer only, no other host or origin, and the session cookie. Never add CORS headers. Whisper is the only program it may start, through `packages/whisper`, and never one found in a library. Routes for a graph go in `newOpenLibrary` in `library.go`, which also refuses pages left open from another library.
 
 ### Interface
@@ -47,10 +47,17 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `
 ### Generated files
 
 - **Icons:** edit `packages/qst-ui/assets/brand/`, then run `make sync-brand`. `make check` fails if the copies differ.
+- **Segment cases:** `packages/qst-ui/src/stores/testdata/segments.json` is a copy from the version of `qst` in `go.mod`. Run `make sync-segments` to update it. `make check` and CI fail if it differs.
+
+## Changing the engine
+
+1. Change and test it in `qst`, following the `AGENTS.md` there. To try it with `quest` first, run `go work init . ../qst` here, if both repositories are in the same folder. Never commit `go.work`, or a `replace` line in `go.mod`.
+2. Once the commit is pushed, run `go get github.com/Carter907/qst@<commit>` and `go mod tidy` here. It doesn't need a release.
+3. Run `make sync-segments`, then the [checks](#checks).
 
 ## Adding a request to the editors
 
-1. Write and test the logic in `packages/qst-core/`.
+1. Write and test the logic in [the engine](#changing-the-engine).
 2. Add a route in `apps/local/internal/webserver/`.
 3. In `packages/qst-editor/src/`, add it to `StudioClient` with its types in `models.ts`. No check compares those types with Go's, so match them by hand.
 4. Add it to `ServerClient` in `apps/local/frontend/src/studioClient.ts`, and call it from a store as `client.yourMethod()`.

@@ -8,7 +8,7 @@
 | Question | Decision |
 |---|---|
 | Desktop or browser | Browser only. Studio stayed until the new app matched it, and is now retired. |
-| Repository | This one, in `apps/local/`, so the app can reuse `qst-core`, `qst-ui` and the editors from Studio |
+| Repository | This one, in `apps/local/`, so the app can reuse `qst-ui` and the editors from Studio. The engine has since [moved to `qst`](./ENGINE_MOVE.md). |
 | First users | The maintainer, from a terminal. Keep machine-specific assumptions out, and add installers later. |
 | Modes | One app with a switch, labelled Read and Edit. Reader hides the editing tools, and Studio adds them around the same page. |
 | What it opens | A library folder that holds several graphs, directly or one folder down, such as `Maps/PostGIS`. Opening a single graph also works. The app can switch to any other folder on the computer, one library at a time. |
@@ -26,7 +26,7 @@
 
 ## How it fits together
 
-One new Go program, `quest`, has three commands. All use `qst-core`:
+One new Go program, `quest`, has three commands. All use the engine in the [`qst`](https://github.com/Carter907/qst) repository:
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
 - **`quest check [graph]`** runs the same checks as the server from a terminal.
@@ -47,7 +47,7 @@ One new Go program, `quest`, has three commands. All use `qst-core`:
 
 ## Phases
 
-### 1. Safe writes in `qst-core`
+### 1. Safe writes in the engine
 
 The MCP server and an app can write to the same graph at once. Today there is no locking, and questions and progress are overwritten in place.
 

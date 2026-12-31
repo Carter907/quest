@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/quiz"
-	"github.com/Carter907/quest/packages/qst-core/workspace"
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/quiz"
+	"github.com/Carter907/qst/engine/workspace"
 )
 
 const loopURL = demoURL + "/guides/What%20is%20a%20loop"

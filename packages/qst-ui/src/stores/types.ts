@@ -27,7 +27,7 @@ export interface CardSnapshot {
 
 export type QuizCardSnapshot = CardSnapshot;
 
-/** Builds the canonical quiz history lookup key matching packages/qst-core/practice.QuizRecordKey. */
+/** Builds the canonical quiz history lookup key matching QuizRecordKey in engine/practice in the qst repository. */
 export function getQuizRecordKey(quizId: string, itemId: string): string {
   return `${quizId}::${itemId}`;
 }

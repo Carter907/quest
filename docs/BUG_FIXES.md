@@ -33,9 +33,9 @@ background: >-
 
 This affects saves in the browser app and through MCP. Approving a plan, or renaming a guide that a plan lists, uses the same code. The body of the file isn't affected.
 
-**Cause:** `setFields` in `packages/qst-core/notes/save.go` uses `studyfile.Encode`, and the YAML library (yaml.v3 3.0.1) writes such text wrongly. Nothing checks the result.
+**Cause:** `setFields` in `engine/notes/save.go` in `qst` uses `studyfile.Encode`, and the YAML library (yaml.v3 3.0.1) writes such text wrongly. Nothing checks the result.
 
-**Fix:** `fix(core): keep folded text when writing YAML`
+**Fix:** `fix(engine): keep folded text when writing YAML`
 
 - In `studyfile.Encode`, write folded text that has an indented line as literal text (`|`), which the library writes correctly. This covers every caller, including the full rewrites in `guiderefs` and `items.yaml`.
 - In `setFields`, check that the fields that weren't edited still hold the same data. If they don't, return an error and save nothing.

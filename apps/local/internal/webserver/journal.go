@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"path/filepath"
 
-	"github.com/Carter907/quest/packages/qst-core/journal"
+	"github.com/Carter907/qst/engine/journal"
 )
 
 // journalEntry is a reader's note as the page sends it. UpdatedAt is from when the page read the note.

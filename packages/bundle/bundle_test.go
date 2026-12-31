@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/quiz"
-	"github.com/Carter907/quest/packages/qst-core/quizzes"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/quiz"
+	"github.com/Carter907/qst/engine/quizzes"
 )
 
 func createSampleWorkspace(t *testing.T) string {

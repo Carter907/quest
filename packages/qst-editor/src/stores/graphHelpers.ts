@@ -2,7 +2,7 @@ import type { graph, workspace } from '../models';
 
 export type SourceDraft = Required<graph.SourceDTO>;
 
-/** The most subjects a graph can have, matching qst-core. */
+/** The most subjects a graph can have, matching engine/graph/subjects.go in the qst repository. */
 export const MAX_SUBJECTS = 3;
 
 /** Broad fields to suggest, so that graphs about the same thing use the same name. */

@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/quizzes"
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/quizzes"
 )
 
 // sourcePaths lists the workspace files whose content goes into the bundle, apart from

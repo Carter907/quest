@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Carter907/quest/packages/qst-core/journal"
+	"github.com/Carter907/qst/engine/journal"
 )
 
 const journalURL = demoURL + "/journal"

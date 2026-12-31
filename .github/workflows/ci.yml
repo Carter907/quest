@@ -28,5 +28,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - run: ./scripts/sync-segments.sh --check
       - run: go vet ./packages/... ./apps/web-cli/... ./apps/local/...
       - run: go test -v -count=1 ./packages/... ./apps/web-cli/... ./apps/local/...

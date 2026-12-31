@@ -8,7 +8,7 @@ export interface CatalogEntry {
   subjects: string[];
 }
 
-// The same limit as subjects.go in qst-core.
+// The same limit as engine/graph/subjects.go in the qst repository.
 const MAX_SUBJECTS = 3;
 
 /** Returns the address of a graph's home page, written the same way each time so that it's listed only once. */

@@ -13,13 +13,13 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/workspace"
 	"github.com/Carter907/quest/apps/local/frontend"
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/apps/local/internal/mcpserver"
 	"github.com/Carter907/quest/apps/local/internal/webserver"
 	webviewer "github.com/Carter907/quest/apps/web-viewer"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

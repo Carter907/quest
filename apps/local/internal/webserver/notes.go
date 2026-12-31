@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/Carter907/quest/packages/qst-core/notes"
-	"github.com/Carter907/quest/packages/qst-core/plans"
-	"github.com/Carter907/quest/packages/qst-core/revision"
+	"github.com/Carter907/qst/engine/notes"
+	"github.com/Carter907/qst/engine/plans"
+	"github.com/Carter907/qst/engine/revision"
 )
 
 // noteFolder answers requests about one folder of notes, which holds learners or a library's teaching styles.

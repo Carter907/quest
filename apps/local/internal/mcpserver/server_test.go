@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Carter907/qst/engine/plans"
+	"github.com/Carter907/qst/engine/workspace"
 	"github.com/Carter907/quest/apps/local/internal/library"
-	"github.com/Carter907/quest/packages/qst-core/plans"
-	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

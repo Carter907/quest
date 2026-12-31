@@ -160,7 +160,7 @@ export namespace practice {
 }
 
 export namespace journal {
-  /** Matches Note in packages/qst-core/journal. */
+  /** Matches Note in engine/journal in the qst repository. */
   export interface NoteDTO {
     id: string;
     guide_id: string;

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Carter907/quest/packages/qst-core/notes"
+	"github.com/Carter907/qst/engine/notes"
 )
 
 const (

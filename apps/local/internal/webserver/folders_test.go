@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Carter907/qst/engine/graph"
 	"github.com/Carter907/quest/apps/local/internal/library"
-	"github.com/Carter907/quest/packages/qst-core/graph"
 )
 
 func folderURL(path string) string {

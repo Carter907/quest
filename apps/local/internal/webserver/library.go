@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/practice"
+	"github.com/Carter907/qst/engine/quiz"
+	"github.com/Carter907/qst/engine/quizzes"
 	"github.com/Carter907/quest/apps/local/internal/library"
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/practice"
-	"github.com/Carter907/quest/packages/qst-core/quiz"
-	"github.com/Carter907/quest/packages/qst-core/quizzes"
 )
 
 // openLibrary answers requests about one library's graphs and teaching styles. Another one replaces it when the user opens another folder, so

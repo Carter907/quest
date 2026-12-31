@@ -12,8 +12,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
 )
 
 // Library is a folder that holds graphs, or a single graph.

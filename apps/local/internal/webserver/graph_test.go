@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Carter907/quest/packages/qst-core/journal"
-	"github.com/Carter907/quest/packages/qst-core/practice"
+	"github.com/Carter907/qst/engine/journal"
+	"github.com/Carter907/qst/engine/practice"
 )
 
 // demoGraph makes a library with one graph, named "My demo", and returns the graph's folder.

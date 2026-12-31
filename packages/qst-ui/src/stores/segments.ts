@@ -2,8 +2,8 @@
  * Resolves guide segments: comma-separated lines (`4`), ranges (`4-8`), headings (`## Title`) and
  * markers (`@id`, wrapped by `<!-- @id -->` and `<!-- /@id -->`).
  *
- * TypeScript twin of packages/qst-core/graph/segments.go. Both run the cases in
- * packages/qst-core/graph/testdata/segments.json, so change them together.
+ * TypeScript twin of engine/graph/segments.go in the qst repository. Both run the cases in its
+ * engine/graph/testdata/segments.json, which `make sync-segments` copies here, so change them together.
  */
 
 export interface LineRange {

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Carter907/quest/packages/qst-core/practice"
+	"github.com/Carter907/qst/engine/practice"
 )
 
 const maxProgressBytes = 64 << 10

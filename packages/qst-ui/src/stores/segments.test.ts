@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import sharedCases from '../../../qst-core/graph/testdata/segments.json';
+import sharedCases from './testdata/segments.json';
 import {
   describeSegment,
   extendRanges,
@@ -21,7 +21,7 @@ interface SharedCase {
   error?: string;
 }
 
-describe('resolveSegment (cases shared with qst-core)', () => {
+describe('resolveSegment (cases shared with the engine)', () => {
   it.each(sharedCases as SharedCase[])('$name', ({ body, segment, ranges, error }) => {
     if (error) {
       expect(() => resolveSegment(body, segment)).toThrow(error);

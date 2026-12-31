@@ -175,6 +175,7 @@ func TestCheck(t *testing.T) {
 }
 
 // TestCannotPublishOrCommit checks that no package of ours can start another program, such as git, or use the network.
+// That includes the engine, which is in the qst module.
 // The MCP SDK can do both, but only for features that quest doesn't use. There are two exceptions. Only webserver may
 // use the network, and it may only answer requests. Only packages/whisper may start a program, which is Whisper, and
 // only webserver may use that package, so it's out of Claude's reach.
@@ -182,18 +183,22 @@ func TestCannotPublishOrCommit(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("needs the go command")
 	}
-	const format = `{{if .Module}}{{if .Module.Main}}{{.ImportPath}} {{join .Imports " "}}{{end}}{{end}}`
+	const format = `{{if .Module}}{{.ImportPath}} {{join .Imports " "}}{{end}}`
 	out, err := exec.Command("go", "list", "-deps", "-f", format, ".").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	packages := strings.Split(strings.TrimSpace(string(out)), "\n")
-	if len(packages) < 10 {
-		t.Fatalf("expected more packages: %q", packages)
-	}
-	const whisper = "github.com/Carter907/quest/packages/whisper"
-	for _, line := range packages {
+	const (
+		whisper = "github.com/Carter907/quest/packages/whisper"
+		engine  = "github.com/Carter907/qst/engine/workspace"
+	)
+	checked := map[string]bool{}
+	for line := range strings.Lines(string(out)) {
 		names := strings.Fields(line)
+		if !strings.HasPrefix(names[0], "github.com/Carter907/") {
+			continue
+		}
+		checked[names[0]] = true
 		isWebserver := strings.HasSuffix(names[0], "/apps/local/internal/webserver")
 		for _, name := range names[1:] {
 			// net/url only works with the text of addresses, so it can't reach the network.
@@ -202,6 +207,9 @@ func TestCannotPublishOrCommit(t *testing.T) {
 				t.Errorf("%s imports %s", names[0], name)
 			}
 		}
+	}
+	if !checked[whisper] || !checked[engine] {
+		t.Fatalf("expected more packages: %v", checked)
 	}
 
 	files, err := filepath.Glob("../../internal/webserver/*.go")

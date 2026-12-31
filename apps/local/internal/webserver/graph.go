@@ -3,10 +3,10 @@ package webserver
 import (
 	"net/http"
 
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/quiz"
-	"github.com/Carter907/quest/packages/qst-core/quizzes"
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/quiz"
+	"github.com/Carter907/qst/engine/quizzes"
 )
 
 // graphDTO has the shape of BundleManifest in packages/qst-ui/src/models.ts, without the fields about publishing.

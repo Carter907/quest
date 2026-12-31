@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/plans"
+	"github.com/Carter907/qst/engine/quiz"
+	"github.com/Carter907/qst/engine/quizzes"
+	"github.com/Carter907/qst/engine/workspace"
 	"github.com/Carter907/quest/apps/local/internal/library"
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/plans"
-	"github.com/Carter907/quest/packages/qst-core/quiz"
-	"github.com/Carter907/quest/packages/qst-core/quizzes"
-	"github.com/Carter907/quest/packages/qst-core/workspace"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -82,7 +82,7 @@ func (s *server) graphDir(name string, files ...string) (string, error) {
 	return dir, nil
 }
 
-// mutationError explains why a graph change was refused, which qst-core reports as issues instead of an error.
+// mutationError explains why a graph change was refused, which the engine reports as issues instead of an error.
 func mutationError(res *graph.GraphMutationResultDTO, err error) error {
 	if err != nil || res.Saved {
 		return err

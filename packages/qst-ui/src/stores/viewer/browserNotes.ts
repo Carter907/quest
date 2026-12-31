@@ -40,7 +40,7 @@ function nextVersion(last?: string): string {
   return new Date(Math.max(Date.now(), earliest || 0)).toISOString();
 }
 
-/** Keeps notes in this browser. Follows the rules of packages/qst-core/journal. */
+/** Keeps notes in this browser. Follows the rules of engine/journal in the qst repository. */
 export class BrowserNotes implements NotesBackend {
   async loadNotes(): Promise<Record<string, journal.NoteDTO>> {
     return read();

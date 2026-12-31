@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
+	"github.com/Carter907/qst/engine/curriculum"
 )
 
 // imageTypes are the images that quest shows and that can be published. The types are fixed here because

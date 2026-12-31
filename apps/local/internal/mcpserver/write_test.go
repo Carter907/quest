@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Carter907/quest/packages/qst-core/curriculum"
-	"github.com/Carter907/quest/packages/qst-core/graph"
-	"github.com/Carter907/quest/packages/qst-core/plans"
-	"github.com/Carter907/quest/packages/qst-core/practice"
+	"github.com/Carter907/qst/engine/curriculum"
+	"github.com/Carter907/qst/engine/graph"
+	"github.com/Carter907/qst/engine/plans"
+	"github.com/Carter907/qst/engine/practice"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

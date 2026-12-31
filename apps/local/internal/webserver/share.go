@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/Carter907/qst/engine/workspace"
 	"github.com/Carter907/quest/packages/bundle"
-	"github.com/Carter907/quest/packages/qst-core/workspace"
 )
 
 // shareDTO is what the user sees before downloading a graph as a website. It matches apps/local/frontend/src/api.ts.

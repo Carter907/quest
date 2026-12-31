@@ -60,7 +60,7 @@ export interface Folder {
   folders: FolderSummary[];
 }
 
-/** Matches Summary in packages/qst-core/notes. */
+/** Matches Summary in engine/notes in the qst repository. */
 export interface NoteSummary {
   name: string;
   description?: string;
@@ -68,7 +68,7 @@ export interface NoteSummary {
   problem?: string;
 }
 
-/** Matches Note in packages/qst-core/notes. */
+/** Matches Note in engine/notes in the qst repository. */
 export interface Note {
   name: string;
   description?: string;

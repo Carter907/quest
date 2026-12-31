@@ -1,7 +1,8 @@
 .PHONY: check test test-ts test-go build build-ts build-cli build-local build-quest sync-brand check-brand \
+	sync-segments check-segments \
 	viewer-dev local-dev site-dev site-preview site-deploy
 
-check: check-brand
+check: check-brand check-segments
 	pnpm check
 	go vet ./packages/... ./apps/web-cli/... ./apps/local/...
 
@@ -35,6 +36,12 @@ sync-brand:
 
 check-brand:
 	./scripts/sync-brand-assets.sh --check
+
+sync-segments:
+	./scripts/sync-segments.sh
+
+check-segments:
+	./scripts/sync-segments.sh --check
 
 viewer-dev:
 	pnpm dev:viewer
