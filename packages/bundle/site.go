@@ -13,8 +13,7 @@ import (
 
 // SiteOptions controls how a graph becomes a website of its own.
 type SiteOptions struct {
-	// Viewer holds the export build of the web viewer, apps/web-viewer/dist-export. The usual build works only at the
-	// top of a domain.
+	// Viewer holds the build of the web viewer, apps/web-viewer/dist-export.
 	Viewer fs.FS
 	// AllowSearch lets search engines list the website. Otherwise its page asks them not to.
 	AllowSearch bool

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { folderOf } from './site';
 
 const GUIDES = ['Arrays', 'Loops', 'Variables'];
@@ -83,7 +83,7 @@ describe('welcome page', () => {
   });
 
   it('stays out of the way of links', async () => {
-    const { studio } = await openViewer('/guide/Loops');
+    const { studio } = await openViewer('/#/guide/Loops');
     expect(studio.welcomeOpen).toBe(false);
     expect(studio.selectedGuideId).toBe('Loops');
   });
@@ -93,7 +93,7 @@ describe('welcome page', () => {
     studio.openGuide(studio.startGuideId);
     await settle();
     expect(studio.welcomeOpen).toBe(false);
-    expect(pushed).toEqual(['/guide/Variables']);
+    expect(pushed).toEqual(['/#/guide/Variables']);
   });
 
   it('adds one history entry when search opens another guide', async () => {
@@ -101,23 +101,23 @@ describe('welcome page', () => {
     studio.setWorkspaceMode('graph');
     await studio.selectGuide('Arrays');
     await settle();
-    expect(pushed).toEqual(['/guide/Arrays']);
+    expect(pushed).toEqual(['/#/guide/Arrays']);
   });
 
   it('opens the map with one history entry', async () => {
     const { studio, pushed } = await openViewer('/');
     studio.openGraphView('map');
     await settle();
-    expect(pushed).toEqual(['/guide/Variables?view=map']);
+    expect(pushed).toEqual(['/#/guide/Variables?view=map']);
   });
 
   it('returns from a guide, and Back reopens that guide', async () => {
-    const { studio, pushed, go } = await openViewer('/guide/Loops');
+    const { studio, pushed, go } = await openViewer('/#/guide/Loops');
     studio.showWelcome();
     expect(studio.welcomeOpen).toBe(true);
     expect(pushed).toEqual(['/']);
 
-    go('/guide/Loops');
+    go('/#/guide/Loops');
     await studio.handlePopState();
     expect(studio.welcomeOpen).toBe(false);
     expect(studio.selectedGuideId).toBe('Loops');
@@ -130,13 +130,13 @@ describe('last guide', () => {
   });
 
   it('is offered on the next visit', async () => {
-    const { storage } = await openViewer('/guide/Loops');
+    const { storage } = await openViewer('/#/guide/Loops');
     const { studio, pushed } = await openViewer('/', storage);
     expect(studio.resumeGuideId).toBe('Loops');
 
     studio.setWorkspaceMode('graph');
     await settle();
-    expect(pushed).toEqual(['/guide/Loops']);
+    expect(pushed).toEqual(['/#/guide/Loops']);
   });
 
   it('ignores the guide loaded behind the welcome page', async () => {
@@ -161,11 +161,11 @@ describe('last guide', () => {
     studio.setWorkspaceMode('graph');
     await studio.selectGuide('Arrays');
     await settle();
-    expect(saved).toEqual(['{"Test":"Arrays"}']);
+    expect(saved).toEqual(['{"/#":"Arrays"}']);
   });
 
   it('is kept apart for each graph and dropped when the guide is gone', async () => {
-    const storage = new Map([['qst_last_guides', '{"Other":"Loops","Test":"Deleted"}']]);
+    const storage = new Map([['qst_last_guides', '{"Other":"Loops","/#":"Deleted"}']]);
     const { studio } = await openViewer('/', storage);
     expect(studio.resumeGuideId).toBe('');
 
@@ -173,7 +173,7 @@ describe('last guide', () => {
     await settle();
     expect(JSON.parse(storage.get('qst_last_guides')!)).toEqual({
       Other: 'Loops',
-      Test: 'Arrays'
+      '/#': 'Arrays'
     });
   });
 
@@ -184,7 +184,7 @@ describe('last guide', () => {
   });
 
   it('is forgotten when progress is reset', async () => {
-    const { studio, storage } = await openViewer('/guide/Loops');
+    const { studio, storage } = await openViewer('/#/guide/Loops');
     expect(studio.resumeGuideId).toBe('Loops');
     studio.resetAllProgress();
     await settle();
@@ -223,12 +223,10 @@ describe('notes and progress', () => {
   });
 });
 
-describe('exported websites', () => {
+describe('websites', () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
-    vi.stubEnv('MODE', 'export');
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   const checks = JSON.stringify({ curriculum_checks: { done: true } });
 
@@ -313,15 +311,4 @@ describe('exported websites', () => {
     expect(folderOf('//example.com/')).toBe('/example.com/');
     expect(folderOf('/one/index.html')).toBe('/one/');
   });
-});
-
-it('leaves published graphs as they were', async () => {
-  vi.unstubAllGlobals();
-  const { studio, storage, fetched } = await openViewer('/guide/Loops');
-  expect(fetched).toContain('/data/manifest.json');
-  expect(studio.getShareableUrl()).toBe('http://localhost/guide/Loops');
-  expect(studio.backend.resolveImageUrl).toBeUndefined();
-  expect(studio.backend.capabilities.mathliveFontsDir).toBe('/assets/mathlive/fonts');
-  expect(studio.options.creditQuest).toBeUndefined();
-  expect(JSON.parse(storage.get('qst_last_guides')!)).toEqual({ Test: 'Loops' });
 });

@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && pnpm build:export",
-    "build:export": "vite build --mode export",
+    "build": "vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test": "vitest run"

@@ -22,7 +22,7 @@ build-ts:
 # quest with the browser app and web viewer that are built into it
 build-local:
 	pnpm --filter @qst/local build
-	pnpm --filter @qst/web-viewer build:export
+	pnpm --filter @qst/web-viewer build
 	$(MAKE) build-quest
 
 build-quest:

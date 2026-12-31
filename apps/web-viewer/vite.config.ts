@@ -56,8 +56,8 @@ const builtData: Plugin = {
   }
 };
 
-const exportOnly: Plugin = {
-  name: 'export-only',
+const siteFiles: Plugin = {
+  name: 'site-files',
   generateBundle(_, bundle) {
     // Git keeps this file, so that quest can build before the viewer has been.
     this.emitFile({ type: 'asset', fileName: '.keep', source: '' });
@@ -68,10 +68,10 @@ const exportOnly: Plugin = {
   }
 };
 
-// The "export" mode builds the viewer for websites that can sit in any folder of any host.
-export default defineConfig(({ mode }) => ({
-  base: mode === 'export' ? './' : '/',
-  build: { outDir: mode === 'export' ? 'dist-export' : 'dist' },
+// The build is for websites that can sit in any folder of any host, so it loads its files from relative addresses.
+export default defineConfig({
+  base: './',
+  build: { outDir: 'dist-export' },
   plugins: [
     react(),
     tailwindcss(),
@@ -81,11 +81,11 @@ export default defineConfig(({ mode }) => ({
       outSubDir: 'assets/mathlive/fonts'
     }),
     builtData,
-    mode === 'export' && exportOnly
+    siteFiles
   ],
   server: {
     fs: {
       allow: ['../..']
     }
   }
-}));
+});
