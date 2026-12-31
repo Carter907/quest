@@ -64,7 +64,7 @@ Any other host for static websites works too, in any folder of the site. Some ne
 You need:
 
 - **Go** 1.27+
-- **Node.js** 22+ and **pnpm** 12+
+- **Node.js** 22.19+ and **pnpm** 12+
 
 Set up once:
 
