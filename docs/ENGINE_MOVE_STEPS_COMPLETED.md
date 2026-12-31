@@ -23,6 +23,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 17 | `refactor(cmd): edit graphs with the engine`, and one commit before it, in `qst` | Committed |
 | 18 | `fix(cmd): update notes and practice history on rename`, and three commits before it, in `qst` | Committed |
 | 19 | `feat(local): add quest build`, and one commit before it | Committed |
+| 20 | `feat(cmd)!: remove build and serve`, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -1098,3 +1099,44 @@ No file in the graphs changed.
 - **CI:** it hasn't run on GitHub, because nothing is pushed.
 - **Windows and macOS:** the code was only built for them.
 - **A real web host:** the website was only served on this computer.
+
+## Step 20: remove build and serve
+
+`qst` no longer has `qst build` and `qst serve`. `quest build` and `quest serve` replace them. The commit is `d73d553` in `qst`. With `internal/graph` gone, `engine/` is the only engine.
+
+### Change
+
+- **Removed:** `cmd/build.go`, `cmd/serve.go`, `internal/ssg`, `internal/graph`, and the Goldmark and fsnotify dependencies.
+- **Tests:** the `cmd` tests that used `internal/graph` now use `engine/graph`. `TestExamplesAreValid`, which checks every graph in `examples/`, is now in `engine/graph`.
+- **`examples/qst_Architecture`:** the ten guides about the site generator and their tour are gone. The 13 other guides named old files and functions, so they were corrected.
+- **Documentation:** the README, `docs/` and `CONTRIBUTING.md` point to `quest build` and `quest serve`. `AGENTS.md` drops the `graph` and `ssg` commit scopes and adds `fix(engine)`.
+- **Comments:** the engine no longer says to change `internal/graph` too.
+
+### Test
+
+| Check | Result |
+|---|---|
+| `golangci-lint` for Linux, Windows and macOS | No problems |
+| Builds for Linux, Windows and macOS | Passed |
+| `go test -count=1 ./...` in `qst` | Passed |
+| `go mod tidy` and generating the CLI pages again | No changes |
+| `TestExamplesAreValid` before the remaining guides were corrected | Failed with 22 missing links, as it should |
+| Go tests of `quest` with this version of the engine | Passed |
+
+### Tried on the example graphs
+
+| What | Result |
+|---|---|
+| `qst build` and `qst serve` | "unknown command", with exit code 1 |
+| `validate`, `list`, `stats`, `view`, `inspect` and `coverage`, compared with the program from before this step | The same output in all 151 runs |
+| `qst form`, then `qst free` on `examples/qst_Architecture` | The same files |
+| `quest build` and `quest serve` on `examples/qst_Architecture`, with this version of the engine | The website was built, and the server started |
+
+The `qst` program went from 26 MB to 13 MB.
+
+### Not covered
+
+- **Windows and macOS:** the code was only built and linted for them.
+- **The built website:** it wasn't opened in a browser.
+- **`quest` itself:** its `go.mod` still requires `53b5d16`, the last commit of step 18.
+- **`ISSUES.md` in `qst`:** it still names the removed commands, as a record of finished work.
