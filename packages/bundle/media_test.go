@@ -2,6 +2,7 @@ package bundle
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -146,5 +147,37 @@ func TestRewriteMarkdownMedia(t *testing.T) {
 	media.rewriteMarkdownMedia("![A](.materials/a.png) ![B](_.materials/a.png)", filepath.Join(root, "images"), "here")
 	if string(media.files["media/images/_.materials/a.png"]) != ".materials/a.png" || string(media.files["media/images/__.materials/a.png"]) != "_.materials/a.png" {
 		t.Errorf("images were mixed up: %v", media.files)
+	}
+}
+
+// An image link must not publish a reader's notes, or any other file that isn't a picture.
+func TestCompileLeavesOutFilesThatAreNotImages(t *testing.T) {
+	const secret = "SECRET-NOTES"
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "manifest.yaml"), "title: Links\nscopes: [definition]\n")
+	writeFile(t, filepath.Join(root, ".notes.json"), secret)
+	writeFile(t, filepath.Join(root, "PHOTO.PNG"), "REAL-BYTES")
+	writeFile(t, filepath.Join(root, "intro.md"),
+		"---\nscope: definition\n---\n# Intro\n\n![a](.notes.json) <img src=\"link.png\"> ![b](PHOTO.PNG)\n")
+	symlink(t, ".notes.json", filepath.Join(root, "link.png"))
+
+	compiled, err := Compile(root, CompileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, f := range compiled.Files {
+		if strings.Contains(string(f.Data), secret) {
+			t.Errorf("notes leaked into %s", path)
+		}
+	}
+	if _, ok := compiled.Files["media/PHOTO.PNG"]; !ok {
+		t.Error("the picture was left out")
+	}
+	want := []string{
+		`guide "intro": image ".notes.json" isn't a kind of picture that can be published, so it was left out`,
+		`guide "intro": image "link.png" isn't a kind of picture that can be published, so it was left out`,
+	}
+	if !slices.Equal(compiled.Warnings, want) {
+		t.Errorf("warnings: %q, want %q", compiled.Warnings, want)
 	}
 }

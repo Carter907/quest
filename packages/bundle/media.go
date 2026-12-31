@@ -24,6 +24,18 @@ var (
 	dotNameRe   = regexp.MustCompile(`^_*\.`)
 )
 
+// publishedImageExtensions are the pictures that quest serve shows, as imageTypes in files.go of its web server lists
+// them. No other file is copied for an image link, which could name the reader's notes or saved progress.
+var publishedImageExtensions = map[string]bool{
+	".avif": true,
+	".gif":  true,
+	".jpeg": true,
+	".jpg":  true,
+	".png":  true,
+	".svg":  true,
+	".webp": true,
+}
+
 type mediaCollector struct {
 	workspaceRoot string
 	files         map[string][]byte // bundle-relative path (e.g. "media/images/fig1.png") -> bytes
@@ -139,6 +151,14 @@ func (mc *mediaCollector) collect(target string, sourceDir string, where string)
 	if !info.Mode().IsRegular() {
 		mc.warn(where, "image %q isn't a file", target)
 		return "", false
+	}
+
+	// Check the link's own name and the file it leads to, so that a link named like a picture can't publish another file.
+	for _, name := range []string{candidate, targetReal} {
+		if !publishedImageExtensions[strings.ToLower(filepath.Ext(name))] {
+			mc.warn(where, "image %q isn't a kind of picture that can be published, so it was left out", target)
+			return "", false
+		}
 	}
 
 	bundleRel := "media/" + visiblePath(filepath.ToSlash(relToRoot))
