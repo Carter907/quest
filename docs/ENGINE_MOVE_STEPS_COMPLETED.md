@@ -11,6 +11,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 5 | `fix(core): keep comments when saving a manifest` | Committed |
 | 6 | `fix(core): keep formatting when renaming or deleting a guide` | Committed |
 | 7 | `refactor(core): fix lint problems` | Committed |
+| 8 | `chore!: change the license to AGPLv3` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -318,3 +319,32 @@ Old and new code were compared on 37 graph folders, some of them copies of each 
 
 - **Browser app and MCP:** neither was used.
 - **Lint outside the engine:** `golangci-lint` still reports 9 unchecked errors in `apps/local` and `apps/web-cli`. The plan only covers the engine, and `quest` doesn't run the linter in CI.
+
+## Step 8: change the license to AGPLv3
+
+### Change
+
+- `LICENSE`: the GNU Affero General Public License v3.0, copied from `qst`.
+- `README.md`: names the new license.
+- `apps/site/index.html` and `apps/site/catalog.html`: the footers say AGPLv3.
+
+Releases that are already out stay under GPLv3. All commits are by one author, apart from the co-author lines that name Claude. No `package.json` names a license, and no source file has a license header, so nothing else needed to change.
+
+A license change has no new behavior, so there is no new test.
+
+### Checks
+
+| What | Result |
+|---|---|
+| `cmp LICENSE` with the one in `qst` | Identical |
+| `diff` with `agpl-3.0.txt` from gnu.org | Only two lines of the appendix wrap differently |
+| `make check` | Passed |
+| `make test` | Passed |
+| `make build` | Passed, including the site |
+| The built site, served with `vite preview` | `/` and `/catalog` say AGPLv3 |
+
+### Not covered
+
+- **Deploy:** the landing site hasn't been deployed, so qstweb.org still says GPLv3.
+- **Appearance:** the footers were checked as text, not looked at in a browser.
+- **Release archives:** `scripts/build-quest-release.sh` copies `LICENSE` into them. It wasn't run.
