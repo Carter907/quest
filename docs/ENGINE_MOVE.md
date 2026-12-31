@@ -134,6 +134,7 @@ For `quest`:
 
 - **Before you update:** empty guides are refused, and `qst.yaml` has to be renamed to `manifest.yaml`.
 - **Licence:** AGPLv3 instead of GPLv3.
+- **New:** a question inside a quiz gets a warning when its guide doesn't exist.
 - **Fixed:** saving a manifest keeps its comments, and renaming or deleting a guide keeps the formatting of quizzes and curriculums.
 
 ## Checks

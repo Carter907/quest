@@ -18,6 +18,8 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 12 | `feat(engine): add learning paths and line coverage`, in `qst` | Committed |
 | 13 | `feat(engine): add .kng archives`, in `qst` | Committed |
 | 14 | `feat(engine): add tour, link and tag edits`, in `qst` | Committed |
+| 15 | `refactor(cmd): read graphs with the engine` and two commits before it, in `qst` | Committed |
+| 16 | `feat(cmd)!: check graphs with the engine`, and one commit before it, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -779,3 +781,73 @@ After `path --save-tour` on the 37 graphs, the output was the same. The data in 
 - **`path --save-tour` on the made-up graph:** it has an unreadable file, so the script couldn't copy it.
 - **Windows and macOS:** the code was only built and linted for them.
 - **Left for step 17:** a test of `qst link` expects the old wording for invalid frontmatter.
+
+## Step 16: check graphs with the engine
+
+This step changes the `qst` repository. `qst validate` and `qst form` now refuse the same graphs as `quest check`.
+
+It takes two commits, because the engine needed a new warning first.
+
+### A warning the engine didn't have
+
+The first comparison found one difference that isn't in the plan's list. When a question inside a quiz has a `guide_id` that doesn't match any guide, the old `qst validate` warned and the engine said nothing. [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#study-files) says the field names a guide, so the engine now warns too.
+
+It isn't an error, because deleting a guide keeps the questions about it in quizzes. Once `quest` uses this version of the engine, `quest check` and Quest Studio also show the warning, and the preview of a change lists it as a new problem. The plan's list for `quest` now says so.
+
+### Change
+
+- `engine/quizzes/check.go`: the new warning.
+- `cmd/validate.go`: uses the engine's check. Guides without links are one warning line with their number, and other warnings are shown one by one.
+- `cmd/form.go`: uses the same check and the engine's archives. It prints errors but no warnings, as before.
+- `docs/usage.md` and `docs/cli/`: describe the new checks, and that questions kept by `qst delete` are reported until they are moved.
+
+### Differences from the old code
+
+- The rules under "Now refused" in the plan apply. `form` also checks study files, which it didn't before.
+- Errors have the wording of `quest check`, one on each line. More of them are shown at once, because the old code stopped at the first broken rule.
+- Warnings about planned guides name the curriculum and unit, but no longer the line. A file or project folder that doesn't exist and a missing quiz are now reported too.
+
+### Test
+
+`TestCheckedGraphs` runs `validate` and `form` on 12 small graphs, and checks that `form` writes no archive for a refused one. Against the old commands, 10 of the 12 cases fail. The other two are valid graphs without warnings. `TestCheckFiles` in the engine covers a quiz question about a missing guide, which fails without the new warning, and one without a guide. Three older tests now expect the engine's wording or use a valid `items.yaml`.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...`, also with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine cmd` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All ran in a clean clone, once with only the engine commit and once with both. The Go tests of `quest` also passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+The old and the new program ran on 37 graph folders, some of them copies of the same graph.
+
+| Result of `validate` and `form` | Folders |
+|---|---|
+| Accepted before and now | 26 |
+| Refused before and now | 6 |
+| Accepted before, refused now | 5 |
+| Refused before, accepted now | 0 |
+
+- On all 37, `qst validate` gave the same errors, warnings and exit code as `quest check` built with the same engine, and the same number of guides without links.
+- For the 26 accepted graphs, `form` wrote identical archives and printed the same output.
+- The 5 newly refused graphs all have study files that `quest check` refuses: quizzes about missing guides in two, one of which also names missing curriculum files, invalid questions in two, and a question whose segment is longer than its guide in one.
+- All 46 names that the old program warned about are still reported.
+
+### Made-up graphs
+
+Both programs also ran on 52 small graphs, each with one odd or broken thing. 11 are newly refused, all covered by the plan's list, and none is newly accepted. No message is lost.
+
+### Not covered
+
+- **The new warning in Quest Studio:** it wasn't tried in the browser. None of the 37 folders has a quiz question about a missing guide, so only the made-up graph and the tests show it.
+- **`quest` itself:** it still uses the engine without the warning until its version of `qst` is updated.
+- **`qst build` and `qst serve`:** they use the old rules until step 20, so `qst build` can accept a graph that `qst validate` refuses.
+- **`internal/graph/study_check.go`:** only its own test uses it now. Step 20 removes the folder.
+- **Windows and macOS:** the code was only built and linted for them.
