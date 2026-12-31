@@ -711,3 +711,71 @@ In the two largest graphs, the pairs were a random sample.
 - **The commands:** `add`, `link`, `unlink`, `tag`, `tour` and `format` still use the old code. Step 17 moves them.
 - **Left for step 17:** the starter guide of `qst new`, creating a manifest in a folder that already exists, and creating a guide in `qst`'s style. The engine has none of them yet.
 - **Windows and macOS:** the code was only built and linted for them.
+
+## Step 15: read graphs with the engine
+
+This step changes the `qst` repository. It took three commits, because the engine and the diagrams needed changes first.
+
+### Change
+
+- `engine/graph/`: `qst` skips guides it can't read, with a warning, while the engine keeps them. A new loader returns only the readable guides, and the reason for each one it skipped. `LoadManifest` is exported, for commands that need only the manifest.
+- `internal/mermaid/`: new, the diagrams of `qst view` on the engine's types. `internal/ssg` keeps its own copy until step 20.
+- `cmd/`: `list`, `inspect`, `coverage`, `stats`, `path` and `view` use the engine.
+- `docs/usage.md`: describes the orphaned guides in `qst stats`.
+
+The commands that edit graphs still use the old code. Step 17 moves them.
+
+### Differences from the old code
+
+- `stats` lists the names of the orphaned guides under their number. A guide in a tour no longer counts as one.
+- `stats` always shows the same longest chain. When several were equally long, the old code picked one at random.
+- `path --save-tour` uses `CreateTour` from step 14, so it locks the graph, refuses a blank name and usually keeps the manifest's indentation. It also doesn't add an empty `name` to tours without one.
+- Some error messages have the engine's wording: a missing manifest, a newer format, and frontmatter that is invalid or not closed.
+- In a folder with only `qst.yaml`, commands that need a manifest say to rename it.
+- Scopes that aren't in the manifest are printed in alphabetical order.
+- A body of one blank line counts as 0 lines, not 1.
+
+### Test
+
+New tests cover skipped guides, orphaned guides, the lines of a segment, the JSON of `qst path`, and blank tour names. Run against the old commands, only the tests for orphaned guides and blank tour names failed, and both cover intended changes.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...`, also with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine cmd internal/mermaid` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All ran in a clean clone with the change committed. The Go tests of `quest` also passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+The old and the new program ran the same commands on copies of 37 graph folders, with up to 12 guides sampled from each, and on a made-up graph with odd files. Output, errors and exit codes were compared.
+
+| Command | Runs | Differences on the 37 graphs |
+|---|---|---|
+| `path --format json` | 1,540 | 0 |
+| `path` | 518 | 0 |
+| `view` | 442 | 0 |
+| `inspect` | 404 | 0 |
+| `coverage` | 366 | 0 |
+| `list` | 76 | 0 |
+| `list` with `--scope` and `--tags` | 688 | 0 |
+| `stats` | 38 | Only the names of orphaned guides and the longest chain |
+
+The made-up graph also showed the new wording for invalid frontmatter, the count for a blank line, and one orphaned guide less because it is in a tour.
+
+The diagrams were also compared for every guide: 38 whole graphs and 2,053 guides, with no differences.
+
+After `path --save-tour` on the 37 graphs, the output was the same. The data in the manifest was too, except for the empty tour names in one graph.
+
+### Not covered
+
+- **Guides that weren't sampled:** only `view` was compared for every guide.
+- **`path --save-tour` on the made-up graph:** it has an unreadable file, so the script couldn't copy it.
+- **Windows and macOS:** the code was only built and linted for them.
+- **Left for step 17:** a test of `qst link` expects the old wording for invalid frontmatter.
