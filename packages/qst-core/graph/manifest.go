@@ -16,6 +16,9 @@ import (
 
 const DefaultManifestFilename = "manifest.yaml"
 
+// defaultManifestIndent is how many spaces new manifests are indented with.
+const defaultManifestIndent = 2
+
 type ManifestInputDTO struct {
 	Title            string      `json:"title"`
 	Description      string      `json:"description"`
@@ -98,10 +101,14 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 		Tours:            tours,
 	}
 
+	return encodeYAML(&doc, defaultManifestIndent)
+}
+
+func encodeYAML(value any, indent int) ([]byte, error) {
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(&doc); err != nil {
+	enc.SetIndent(indent)
+	if err := enc.Encode(value); err != nil {
 		_ = enc.Close()
 		return nil, err
 	}
@@ -111,15 +118,9 @@ func serializeManifest(m *GraphDTO) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func writeManifestFile(dirPath string, filename string, m *GraphDTO) error {
-	if filename == "" {
-		filename = DefaultManifestFilename
-	}
-	data, err := serializeManifest(m)
-	if err != nil {
-		return err
-	}
-	if err := atomicfile.Write(filepath.Join(dirPath, filename), data); err != nil {
+// writeManifestFile saves data, which holds the settings of m.
+func writeManifestFile(dirPath string, m *GraphDTO, data []byte) error {
+	if err := atomicfile.Write(filepath.Join(dirPath, m.ManifestFile), data); err != nil {
 		return err
 	}
 	m.ManifestRevision = revision.Of(data)
@@ -175,6 +176,15 @@ func manifestFromInput(input ManifestInputDTO, manifestFile string) GraphDTO {
 	}
 }
 
+// keepSpaces returns the current text if the new text, which is trimmed, says the same. A description written over
+// several lines ends with a line break, and isn't an edit.
+func keepSpaces(current string, text string) string {
+	if text != "" && strings.TrimSpace(current) == text {
+		return current
+	}
+	return text
+}
+
 // CreateWorkspace initializes a new Quest knowledge graph directory with manifest.yaml.
 func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO) (*GraphMutationResultDTO, error) {
 	cleanParent := strings.TrimSpace(parentDir)
@@ -217,10 +227,14 @@ func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO
 		return &GraphMutationResultDTO{Saved: false, Validation: val}, nil
 	}
 
+	data, err := serializeManifest(&proposed)
+	if err != nil {
+		return nil, fmt.Errorf("failed to write manifest.yaml: %w", err)
+	}
 	if err := os.MkdirAll(targetDir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create workspace directory: %w", err)
 	}
-	if err := writeManifestFile(targetDir, DefaultManifestFilename, &proposed); err != nil {
+	if err := writeManifestFile(targetDir, &proposed, data); err != nil {
 		return nil, fmt.Errorf("failed to write manifest.yaml: %w", err)
 	}
 
@@ -234,7 +248,7 @@ func CreateWorkspace(parentDir string, folderName string, input ManifestInputDTO
 	}, nil
 }
 
-// UpdateManifest validates and atomically updates the workspace manifest (preserving its filename). It returns
+// UpdateManifest validates and atomically updates the workspace manifest, keeping its filename and comments. It returns
 // revision.ErrChanged if BaseRevision is set and the manifest has changed since.
 func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResultDTO, error) {
 	unlock, err := graphlock.Lock(dirPath)
@@ -243,10 +257,11 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 	}
 	defer unlock()
 
-	currentManifest, manifestFile, err := parseManifestWithFilename(dirPath)
+	currentManifest, content, err := readManifest(dirPath)
 	if err != nil {
 		return nil, err
 	}
+	manifestFile := currentManifest.ManifestFile
 	scan, err := scanGraphDir(dirPath)
 	if err != nil {
 		return nil, err
@@ -258,6 +273,8 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 
 	proposed := manifestFromInput(input, manifestFile)
 	proposed.Format = currentManifest.Format
+	proposed.Title = keepSpaces(currentManifest.Title, proposed.Title)
+	proposed.Description = keepSpaces(currentManifest.Description, proposed.Description)
 	if input.Subjects == nil {
 		proposed.Subjects = currentManifest.Subjects
 	}
@@ -278,7 +295,11 @@ func UpdateManifest(dirPath string, input ManifestInputDTO) (*GraphMutationResul
 		return &GraphMutationResultDTO{Saved: false, Validation: finalizeValidation(blocking)}, nil
 	}
 
-	if err := writeManifestFile(dirPath, manifestFile, &proposed); err != nil {
+	data, err := editManifest(content, &proposed)
+	if err != nil {
+		return nil, fmt.Errorf("failed to save %s: %w", manifestFile, err)
+	}
+	if err := writeManifestFile(dirPath, &proposed, data); err != nil {
 		return nil, fmt.Errorf("failed to save %s: %w", manifestFile, err)
 	}
 

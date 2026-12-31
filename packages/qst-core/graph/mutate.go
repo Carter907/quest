@@ -459,15 +459,15 @@ func MoveGuide(dirPath string, guideID string, targetFolder string) (*GraphMutat
 // --- Graph-level Cascade Support (consumed by internal/workspace/cascade.go) ---
 
 type GraphSnapshot struct {
-	Manifest     *GraphDTO
-	ManifestFile string
-	Guides       map[string]GuideDetailDTO
-	ExtraIssues  []ValidationIssueDTO
+	Manifest        *GraphDTO
+	manifestContent []byte // the file that Manifest comes from
+	Guides          map[string]GuideDetailDTO
+	ExtraIssues     []ValidationIssueDTO
 }
 
 // LoadSnapshot loads manifest, guides, and scan issues for atomic simulation.
 func LoadSnapshot(dirPath string) (*GraphSnapshot, error) {
-	manifest, manifestFile, err := parseManifestWithFilename(dirPath)
+	manifest, content, err := readManifest(dirPath)
 	if err != nil {
 		return nil, err
 	}
@@ -476,10 +476,10 @@ func LoadSnapshot(dirPath string) (*GraphSnapshot, error) {
 		return nil, err
 	}
 	return &GraphSnapshot{
-		Manifest:     manifest,
-		ManifestFile: manifestFile,
-		Guides:       scan.Guides,
-		ExtraIssues:  scanExtraIssues(scan),
+		Manifest:        manifest,
+		manifestContent: content,
+		Guides:          scan.Guides,
+		ExtraIssues:     scanExtraIssues(scan),
 	}, nil
 }
 
@@ -721,6 +721,12 @@ func ExecuteRename(dirPath string, snap *GraphSnapshot, plan *RenamePlan, newID 
 		return &GraphMutationResultDTO{Saved: false, Validation: finalizeValidation(plan.BlockingErrors)}, nil
 	}
 
+	// Work this out before the first write, so that a failure changes nothing.
+	manifestData, err := editManifest(snap.manifestContent, plan.UpdatedManifest)
+	if err != nil {
+		return nil, fmt.Errorf("failed to update manifest tours: %w", err)
+	}
+
 	// Rename file (handle case-only rename on case-insensitive filesystems cleanly via temp path).
 	if strings.EqualFold(plan.OldPath, plan.NewPath) && plan.OldPath != plan.NewPath {
 		tmpPath := plan.OldPath + ".qst-rename-tmp"
@@ -749,7 +755,7 @@ func ExecuteRename(dirPath string, snap *GraphSnapshot, plan *RenamePlan, newID 
 	}
 
 	if plan.ManifestDirty {
-		if err := writeManifestFile(dirPath, snap.ManifestFile, plan.UpdatedManifest); err != nil {
+		if err := writeManifestFile(dirPath, plan.UpdatedManifest, manifestData); err != nil {
 			return nil, fmt.Errorf("failed to update manifest tours: %w", err)
 		}
 	}
@@ -865,6 +871,12 @@ func ExecuteDelete(dirPath string, snap *GraphSnapshot, plan *DeletePlan) (*Grap
 		return &GraphMutationResultDTO{Saved: false, Validation: finalizeValidation(plan.BlockingErrors)}, nil
 	}
 
+	// Work this out before the first write, so that a failure changes nothing.
+	manifestData, err := editManifest(snap.manifestContent, plan.UpdatedManifest)
+	if err != nil {
+		return nil, fmt.Errorf("failed to update manifest tours: %w", err)
+	}
+
 	for _, id := range plan.DirtyGuideIDs {
 		g := plan.UpdatedGuides[id]
 		raw, err := SerializeGuide(g.Scope, g.Prerequisites, g.SubGuides, g.Tags, g.Body)
@@ -877,7 +889,7 @@ func ExecuteDelete(dirPath string, snap *GraphSnapshot, plan *DeletePlan) (*Grap
 	}
 
 	if plan.ManifestDirty {
-		if err := writeManifestFile(dirPath, snap.ManifestFile, plan.UpdatedManifest); err != nil {
+		if err := writeManifestFile(dirPath, plan.UpdatedManifest, manifestData); err != nil {
 			return nil, fmt.Errorf("failed to update manifest tours: %w", err)
 		}
 	}

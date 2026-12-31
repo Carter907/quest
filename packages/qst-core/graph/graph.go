@@ -200,7 +200,7 @@ func GetLearningPath(dirPath string, targetID string) ([]string, error) {
 }
 
 func parseManifest(dirPath string) (*GraphDTO, error) {
-	g, _, err := parseManifestWithFilename(dirPath)
+	g, _, err := readManifest(dirPath)
 	return g, err
 }
 
@@ -214,7 +214,8 @@ func IsGraph(dirPath string) bool {
 	return false
 }
 
-func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
+// readManifest returns the settings of a graph and the contents of the file they come from.
+func readManifest(dirPath string) (*GraphDTO, []byte, error) {
 	var data []byte
 	var foundName string
 	var err error
@@ -227,23 +228,23 @@ func parseManifestWithFilename(dirPath string) (*GraphDTO, string, error) {
 	}
 	if err != nil {
 		if _, statErr := os.Stat(filepath.Join(dirPath, oldManifestFilename)); statErr == nil {
-			return nil, "", fmt.Errorf("%s is no longer read, so rename it to %s", oldManifestFilename, DefaultManifestFilename)
+			return nil, nil, fmt.Errorf("%s is no longer read, so rename it to %s", oldManifestFilename, DefaultManifestFilename)
 		}
-		return nil, "", fmt.Errorf("no manifest.yaml or quest.yaml found in %s", dirPath)
+		return nil, nil, fmt.Errorf("no manifest.yaml or quest.yaml found in %s", dirPath)
 	}
 
 	if err := checkFormat(data); err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 
 	var graph GraphDTO
 	if err := yaml.Unmarshal(data, &graph); err != nil {
-		return nil, "", fmt.Errorf("failed to parse manifest: %w", err)
+		return nil, nil, fmt.Errorf("failed to parse manifest: %w", err)
 	}
 	normalizeManifestSlices(&graph)
 	graph.ManifestFile = foundName
 	graph.ManifestRevision = revision.Of(data)
-	return &graph, foundName, nil
+	return &graph, data, nil
 }
 
 func normalizeManifestSlices(graph *GraphDTO) {
