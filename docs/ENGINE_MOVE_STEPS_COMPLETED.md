@@ -15,6 +15,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 9 | `feat(viewer): link to the license and source` | Committed |
 | 10 | `feat(engine): add the engine from quest`, in `qst` | Committed |
 | 11 | `refactor: use the engine from qst` | Committed |
+| 12 | `feat(engine): add learning paths and line coverage`, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -499,3 +500,73 @@ The program from `make build-local` ran on a copy of `examples/intro-graph`.
 - **Windows and macOS:** the code was only built for them.
 - **The download button in Share:** it wasn't clicked. The API request it sends was used instead.
 - **Engine tests:** `make test` and CI here no longer run them. They run in `qst`.
+
+## Step 12: add learning paths and line coverage
+
+This step changes the `qst` repository.
+
+### Change
+
+All new code is in `engine/graph/`, ported from `internal/graph/` to the engine's types.
+
+- `solver.go`: the study order for a whole graph, and the paths before and after a guide. `GraphDTO.ScopeLevel` is new and replaces `GetScopeValue`.
+- `index.go`: the guides that depend on a guide, its parents, and the tours it is in.
+- `analytics.go`: the longest prerequisite chain and the depth of sub-guides.
+- `coverage.go`: `AnalyzeGuideCoverage`, which lists the sub-guides that cover each line.
+- `.gitignore`: an exception for `engine/graph/coverage.go`. The `coverage.*` rule hid it, as it once did `cmd/coverage.go`.
+
+No `qst` command uses the new code yet, so nothing changes for users. The old code stays until its commands move.
+
+### Differences from the old code
+
+- Guides whose scope isn't in the manifest are grouped by scope name. Their groups used to come in a random order.
+- When several prerequisite chains are the longest, the same one is always returned. It used to be random.
+- Coverage stops at the end of the body. In the old code, a segment such as `4-9000000000000000000` loops over every number.
+- A guide whose body is one blank line has 0 lines instead of 1, because the engine leaves out the last newline. The engine already reports such a guide as an error.
+- `PathOptions.IncludeSubguides` is gone, because the solver never read it.
+- `InDegree`, `OutDegree`, `IsOrphan` and the index's list of guides are gone. Only `qst stats` uses `IsOrphan`, and the engine's `ComputeStats` already lists orphans. Its rule differs: a guide in a tour isn't an orphan.
+
+### Test
+
+The tests for this code came with it. New ones cover the JSON of a path, the path options, the same answer on every run, and coverage line by line.
+
+With the random order put back, the two tests for the same answer failed. With the end of the body no longer checked, the coverage test ran until its time limit.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...` | 0 problems |
+| `golangci-lint run ./engine/...` with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All but the Windows and macOS lint and the builds for other systems ran in a clean clone with the change committed.
+
+The Go tests of `quest` also passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+A throwaway program ran the old and the new code on 29 graph folders with 1,942 guides.
+
+| What | Compared | Differences |
+|---|---|---|
+| Learning paths, as JSON | 15,652 | 0 |
+| Dependents, parents and tours of a guide | 1,942 | 0 |
+| Coverage of a guide | 1,942 | 0 |
+| Depth of sub-guides | 29 | 0 |
+| Longest chain | 29 | 0. In 14 graphs the old answer changed between runs, and the new one was always one of them. |
+
+In 3 graphs the engine keeps guides that the old code skips, 52 in all. They were left out of the comparison.
+
+Two made-up graphs, one with odd files and one with a cycle, gave the same results except for the blank body described above.
+
+### Not covered
+
+- **The commands:** `list`, `inspect`, `coverage`, `stats`, `path` and `view` still use the old code. Step 15 moves them.
+- **`FormatResolvedRanges` and `HasResilientSelectors`:** `qst inspect` uses them for display. The plan doesn't list them here, so step 15 has to bring them or replace them.
+- **Guides the old code skips:** the new functions include them if they are passed in. Step 15 has the commands leave them out.
+- **Tests on Windows and macOS:** the code was only built and linted for them.
