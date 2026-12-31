@@ -10,6 +10,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 4 | `fix(core)!: stop reading qst.yaml as a manifest` | Committed |
 | 5 | `fix(core): keep comments when saving a manifest` | Committed |
 | 6 | `fix(core): keep formatting when renaming or deleting a guide` | Committed |
+| 7 | `refactor(core): fix lint problems` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -277,3 +278,43 @@ Old code, new code and `qst` made the same changes on copies of 28 graphs, with 
 - **Renaming a quiz or curriculum itself:** this still writes its own file again, which drops blank lines and can add one inside folded text. It needs its own fix.
 - **`qst delete` can crash:** this happens if a flow list has an alias before the removed entry, or if a file has the line separator U+2028. None of the real quizzes and curriculums has either. Step 18 replaces that code.
 - **Browser app and Windows:** only the server's API and MCP were used, on Linux.
+
+## Step 7: fix lint problems
+
+### Change
+
+- **Lint:** the 13 problems in the engine are fixed. Six struct literals in `curriculum/mutate.go` are now type conversions, five `if` chains are tagged switches, a file name comparison uses `strings.EqualFold`, and the unused `parseGuideFile` is gone.
+- **Functions only tests called:** removed. They were `RenameGuideRefs` in `quiz`, `quizzes`, `curriculum`, `practice` and `journal`, `quiz.DeleteItemsForGuide` and `practice.DeleteRecordsForGuide`. The `Plan…` functions remain, and `editItems` and the counts that only the removed functions used are gone too.
+- **Tests:** they now write what the `Plan…` functions return. They check the files instead of the returned counts.
+- **Newer format:** the error names no program. It reads "this graph uses format 5, but this version supports only up to format 4. Update to a newer version to open it".
+
+`strings.EqualFold` treats a few more letters as equal than comparing lowercase names did, such as `σ` and `ς`. It only decides whether to look for a file at the new name, and a guide there is already refused as a duplicate.
+
+### Checks
+
+| Command | Result |
+|---|---|
+| `golangci-lint run ./packages/qst-core/...` | 0 problems, also with `GOOS=windows`, `GOOS=darwin` and the config from `qst` |
+| `make check` | Passed |
+| `make test` | Passed |
+| `make build` | Passed |
+| `gofmt -l packages apps/local apps/web-cli` | No files listed |
+
+No behavior changes apart from the error message, so there is no new test. The format tests expect the new text.
+
+### Real graphs
+
+Old and new code were compared on 37 graph folders, some of them copies of each other.
+
+| What | Result |
+|---|---|
+| `quest check` | Same output and exit code for all 37 |
+| Load questions, quizzes and curriculums, including the curriculum editor's input | Same for all 37 |
+| 208 renames and deletes on copies, up to three guides in each graph, 191 of which changed files | Same results and files. Times in notes and practice history were ignored |
+
+`quest check` on a graph with `format: 5` showed the new message and exit code 1.
+
+### Not covered
+
+- **Browser app and MCP:** neither was used.
+- **Lint outside the engine:** `golangci-lint` still reports 9 unchecked errors in `apps/local` and `apps/web-cli`. The plan only covers the engine, and `quest` doesn't run the linter in CI.
