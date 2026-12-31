@@ -135,4 +135,4 @@ Run `qst-web help` for the other commands.
 - [AGENTS.md](./AGENTS.md): codebase map and rules for changing the code
 - [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md): how web publishing works and why
 
-Licensed under the [GNU General Public License v3.0](./LICENSE).
+Licensed under the [GNU Affero General Public License v3.0](./LICENSE).
