@@ -13,6 +13,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 7 | `refactor(core): fix lint problems` | Committed |
 | 8 | `chore!: change the license to AGPLv3` | Committed |
 | 9 | `feat(viewer): link to the license and source` | Committed |
+| 10 | `feat(engine): add the engine from quest`, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -392,3 +393,49 @@ Clicking the link in the local app opened the repository on GitHub.
 - **Graphs that are already published:** nothing was deployed or published, so they don't have the link yet. Websites already made with Share need to be made again.
 - **Pages outside the viewer:** the local app's library page and its Edit mode have no Help menu, so they don't have the link. The plan only covers the viewer.
 - **Narrow screens and the light theme:** neither was tried. The menu's size and colors didn't change.
+
+## Step 10: add the engine from quest
+
+This step changes the `qst` repository.
+
+### Change
+
+- `engine/`: a copy of `packages/qst-core` from `quest` at `f840fc1`, with new import paths. It has 99 files, including tests and test data.
+- `go.mod`: `golang.org/x/sys` is now a direct dependency, because the engine's file lock uses it on Windows. Its version stays the same.
+- `AGENTS.md`: `engine` is a commit scope.
+- `docs/format.md`: the two links to shared test data point to `engine/`.
+
+No `qst` command uses the engine yet, so nothing changes for users. The engine brings its own tests, so there are no new ones.
+
+### The copy
+
+`diff -r` between `packages/qst-core` and `engine` shows 121 changed lines, all of them import paths. With the paths changed back, the two folders are identical. `.gitignore` in `qst` leaves out none of the files.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...`, also with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine` | No files listed |
+| Build and vet for Windows and macOS (amd64 and arm64), and Linux arm64 | Passed |
+| Build from a clean clone | Passed |
+
+### Tried with quest
+
+The change was committed in a throwaway clone of `qst`. A throwaway copy of `quest` without `qst-core` then required that commit through `go get`, as step 11 will.
+
+| What | Result |
+|---|---|
+| `go get` and `go build` for `quest` | Passed |
+| Go tests of `quest` | Passed, except `TestCannotPublishOrCommit`, which step 11 fixes |
+| `quest check` with the old and the imported engine on 29 graph folders | Same output and exit code for all 29 |
+
+### Not covered
+
+- **Push:** nothing is pushed. Step 11 needs the commit on GitHub, and the trial used a local clone in its place.
+- **Tests on Windows and macOS:** the code was only built and vetted for them. The tests ran on Linux.
+- **Browser app and MCP:** neither was used. Step 11 checks them.
+- **Comments in the engine:** some still describe it as a copy of code in `qst`, or name files that are only in `quest`, such as `packages/qst-ui/src/stores/segments.ts`. This step only changes import paths, so they are left for step 11.
