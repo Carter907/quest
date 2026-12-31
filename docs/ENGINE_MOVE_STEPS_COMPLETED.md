@@ -8,6 +8,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 2 | `fix(core)!: refuse guides with an empty body` | Committed |
 | 3 | `fix(examples): give linked guides the same scope` | Committed |
 | 4 | `fix(core)!: stop reading qst.yaml as a manifest` | Committed |
+| 5 | `fix(core): keep comments when saving a manifest` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -151,3 +152,68 @@ A `qst.yaml` beside a `manifest.yaml` or `quest.yaml` is now ignored.
 ### Not covered
 
 - **Browser app:** only the server's API was used, so how the library shows the problem hasn't been seen.
+
+## Step 5: keep comments when saving a manifest
+
+### Change
+
+- `packages/qst-core/graph/manifest_edit.go`: `editManifest` rewrites only the fields whose value changed. The others stay as written, with their comments, quotes and list style. It covers saving settings, and renames and deletes that change a tour.
+- **Lists:** unchanged tours, sources, authors, subjects and scopes keep their comments, even when others in the same list change. Changed ones are written again without comments.
+- **Missing fields:** they are only added if they get a value, in the order of the format.
+- **Undefined fields:** they are dropped, as before, including those inside a tour or source.
+- **Indentation:** it stays the file's own. New manifests, and files without indented lists, use 2 spaces.
+- **Safety check:** if the result doesn't read back as the intended manifest, such as with anchors or merge keys, the whole file is written again without comments.
+- **Titles and descriptions:** if only spaces or line breaks around the text would change, it stays as written. Before, any save trimmed them.
+- Renames and deletes work out the new manifest before their first write, as in step 1.
+- `packages/qst-core/graph/manifest_edit_test.go`: new tests, `TestSavingSettingsKeepsTheRestOfTheManifest` and `TestRenameAndDeleteKeepTheRestOfTheManifest`. They include the cases from `tour_save_test.go` in `qst`.
+
+If nothing changes, the file stays the same byte for byte. Otherwise the YAML library still drops blank lines, and joins the lines of a folded description. `qst` loses them too.
+
+### Test
+
+On the old code, 22 of the 25 cases fail. The other three check that anchors, merge keys and aliases fall back to the full rewrite, which the old code always did. All 25 pass after the fix.
+
+### Full checks
+
+| Command | Result |
+|---|---|
+| `make check` | Passed |
+| `make test` | Passed |
+| `make build` | Passed |
+| `go vet ./packages/... ./apps/web-cli/... ./apps/local/...` | Passed |
+| `gofmt -l packages apps` | No files listed |
+
+### Real graphs
+
+Old and new code made the same six edits on copies of 29 graphs. Wherever an edit was saved, the manifest had the same data and the graph the same validation result. The rest weren't saved by either version, and left the manifest unchanged.
+
+| Edit | Saved by both | Saved by neither |
+|---|---|---|
+| Save settings without a change | 26 | 3 |
+| Change the title | 26 | 3 |
+| Set an author | 26 | 3 |
+| Add a tour | 26 | 3 |
+| Rename a guide that is in a tour | 19 | 10 |
+| Delete a guide that is in a tour | 16 | 13 |
+
+The first run found that undefined fields inside unchanged tours were kept, in two graphs. The old code dropped them, so the new code now does too.
+
+None of these manifests has a comment, so the tests and the trial below are what cover comments.
+
+### Tried on a commented copy of `intro-graph`
+
+| What | Result |
+|---|---|
+| `quest serve` API: change the title | Only that line changed, and its comment stayed |
+| `quest serve` API: set an author, from the revision of the last save | `authors` and `format: 2` added |
+| `quest serve` API: rename a guide | Only the tour with that guide changed, and lost its comment |
+| MCP `update_graph`: set a source | `sources` added, and `format` raised to 3 |
+| MCP `preview_change` and `confirm_change`: delete a guide | Only its line in the tour was removed |
+| `quest check` afterwards | 0 errors, 0 warnings |
+
+An added `format` goes above a comment that is directly on top of `title`.
+
+### Not covered
+
+- **Browser app:** only the server's API was used, so the settings editor hasn't been tried.
+- **`qst` format guide:** it says that Quest Studio removes comments whenever it saves a manifest. That is wrong from the next release of `quest`, and is still to be updated.
