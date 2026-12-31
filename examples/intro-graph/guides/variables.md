@@ -1,5 +1,5 @@
 ---
-scope: definition
+scope: explanation
 prerequisites: []
 tags: [basics]
 ---
