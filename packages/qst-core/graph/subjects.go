@@ -9,6 +9,9 @@ import (
 const subjectsFormat = 4
 
 // maxSubjects keeps subjects broad enough to group graphs by. Details belong in guide tags.
+//
+// The qst CLI has the same limit. To change it, also change MAX_SUBJECTS in packages/qst-editor/src/stores/graphHelpers.ts
+// and apps/site/src/catalog.ts, and "up to three" in write.go and instructions/graphs.md in apps/local/internal/mcpserver.
 const maxSubjects = 3
 
 // subjectIssues checks the optional subjects field. Any name is allowed. The qst CLI has the same rules, so change
