@@ -53,12 +53,21 @@ pnpm catalog refresh                             # copy the latest details of ev
 pnpm catalog remove https://example.com/calculus/
 ```
 
+Nothing here runs by itself. After changing a listed graph's title, description or subjects:
+
+1. Publish the graph again, then wait about a minute for the update to reach its website.
+2. Run `pnpm catalog refresh`, and check that `catalog.json` has the new details.
+3. Commit `catalog.json`, then run `make site-deploy`. Pushing doesn't deploy the site.
+
+Changes to guides and questions need only the first step. Rolling a graph back can change its details too, so refresh after that as well.
+
 - **Only graphs with subjects can be listed.** Add them in the graph's settings, then publish it again first.
-- **Listing a graph gives its address away for good.** Removing it from the catalog doesn't make the address secret again. To hide a graph on a Quest web host, run `qst-web delete`, then `qst-web publish --new`. The new address starts readers' progress again.
+- **Listing a graph gives its address away for good.** Removing it from the catalog doesn't make the address secret again. To hide a graph on a Quest web host, take it off the catalog and deploy the site, then run `qst-web delete` and `qst-web publish --new`. The new address starts readers' progress again.
+- **Take a graph off the catalog before you delete or suspend it.** Neither one changes the catalog, so its link would lead to a "Not Found" page. No check looks for dead links, but `pnpm catalog refresh` reports a graph that it can't read, and keeps it listed.
 - **Publish a listed graph from the same folder each time.** `qst-web` remembers each graph by its folder's full path, in `published.json` in the user's config folder ([`store.go`](../apps/web-cli/internal/publish/store.go)). From a moved folder or another computer, `publish` creates a separate graph, and says `Published new graph` instead of `Updated`. The catalog keeps the old one, and `pnpm catalog refresh` finds nothing wrong.
 - **To publish from a new place, bring the record along first.** Change the path in `published.json`, or copy the graph's record to the other computer. It holds the manage token, so keep it private. If the record is lost, add `--graph-id` with the first part of the graph's address, and use the publisher key. Do that every time, because it doesn't save a new record.
 - **Other websites aren't trusted.** [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, and pages must show them as plain text.
-- **Deploy the site to show a change.** [`catalogHtml.ts`](../apps/site/src/catalogHtml.ts) writes the list into `qstweb.org/catalog` when the site is built. A graph appears under each of its subjects.
+- **The list is part of the built page.** [`catalogHtml.ts`](../apps/site/src/catalogHtml.ts) writes it into `qstweb.org/catalog` when the site is built. A graph appears under each of its subjects.
 - **Search engines can find the catalog page.** Listing a graph doesn't change whether they may show the graph itself.
 
 ## Privacy and security rules
