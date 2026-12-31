@@ -6,6 +6,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 |---|---|---|
 | 1 | `fix(core): check every file before renaming or deleting a guide` | Committed |
 | 2 | `fix(core)!: refuse guides with an empty body` | Committed |
+| 3 | `fix(examples): give linked guides the same scope` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -77,3 +78,28 @@ No other code needed to change. Creating and saving a guide don't refuse errors.
 - **Browser app:** only the server's API was used, so how the editor shows the error hasn't been seen.
 - **MCP:** no tool was called. `check_graph` uses the same check as `quest check`.
 - **`qst-web publish`:** it wasn't run. `qst-web` doesn't run validation when it compiles a graph, so it can probably still publish an empty guide. The plan only names `quest check` and Share.
+
+## Step 3: give linked guides the same scope
+
+### Change
+
+`examples/intro-graph/guides/variables.md`: the scope is `explanation` instead of `definition`, the same as "pointers", which has it as a prerequisite.
+
+Changing "pointers" to `definition` would also have matched them. Its question has the scope `explanation`, so changing "variables" leaves that alone. The manifest still declares `definition`, which no guide uses now.
+
+### Checks
+
+| What | Result |
+|---|---|
+| `quest check examples/intro-graph`, before | 1 error, the scope mismatch |
+| `quest check examples/intro-graph`, after | 0 errors, 0 warnings |
+| `qst validate` 0.1.0 on a copy, before | Failed on the same mismatch |
+| `qst validate` 0.1.0 on a copy, after | Valid |
+| `TestCompileIntroGraphExample` | Passed |
+| `make check`, `make test`, `make build` | Passed |
+| `go vet ./packages/... ./apps/web-cli/... ./apps/local/...` | Passed |
+| `gofmt -l packages apps` | No files listed |
+
+The copies for `qst validate` had `qst.yaml` renamed to `manifest.yaml`, because `qst` doesn't read `qst.yaml`.
+
+The graph wasn't opened in the browser app or the web viewer.
