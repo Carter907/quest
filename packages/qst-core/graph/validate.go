@@ -324,10 +324,10 @@ func ValidateSnapshot(manifest *GraphDTO, guides map[string]GuideDetailDTO, extr
 			})
 		}
 
-		// Empty body warning
+		// Empty body check. Saving doesn't refuse errors, so a guide can still be written after it is created.
 		if strings.TrimSpace(g.Body) == "" {
 			issues = append(issues, ValidationIssueDTO{
-				Severity: "warning",
+				Severity: "error",
 				Code:     "guide_empty_body",
 				GuideID:  id,
 				Field:    "body",
