@@ -123,6 +123,29 @@ test('refresh keeps the old details of a graph it cannot read', async (t) => {
   assert.deepEqual(entries().map((e: { title: string }) => e.title), ['Calculus I', 'Algebra II']);
 });
 
+test('a new subject heading is pointed out', async (t) => {
+  const { sites, run, output } = setup(t);
+  const two = 'https://two.example.com/';
+  const printed = async (...args: string[]) => {
+    output.length = 0;
+    await run(...args);
+    return output.join('\n');
+  };
+  sites.set(ADDRESS, CALCULUS);
+  assert.doesNotMatch(await printed('add', ADDRESS), /New subject/, 'the first graph has nothing to match');
+
+  sites.set(two, { ...CALCULUS, title: 'Algebra', subjects: ['Math', 'mathematics'] });
+  const added = await printed('add', two);
+  assert.match(added, /New subject headings:\n  Math\nHeadings already in the catalog:\n  mathematics\n/);
+  assert.match(added, /Removing it later/);
+  assert.doesNotMatch(await printed('refresh'), /New subject/, 'nothing changed');
+
+  sites.set(two, { ...CALCULUS, title: 'Algebra' });
+  assert.doesNotMatch(await printed('refresh'), /New subject/, 'a heading went away');
+  sites.set(two, { ...CALCULUS, title: 'Algebra', subjects: ['Maths'] });
+  assert.match(await printed('refresh', two), /New subject headings:\n  Maths\n.*:\n  Mathematics\n/);
+});
+
 test('remove needs no website and says the address still works', async (t) => {
   const { sites, run, entries, output } = setup(t);
   sites.set(ADDRESS, CALCULUS);

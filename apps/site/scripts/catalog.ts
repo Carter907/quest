@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { parseAddress, parseCatalog, parseEntry, type CatalogEntry } from '../src/catalog.ts';
+import { groupBySubject } from '../src/catalogHtml.ts';
 
 const CATALOG_FILE = fileURLToPath(new URL('../catalog.json', import.meta.url));
 const TIMEOUT_MS = 20_000;
@@ -43,8 +44,10 @@ export async function runCatalog(args: string[], options: CatalogOptions): Promi
 
   if (command === 'add' && address && !listed) {
     const entry = await fetchEntry(address, options.fetch);
-    save([...entries, entry]);
+    const next = [...entries, entry];
+    save(next);
     log(`Added ${describe(entry)}`);
+    logNewHeadings(entries, next, log);
     log(ADDED_NOTE);
     return 0;
   }
@@ -74,6 +77,7 @@ export async function runCatalog(args: string[], options: CatalogOptions): Promi
     })
   );
   save(next);
+  logNewHeadings(entries, next, log);
   return failed > 0 ? 1 : 0;
 }
 
@@ -104,6 +108,23 @@ async function fetchEntry(address: string, fetchFile: typeof fetch): Promise<Cat
   } catch (err) {
     throw new Error(`Can't list ${address}: ${(err as Error).message}`);
   }
+}
+
+/** Points out new subject headings, because "Math" and "Mathematics" would be two headings for the same thing. */
+function logNewHeadings(before: CatalogEntry[], after: CatalogEntry[], log: CatalogOptions['log']) {
+  const old = new Set(groupBySubject(before).map((group) => group.id));
+  const groups = groupBySubject(after);
+  const names = (list: typeof groups) => list.map((group) => `  ${group.name}`).join('\n');
+  const added = groups.filter((group) => !old.has(group.id));
+  const existing = groups.filter((group) => old.has(group.id));
+  if (added.length === 0 || existing.length === 0) return;
+  log(`
+New subject headings:
+${names(added)}
+Headings already in the catalog:
+${names(existing)}
+If a new heading means the same as one already there, use the existing name in the graph's settings. Then publish the
+graph again, wait about a minute, and run "pnpm catalog refresh".`);
 }
 
 function describe(entry: CatalogEntry): string {
