@@ -11,7 +11,6 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/graphlock"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 )
@@ -155,13 +154,14 @@ func GetItems(dirPath string, guideID string) ([]QuizItemDTO, error) {
 // NormalizeLoadedItems populates default item types and choice IDs for loaded quiz items.
 func NormalizeLoadedItems(items []QuizItemDTO) {
 	for i := range items {
-		if items[i].Type == "" || items[i].Type == "choice" {
+		switch items[i].Type {
+		case "", "choice":
 			items[i].Type = "multiple_choice"
-		} else if items[i].Type == "numeric" {
+		case "numeric":
 			items[i].Type = "numerical"
-		} else if items[i].Type == "math" || items[i].Type == "symbolic" {
+		case "math", "symbolic":
 			items[i].Type = "math_expression"
-		} else if items[i].Type == "vocab" {
+		case "vocab":
 			items[i].Type = "spelling"
 		}
 		for j := range items[i].Choices {
@@ -170,10 +170,11 @@ func NormalizeLoadedItems(items []QuizItemDTO) {
 			}
 		}
 		for tok, blk := range items[i].Blanks {
-			if blk.Type == "numerical" {
+			switch blk.Type {
+			case "numerical":
 				blk.Type = "numeric"
 				items[i].Blanks[tok] = blk
-			} else if blk.Type == "math_expression" || blk.Type == "symbolic" {
+			case "math_expression", "symbolic":
 				blk.Type = "math"
 				items[i].Blanks[tok] = blk
 			}
@@ -361,13 +362,14 @@ func ValidateAndNormalizeItem(item *QuizItemDTO) error {
 	if strings.TrimSpace(item.Prompt) == "" {
 		return fmt.Errorf("question prompt cannot be empty")
 	}
-	if item.Type == "" || item.Type == "choice" {
+	switch item.Type {
+	case "", "choice":
 		item.Type = "multiple_choice"
-	} else if item.Type == "numeric" {
+	case "numeric":
 		item.Type = "numerical"
-	} else if item.Type == "math" || item.Type == "symbolic" {
+	case "math", "symbolic":
 		item.Type = "math_expression"
-	} else if item.Type == "vocab" {
+	case "vocab":
 		item.Type = "spelling"
 	}
 	switch item.Type {
@@ -585,9 +587,10 @@ func validateBlanks(blanks map[string]BlankDTO) error {
 		if strings.TrimSpace(tok) == "" {
 			return fmt.Errorf("blank token cannot be empty")
 		}
-		if blk.Type == "numerical" {
+		switch blk.Type {
+		case "numerical":
 			blk.Type = "numeric"
-		} else if blk.Type == "math_expression" || blk.Type == "symbolic" {
+		case "math_expression", "symbolic":
 			blk.Type = "math"
 		}
 		if blk.Type == "dropdown" {
@@ -796,15 +799,10 @@ func CountItemsForGuide(dirPath string, guideID string) (int, error) {
 	return len(items), nil
 }
 
-// RenameGuideRefs rewrites guide_id from oldID to newID across items.yaml.
-func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	return editItems(dirPath, renameGuide(oldID, newID))
-}
-
-// PlanGuideRename returns the new contents, by path, of the files that RenameGuideRefs would change. It writes nothing.
+// PlanGuideRename returns the new contents, by path, of items.yaml with guide_id changed from oldID to newID. It writes
+// nothing.
 func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
-	files, _, err := planItemEdits(dirPath, renameGuide(oldID, newID))
-	return files, err
+	return planItemEdits(dirPath, renameGuide(oldID, newID))
 }
 
 func renameGuide(oldID string, newID string) func(*QuizItemDTO) *QuizItemDTO {
@@ -818,16 +816,10 @@ func renameGuide(oldID string, newID string) func(*QuizItemDTO) *QuizItemDTO {
 	}
 }
 
-// DeleteItemsForGuide removes all items in items.yaml anchored to guideID.
-func DeleteItemsForGuide(dirPath string, guideID string) (int, error) {
-	return editItems(dirPath, deleteGuide(guideID))
-}
-
-// PlanGuideRemoval returns the new contents, by path, of the files that DeleteItemsForGuide would change. It writes
+// PlanGuideRemoval returns the new contents, by path, of items.yaml without the questions anchored to guideID. It writes
 // nothing.
 func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error) {
-	files, _, err := planItemEdits(dirPath, deleteGuide(guideID))
-	return files, err
+	return planItemEdits(dirPath, deleteGuide(guideID))
 }
 
 func deleteGuide(guideID string) func(*QuizItemDTO) *QuizItemDTO {
@@ -839,39 +831,30 @@ func deleteGuide(guideID string) func(*QuizItemDTO) *QuizItemDTO {
 	}
 }
 
-// editItems saves what edit returns for each item, where nil deletes it, and returns how many items changed.
-func editItems(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (int, error) {
-	files, changed, err := planItemEdits(dirPath, edit)
-	if err != nil {
-		return 0, err
-	}
-	return changed, atomicfile.WriteAll(files)
-}
-
-// planItemEdits returns the new contents, by path, of items.yaml if edit changes any question, and how many it changes.
+// planItemEdits returns the new contents, by path, of items.yaml if edit changes any question.
 // It writes nothing.
-func planItemEdits(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (map[string][]byte, int, error) {
+func planItemEdits(dirPath string, edit func(*QuizItemDTO) *QuizItemDTO) (map[string][]byte, error) {
 	data, before, err := readBank(dirPath)
 	if os.IsNotExist(err) {
-		return nil, 0, nil
+		return nil, nil
 	} else if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
-	changed := 0
+	changed := false
 	after := itemPointers(before)
 	for i, item := range after {
 		after[i] = edit(item)
 		if after[i] != item {
-			changed++
+			changed = true
 		}
 	}
-	if changed == 0 {
-		return nil, 0, nil
+	if !changed {
+		return nil, nil
 	}
 	out, err := encodeBank(dirPath, data, before, after)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	return map[string][]byte{getItemsFilePath(dirPath): out}, changed, nil
+	return map[string][]byte{getItemsFilePath(dirPath): out}, nil
 }

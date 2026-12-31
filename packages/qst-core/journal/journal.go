@@ -189,17 +189,8 @@ func Delete(dirPath string, id string, updatedAt string) error {
 	return file.write(dirPath)
 }
 
-// RenameGuideRefs moves a guide's notes to its new name. Each becomes a new version, or a page opened before the rename
-// could save it under the old name. The caller must hold the graph's lock.
-func RenameGuideRefs(dirPath string, oldID string, newID string) error {
-	files, err := PlanGuideRename(dirPath, oldID, newID)
-	if err != nil {
-		return err
-	}
-	return atomicfile.WriteAll(files)
-}
-
-// PlanGuideRename returns the new contents, by path, of the files that RenameGuideRefs would change. It writes nothing.
+// PlanGuideRename returns the new contents, by path, of the notes with a guide's notes moved to its new name. Each becomes
+// a new version, or a page opened before the rename could save it under the old name. It writes nothing.
 func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
 	file, err := load(dirPath)
 	if err != nil {

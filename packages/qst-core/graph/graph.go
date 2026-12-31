@@ -395,17 +395,6 @@ func parseGuideFileTolerant(dirPath string, filePath string) (*GuideDetailDTO, *
 	return g, nil, nil
 }
 
-func parseGuideFile(dirPath string, filePath string) (*GuideDetailDTO, error) {
-	g, issue, err := parseGuideFileTolerant(dirPath, filePath)
-	if err != nil {
-		return nil, err
-	}
-	if issue != nil {
-		return nil, fmt.Errorf("%s", issue.Message)
-	}
-	return g, nil
-}
-
 // isIgnoredFolder reports whether nothing in a folder can be a guide, given its slash-separated path in the graph.
 // qst's docs/format.md defines the rule, and testdata/guide_files.json has a case for each part of it.
 func isIgnoredFolder(relPath string) bool {

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/revision"
 )
 
@@ -35,7 +36,7 @@ func TestGraphWithoutNotes(t *testing.T) {
 	if notes := all(t, dir); len(notes) != 0 {
 		t.Errorf("notes = %v", notes)
 	}
-	if err := RenameGuideRefs(dir, "a", "b"); err != nil {
+	if err := apply(PlanGuideRename(dir, "a", "b")); err != nil {
 		t.Error(err)
 	}
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
@@ -135,7 +136,7 @@ func TestRenameGuideRefs(t *testing.T) {
 	dir := t.TempDir()
 	moved := save(t, dir, Note{GuideID: "a", Passages: []Passage{{Start: 1, End: 1, Quote: "q"}}, Text: "x"})
 	other := save(t, dir, Note{GuideID: "ab", Text: "y"})
-	if err := RenameGuideRefs(dir, "a", "b"); err != nil {
+	if err := apply(PlanGuideRename(dir, "a", "b")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Save(dir, moved); !errors.Is(err, revision.ErrChanged) {
@@ -165,4 +166,12 @@ func TestSavingAtOnceLosesNothing(t *testing.T) {
 	if got := len(all(t, dir)); got != 20 {
 		t.Errorf("kept %d notes", got)
 	}
+}
+
+// apply writes the files of a plan.
+func apply(files map[string][]byte, err error) error {
+	if err != nil {
+		return err
+	}
+	return atomicfile.WriteAll(files)
 }

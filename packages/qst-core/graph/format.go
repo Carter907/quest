@@ -29,7 +29,7 @@ func checkFormat(data []byte) error {
 		return fmt.Errorf("invalid format in manifest: must be a whole number, 1 or higher")
 	}
 	if format > SupportedFormat {
-		return fmt.Errorf("this graph uses format %d, but this version of Quest supports up to format %d. Update Quest to open it", format, SupportedFormat)
+		return fmt.Errorf("this graph uses format %d, but this version supports only up to format %d. Update to a newer version to open it", format, SupportedFormat)
 	}
 	return nil
 }

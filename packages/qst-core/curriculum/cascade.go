@@ -90,14 +90,9 @@ func planRemoval(dirPath string, list string, id string) (map[string][]byte, err
 	return files, nil
 }
 
-// RenameGuideRefs changes a guide's name in the units of curriculums/*.yaml, and keeps the rest of each file as it is.
-// It returns the number of names changed.
+// RenameQuizRefs changes a quiz's name in the units of curriculums/*.yaml, and keeps the rest of each file as it is. It
+// returns the number of names changed.
 // The caller must hold the graph's lock.
-func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	return renameRefs(dirPath, "guides", oldID, newID)
-}
-
-// RenameQuizRefs is RenameGuideRefs for a quiz.
 func RenameQuizRefs(dirPath string, oldID string, newID string) (int, error) {
 	return renameRefs(dirPath, "quizzes", oldID, newID)
 }
@@ -110,8 +105,8 @@ func renameRefs(dirPath string, list string, oldID string, newID string) (int, e
 	return updated, atomicfile.WriteAll(files)
 }
 
-// PlanGuideRename returns the new contents, by path, of the curriculums that RenameGuideRefs would change. It writes
-// nothing.
+// PlanGuideRename returns the new contents, by path, of the curriculums that name oldID in their units. Each changes the
+// name to newID and keeps the rest of the file as it is. It writes nothing.
 func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
 	files, _, err := planRename(dirPath, "guides", oldID, newID)
 	return files, err

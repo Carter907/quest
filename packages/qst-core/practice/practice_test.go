@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 )
 
 func TestPracticeHistoryEmptyWorkspace(t *testing.T) {
@@ -31,11 +33,11 @@ func TestPracticeHistoryEmptyWorkspace(t *testing.T) {
 	}
 
 	// Rename/Delete on missing history file should be no-ops and not create a file.
-	if n, err := RenameGuideRefs(dir, "old", "new"); err != nil || n != 0 {
-		t.Fatalf("expected 0 renamed, got %d err=%v", n, err)
+	if files, err := PlanGuideRename(dir, "old", "new"); err != nil || len(files) != 0 {
+		t.Fatalf("expected no rename, got %d files err=%v", len(files), err)
 	}
-	if n, err := DeleteRecordsForGuide(dir, "old"); err != nil || n != 0 {
-		t.Fatalf("expected 0 deleted, got %d err=%v", n, err)
+	if files, err := PlanGuideRemoval(dir, "old"); err != nil || len(files) != 0 {
+		t.Fatalf("expected no removal, got %d files err=%v", len(files), err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".practice_history.json")); !os.IsNotExist(err) {
 		t.Fatalf("expected no history file created on read/no-op operations")
@@ -119,9 +121,8 @@ func TestCurriculumCheckAndGuideCascades(t *testing.T) {
 	}
 
 	// Rename guide "atoms" -> "atomic_structure" should update both Records and CurriculumProgress keys.
-	updated, err := RenameGuideRefs(dir, "atoms", "atomic_structure")
-	if err != nil || updated != 2 {
-		t.Fatalf("expected 2 renamed records, got %d err=%v", updated, err)
+	if err := apply(PlanGuideRename(dir, "atoms", "atomic_structure")); err != nil {
+		t.Fatal(err)
 	}
 
 	renamed, err := GetHistory(dir)
@@ -131,6 +132,9 @@ func TestCurriculumCheckAndGuideCascades(t *testing.T) {
 	rec1 := renamed["item-1"]
 	if rec1.GuideID != "atomic_structure" {
 		t.Fatalf("expected item-1 guide_id to be updated, got %+v", rec1)
+	}
+	if rec2 := renamed["item-2"]; rec2.GuideID != "atomic_structure" {
+		t.Fatalf("expected item-2 guide_id to be updated, got %+v", rec2)
 	}
 	rec3 := renamed["item-3"]
 	if rec3.GuideID != "bonds" {
@@ -150,9 +154,8 @@ func TestCurriculumCheckAndGuideCascades(t *testing.T) {
 	}
 
 	// Delete records for "atomic_structure" should remove 2 and leave "bonds".
-	removed, err := DeleteRecordsForGuide(dir, "atomic_structure")
-	if err != nil || removed != 2 {
-		t.Fatalf("expected 2 removed, got %d err=%v", removed, err)
+	if err := apply(PlanGuideRemoval(dir, "atomic_structure")); err != nil {
+		t.Fatal(err)
 	}
 	remaining, err := GetHistory(dir)
 	if err != nil || len(remaining) != 1 || remaining["item-3"].GuideID != "bonds" {
@@ -267,4 +270,12 @@ func TestLastPracticed(t *testing.T) {
 	if got, err := LastPracticed(t.TempDir()); err != nil || !got.IsZero() {
 		t.Errorf("without progress: %v, %v", got, err)
 	}
+}
+
+// apply writes the files of a plan.
+func apply(files map[string][]byte, err error) error {
+	if err != nil {
+		return err
+	}
+	return atomicfile.WriteAll(files)
 }

@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 )
 
 const handWritten = `# Reviewed by the author.
@@ -121,7 +123,7 @@ func TestSavingChangesOnlyTheLinesItMust(t *testing.T) {
 		},
 		"a question that isn't there": {func(dir string) error { return DeleteItem(dir, "gone") }, "", ""},
 		"a renamed guide": {
-			func(dir string) error { _, err := RenameGuideRefs(dir, "Arrays", "Lists"); return err },
+			func(dir string) error { return apply(PlanGuideRename(dir, "Arrays", "Lists")) },
 			"guide_id: Arrays", "guide_id: Lists",
 		},
 	} {
@@ -147,11 +149,7 @@ func TestSavingChangesOnlyTheLinesItMust(t *testing.T) {
 
 func TestDeletingEveryQuestionOfAGuide(t *testing.T) {
 	got := edit(t, handWritten, func(dir string) error {
-		n, err := DeleteItemsForGuide(dir, "Loops")
-		if n != 2 {
-			t.Errorf("deleted %d questions, want 2", n)
-		}
-		return err
+		return apply(PlanGuideRemoval(dir, "Loops"))
 	})
 	start, end := strings.Index(handWritten, "  - id: loop"), strings.Index(handWritten, "\n  # Then the code")
 	want := handWritten[:start] + handWritten[end:]
@@ -217,4 +215,12 @@ func TestSavingRefusesToBreakTheFile(t *testing.T) {
 	if got != file {
 		t.Errorf("items.yaml was changed to:\n%s", got)
 	}
+}
+
+// apply writes the files of a plan.
+func apply(files map[string][]byte, err error) error {
+	if err != nil {
+		return err
+	}
+	return atomicfile.WriteAll(files)
 }

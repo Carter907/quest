@@ -638,7 +638,7 @@ func PlanRename(snap *GraphSnapshot, oldID string, newID string) (*RenamePlan, e
 	}
 
 	newPath := filepath.Join(filepath.Dir(existing.Path), cleanNew+".md")
-	if strings.ToLower(newPath) != strings.ToLower(existing.Path) {
+	if !strings.EqualFold(newPath, existing.Path) {
 		if _, err := os.Stat(newPath); err == nil {
 			blocking := []ValidationIssueDTO{{
 				Severity: "error",

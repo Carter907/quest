@@ -25,7 +25,7 @@ func writeFormatGraph(t *testing.T, filename, format string) string {
 
 func TestManifestFormat(t *testing.T) {
 	tooNew := fmt.Sprintf("format: %d\n", SupportedFormat+1)
-	newer := fmt.Sprintf("uses format %d, but this version of Quest supports up to format %d", SupportedFormat+1, SupportedFormat)
+	newer := fmt.Sprintf("uses format %d, but this version supports only up to format %d", SupportedFormat+1, SupportedFormat)
 	const invalid = "invalid format in manifest"
 
 	tests := []struct {
@@ -100,7 +100,7 @@ func TestEditsRefuseNewerFormat(t *testing.T) {
 			dir := writeFormatGraph(t, "manifest.yaml", newer)
 			original := writeFormatGraph(t, "manifest.yaml", newer)
 
-			if err := edit(dir); err == nil || !strings.Contains(err.Error(), "but this version of Quest supports up to") {
+			if err := edit(dir); err == nil || !strings.Contains(err.Error(), "but this version supports only up to") {
 				t.Errorf("expected a format error, got %v", err)
 			}
 

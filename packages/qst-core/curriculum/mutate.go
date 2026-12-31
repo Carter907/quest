@@ -501,12 +501,7 @@ func rawToInput(p parsedCurriculum) CurriculumInputDTO {
 		}
 		guides := make([]GuideRefInputDTO, 0, len(ru.Guides))
 		for _, rg := range ru.Guides {
-			guides = append(guides, GuideRefInputDTO{
-				ID:            rg.ID,
-				Title:         rg.Title,
-				SuggestedPath: rg.SuggestedPath,
-				Optional:      rg.Optional,
-			})
+			guides = append(guides, GuideRefInputDTO(rg))
 		}
 		quizzesOut := make([]QuizRefInputDTO, 0, len(ru.Quizzes))
 		for _, rq := range ru.Quizzes {
@@ -520,38 +515,19 @@ func rawToInput(p parsedCurriculum) CurriculumInputDTO {
 		}
 		readings := make([]ReadingInputDTO, 0, len(ru.Readings))
 		for _, rr := range ru.Readings {
-			readings = append(readings, ReadingInputDTO{
-				ID:       rr.ID,
-				Title:    rr.Title,
-				URL:      rr.URL,
-				Source:   rr.Source,
-				Optional: rr.Optional,
-			})
+			readings = append(readings, ReadingInputDTO(rr))
 		}
 		projects := make([]ProjectInputDTO, 0, len(ru.Projects))
 		for _, rp := range ru.Projects {
-			projects = append(projects, ProjectInputDTO{
-				ID:       rp.ID,
-				Title:    rp.Title,
-				Summary:  rp.Summary,
-				Path:     rp.Path,
-				Commands: rp.Commands,
-				Optional: rp.Optional,
-			})
+			projects = append(projects, ProjectInputDTO(rp))
 		}
 		materials := make([]MaterialInputDTO, 0, len(ru.Materials))
 		for _, rm := range ru.Materials {
-			materials = append(materials, MaterialInputDTO{
-				Title: rm.Title,
-				Path:  rm.Path,
-			})
+			materials = append(materials, MaterialInputDTO(rm))
 		}
 		criteria := make([]CriterionInputDTO, 0, len(ru.DoneCriteria))
 		for _, rc := range ru.DoneCriteria {
-			criteria = append(criteria, CriterionInputDTO{
-				ID:   rc.ID,
-				Text: rc.Text,
-			})
+			criteria = append(criteria, CriterionInputDTO(rc))
 		}
 		units = append(units, UnitInputDTO{
 			ID:           uid,
@@ -569,10 +545,7 @@ func rawToInput(p parsedCurriculum) CurriculumInputDTO {
 	}
 	signoff := make([]CriterionInputDTO, 0, len(raw.SignoffChecklist))
 	for _, rs := range raw.SignoffChecklist {
-		signoff = append(signoff, CriterionInputDTO{
-			ID:   rs.ID,
-			Text: rs.Text,
-		})
+		signoff = append(signoff, CriterionInputDTO(rs))
 	}
 	return CurriculumInputDTO{
 		ID:               p.id,

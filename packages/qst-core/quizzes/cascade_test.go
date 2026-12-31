@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 )
 
 // change is what a quiz says before and after.
@@ -28,14 +30,17 @@ func TestRenameGuideRefs(t *testing.T) {
 	dir := t.TempDir()
 	writeBefore(t, dir, files)
 
-	count, err := RenameGuideRefs(dir, "Old", "New, it's")
-	if err != nil || count != 7 {
-		t.Errorf("count = %d, err = %v, want 7", count, err)
+	plan, err := PlanGuideRename(dir, "Old", "New, it's")
+	if err != nil || len(plan) != 3 {
+		t.Errorf("%d files planned, err = %v, want 3", len(plan), err)
+	}
+	if err := apply(plan, err); err != nil {
+		t.Fatal(err)
 	}
 	checkAfter(t, dir, files)
 
-	if count, err := RenameGuideRefs(t.TempDir(), "Old", "New"); err != nil || count != 0 {
-		t.Errorf("without quizzes: count = %d, err = %v", count, err)
+	if plan, err := PlanGuideRename(t.TempDir(), "Old", "New"); err != nil || len(plan) != 0 {
+		t.Errorf("without quizzes: %d files planned, err = %v", len(plan), err)
 	}
 }
 
@@ -57,10 +62,8 @@ func TestPlanGuideRemoval(t *testing.T) {
 	if err != nil || len(plan) != 3 {
 		t.Errorf("%d files planned, err = %v, want 3", len(plan), err)
 	}
-	for path, content := range plan {
-		if err := os.WriteFile(path, content, 0o644); err != nil {
-			t.Fatal(err)
-		}
+	if err := apply(plan, err); err != nil {
+		t.Fatal(err)
 	}
 	checkAfter(t, dir, files)
 }
@@ -89,4 +92,12 @@ func checkAfter(t *testing.T, dir string, files map[string]change) {
 			t.Errorf("%s:\n%s\nwant:\n%s", name, got, f.after)
 		}
 	}
+}
+
+// apply writes the files of a plan.
+func apply(files map[string][]byte, err error) error {
+	if err != nil {
+		return err
+	}
+	return atomicfile.WriteAll(files)
 }

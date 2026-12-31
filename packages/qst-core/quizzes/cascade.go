@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Carter907/quest/packages/qst-core/internal/atomicfile"
 	"github.com/Carter907/quest/packages/qst-core/internal/guiderefs"
 
 	"gopkg.in/yaml.v3"
@@ -78,26 +77,10 @@ func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error)
 	return files, err
 }
 
-// RenameGuideRefs changes a guide's name in the related_guides and questions of quizzes/*.yaml, and keeps the rest of
-// each file as it is. It returns the number of names changed.
-// The caller must hold the graph's lock.
-func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	files, total, err := planRename(dirPath, oldID, newID)
-	if err != nil {
-		return 0, err
-	}
-	return total, atomicfile.WriteAll(files)
-}
-
-// PlanGuideRename returns the new contents, by path, of the quizzes that RenameGuideRefs would change. It writes nothing.
+// PlanGuideRename returns the new contents, by path, of the quizzes that name oldID in related_guides or in a question.
+// Each changes the name to newID and keeps the rest of the file as it is. It writes nothing.
 func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
-	files, _, err := planRename(dirPath, oldID, newID)
-	return files, err
-}
-
-func planRename(dirPath string, oldID string, newID string) (map[string][]byte, int, error) {
 	files := make(map[string][]byte)
-	total := 0
 	err := walkQuizFiles(dirPath, func(path string) error {
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -109,11 +92,10 @@ func planRename(dirPath string, oldID string, newID string) (map[string][]byte, 
 		}
 		if count > 0 {
 			files[path] = updated
-			total += count
 		}
 		return nil
 	})
-	return files, total, err
+	return files, err
 }
 
 // guideNames returns the values in a quiz that name a guide. A question without a guide_id adds nil.

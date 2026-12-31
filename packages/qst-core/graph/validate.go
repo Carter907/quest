@@ -806,7 +806,8 @@ func detectCycles(nodes []string, neighbors func(string) []string) [][]string {
 			if !nodeSet[v] || v == u {
 				continue
 			}
-			if state[v] == visiting {
+			switch state[v] {
+			case visiting:
 				cyc := append([]string(nil), stack[stackIdx[v]:]...)
 				canon := canonicalizeCycle(cyc)
 				key := strings.Join(canon, "\x00")
@@ -814,7 +815,7 @@ func detectCycles(nodes []string, neighbors func(string) []string) [][]string {
 					seenCycles[key] = true
 					cycles = append(cycles, canon)
 				}
-			} else if state[v] == unvisited {
+			case unvisited:
 				dfs(v)
 			}
 		}

@@ -258,17 +258,8 @@ func CountRecordsForGuide(dirPath string, guideID string) (int, error) {
 	return count, nil
 }
 
-// RenameGuideRefs updates guide_id fields and curriculum guide check keys when a guide is renamed.
-// The caller must hold the graph's lock.
-func RenameGuideRefs(dirPath string, oldID string, newID string) (int, error) {
-	files, updated, err := planHistory(dirPath, renameGuide(oldID, newID))
-	if err != nil {
-		return 0, err
-	}
-	return updated, atomicfile.WriteAll(files)
-}
-
-// PlanGuideRename returns the new contents, by path, of the files that RenameGuideRefs would change. It writes nothing.
+// PlanGuideRename returns the new contents, by path, of the history with the guide's records and curriculum checks moved
+// from oldID to newID. It writes nothing.
 func PlanGuideRename(dirPath string, oldID string, newID string) (map[string][]byte, error) {
 	files, _, err := planHistory(dirPath, renameGuide(oldID, newID))
 	return files, err
@@ -289,18 +280,7 @@ func renameGuide(oldID string, newID string) func(*PracticeHistoryStore) (int, b
 	}
 }
 
-// DeleteRecordsForGuide removes practice records associated with guideID.
-// The caller must hold the graph's lock.
-func DeleteRecordsForGuide(dirPath string, guideID string) (int, error) {
-	files, removed, err := planHistory(dirPath, deleteGuide(guideID))
-	if err != nil {
-		return 0, err
-	}
-	return removed, atomicfile.WriteAll(files)
-}
-
-// PlanGuideRemoval returns the new contents, by path, of the files that DeleteRecordsForGuide would change. It writes
-// nothing.
+// PlanGuideRemoval returns the new contents, by path, of the history without the records of guideID. It writes nothing.
 func PlanGuideRemoval(dirPath string, guideID string) (map[string][]byte, error) {
 	files, _, err := planHistory(dirPath, deleteGuide(guideID))
 	return files, err

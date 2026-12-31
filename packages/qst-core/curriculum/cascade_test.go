@@ -38,7 +38,7 @@ func TestCascade(t *testing.T) {
 		after  string
 	}{
 		{"rename a guide", func(dir string) error {
-			return wantCount(4)(RenameGuideRefs(dir, "Old", "New, it's"))
+			return writePlan(PlanGuideRename(dir, "Old", "New, it's"))
 		}, `# My course
 title:   Old
 
