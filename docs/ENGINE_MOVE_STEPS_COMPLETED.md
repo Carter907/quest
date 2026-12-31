@@ -21,6 +21,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 15 | `refactor(cmd): read graphs with the engine` and two commits before it, in `qst` | Committed |
 | 16 | `feat(cmd)!: check graphs with the engine`, and one commit before it, in `qst` | Committed |
 | 17 | `refactor(cmd): edit graphs with the engine`, and one commit before it, in `qst` | Committed |
+| 18 | `fix(cmd): update notes and practice history on rename`, and three commits before it, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -941,5 +942,100 @@ With the new program, the 2 errors come from a bug in the engine: `WalkDir` in `
 ### Not covered
 
 - **Interactive forms:** a script tried `link`, `unlink`, `add` and `format` with both programs. The results were the same, except in the form for linking a sub-guide. There, key presses were lost in half of the runs with both programs, so that form was only compared in the runs that worked. It wasn't tried by hand.
+- **Guides that weren't sampled:** up to 12 of each graph were edited.
+- **Windows and macOS:** the code was only built and linted for them.
+
+## Step 18: rename and delete with the engine
+
+This step changes the `qst` repository. `rename` and `delete` now use the engine, so only `build` and `serve` still use `internal/graph`.
+
+It takes four commits. Three change the engine first: one so that `qst delete` can go ahead despite new graph errors, and two for problems that turned up while testing.
+
+### Change
+
+- `engine/workspace/cascade.go`: an option to delete a guide even if that adds graph errors, and a preview that doesn't read notes or practice history. A web request can't turn the option on, so `quest` still refuses such a delete.
+- `engine/graph/mutate.go` and `guide_edit.go`: renaming or deleting a guide keeps the text of the guides that refer to it.
+- `engine/practice/practice.go`: the error for a damaged `.practice_history.json` names the file.
+- `cmd/rename.go` and `cmd/delete.go`: use the engine. `cmd/guide.go` loses two functions that nothing else used.
+- `docs/usage.md` and `docs/cli/`: describe the changes below.
+
+### Two differences that weren't in the plan
+
+**The text of other guides.** The engine wrote every guide that refers to the renamed or deleted one again in its own style. It changed line endings to LF, added a missing last newline, and reordered and re-indented the frontmatter. `qst` kept all of that, and its side is right, as in step 14 and decision 4. The engine now does the same.
+
+This also changes `quest`. Its renames and deletes keep the body, line endings and byte order mark of those guides, and write their frontmatter in the style of `qst`. Saving a guide in the editor still writes the other style.
+
+**Wrong types in `items.yaml`.** Both commands now refuse to edit a graph where a value in `items.yaml` has the wrong type, such as text that YAML reads as a mapping. The engine's side is right: nothing changes, the error names the line, and `qst validate` already refuses the file.
+
+### Differences from the old code
+
+`rename`:
+
+- Notes, practice records and finished curriculum units follow the guide. A second line gives the numbers, such as "Also updated 4 notes and 1 practice record."
+- It refuses names that don't work on Windows, and stops if notes or practice history can't be read.
+
+`delete`:
+
+- It lists the graph problems that it adds, and says what `qst validate` will report about the questions it keeps. `--dry-run` shows both.
+- `--with-questions` also removes the guide's practice records, so it stops if practice history can't be read. Attempts at questions that stay in a quiz are kept.
+- `--dry-run` lists tours in the order of the manifest.
+
+Both:
+
+- They need a manifest that can be read.
+- They work on study files with a U+2028 line separator, and `delete` on an alias before the removed guide in a list. These are bugs 2 and 3 in [the bug list](./BUG_FIXES.md).
+- They keep a guide's byte order mark. Manifests change as in steps 15 and 17.
+- The number of references can differ when a list names the guide twice, or when a guide names it as both prerequisite and sub-guide.
+- The numbers come from a preview just before the edit. If another program writes in between, they can be out of date, but the edit itself is safe.
+- Some errors have the engine's wording.
+
+### Test
+
+- **Engine:** new tests cover each graph rule with and without the option, that JSON can't set it, and the preview beside damaged files. `TestRenameAndDeleteKeepTheTextOfOtherGuides` has 6 kinds of guide for each command, and all fail without the fix.
+- **Commands:** new tests cover notes, practice records and curriculum progress, refused renames, each new message, damaged personal files, and the layouts of bugs 2 and 3. They fail with the old commands, which crash on both layouts. Older tests changed only in wording.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...`, also with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine cmd` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All ran in a clean clone with the four commits. The tests also passed after each of the engine commits. The Go tests of `quest` passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+The old and the new program ran the same commands on copies of 36 graph folders, some of them copies of the same graph, with up to 12 guides from each: the 6 with the most references and 6 at random. Output, exit codes and every Markdown, YAML and JSON file were compared after each command.
+
+| Command | Runs | Different | Manifest | Notes or practice history | Only output | Now refused |
+|---|---|---|---|---|---|---|
+| `rename` | 373 | 245 | 211 | 14 | 20 | 12 |
+| `delete --dry-run` | 373 | 186 | 0 | 0 | 174 | 12 |
+| `delete` | 373 | 259 | 211 | 0 | 36 | 12 |
+| `delete --with-questions` | 373 | 242 | 211 | 9 | 17 | 12 |
+
+A run can change both the manifest and personal files.
+
+- **Guides and study files:** identical in every run that wasn't refused. Before the engine fix, 1,866 guide files differed.
+- **Manifests:** the data is the same, except that an empty tour `name` is dropped, as in step 15.
+- **Number of references:** never different.
+- **Now refused:** all in one graph, which has a value of the wrong type in `items.yaml`. Nothing was changed there.
+- **New messages:** 157 of the 373 deletes keep questions, and 31 add graph problems.
+
+### Made-up graphs
+
+31 commands ran on small graphs with Windows and mixed line endings, a byte order mark, damaged study files, notes and practice history, a `quest.yaml`, no manifest, a duplicate name, a rename that changes only case, and names that are taken or don't work on Windows. Every difference is one of those above.
+
+### In Quest
+
+In a throwaway copy, `qst rename` ran on copies of two real graphs. The server of the local app then returned all 4 notes of one guide and the practice record of the other under the new names. It wasn't tried in the browser.
+
+### Not covered
+
+- **`quest` itself:** it uses the old engine until its version of `qst` is updated.
 - **Guides that weren't sampled:** up to 12 of each graph were edited.
 - **Windows and macOS:** the code was only built and linted for them.

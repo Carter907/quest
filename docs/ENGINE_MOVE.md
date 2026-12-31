@@ -111,7 +111,13 @@ Then the commands:
 17. **`refactor(cmd): edit graphs with the engine`**: `new`, `add`, `link`, `unlink`, `tag`, `tour` and `format`.
 18. **`fix(cmd): update notes and practice history on rename`**: `rename` and `delete`.
     - The number of updated references comes from the engine's preview.
-    - When `delete` keeps questions about the guide, it says that the graph won't pass `qst validate` until they are moved or removed. `--dry-run` says so too. `--with-questions` works as before.
+    - When `delete` keeps questions about the guide, it says that the graph won't pass `qst validate` until they are moved or removed. `--dry-run` says so too. If all of them are inside quizzes, it says that `qst validate` warns about them, because those are only warnings since step 16.
+    - `--with-questions` also removes the guide's practice records, as `quest` does.
+    - Agreed on 2026-12-31:
+      - When a delete adds graph errors, such as a parent left without sub-guides, `qst` still deletes and lists them. `quest` still refuses.
+      - `rename` reports notes and practice records on a line of their own, only when there are some.
+      - `delete` works beside notes or practice history that can't be read, unless it has to change them.
+      - The engine keeps the text of guides that refer to the renamed or deleted one, as `qst` always did. This changes `quest` too.
 
 ### D. Remove the old code
 
@@ -124,10 +130,11 @@ Then release `qst` v0.2.0, and a minor version of `quest` because of steps 2 and
 
 For the release notes of `qst`, under "Before you update":
 
-- **Now refused:** questions, quizzes and curriculums that `quest check` refuses, such as questions about a guide that doesn't exist. Also duplicate or unnamed tours, duplicate prerequisites, duplicate or blank scopes, a missing title, and guide names that don't work on Windows. With `strict_coverage`, also a guide above the lowest scope with no sub-guides.
+- **Now refused:** questions, quizzes and curriculums that `quest check` refuses, such as questions about a guide that doesn't exist. Also duplicate or unnamed tours, duplicate prerequisites, duplicate or blank scopes, a missing title, and guide names that don't work on Windows. With `strict_coverage`, also a guide above the lowest scope with no sub-guides. `qst rename` refuses names that don't work on Windows. `qst rename` and `qst delete` stop if the manifest can't be read or `items.yaml` has a value of the wrong type.
 - **Removed:** `qst build` and `qst serve`. Use `quest build` and `quest serve`. Built pages need JavaScript, which those from `qst build` don't, and a `.kng` file has to be unpacked with `qst free` first.
 - **Fixed:** `qst rename` also updates notes and practice history. `qst rename` and `qst delete` no longer stop at a quiz or curriculum with an unusual layout.
-- **New:** `qst validate` warns about guides with no links, and `qst stats` lists them. A guide in a tour now counts as linked.
+- **Changed:** `qst delete --with-questions` also removes the guide's practice records.
+- **New:** `qst validate` warns about guides with no links, and `qst stats` lists them. A guide in a tour now counts as linked. `qst delete` lists the problems that it adds to the graph.
 - **Different wording:** errors from `qst validate` read like those from `quest check`, and errors from `qst rename` and `qst delete` change too.
 
 For `quest`:
@@ -135,7 +142,7 @@ For `quest`:
 - **Before you update:** empty guides are refused, and `qst.yaml` has to be renamed to `manifest.yaml`.
 - **Licence:** AGPLv3 instead of GPLv3.
 - **New:** a question inside a quiz gets a warning when its guide doesn't exist.
-- **Fixed:** saving a manifest keeps its comments, and renaming or deleting a guide keeps the formatting of quizzes and curriculums.
+- **Fixed:** saving a manifest keeps its comments, and renaming or deleting a guide keeps the formatting of quizzes and curriculums. It also keeps the text, line endings and byte order mark of other guides, and writes their frontmatter in the style of `qst`.
 
 ## Checks
 
