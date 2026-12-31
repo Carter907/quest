@@ -10,7 +10,6 @@ Thumbs.db
 !.env.example
 .dev.vars*
 .wrangler/
-apps/workers/*/wrangler.toml
 
 # Trying quest with a local copy of qst
 go.work

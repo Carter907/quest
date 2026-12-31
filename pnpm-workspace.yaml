@@ -2,7 +2,6 @@ packages:
   - "packages/*"
   - "apps/web-viewer"
   - "apps/local/frontend"
-  - "apps/workers"
   - "apps/site"
 allowBuilds:
   esbuild: true

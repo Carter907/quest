@@ -1,6 +1,6 @@
 # Agent guide
 
-Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer, Cloudflare Workers and a landing site. Setup and everyday commands are in [README.md](./README.md).
+Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer and a landing site. Setup and everyday commands are in [README.md](./README.md).
 
 ## Map
 
@@ -13,13 +13,12 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `apps/local/` | `quest`: the MCP server, `quest check`, `quest build` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
 | `apps/web-viewer/` | The learner app served for every published graph. A second build, `dist-export/`, is for websites that work in any folder of any host. It is built into the `quest` program |
-| `apps/workers/` | `publish-api`, `edge-router` and their `shared/` code |
 | `apps/site/` | Landing page at qstweb.org and its `/catalog` page, built from `catalog.json`. [Updating it](./docs/WEB_PLATFORM.md#catalog) takes `pnpm catalog` and a deploy |
 | `examples/intro-graph/` | Small graph for manual testing |
 
 **The engine** is in the [`qst`](https://github.com/Carter907/qst) repository, in `engine/`. This Go code loads, validates and edits graphs, questions, quizzes, curriculums, practice history, readers' notes, learners, teaching styles and plans. In this guide, `engine/` always means that folder. [Changing it](#changing-the-engine) takes a commit in `qst` first.
 
-Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-viewer` or `workers`. It has the privacy rules and data contracts.
+Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-viewer`. It has the privacy rules and data contracts.
 
 ## Rules
 
