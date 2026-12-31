@@ -1,6 +1,6 @@
 # Agent guide
 
-Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a command-line publisher, a web viewer, Cloudflare Workers and a landing site. Setup and everyday commands are in [README.md](./README.md).
+Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer, Cloudflare Workers and a landing site. Setup and everyday commands are in [README.md](./README.md).
 
 ## Map
 
@@ -9,8 +9,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `packages/qst-ui/` | React and MobX: learner components, stores, grading, Markdown and styles, used by the local app and the web viewer. `components/viewer/` and `stores/viewer/` are the whole viewer, which each app gives its own data and way to save progress |
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for `quest serve` |
-| `packages/bundle/` | Go: compiles a graph into the files that the web viewer reads, and into a whole website for Share, `quest build` and `qst-web build --standalone` |
-| `apps/web-cli/` | `qst-web`: compiles, previews and publishes a graph |
+| `packages/bundle/` | Go: compiles a graph into the files that the web viewer reads, and into a whole website for Share and `quest build` |
 | `apps/local/` | `quest`: the MCP server, `quest check`, `quest build` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
 | `apps/web-viewer/` | The learner app served for every published graph. A second build, `dist-export/`, is for websites that work in any folder of any host. It is built into the `quest` program |
@@ -20,7 +19,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 
 **The engine** is in the [`qst`](https://github.com/Carter907/qst) repository, in `engine/`. This Go code loads, validates and edits graphs, questions, quizzes, curriculums, practice history, readers' notes, learners, teaching styles and plans. In this guide, `engine/` always means that folder. [Changing it](#changing-the-engine) takes a commit in `qst` first.
 
-Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-cli`, `web-viewer` or `workers`. It has the privacy rules and data contracts.
+Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-viewer` or `workers`. It has the privacy rules and data contracts.
 
 ## Rules
 

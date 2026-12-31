@@ -83,21 +83,6 @@ func TestWriteZip(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
 	}
-
-	// The folder that qst-web writes has the same files.
-	viewerDir, siteDir := t.TempDir(), filepath.Join(t.TempDir(), "site")
-	if err := os.CopyFS(viewerDir, exportViewer()); err != nil {
-		t.Fatal(err)
-	}
-	if err := compiled.WriteToDir(siteDir, WriteOptions{Standalone: true, ViewerDir: viewerDir}); err != nil {
-		t.Fatal(err)
-	}
-	for name, content := range files {
-		data, err := os.ReadFile(filepath.Join(siteDir, filepath.FromSlash(name)))
-		if err != nil || string(data) != content {
-			t.Errorf("%s differs between the folder and the ZIP: %v", name, err)
-		}
-	}
 }
 
 func TestSearchEngines(t *testing.T) {
@@ -147,14 +132,18 @@ func TestExportRefusesOtherViewers(t *testing.T) {
 		t.Error("accepted a viewer without a page")
 	}
 
-	// A wrong viewer must not cost the user the folder that is already there.
+	// A wrong viewer must not cost the user the website that is already there.
 	siteDir := t.TempDir()
-	writeFile(t, filepath.Join(siteDir, "keep.txt"), "mine")
-	if err := compiled.WriteToDir(siteDir, WriteOptions{Standalone: true, ViewerDir: t.TempDir(), Clean: true}); err == nil {
-		t.Error("accepted a folder without a viewer")
+	if err := compiled.UpdateFolder(siteDir, SiteOptions{Viewer: exportViewer()}); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(siteDir, "keep.txt")); err != nil {
-		t.Errorf("a refused export deleted files: %v", err)
+	before := filesIn(t, siteDir)
+	wrong := fstest.MapFS{"index.html": {Data: []byte("<head></head>")}}
+	if err := compiled.UpdateFolder(siteDir, SiteOptions{Viewer: wrong}); err == nil {
+		t.Error("accepted a viewer without the robots tag")
+	}
+	if after := filesIn(t, siteDir); !reflect.DeepEqual(after, before) {
+		t.Errorf("a refused update changed the website: %v", after)
 	}
 }
 

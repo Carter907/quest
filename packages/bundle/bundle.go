@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"mime"
 	"os"
 	"path/filepath"
 	"sort"
@@ -156,20 +155,17 @@ type Manifest struct {
 
 // CompiledFile represents a single output file in a release bundle.
 type CompiledFile struct {
-	Path        string // Forward-slash relative path inside the release (e.g. "manifest.json", "guides/pointers.json")
-	Data        []byte
-	ContentType string
-	Size        int64
-	SHA256      string
+	Path   string // Forward-slash relative path inside the release (e.g. "manifest.json", "guides/pointers.json")
+	Data   []byte
+	SHA256 string
 }
 
 // CompiledBundle holds the complete compiled output of a qst workspace.
 type CompiledBundle struct {
-	ReleaseHash string
-	Manifest    Manifest
-	Files       map[string]CompiledFile // keyed by CompiledFile.Path
-	Materials   []Material              // every usable course file that a curriculum lists, even if left out
-	Warnings    []string
+	Manifest  Manifest
+	Files     map[string]CompiledFile // keyed by CompiledFile.Path
+	Materials []Material              // every usable course file that a curriculum lists, even if left out
+	Warnings  []string
 }
 
 // Material is a course file that a curriculum lists, such as a PDF.
@@ -191,15 +187,6 @@ func (b *CompiledBundle) SortedFiles() []CompiledFile {
 		out = append(out, b.Files[k])
 	}
 	return out
-}
-
-// TotalSize returns the aggregate byte size of all files in the bundle.
-func (b *CompiledBundle) TotalSize() int64 {
-	var total int64
-	for _, f := range b.Files {
-		total += f.Size
-	}
-	return total
 }
 
 // CompileOptions configures workspace compilation.
@@ -477,65 +464,11 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	addCompiledFile(files, "manifest.json", manifestJSON)
 
 	return &CompiledBundle{
-		ReleaseHash: releaseHash,
-		Manifest:    manifest,
-		Files:       files,
-		Materials:   materials,
-		Warnings:    media.warnings,
+		Manifest:  manifest,
+		Files:     files,
+		Materials: materials,
+		Warnings:  media.warnings,
 	}, nil
-}
-
-// WriteOptions controls how a CompiledBundle is emitted to disk.
-type WriteOptions struct {
-	// Standalone writes a website that works in any folder, as WriteZip does.
-	Standalone bool
-	// ViewerDir is the path to the viewer's export build (required when Standalone is true).
-	ViewerDir string
-	// Clean removes outDir before writing when true.
-	Clean bool
-}
-
-// WriteToDir writes the compiled bundle to outDir.
-// In data-only mode (Standalone == false), files are written directly under outDir (manifest.json, guides/*, ...).
-// In standalone mode (Standalone == true), ViewerDir is copied to outDir and data files are written under outDir/data/.
-// Search engines are asked not to list it.
-func (b *CompiledBundle) WriteToDir(outDir string, opts WriteOptions) error {
-	var site SiteOptions
-	if opts.Standalone {
-		if strings.TrimSpace(opts.ViewerDir) == "" {
-			return fmt.Errorf("standalone export requires the viewer's export build (--viewer-dir)")
-		}
-		site = SiteOptions{Viewer: os.DirFS(opts.ViewerDir)}
-		if _, err := siteIndex(site); err != nil {
-			return fmt.Errorf("viewer directory %q: %w", opts.ViewerDir, err)
-		}
-	}
-
-	if opts.Clean {
-		if err := os.RemoveAll(outDir); err != nil {
-			return fmt.Errorf("clean output dir: %w", err)
-		}
-	}
-	if err := os.MkdirAll(outDir, 0755); err != nil {
-		return fmt.Errorf("create output dir: %w", err)
-	}
-
-	write := func(name string, data []byte) error {
-		dest := filepath.Join(outDir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
-			return err
-		}
-		return os.WriteFile(dest, data, 0644)
-	}
-	if opts.Standalone {
-		return b.eachSiteFile(site, write)
-	}
-	for _, f := range b.SortedFiles() {
-		if err := write(f.Path, f.Data); err != nil {
-			return fmt.Errorf("write %s: %w", f.Path, err)
-		}
-	}
-	return nil
 }
 
 func rewriteQuizItemMedia(item *quiz.QuizItemDTO, baseDir string, where string, media *mediaCollector) {
@@ -580,46 +513,10 @@ func computeReleaseHash(manifestWithoutMeta Manifest, files map[string]CompiledF
 func addCompiledFile(files map[string]CompiledFile, relPath string, data []byte) {
 	sum := sha256.Sum256(data)
 	files[relPath] = CompiledFile{
-		Path:        relPath,
-		Data:        data,
-		ContentType: detectContentType(relPath),
-		Size:        int64(len(data)),
-		SHA256:      hex.EncodeToString(sum[:]),
+		Path:   relPath,
+		Data:   data,
+		SHA256: hex.EncodeToString(sum[:]),
 	}
-}
-
-func detectContentType(relPath string) string {
-	ext := strings.ToLower(filepath.Ext(relPath))
-	switch ext {
-	case ".json":
-		return "application/json; charset=utf-8"
-	case ".html":
-		return "text/html; charset=utf-8"
-	case ".css":
-		return "text/css; charset=utf-8"
-	case ".js", ".mjs":
-		return "application/javascript; charset=utf-8"
-	case ".svg":
-		return "image/svg+xml"
-	case ".png":
-		return "image/png"
-	case ".jpg", ".jpeg":
-		return "image/jpeg"
-	case ".gif":
-		return "image/gif"
-	case ".webp":
-		return "image/webp"
-	case ".woff2":
-		return "font/woff2"
-	case ".woff":
-		return "font/woff"
-	case ".pdf":
-		return "application/pdf"
-	}
-	if detected := mime.TypeByExtension(ext); detected != "" {
-		return detected
-	}
-	return "application/octet-stream"
 }
 
 func marshalCanonicalJSON(v any) ([]byte, error) {

@@ -19,8 +19,8 @@ Anyone will be able to find and open this graph once you push or deploy this cha
 Removing it later won't hide it again, because people may have kept its address.`;
 
 const REMOVED_NOTE = `
-Its address still works, and stays in the site's Git history if you pushed it. To hide a graph that you published,
-run "qst-web delete <graph folder>", then "qst-web publish <graph folder> --new" to give it a new address.`;
+Its address still works, and stays in the site's Git history if you pushed it. To hide the graph,
+take its website down where it's hosted.`;
 
 export interface CatalogOptions {
   file: string;
@@ -81,7 +81,7 @@ export async function runCatalog(args: string[], options: CatalogOptions): Promi
   return failed > 0 ? 1 : 0;
 }
 
-/** Reads a graph's details, and a line with its release hash to compare with the one that qst-web printed. */
+/** Reads a graph's details, and a line with its release hash, which changes with the graph's content. */
 async function fetchGraph(
   address: string,
   fetchFile: typeof fetch

@@ -19,7 +19,7 @@ func createSampleWorkspace(t *testing.T) string {
 	root := t.TempDir()
 
 	writeFile(t, filepath.Join(root, "manifest.yaml"), `title: Sample Graph
-description: Test workspace for qst-web compiler
+description: Test workspace for the compiler
 scopes:
   - definition
   - explanation
@@ -157,11 +157,11 @@ func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
 		t.Fatalf("Compile #2 failed: %v", err)
 	}
 
-	if len(b1.ReleaseHash) != 16 {
-		t.Fatalf("expected 16-char release hash, got %q", b1.ReleaseHash)
+	if len(b1.Manifest.ReleaseHash) != 16 {
+		t.Fatalf("expected 16-char release hash, got %q", b1.Manifest.ReleaseHash)
 	}
-	if b1.ReleaseHash != b2.ReleaseHash {
-		t.Fatalf("release hash should be deterministic across timestamps: %q vs %q", b1.ReleaseHash, b2.ReleaseHash)
+	if b1.Manifest.ReleaseHash != b2.Manifest.ReleaseHash {
+		t.Fatalf("release hash should be deterministic across timestamps: %q vs %q", b1.Manifest.ReleaseHash, b2.Manifest.ReleaseHash)
 	}
 
 	// Verify expected core files exist
@@ -270,54 +270,8 @@ func TestCompileSplitDataMediaAndDeterminism(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile #3 failed: %v", err)
 	}
-	if b3.ReleaseHash == b1.ReleaseHash {
+	if b3.Manifest.ReleaseHash == b1.Manifest.ReleaseHash {
 		t.Fatalf("expected release hash to change after content edit")
-	}
-}
-
-func TestWriteToDirDataOnlyAndStandalone(t *testing.T) {
-	ws := createSampleWorkspace(t)
-	compiled, err := Compile(ws, CompileOptions{})
-	if err != nil {
-		t.Fatalf("Compile failed: %v", err)
-	}
-
-	// 1. Data-only export
-	dataOut := filepath.Join(t.TempDir(), "data-out")
-	if err := compiled.WriteToDir(dataOut, WriteOptions{Clean: true}); err != nil {
-		t.Fatalf("WriteToDir data-only failed: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(dataOut, "manifest.json")); err != nil {
-		t.Fatalf("expected manifest.json in data-only output: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(dataOut, "media", "images", "diagram.png")); err != nil {
-		t.Fatalf("expected media file in data-only output: %v", err)
-	}
-
-	// 2. Standalone export
-	viewerDir := filepath.Join(t.TempDir(), "viewer-dist")
-	writeFile(t, filepath.Join(viewerDir, "index.html"), viewerIndex)
-	writeFile(t, filepath.Join(viewerDir, "assets", "app.js"), "console.log('viewer');")
-
-	standaloneOut := filepath.Join(t.TempDir(), "standalone-out")
-	if err := compiled.WriteToDir(standaloneOut, WriteOptions{
-		Standalone: true,
-		ViewerDir:  viewerDir,
-		Clean:      true,
-	}); err != nil {
-		t.Fatalf("WriteToDir standalone failed: %v", err)
-	}
-
-	for _, expected := range []string{
-		filepath.Join(standaloneOut, "index.html"),
-		filepath.Join(standaloneOut, "assets", "app.js"),
-		filepath.Join(standaloneOut, "data", "manifest.json"),
-		filepath.Join(standaloneOut, "data", "items.json"),
-		filepath.Join(standaloneOut, "data", "media", "images", "diagram.png"),
-	} {
-		if _, err := os.Stat(expected); err != nil {
-			t.Fatalf("expected standalone file %s: %v", expected, err)
-		}
 	}
 }
 
@@ -364,8 +318,8 @@ func TestCompileSanitizesPathsAndPreservesHints(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile ws2 failed: %v", err)
 	}
-	if b1.ReleaseHash != b2.ReleaseHash {
-		t.Fatalf("expected identical ReleaseHash across different paths/mtimes, got %s vs %s", b1.ReleaseHash, b2.ReleaseHash)
+	if b1.Manifest.ReleaseHash != b2.Manifest.ReleaseHash {
+		t.Fatalf("expected identical ReleaseHash across different paths/mtimes, got %s vs %s", b1.Manifest.ReleaseHash, b2.Manifest.ReleaseHash)
 	}
 
 	// Ensure no absolute local paths, raw_content, or modified_at leaked into compiled JSON.

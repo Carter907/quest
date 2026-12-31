@@ -2,8 +2,7 @@
 
 Quest turns a folder of Markdown and YAML files into an interactive study space, with linked guides, practice questions, quizzes and study plans. Your files stay on your computer in formats you can open anywhere.
 
-- **`quest`** opens your graphs in your browser, to study and edit them offline, and lets Claude help you write them. It can also turn a graph into a website that you put online yourself.
-- **`qst-web`** is for running your own Quest web host. It publishes graphs there as unlisted websites.
+`quest` opens your graphs in your browser, to study and edit them offline, and lets Claude help you write them. It can also turn a graph into a website that you put online yourself.
 
 See it at [qstweb.org](https://qstweb.org).
 
@@ -82,18 +81,18 @@ git config core.hooksPath .githooks   # checks commit messages
 | `make site-dev` | Run the landing site with live reload |
 | `make check` | Type checks, `go vet`, and checks that copied files match |
 | `make test` | All TypeScript and Go tests |
-| `make build` | Build every frontend, `qst-web` and `quest` |
+| `make build` | Build every frontend and `quest` |
 
 ### Work on the web viewer
 
-The viewer needs a graph to show, so run two terminals:
+The viewer needs a graph to show, so build one as a website first:
 
 ```bash
-go run ./apps/web-cli/cmd/qst-web dev ./examples/intro-graph   # serves the graph
-make viewer-dev                                                # then open http://localhost:5173
+make build-local && ./apps/local/bin/quest build ./examples/intro-graph   # makes ./public
+make viewer-dev                                                            # then open http://localhost:5173
 ```
 
-Edits in `apps/web-viewer` and `packages/qst-ui` appear immediately. Reload the page to see edits to the graph. If you change the `qst-web` port, set `QST_DEV_DATA_URL` to match.
+Edits in `apps/web-viewer` and `packages/qst-ui` appear immediately. To see edits to the graph, build it again and reload the page. To show a website in another folder, set `QST_DEV_SITE` to its path, either full or from the repository's root.
 
 ### Work on the local app
 
@@ -105,24 +104,6 @@ make local-dev                                                # then open that l
 ```
 
 To try it without live reload, run only the first command and open its link. Without a folder, `quest serve` reopens the last one.
-
-## Publish to a Quest web host
-
-To put one graph online, [share it](#share-a-graph) instead. This is for a host that you run yourself.
-
-```bash
-make build                                                        # builds the viewer and qst-web
-./apps/web-cli/bin/qst-web dev ./my-graph                         # preview at http://127.0.0.1:4173
-./apps/web-cli/bin/qst-web build ./my-graph --standalone --out ./site   # the website that Share makes, with every course file
-./apps/web-cli/bin/qst-web publish ./my-graph                     # publish to a Quest web host
-```
-
-Publishing needs a host's address and publisher key, in `QST_WEB_API_URL` and `QST_WEB_API_KEY`. Each graph gets an unlisted address that stays the same when you publish again.
-
-- **To undo an update,** run `qst-web rollback ./my-graph`.
-- **To show the graph inside another website,** such as Canvas, add `--allow-embed https://canvas.example.edu` when you publish.
-
-Run `qst-web help` for the other commands.
 
 ## Deploy
 

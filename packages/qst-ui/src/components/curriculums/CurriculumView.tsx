@@ -17,7 +17,7 @@ const InlineMarkdown = observer(function InlineMarkdown({
 }: {
   text: string;
   className?: string;
-  /** Folder that images resolve against. Set only for fields whose images `qst-web` also bundles. */
+  /** Folder that images resolve against. Set only for fields whose images `packages/bundle` also copies. */
   imageDir?: string;
 }) {
   const rewriteImages = useImageRewriter(imageDir);

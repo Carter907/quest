@@ -1,10 +1,10 @@
-.PHONY: check test test-ts test-go build build-ts build-cli build-local build-quest sync-brand check-brand \
+.PHONY: check test test-ts test-go build build-ts build-local build-quest sync-brand check-brand \
 	sync-segments check-segments \
 	viewer-dev local-dev site-dev site-preview site-deploy
 
 check: check-brand check-segments
 	pnpm check
-	go vet ./packages/... ./apps/web-cli/... ./apps/local/...
+	go vet ./packages/... ./apps/local/...
 
 test: test-ts test-go
 
@@ -12,15 +12,12 @@ test-ts:
 	pnpm test
 
 test-go:
-	go test -count=1 ./packages/... ./apps/web-cli/... ./apps/local/...
+	go test -count=1 ./packages/... ./apps/local/...
 
-build: build-ts build-cli build-quest
+build: build-ts build-quest
 
 build-ts:
 	pnpm build
-
-build-cli:
-	go build -o apps/web-cli/bin/qst-web ./apps/web-cli/cmd/qst-web
 
 # quest with the browser app and web viewer that are built into it
 build-local:
