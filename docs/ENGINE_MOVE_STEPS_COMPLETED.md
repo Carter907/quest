@@ -16,6 +16,8 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 10 | `feat(engine): add the engine from quest`, in `qst` | Committed |
 | 11 | `refactor: use the engine from qst` | Committed |
 | 12 | `feat(engine): add learning paths and line coverage`, in `qst` | Committed |
+| 13 | `feat(engine): add .kng archives`, in `qst` | Committed |
+| 14 | `feat(engine): add tour, link and tag edits`, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -637,3 +639,75 @@ The old and the new program ran the same commands. Output and exit codes were th
 - **Windows and macOS:** the code was only built and linted for them.
 - **Closing errors:** no test covers them, because that needs a full disk.
 - **An unpack that stops halfway** leaves the files it already wrote, as before.
+
+## Step 14: add tour, link and tag edits
+
+This step changes the `qst` repository.
+
+### Change
+
+All new code is in `engine/graph/`, ported from `internal/graph/` to the engine's types.
+
+- `frontmatter.go`: finds frontmatter, adds it to a file that has none, and replaces it in a guide. It also lists the Markdown files of a folder.
+- `guide_edit.go`: `LinkGuides`, `UnlinkGuides`, `AddTags` and `RemoveTags`. `ValidatePrerequisiteLink` and `ValidateSubGuideLink` are exported too, because `qst add` checks links for a guide that doesn't exist yet.
+- `tours.go`: `CreateTour`, `DeleteTour`, `AddGuidesToTour` and `RemoveGuideFromTour`. They use the manifest editing from step 5.
+
+Every edit holds the engine's lock from reading to writing. Links are checked under the lock, and so are the guides added to a tour. One bad item means nothing is saved.
+
+A guide edit replaces only the frontmatter, in the same style as before, and keeps every byte of the body.
+
+No `qst` command uses the new code yet, so nothing changes for users. The old code stays until its commands move.
+
+### Differences from the old code
+
+- Several tags or tour guides are saved together or not at all. A failure halfway used to leave the earlier ones saved.
+- Tour edits keep more of the manifest: comments in tours that didn't change, and the file's indentation.
+- Guide edits keep a byte order mark and mixed line endings. New frontmatter lines use the line ending of the file's first line.
+- Writes are atomic. Adding frontmatter also writes through a symbolic link instead of replacing it, and refuses a read-only file.
+- `CreateTour` refuses a blank name, and a name that differs from an existing tour only in surrounding spaces.
+- Two error messages have new wording. What is refused is the same.
+  - A segment that isn't a selector: `invalid selector 'x y': expected a line (4), range (4-8), heading (## Title) or marker (@id)`. It used to mention `strconv.Atoi`.
+  - A guide without frontmatter: `missing YAML frontmatter in <file>`. It used to be `failed to parse <file>: invalid or missing YAML frontmatter`.
+
+As before, comments and fields that the format doesn't define are dropped from edited frontmatter, and a cycle anywhere in the graph blocks every new link.
+
+### Test
+
+The tests for this code came with it. New ones cover the bytes that must stay the same, one bad item among good ones, guides that can't be edited, `quest.yaml` graphs, and many edits at the same time.
+
+The code was broken on purpose in 39 ways, among them each lock, refusal and link check. A test failed every time.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...`, also with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `go test -race -count=3 ./engine/graph` | Passed |
+| `gofmt -l engine cmd` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All but the race detector ran in a clean clone with the change committed. The Go tests of `quest` also passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+A throwaway program ran the old and the new code on copies of 49 graph folders with 2,214 Markdown files. Some folders are copies of each other or test data.
+
+| What | Compared | Differences |
+|---|---|---|
+| Tag, link and unlink edits: the bytes of the guide, and errors | 10,726 | 0 |
+| Adding frontmatter: the bytes of the file, and errors | 2,214 | 0 |
+| Tour edits: the data in the manifest, and errors | 615 | 0 |
+| Link checks on pairs of guides: result and message | 618,153 | 4,520, all the new wording for a segment |
+| Finding frontmatter in a file | 2,214 | 0 |
+| Refusing a guide without frontmatter | 52 | 52, all the new wording |
+
+In the two largest graphs, the pairs were a random sample.
+
+### Not covered
+
+- **The commands:** `add`, `link`, `unlink`, `tag`, `tour` and `format` still use the old code. Step 17 moves them.
+- **Left for step 17:** the starter guide of `qst new`, creating a manifest in a folder that already exists, and creating a guide in `qst`'s style. The engine has none of them yet.
+- **Windows and macOS:** the code was only built and linted for them.
