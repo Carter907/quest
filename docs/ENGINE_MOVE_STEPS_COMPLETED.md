@@ -20,6 +20,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 14 | `feat(engine): add tour, link and tag edits`, in `qst` | Committed |
 | 15 | `refactor(cmd): read graphs with the engine` and two commits before it, in `qst` | Committed |
 | 16 | `feat(cmd)!: check graphs with the engine`, and one commit before it, in `qst` | Committed |
+| 17 | `refactor(cmd): edit graphs with the engine`, and one commit before it, in `qst` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -850,4 +851,95 @@ Both programs also ran on 52 small graphs, each with one odd or broken thing. 11
 - **`quest` itself:** it still uses the engine without the warning until its version of `qst` is updated.
 - **`qst build` and `qst serve`:** they use the old rules until step 20, so `qst build` can accept a graph that `qst validate` refuses.
 - **`internal/graph/study_check.go`:** only its own test uses it now. Step 20 removes the folder.
+- **Windows and macOS:** the code was only built and linted for them.
+
+## Step 17: edit graphs with the engine
+
+This step changes the `qst` repository. `new`, `add`, `link`, `unlink`, `tag`, `tour` and `format` now use the engine. Only `rename`, `delete`, `build` and `serve` still use `internal/graph`.
+
+It takes two commits, because the engine couldn't yet create a guide or a manifest the way `qst add` and `qst new` do.
+
+### Change
+
+- `engine/graph/guide_file.go`: creates a guide file, and refuses a name that is taken.
+- `engine/graph/manifest.go`: adds a manifest to an existing folder, and never replaces one.
+- `engine/graph/guide_edit.go`: removing no tags leaves the file unchanged.
+- `cmd/`: the seven commands and their interactive forms use the engine. `resolveGuide` had no callers left, so it is gone.
+
+### Differences from the old code
+
+Two differences aren't in the plan's list. In both, the engine's side is right:
+
+- **`link --preview`** no longer shows an empty last line. That line isn't in the guide, and a segment that used it was refused.
+- **A new manifest** is indented with 2 spaces instead of 4, like those from `quest`.
+
+The rest follows from the engine edits of step 14:
+
+- Several tags or tour guides in one command are saved together or not at all. Before, the ones before a mistake were kept.
+- Each edit locks the graph and replaces the file in one go. `add --in-place` and `format` also refuse read-only files now, and write to the target of a symlink instead of replacing the link.
+- Editing a tour keeps the manifest's comments and usually its indentation. Fields that `qst` doesn't know are still dropped.
+- Editing a guide keeps its byte order mark and mixed line endings.
+- `tour create` refuses a blank name, and one that differs from another only in surrounding spaces.
+- `new --starter` refuses if another folder of the graph has a guide named "starter".
+- `tag add`, `tag remove` and `unlink` need a manifest that can be read.
+- Some errors have the engine's wording. A folder with only a `qst.yaml` gets the hint to rename it.
+
+### Test
+
+- **Engine:** new tests cover the created files, taken names, the same guide created 8 times at once, the lock, and a manifest that already exists.
+- **Commands:** new tests cover saving several items together, the last line of `--preview`, and the exact files that `qst new` writes. All three fail with the old commands. An older test of `qst link` now expects the engine's wording for invalid frontmatter.
+
+### Full checks
+
+| Command, in `qst` | Result |
+|---|---|
+| `golangci-lint run ./...`, also with `GOOS=windows` and `GOOS=darwin` | 0 problems |
+| `go build ./...` and `go vet ./...` | Passed |
+| CLI documentation parity | No changes |
+| `go test -count=1 ./...` | Passed |
+| `gofmt -l engine cmd` | No files listed |
+| Build for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+
+All ran in clean clones, one with only the engine commit and one with both. The Go tests of `quest` also passed with the changed engine, in a throwaway copy.
+
+### Real graphs
+
+The old and the new program ran the same commands on copies of 37 graph folders, some of them copies of the same graph, with up to 12 guides sampled from each. Output, exit codes and every file were compared after each command.
+
+| Command | Runs | Different | What differs |
+|---|---|---|---|
+| `new` | 74 | 0 | |
+| `add` | 2,883 | 0 | |
+| `add --in-place` | 708 | 0 | |
+| `format` | 782 | 0 | |
+| `unlink` | 927 | 0 | |
+| `tag list` and `tour list` | 74 | 0 | |
+| `link` | 2,913 | 36 | Wording for a segment that isn't valid |
+| `link --preview` | 354 | 354 | Only the empty last line |
+| `tag add` and `tag remove` | 1,860 | 354 | Wording for a tag that isn't there |
+| `tour` edits | 771 | 282 | Formatting of the manifest |
+
+In 281 of the 282 manifests the data is the same. In the last one, tours without a name no longer get an empty `name`, as in step 15.
+
+### Made-up graphs
+
+133 commands ran on a graph with odd files: Windows and mixed line endings, a byte order mark, symlinks, read-only files, broken and duplicate guides, and missing, broken and too new manifests. Every difference is one of those above.
+
+All 37 real folders have a manifest, so `qst new` was also compared in an empty folder, with and without `--starter --strict-coverage`. Only the indentation of the manifest differs.
+
+### Commands at the same time
+
+300 `tag add` commands ran on one guide, 10 at a time:
+
+| Program | Tags saved | Stopped with an error | Lost without an error |
+|---|---|---|---|
+| Old | 241 | 5 | 54 |
+| New | 298 | 2 | 0 |
+
+With the new program, the 2 errors come from a bug in the engine: `WalkDir` in `engine/graph/graph.go` fails when the temporary file of another command disappears while it lists the folder. Nothing is lost, and running the command again works. It isn't fixed here, and can affect `quest` too.
+
+### Not covered
+
+- **Interactive forms:** a script tried `link`, `unlink`, `add` and `format` with both programs. The results were the same, except in the form for linking a sub-guide. There, key presses were lost in half of the runs with both programs, so that form was only compared in the runs that worked. It wasn't tried by hand.
+- **Guides that weren't sampled:** up to 12 of each graph were edited.
 - **Windows and macOS:** the code was only built and linted for them.
