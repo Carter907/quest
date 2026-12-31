@@ -3,7 +3,7 @@ module github.com/Carter907/quest
 go 1.27
 
 require (
-	github.com/Carter907/qst v0.2.0
+	github.com/Carter907/qst v0.2.1-0.20261231235305-3339a9270c23
 	github.com/google/jsonschema-go v0.4.3
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )

@@ -1,5 +1,5 @@
-github.com/Carter907/qst v0.2.0 h1:HzmzL07HwHVjLsKpuT+odDVsM4ibjvW8xhl/Hil26sY=
-github.com/Carter907/qst v0.2.0/go.mod h1:5lc4B4mNRvs6bMcLBBsp4CNGRs4/zkviscvDvAyRzJU=
+github.com/Carter907/qst v0.2.1-0.20261231235305-3339a9270c23 h1:OraPJuVcpwQKFyDn966KPkwwpC+jPTBM0LTIc1faOOA=
+github.com/Carter907/qst v0.2.1-0.20261231235305-3339a9270c23/go.mod h1:5lc4B4mNRvs6bMcLBBsp4CNGRs4/zkviscvDvAyRzJU=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/golang-jwt/jwt/v5 v5.3.1 h1:kYf81DTWFe7t+1VvL7eS+jKFVWaUnK9cB1qbwn63YCY=
 github.com/golang-jwt/jwt/v5 v5.3.1/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=

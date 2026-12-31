@@ -57,7 +57,7 @@ func TestEditorData(t *testing.T) {
 	if got := get[graph.GraphDTO](t, h, demoURL+"/manifest"); got.License != "MIT" || got.ManifestRevision == "" || len(got.Guides) != 1 {
 		t.Errorf("manifest: %+v", got)
 	}
-	if got := get[graph.ValidationResultDTO](t, h, demoURL+"/problems"); got.ErrorCount != 1 || got.Issues[0].Code != "curriculum_invalid_material" {
+	if got := get[graph.ValidationResultDTO](t, h, demoURL+"/problems"); got.ErrorCount != 1 || got.Issues[0].Code != "curriculum_missing_material" {
 		t.Errorf("problems: %+v, want only the lost material as an error", got)
 	}
 	if got := get[graph.GraphStatsDTO](t, h, demoURL+"/stats"); got.TotalGuides != 1 {
