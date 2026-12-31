@@ -131,7 +131,7 @@ Then release `qst` v0.2.0, and a minor version of `quest` because of steps 2 and
 For the release notes of `qst`, under "Before you update":
 
 - **Now refused:** questions, quizzes and curriculums that `quest check` refuses, such as questions about a guide that doesn't exist. Also duplicate or unnamed tours, duplicate prerequisites, duplicate or blank scopes, a missing title, and guide names that don't work on Windows. With `strict_coverage`, also a guide above the lowest scope with no sub-guides. `qst rename` refuses names that don't work on Windows. `qst rename` and `qst delete` stop if the manifest can't be read or `items.yaml` has a value of the wrong type.
-- **Removed:** `qst build` and `qst serve`. Use `quest build` and `quest serve`. Built pages need JavaScript, which those from `qst build` don't, and a `.kng` file has to be unpacked with `qst free` first.
+- **Removed:** `qst build` and `qst serve`. Use `quest build` and `quest serve`. Built pages need JavaScript, which those from `qst build` don't, and a `.kng` file has to be unpacked with `qst free` first. `quest build` refuses a folder that `qst build` made, so empty it or choose another with `--out`.
 - **Fixed:** `qst rename` also updates notes and practice history. `qst rename` and `qst delete` no longer stop at a quiz or curriculum with an unusual layout.
 - **Changed:** `qst delete --with-questions` also removes the guide's practice records.
 - **New:** `qst validate` warns about guides with no links, and `qst stats` lists them. A guide in a tour now counts as linked. `qst delete` lists the problems that it adds to the graph.
@@ -141,7 +141,7 @@ For `quest`:
 
 - **Before you update:** empty guides are refused, and `qst.yaml` has to be renamed to `manifest.yaml`.
 - **Licence:** AGPLv3 instead of GPLv3.
-- **New:** a question inside a quiz gets a warning when its guide doesn't exist.
+- **New:** `quest build` makes the website that Share makes, from a terminal. A question inside a quiz gets a warning when its guide doesn't exist.
 - **Fixed:** saving a manifest keeps its comments, and renaming or deleting a guide keeps the formatting of quizzes and curriculums. It also keeps the text, line endings and byte order mark of other guides, and writes their frontmatter in the style of `qst`.
 
 ## Checks

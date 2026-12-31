@@ -26,7 +26,7 @@
 
 ## How it fits together
 
-One new Go program, `quest`, has three commands. All use the engine in the [`qst`](https://github.com/Carter907/qst) repository:
+One new Go program, `quest`, has four commands. All use the engine in the [`qst`](https://github.com/Carter907/qst) repository:
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
 - **`quest check [graph]`** runs the same checks as the server from a terminal.

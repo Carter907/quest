@@ -22,6 +22,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 16 | `feat(cmd)!: check graphs with the engine`, and one commit before it, in `qst` | Committed |
 | 17 | `refactor(cmd): edit graphs with the engine`, and one commit before it, in `qst` | Committed |
 | 18 | `fix(cmd): update notes and practice history on rename`, and three commits before it, in `qst` | Committed |
+| 19 | `feat(local): add quest build`, and one commit before it | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -1039,3 +1040,61 @@ In a throwaway copy, `qst rename` ran on copies of two real graphs. The server o
 - **`quest` itself:** it uses the old engine until its version of `qst` is updated.
 - **Guides that weren't sampled:** up to 12 of each graph were edited.
 - **Windows and macOS:** the code was only built and linted for them.
+
+## Step 19: add quest build
+
+`quest build [graph]` checks a graph, then writes the website that Share makes to a folder. A commit before it updates `qst` in `go.mod` to `53b5d16`, the last commit of step 18, so `quest` now has the engine changes from steps 12 to 18.
+
+### Change
+
+- `apps/local/cmd/quest/build.go`: the command. `--out` names the folder, which is `public` by default. `--include` adds a course file, and `--allow-search` lets search engines list the website.
+- `apps/local/cmd/quest/main.go`: `check` and `build` print problems the same way, and `serve` and `build` accept flags on either side of the folder.
+- `packages/bundle/folder.go`: `UpdateFolder` writes the files that `WriteZip` puts in the ZIP. `.quest-build.json` lists them, so that the next build can remove those the website no longer has.
+- `scripts/test-quest-release.sh`: also builds a website.
+- `README.md`, `AGENTS.md` and `docs/`: describe the command.
+
+### Behavior
+
+- A graph with errors is refused, and an earlier website stays as it was.
+- Course files are left out and listed, unless `--include` names them.
+- Files that the user added to the folder are kept.
+- It refuses a folder that holds the graph, and a folder with files but no `.quest-build.json`. That includes one made by `qst build`.
+
+### Test
+
+New tests cover the options, each refusal, the default folders, and flags on both sides of the graph's folder. For the folder, they cover the same files as the ZIP, removing old files, a change of only upper or lower case, an update that fails halfway, and a record that names a file outside the folder.
+
+### Full checks
+
+| Command | Result |
+|---|---|
+| `make check` | Passed |
+| `make test` | Passed |
+| `make build` and `make build-local` | Passed |
+| `gofmt -l packages apps/local apps/web-cli` | No files listed |
+| `go build ./...` for Windows amd64, macOS (amd64 and arm64) and Linux arm64 | Passed |
+| `scripts/test-quest-release.sh` with the program from `make build-quest` | Passed |
+
+### Real graphs
+
+`quest build` and the Share request of `quest serve` ran on 28 graph folders.
+
+- **18 graphs without errors:** each was built three times into the same folder: as is, with `--allow-search` and up to two course files, and as is again. In all 54 builds, the folder had the same files as the ZIP from Share. Their contents were the same apart from the build time. Two of these graphs have course files.
+- **10 graphs with errors:** both refused them with the same errors, and `quest build` made no folder.
+
+No file in the graphs changed.
+
+### Tried on a copy of `intro-graph`
+
+| What | Result |
+|---|---|
+| Build, add a `CNAME` file, edit a guide and build again | Only that guide and the website's manifest changed, and `CNAME` was kept |
+| Add an empty guide and build | Refused, and the website stayed as it was |
+| Build into a folder with another file, or the one above the graph | Refused, and nothing was written |
+| Build two folders deep, serve it with a plain file server and open it in Chrome | The start page and the edited guide showed, with no script errors |
+
+### Not covered
+
+- **CI:** it hasn't run on GitHub, because nothing is pushed.
+- **Windows and macOS:** the code was only built for them.
+- **A real web host:** the website was only served on this computer.
