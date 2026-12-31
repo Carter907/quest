@@ -55,8 +55,8 @@ pnpm catalog remove https://example.com/calculus/
 
 Nothing here runs by itself. After changing a listed graph's title, description or subjects:
 
-1. Publish the graph again, then wait about a minute for the update to reach its website.
-2. Run `pnpm catalog refresh`, and check that `catalog.json` has the new details.
+1. Publish the graph again, and note the release hash that `qst-web publish` prints.
+2. Run `pnpm catalog refresh`, and check that it prints the same hash. An update can take about a minute to reach the graph's website, so if the hash is different, wait and refresh again.
 3. Commit `catalog.json`, then run `make site-deploy`. Pushing doesn't deploy the site.
 
 Changes to guides and questions need only the first step. Rolling a graph back can change its details too, so refresh after that as well.

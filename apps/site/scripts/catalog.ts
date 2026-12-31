@@ -43,10 +43,10 @@ export async function runCatalog(args: string[], options: CatalogOptions): Promi
   const listed = entries.find((entry) => entry.address === address);
 
   if (command === 'add' && address && !listed) {
-    const entry = await fetchEntry(address, options.fetch);
+    const { entry, release } = await fetchGraph(address, options.fetch);
     const next = [...entries, entry];
     save(next);
-    log(`Added ${describe(entry)}`);
+    log(`Added ${describe(entry)}${release}`);
     logNewHeadings(entries, next, log);
     log(ADDED_NOTE);
     return 0;
@@ -65,9 +65,9 @@ export async function runCatalog(args: string[], options: CatalogOptions): Promi
     entries.map(async (entry) => {
       if (listed && entry !== listed) return entry;
       try {
-        const latest = await fetchEntry(entry.address, options.fetch);
+        const { entry: latest, release } = await fetchGraph(entry.address, options.fetch);
         const changed = JSON.stringify(latest) !== JSON.stringify(entry);
-        log(changed ? `Updated ${describe(latest)}` : `No change to ${entry.title}`);
+        log((changed ? `Updated ${describe(latest)}` : `No change to ${entry.title}`) + release);
         return latest;
       } catch (err) {
         failed++;
@@ -81,9 +81,13 @@ export async function runCatalog(args: string[], options: CatalogOptions): Promi
   return failed > 0 ? 1 : 0;
 }
 
-async function fetchEntry(address: string, fetchFile: typeof fetch): Promise<CatalogEntry> {
+/** Reads a graph's details, and a line with its release hash to compare with the one that qst-web printed. */
+async function fetchGraph(
+  address: string,
+  fetchFile: typeof fetch
+): Promise<{ entry: CatalogEntry; release: string }> {
   const url = new URL('data/manifest.json', address);
-  let manifest: { graph?: unknown } | null;
+  let manifest: { graph?: unknown; release_hash?: unknown } | null;
   try {
     const res = await fetchFile(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
     const target = res.headers.get('location');
@@ -104,7 +108,10 @@ async function fetchEntry(address: string, fetchFile: typeof fetch): Promise<Cat
     throw new Error(`Can't read ${address}: ${cause instanceof Error ? cause.message : message}`);
   }
   try {
-    return parseEntry(address, manifest?.graph);
+    const entry = parseEntry(address, manifest?.graph);
+    const hash = manifest?.release_hash;
+    const isHash = typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash);
+    return { entry, release: isHash ? `\n  Release hash: ${hash}` : '' };
   } catch (err) {
     throw new Error(`Can't list ${address}: ${(err as Error).message}`);
   }

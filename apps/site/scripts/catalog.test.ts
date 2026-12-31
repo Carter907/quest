@@ -123,6 +123,29 @@ test('refresh keeps the old details of a graph it cannot read', async (t) => {
   assert.deepEqual(entries().map((e: { title: string }) => e.title), ['Calculus I', 'Algebra II']);
 });
 
+test('the release hash is printed but not saved', async (t) => {
+  const { sites, run, output, entries } = setup(t);
+  const publish = (release_hash: unknown, title = 'Calculus') =>
+    sites.set(ADDRESS, Response.json({ release_hash, graph: { ...CALCULUS, title } }));
+  const printed = async (...args: string[]) => {
+    output.length = 0;
+    await run(...args);
+    return output.join('\n');
+  };
+  publish('1111111111111111');
+  assert.match(await printed('add', ADDRESS), /^Added Calculus \(Mathematics\)\n  Release hash: 1111111111111111\n/);
+  publish('1111111111111111');
+  assert.equal(await printed('refresh'), 'No change to Calculus\n  Release hash: 1111111111111111');
+  publish('2222222222222222', 'Calculus I');
+  assert.equal(await printed('refresh'), 'Updated Calculus I (Mathematics)\n  Release hash: 2222222222222222');
+  assert.deepEqual(entries(), [{ address: ADDRESS, ...CALCULUS, title: 'Calculus I' }]);
+
+  for (const bad of [undefined, 7, '\u001b[2J', '2222222222222222\n']) {
+    publish(bad, 'Calculus I');
+    assert.equal(await printed('refresh'), 'No change to Calculus I', JSON.stringify(bad));
+  }
+});
+
 test('a new subject heading is pointed out', async (t) => {
   const { sites, run, output } = setup(t);
   const two = 'https://two.example.com/';
