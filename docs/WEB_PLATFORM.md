@@ -34,13 +34,13 @@ A release holds only data. The viewer is uploaded separately under its own versi
 
 ## Websites for any host
 
-Share in `quest` and `qst-web build --standalone` both make a whole website, which its author uploads to any static host. The rest of this guide is about `qstweb.org` and hosts like it, except where it names these websites. [`site.go`](../packages/bundle/site.go) makes them from the viewer's export build, `apps/web-viewer/dist-export/`.
+Share in `quest`, `quest build` and `qst-web build --standalone` all make a whole website, which its author uploads to any static host. The rest of this guide is about `qstweb.org` and hosts like it, except where it names these websites. [`site.go`](../packages/bundle/site.go) makes them from the viewer's export build, `apps/web-viewer/dist-export/`.
 
 - **They work in any folder.** Files load from relative addresses, and guide links look like `#/guide/Loops`, because a static host can't send every address to one page.
 - **Progress belongs to the website's address and folder.** Two graphs on one host stay apart, and an updated website keeps its readers' progress. Moving it to another address starts them again.
 - **Each website keeps the viewer it was made with.** A fix reaches its readers only when the author shares the graph again.
-- **The author chooses the course files.** `quest` leaves them all out unless they're ticked. `qst-web` includes them all.
-- **Search engines are asked to stay away.** Only the viewer's `robots` meta tag does this, and the author can remove it when sharing. The host sets every header, so the rules below about headers don't apply.
+- **The author chooses the course files.** `quest` leaves them all out unless they're ticked, or named with `--include`. `qst-web` includes them all.
+- **Search engines are asked to stay away.** Only the viewer's `robots` meta tag does this, and the author can remove it when sharing, or with `quest build --allow-search`. The host sets every header, so the rules below about headers don't apply.
 - **Uploading is up to the author.** `quest` never sends a graph anywhere, and never holds a host's key.
 
 ## Catalog

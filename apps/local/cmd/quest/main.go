@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -28,6 +29,8 @@ const usage = `quest works with a library of Quest graphs on this computer.
 
 Usage:
   quest check [graph]   Find problems in a graph's guides, links, questions, quizzes and curriculums
+  quest build [graph] [--out public] [--include <course file>]... [--allow-search]
+                        Make the website that Share makes, in a folder
   quest mcp <library>   Let Claude work with the library, over standard input and output
   quest serve [library] [--port 4180]
                         Open the library in a browser on this computer. Without one, reopen the last
@@ -35,6 +38,10 @@ Usage:
 
 <graph> is one graph's folder, and is the current folder if you leave it out. "quest check" exits with 1 if it
 finds errors. It can't tell whether an answer is right.
+
+"quest build" makes nothing if the graph has errors. Building again updates the folder, and leaves files you added
+alone. Course files are left out unless you name them with --include, by their paths in the graph's folder. Only
+share files you have the right to. Search engines are asked not to list the website unless you use --allow-search.
 
 <library> is a folder that holds graphs, or a single graph. Claude Code and Claude Desktop start
 "quest mcp" themselves. To add it to Claude Code:
@@ -55,6 +62,8 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "build":
+		return runBuild(args[1:])
 	case "check":
 		return runCheck(args[1:])
 	case "mcp":
@@ -89,20 +98,33 @@ func runCheck(args []string) error {
 		return errors.New("quest check needs one graph folder")
 	}
 	if !graph.IsGraph(dir) {
-		return fmt.Errorf("%s isn't a graph, because it has no manifest.yaml", dir)
+		return notGraph(dir)
 	}
 	res, err := workspace.Check(dir)
 	if err != nil {
 		return err
 	}
+	return printIssues(os.Stdout, res.Issues)
+}
+
+func notGraph(dir string) error {
+	return fmt.Errorf("%s isn't a graph, because it has no manifest.yaml", dir)
+}
+
+// printIssues prints problems and how many there are. It fails if any is an error.
+func printIssues(w io.Writer, issues []graph.ValidationIssueDTO) error {
 	errorCount := 0
-	for _, issue := range res.Issues {
+	for _, issue := range issues {
 		if issue.Severity == "error" {
 			errorCount++
 		}
-		fmt.Printf("%s: %s\n", issue.Severity, issue.Message)
+		if _, err := fmt.Fprintf(w, "%s: %s\n", issue.Severity, issue.Message); err != nil {
+			return err
+		}
 	}
-	fmt.Printf("%d errors, %d warnings\n", errorCount, len(res.Issues)-errorCount)
+	if _, err := fmt.Fprintf(w, "%d errors, %d warnings\n", errorCount, len(issues)-errorCount); err != nil {
+		return err
+	}
 	if errorCount > 0 {
 		return errors.New("the graph has errors")
 	}
@@ -143,18 +165,11 @@ func runServe(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	port := flags.Int("port", 4180, "")
-	// The flag package stops at the folder, so parse again after it.
-	folders := []string{}
-	for rest := args; ; rest = flags.Args()[1:] {
-		if err := flags.Parse(rest); errors.Is(err, flag.ErrHelp) {
-			return nil
-		} else if err != nil {
-			return err
-		}
-		if flags.NArg() == 0 {
-			break
-		}
-		folders = append(folders, flags.Arg(0))
+	folders, err := parseFolders(flags, args)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil
+	} else if err != nil {
+		return err
 	}
 	if len(folders) > 1 {
 		return errors.New("quest serve needs one library folder")
@@ -178,6 +193,21 @@ func runServe(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return webserver.Run(ctx, lib, recent, opened, learnersDir(config), frontend.Files(), webviewer.Files(), *port, os.Stdout)
+}
+
+// parseFolders parses flags that may come before or after folders, and returns the folders.
+func parseFolders(flags *flag.FlagSet, args []string) ([]string, error) {
+	var folders []string
+	// The flag package stops at a folder, so parse again after it.
+	for rest := args; ; rest = flags.Args()[1:] {
+		if err := flags.Parse(rest); err != nil {
+			return nil, err
+		}
+		if flags.NArg() == 0 {
+			return folders, nil
+		}
+		folders = append(folders, flags.Arg(0))
+	}
 }
 
 // configDir is the user's private folder for what every library shares.

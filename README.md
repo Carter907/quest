@@ -53,8 +53,10 @@ A shared graph is a website that anyone with the link can read and practice with
 
 Any other host for static websites works too, in any folder of the site. Some need you to unzip the file first. The website needs a host, so opening its `index.html` on your computer shows nothing.
 
-- **To update it,** share the graph again and upload the new file to the same site. On Netlify, drop it on the project's Deploys page. Keep the same address, because a new one breaks the old link and readers lose their progress.
-- **Anyone with the link can open it.** Search engines are asked not to list it, unless you allow them when you share.
+To make the website in a terminal, run `quest build` in the graph's folder. It writes the website to a folder named `public`, or to the one you give with `--out`. It lists the course files it left out, and `--include` adds one by its path in the graph, such as `--include .materials/week-1.pdf`.
+
+- **To update it,** share the graph again or run `quest build` again, and upload the result to the same site. On Netlify, drop it on the project's Deploys page. Keep the same address, because a new one breaks the old link and readers lose their progress.
+- **Anyone with the link can open it.** Search engines are asked not to list it, unless you allow them when you share, or with `--allow-search`.
 - **Your own progress and notes are never included.**
 - **Large course files can be a problem.** [Netlify suggests](https://docs.netlify.com/start/quickstarts/netlify-drop-quickstart/) staying under 50 MB in total and 10 MB for each file. The website itself takes about 15 MB, before your images and course files.
 - **Free Netlify sites show a [Powered by Netlify badge](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/).** Newer free accounts can't turn it off, but each reader can close it.

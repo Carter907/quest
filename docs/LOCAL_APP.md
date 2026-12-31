@@ -21,7 +21,7 @@
 | Tailored curriculums | Saved in the graph in today's format, with no personal details |
 | Progress | One file per graph, as today, and not split by learner |
 | Reader's notes | One file per graph, like progress. Claude can't read them through MCP, but previews of renames and deletes say how many a guide has. |
-| Sharing | A Share button downloads the graph as a website, which the user puts online. `quest` never uploads anything. |
+| Sharing | A Share button downloads the graph as a website, which the user puts online. `quest build` makes it from a terminal. `quest` never uploads anything. |
 | Authoring instructions | Supplied by the MCP server. The `quest-knowledge-graph` skill becomes a pointer to it. |
 
 ## How it fits together
@@ -30,6 +30,7 @@ One new Go program, `quest`, has three commands. All use the engine in the [`qst
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
 - **`quest check [graph]`** runs the same checks as the server from a terminal.
+- **`quest build [graph]`** makes the website that Share makes, in a folder. Building again removes only the files that it made before, which `.quest-build.json` in that folder lists. It refuses a folder that has files but no such list.
 - **`quest serve [library]`** serves the browser app and its API, and sends file changes to the page as they happen. Edit mode lists the same problems as `quest check`, and refuses questions and curriculums that the MCP server would refuse.
 
 `qst` and `qst-web` stay. The published viewer and its data contracts don't change.

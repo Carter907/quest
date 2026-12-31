@@ -75,6 +75,9 @@ func TestBadCommands(t *testing.T) {
 		{[]string{"nope"}, "unknown command"},
 		{[]string{"check", t.TempDir()}, "isn't a graph"},
 		{[]string{"check", "a", "b"}, "needs one graph folder"},
+		{[]string{"build", t.TempDir()}, "isn't a graph"},
+		{[]string{"build", "a", "b"}, "needs one graph folder"},
+		{[]string{"build", "a", "--out", ""}, "--out needs a folder"},
 	} {
 		cmd := questCommand(t, tt.args...)
 		var stderr strings.Builder

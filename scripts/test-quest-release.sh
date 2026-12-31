@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Checks that a downloaded copy of quest starts, has its version, and serves the browser app and its API.
+# Checks that a downloaded copy of quest starts, has its version, builds a website, and serves the browser app and its API.
 #
 # Usage:
 #   ./scripts/test-quest-release.sh <path to quest> <version>
@@ -10,12 +10,16 @@ quest="$1"
 version="$2"
 library="$(dirname "${BASH_SOURCE[0]}")/../examples"
 work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 
 found="$("$quest" version | tr -d '\r')"
 if [[ "$found" != "$version" ]]; then
   echo "error: this is version '$found', not '$version'" >&2
   exit 1
 fi
+
+"$quest" build "$library/intro-graph" --out "$work/site" > /dev/null
+[[ -f "$work/site/index.html" && -f "$work/site/data/manifest.json" ]]
 
 # These set the config folder on Linux, macOS and Windows, to leave your own recent folders alone.
 XDG_CONFIG_HOME="$work" HOME="$work" APPDATA="$work" "$quest" serve "$library" --port 0 > "$work/log" 2>&1 &
