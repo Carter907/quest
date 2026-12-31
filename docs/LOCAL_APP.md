@@ -33,7 +33,7 @@ One new Go program, `quest`, has four commands. All use the engine in the [`qst`
 - **`quest build [graph]`** makes the website that Share makes, in a folder. Building again removes only the files that it made before, which `.quest-build.json` in that folder lists. It refuses a folder that has files but no such list.
 - **`quest serve [library]`** serves the browser app and its API, and sends file changes to the page as they happen. Edit mode lists the same problems as `quest check`, and refuses questions and curriculums that the MCP server would refuse.
 
-`qst` and `qst-web` stay. The published viewer and its data contracts don't change.
+`qst` stays. The web publishing tool that was planned alongside it has since been [removed](./PUBLIC_ARCHIVE.md), so `quest` now makes every website.
 
 | Data | Location |
 |---|---|
@@ -118,7 +118,7 @@ These differences are expected to stay:
 ## Edge cases
 
 - **Claude changes a guide with unsaved edits:** show the conflict. Never overwrite either version silently.
-- **Other websites calling the local server:** listen on `127.0.0.1` only, check the `Host` and `Origin` headers, and require a session token. Don't copy the open CORS setting from `qst-web dev`.
+- **Other websites calling the local server:** listen on `127.0.0.1` only, check the `Host` and `Origin` headers, and require a session token. Never send CORS headers.
 - **A tab left open after switching libraries:** refuse everything it asks for, so it can't change a graph with the same name in the new library. It works again once its library is reopened.
 - **Graphs without an approved plan:** Claude can edit guides, but needs a short plan before it adds any. The user can add guides in Studio mode without one.
 - **Studio still installed:** v0.13.0, its last release, doesn't lock files or refuse to save over newer ones, and saving a question drops the fields its editor doesn't show. Don't edit a graph in both apps at once.
@@ -129,7 +129,7 @@ These differences are expected to stay:
 Every phase must pass `make check`, `make test` and `make build`. Also confirm:
 
 - **Phase 1:** two processes can write at once without losing data, and an interrupted write leaves the old file intact.
-- **Phase 2:** an MCP client completes the full flow on a copy of a graph, including refused and outdated edits. The result passes `qst validate` and `qst-web inspect`.
+- **Phase 2:** an MCP client completes the full flow on a copy of a graph, including refused and outdated edits. The result passes `quest check`, and `quest build` makes a website from it.
 - **Phases 4 and 5:** the app works in a real browser, including a Windows browser with the server in WSL.
 
 ## Known limit

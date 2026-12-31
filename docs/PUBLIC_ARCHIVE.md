@@ -109,7 +109,7 @@ This changes only the code. The live service stays up, but can't be updated from
 - [x] **Remove `qst-web`:** `apps/web-cli/`, and what only it uses in `packages/bundle/`, such as `WriteToDir`. It also previews viewer changes, so let `pnpm dev:viewer` read a folder made by `quest build` instead.
 - [x] **Remove the Workers:** `apps/workers/` and `scripts/deploy-viewer.sh`.
 - [x] **Keep one viewer build.** Drop the one for the top of a domain, so `isExport` and its branches go.
-- [ ] **Rewrite [WEB_PLATFORM.md](./WEB_PLATFORM.md)** around websites and the archive. Keep the rules that still apply, such as the data contracts for readers' progress.
+- [x] **Rewrite [WEB_PLATFORM.md](./WEB_PLATFORM.md)** around websites and the archive. Keep the rules that still apply, such as the data contracts for readers' progress.
 
 Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commit hook where they name what it removes.
 
