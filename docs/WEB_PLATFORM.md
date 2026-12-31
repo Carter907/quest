@@ -55,6 +55,8 @@ pnpm catalog remove https://example.com/calculus/
 
 - **Only graphs with subjects can be listed.** Add them in the graph's settings, then publish it again first.
 - **Listing a graph gives its address away for good.** Removing it from the catalog doesn't make the address secret again. To hide a graph on a Quest web host, run `qst-web delete`, then `qst-web publish --new`. The new address starts readers' progress again.
+- **Publish a listed graph from the same folder each time.** `qst-web` remembers each graph by its folder's full path, in `published.json` in the user's config folder ([`store.go`](../apps/web-cli/internal/publish/store.go)). From a moved folder or another computer, `publish` creates a separate graph, and says `Published new graph` instead of `Updated`. The catalog keeps the old one, and `pnpm catalog refresh` finds nothing wrong.
+- **To publish from a new place, bring the record along first.** Change the path in `published.json`, or copy the graph's record to the other computer. It holds the manage token, so keep it private. If the record is lost, add `--graph-id` with the first part of the graph's address, and use the publisher key. Do that every time, because it doesn't save a new record.
 - **Other websites aren't trusted.** [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, and pages must show them as plain text.
 - **Deploy the site to show a change.** [`catalogHtml.ts`](../apps/site/src/catalogHtml.ts) writes the list into `qstweb.org/catalog` when the site is built. A graph appears under each of its subjects.
 - **Search engines can find the catalog page.** Listing a graph doesn't change whether they may show the graph itself.
