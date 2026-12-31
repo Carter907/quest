@@ -9,6 +9,7 @@ A record of the steps of [the engine move plan](./ENGINE_MOVE.md) that are done,
 | 3 | `fix(examples): give linked guides the same scope` | Committed |
 | 4 | `fix(core)!: stop reading qst.yaml as a manifest` | Committed |
 | 5 | `fix(core): keep comments when saving a manifest` | Committed |
+| 6 | `fix(core): keep formatting when renaming or deleting a guide` | Committed |
 
 ## Step 1: check every file before renaming or deleting a guide
 
@@ -217,3 +218,62 @@ An added `format` goes above a comment that is directly on top of `title`.
 
 - **Browser app:** only the server's API was used, so the settings editor hasn't been tried.
 - **`qst` format guide:** it says that Quest Studio removes comments whenever it saves a manifest. That is wrong from the next release of `quest`, and is still to be updated.
+
+## Step 6: keep formatting when renaming or deleting a guide
+
+### Change
+
+- `packages/qst-core/internal/guiderefs`: `Rename` (new) and `Remove` change only the text that names a guide or quiz. They come from `study.go` and `study_delete.go` in `qst`.
+- `packages/qst-core/quizzes/cascade.go` and `packages/qst-core/curriculum/cascade.go`: they find the places that name a guide or quiz, and leave the editing to `guiderefs`. Their full rewrites are gone.
+- **What stays:** comments, blank lines, indentation, quotes and Windows line endings. A comment directly above a removed entry stays too. Before, it went with the entry.
+- **Quotes:** a new name gets them where `qst` adds them, such as `'New, it''s'`.
+- **Safety check:** the result must hold the intended data. If it doesn't, or the layout can't be edited in place, the whole file is written again and checked the same way. If that fails too, nothing is saved.
+- **Unlike `qst`:** layouts where `qst` stops get the full rewrite, and removing a guide also removes aliases to its name.
+- **Tests:** new ones for `guiderefs`, quizzes and curriculums, with the cases from `qst`. `TestRenameSampleGraph` now compares the quiz and curriculum byte for byte.
+
+### Test
+
+On the old code, `TestCascade`, `TestRenameGuideRefs` and `TestPlanGuideRemoval` fail. They pass after the change. `TestRenameSampleGraph` passes on both, because the full rewrite happens to keep the sample's layout.
+
+A throwaway fuzz test ran `Rename` and `Remove` on about 2.8 million generated files, without a crash or a name left behind.
+
+### Full checks
+
+| Command | Result |
+|---|---|
+| `make check` | Passed |
+| `make test` | Passed |
+| `make build` | Passed |
+| `gofmt -l packages apps/local apps/web-cli` | No files listed |
+| `golangci-lint run ./packages/qst-core/...` | Nothing in the changed files. The 13 problems for step 7 are still there |
+
+### Real graphs
+
+Old code, new code and `qst` made the same changes on copies of 28 graphs, with up to six guides and three quizzes in each.
+
+| Change | Number | Result |
+|---|---|---|
+| Rename or delete a guide | 248 | Quizzes and curriculums match `qst` byte for byte |
+| Rename or delete a guide | 20 | Saved by old and new code. `qst` stopped, because a guide has no frontmatter |
+| Rename or delete a guide | 24 | Refused by old and new code with the same message |
+| Rename or delete a quiz | 94 | Saved by old and new code. Not compared with `qst` |
+
+- Only entries for the renamed or deleted guide or quiz changed.
+- The data matched the old code's, except in one quiz where the old code was wrong: its full rewrite added a blank line inside a solution.
+- `quest check` gave the same result before and after on the 28 untouched graphs.
+
+### Tried on a throwaway graph
+
+| What | Result |
+|---|---|
+| `quest serve` API: rename a guide | Only its name changed, in a quiz and a curriculum |
+| `quest serve` API: delete a guide | Only its entries were removed, and an emptied list became `[]` |
+| MCP `preview_change` and `confirm_change`: rename a quiz | Only its name changed in the curriculum. The quiz's own file was written again |
+| MCP `preview_change` and `confirm_change`: delete a quiz | Only its entry in the curriculum was removed |
+| `quest check` afterwards | 0 errors, 2 warnings about guides without links |
+
+### Not covered
+
+- **Renaming a quiz or curriculum itself:** this still writes its own file again, which drops blank lines and can add one inside folded text. It needs its own fix.
+- **`qst delete` can crash:** this happens if a flow list has an alias before the removed entry, or if a file has the line separator U+2028. None of the real quizzes and curriculums has either. Step 18 replaces that code.
+- **Browser app and Windows:** only the server's API and MCP were used, on Linux.
