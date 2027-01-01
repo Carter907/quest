@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "../../../packages/qst-ui/src/styles/fonts.css";
+@import "../../../packages/qst-ui/src/styles/tokens.css";
+@import "../../../packages/qst-ui/src/styles/primitives.css";
+@import "../../../packages/qst-ui/src/styles/landing.css";
+
+/* The painting sits beside the text, and under it on a phone. */
+.hub-art {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 690px);
+  width: 960px;
+  max-width: none;
+  height: 384px;
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .hub-art {
+    left: calc(50% - 340px);
+  }
+}
+
+.text-link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-focus);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 130ms ease;
+}
+.text-link:hover {
+  text-decoration-color: currentColor;
+}

@@ -3,6 +3,7 @@ packages:
   - "apps/web-viewer"
   - "apps/local/frontend"
   - "apps/site"
+  - "apps/hub"
 allowBuilds:
   esbuild: true
   workerd: true

@@ -16,7 +16,9 @@ PAIRS=(
   "quest-favicon.svg:apps/site/public/favicon.svg"
   "quest-favicon.svg:apps/web-viewer/public/assets/favicon.svg"
   "quest-favicon.svg:apps/local/frontend/public/assets/favicon.svg"
+  "quest-favicon.svg:apps/hub/public/favicon.svg"
   "quest-mark.svg:apps/site/public/quest-mark.svg"
+  "quest-mark.svg:apps/hub/public/quest-mark.svg"
 )
 
 DRIFT=0

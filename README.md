@@ -81,6 +81,7 @@ git config core.hooksPath .githooks   # checks commit messages
 | `make viewer-dev` | Run the web viewer with live reload |
 | `make local-dev` | Run the local browser app with live reload |
 | `make site-dev` | Run the landing site with live reload |
+| `make hub-dev` | Run the graph hub with live reload |
 | `make check` | Type checks, `go vet`, and checks that copied files match |
 | `make test` | All TypeScript and Go tests |
 | `make build` | Build every frontend and `quest` |
@@ -107,9 +108,20 @@ make local-dev                                                # then open that l
 
 To try it without live reload, run only the first command and open its link. Without a folder, `quest serve` reopens the last one.
 
+### Work on the graph hub
+
+The hub lists the graphs of a library website, so build one and serve it on port 8000. Run two terminals:
+
+```bash
+make build-local && ./apps/local/bin/quest build --library ./examples --out /tmp/study
+python3 -m http.server 8000 --directory /tmp/study
+make hub-dev                                        # in the second one, then open http://localhost:5173
+```
+
 ## Deploy
 
 - **Landing site:** `make site-preview` to test it, then `make site-deploy`.
+- **Graph hub:** `make hub-preview`, then `make hub-deploy`. It reads `study.qstweb.org`, so it says that the list didn't load until that site is up.
 - **`quest`:** push a `vX.Y.Z` tag, following [the versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md). GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
 
 ## More

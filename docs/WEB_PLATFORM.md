@@ -18,7 +18,7 @@ Share in `quest` downloads a graph as a website in a ZIP, and `quest build` writ
 
 ## Planned: public archive
 
-**Not built yet.** [The plan](./PUBLIC_ARCHIVE.md) has the decisions, checks and steps.
+**Not online yet.** [The plan](./PUBLIC_ARCHIVE.md) has the decisions, checks and steps.
 
 Authors will send graphs as pull requests to a public repository. After checks and human review, merging one publishes it.
 
@@ -26,7 +26,7 @@ Authors will send graphs as pull requests to a public repository. After checks a
 |---|---|---|
 | `qstweb.org` | Landing page, from [`apps/site`](../apps/site) | Yes |
 | `qstweb.org/catalog` | Graphs picked by the maintainer | Yes, as a [list of websites on any host](#catalog). It will list only graphs from the archive. |
-| `graphs.qstweb.org` | A hub that lists every graph in the archive | No |
+| `graphs.qstweb.org` | [A hub](#hub) that lists every graph in the archive, from [`apps/hub`](../apps/hub) | Yes, but not online yet |
 | `study.qstweb.org/<name>/` | The graphs, sharing one copy of the viewer | No |
 
 The commands that it needs are built:
@@ -35,6 +35,16 @@ The commands that it needs are built:
 - **`quest check --publish`** applies [the archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish), so authors can run the same checks as their pull request.
 
 **HTML in guides and questions shows as typed** on library websites. All the graphs there share one address, so a script in one could change readers' progress in another.
+
+## Hub
+
+The hub lists every graph in the archive by subject. When it opens, it reads `https://study.qstweb.org/graphs.json`, so new graphs appear without deploying it again. The catalog is a short list that the maintainer picks.
+
+- **The list isn't trusted.** Its text comes from many authors. [`library.ts`](../apps/hub/src/library.ts) checks every value, and the page shows them as plain text.
+- **Graph links come only from folder names** that could be addresses in a library, and license links only go to creativecommons.org.
+- **A graph that can't be shown is left out,** so it doesn't hide the others. If none can be, the page says that the list didn't load, not that the archive is empty.
+- **`study.qstweb.org` must let other websites read `graphs.json`,** with an `Access-Control-Allow-Origin` header on that file only.
+- **Its headers allow data only from `study.qstweb.org`.** They also block inline scripts and styles, so keep `style` attributes out of `index.html`. They are in [`_headers`](../apps/hub/public/_headers).
 
 ## Catalog
 
@@ -75,6 +85,7 @@ Published websites keep the viewer and data they were made with, but readers' br
 | Contract | Defined in | Must match |
 |---|---|---|
 | Website data files and `manifest.json` | [`bundle.go`](../packages/bundle/bundle.go) | [`models.ts`](../packages/qst-ui/src/models.ts), and [`catalog.ts`](../apps/site/src/catalog.ts) for the title, description and subjects |
+| `graphs.json` | [`library.go`](../packages/bundle/library.go) | [`library.ts`](../apps/hub/src/library.ts), which refuses another `schema_version` |
 | Saved reader progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in readers' browsers, and backups that readers exported |
 | Readers' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in readers' browsers, and [`journal.go`](https://github.com/Carter907/qst/blob/main/engine/journal/journal.go) in `qst`, because backups from the local app use the same format |
 

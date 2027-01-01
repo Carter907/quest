@@ -1,0 +1,10 @@
+name = "qst-hub"
+compatibility_date = "2026-12-08"
+workers_dev = false
+
+routes = [
+  { pattern = "graphs.qstweb.org/*", zone_name = "qstweb.org" }
+]
+
+[assets]
+directory = "./dist"
