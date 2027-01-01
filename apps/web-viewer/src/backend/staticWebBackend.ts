@@ -21,10 +21,10 @@ export class StaticWebBackend implements QstBackend {
 
   private readonly provider: FetchDataProvider;
 
-  /** `root` is the address of the folder that holds the viewer, such as `/` or `/my-graph/`. */
-  constructor(provider: FetchDataProvider, root: string) {
+  /** `root` is the address of the folder that holds the graph's page, such as `/` or `/my-graph/`. */
+  constructor(provider: FetchDataProvider, root: string, mathliveFontsDir: string) {
     this.provider = provider;
-    this.capabilities = { mathliveFontsDir: `${root}assets/mathlive/fonts` };
+    this.capabilities = { mathliveFontsDir };
     if (root !== '/') {
       this.resolveImageUrl = (src) =>
         src.startsWith('/data/') ? provider.resolveDataUrl(src.slice('/data/'.length)) : src;

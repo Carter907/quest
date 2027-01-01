@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { folderOf } from './site';
+import { folderOf, fontsBeside } from './site';
 
 const GUIDES = ['Arrays', 'Loops', 'Variables'];
 
@@ -25,7 +25,11 @@ const MANIFEST = {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Opens the viewer at a path and records the addresses it adds to the browser's history. */
-async function openViewer(path: string, storage = new Map<string, string>()) {
+async function openViewer(
+  path: string,
+  storage = new Map<string, string>(),
+  pageAttributes: string[] = []
+) {
   const location = { origin: 'http://localhost', pathname: '/', search: '', hash: '' };
   const pushed: string[] = [];
   const go = (url: string) => {
@@ -47,6 +51,13 @@ async function openViewer(path: string, storage = new Map<string, string>()) {
         go(url);
       },
       replaceState: (_: unknown, __: string, url: string) => go(url)
+    }
+  });
+  vi.stubGlobal('document', {
+    documentElement: {
+      style: {},
+      dataset: {},
+      hasAttribute: (name: string) => pageAttributes.includes(name)
     }
   });
   const fetched: string[] = [];
@@ -236,7 +247,9 @@ describe('websites', () => {
     expect(fetched).toContain('/maps/one/data/manifest.json');
     expect(fetched.every((url) => url.startsWith('/maps/one/data/'))).toBe(true);
     const { backend } = studio;
-    expect(backend.capabilities.mathliveFontsDir).toBe('/maps/one/assets/mathlive/fonts');
+    expect(backend.capabilities.mathliveFontsDir).toBe(
+      new URL('mathlive/fonts', import.meta.url).href
+    );
     expect(backend.resolveMaterialUrl!('materials/a.pdf')).toBe('/maps/one/data/materials/a.pdf');
     expect(backend.resolveImageUrl!('/data/media/a%20b.png', '')).toBe(
       '/maps/one/data/media/a%20b.png'
@@ -305,6 +318,27 @@ describe('websites', () => {
     await studio.importProgressText(checks);
     expect(storage.has('qst_curriculum_checks_v1')).toBe(true);
     expect(fetched).toContain('/data/manifest.json');
+  });
+
+  it.each([
+    ['its own viewer', 'https://a.test/one/assets/index-1.js', 'https://a.test/one/assets/mathlive/fonts'],
+    [
+      'a shared viewer',
+      'https://a.test/_viewer/assets/index-1.js',
+      'https://a.test/_viewer/assets/mathlive/fonts'
+    ]
+  ])('finds the math fonts of %s', (_, script, fonts) => {
+    expect(fontsBeside(script)).toBe(fonts);
+  });
+
+  it('shows HTML as text only when the page asks for it', async () => {
+    await openViewer('/one/');
+    let { renderMarkdownWithLatex } = await import('@qst/ui/markdown');
+    expect(renderMarkdownWithLatex('a <b>c</b>')).toContain('<b>c</b>');
+
+    await openViewer('/one/', new Map(), ['data-plain-html']);
+    ({ renderMarkdownWithLatex } = await import('@qst/ui/markdown'));
+    expect(renderMarkdownWithLatex('a <b>c</b>')).toContain('&lt;b&gt;c&lt;/b&gt;');
   });
 
   it('never loads from another domain', () => {

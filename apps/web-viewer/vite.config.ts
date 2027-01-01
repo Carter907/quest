@@ -77,7 +77,7 @@ export default defineConfig({
     tailwindcss(),
     mathliveFontsPlugin({
       name: 'mathlive-static-fonts',
-      mountPath: '/assets/mathlive/fonts',
+      mountPath: '/src/mathlive/fonts', // beside state.ts, as the build has them beside its script
       outSubDir: 'assets/mathlive/fonts'
     }),
     builtData,
