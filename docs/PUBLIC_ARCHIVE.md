@@ -117,7 +117,7 @@ Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commi
 
 - [x] **In `qst`, give missing course files their own code.** Add `curriculum_missing_material` in `engine/curriculum/check.go`, still as an error. Other problems keep `curriculum_invalid_material`. `allowSavedMaterials` in `engine/workspace/save.go` must accept both, or editing a graph without its course files breaks.
 - [x] **Update `qst` here**, once that commit is pushed.
-- [ ] **Add plain HTML to `packages/qst-ui/src/markdown.ts`.** One setting, off by default, covers every place that renders Markdown. It shows HTML as typed, hides comments, and allows only web and email links. A comment followed by a tag must hide only the comment. Escape the text shown when math can't be rendered, which isn't escaped today.
+- [x] **Add plain HTML to `packages/qst-ui/src/markdown.ts`.** One setting, off by default, covers every place that renders Markdown. It shows HTML as typed, hides comments, and allows only web and email links. A comment followed by a tag must hide only the comment. Escape the text shown when math can't be rendered, which isn't escaped today.
 - [ ] **Let graphs share a viewer.** Find the MathLive fonts beside the viewer's own files, not the graph's page. Turn on plain HTML when the page asks for it.
 - [ ] **Write library sites in `packages/bundle/`.** Split the file updating in `folder.go` from the list of files, so that one record covers all the graphs.
 - [ ] **Add `quest build --library`**, with docs.

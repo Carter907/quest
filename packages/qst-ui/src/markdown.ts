@@ -1,4 +1,4 @@
-import { Marked, marked, type MarkedExtension, type Tokens } from 'marked';
+import { Marked, marked, Renderer, type MarkedExtension, type Tokens } from 'marked';
 import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -60,6 +60,56 @@ const markedWithoutHtml = new Marked(markedOptions, {
   }
 });
 
+/** Removes comments from HTML. Tags are matched too, so that `<!--` in an attribute stays. */
+function withoutComments(html: string): string {
+  return html.replace(
+    /<!--(?:-?>|[\s\S]*?(?:-->|$))|<[a-z](?:"[^"]*"|'[^']*'|[^"'>])*>/gi,
+    (match) => (match.startsWith('<!--') ? '' : match)
+  );
+}
+
+/** Like `markedWithoutHtml`, for text by authors who aren't trusted. Nothing typed can become a tag or attribute. */
+const markedPlainHtml = new Marked(markedOptions, {
+  renderer: {
+    html({ text, block }: Tokens.HTML | Tokens.Tag): string {
+      const shown = escapeHtml(withoutComments(text));
+      if (!block) return shown;
+      return shown.trim() ? `<p>${shown.trim().replace(/\n/g, '<br>')}</p>\n` : '';
+    },
+    // `false` leaves the link to Marked
+    link({ href, tokens }: Tokens.Link): string | false {
+      return /^(?:https?:\/\/|mailto:)/i.test(href) ? false : this.parser.parseInline(tokens);
+    },
+    // Marked doesn't escape the alt text, so a quote in it could add attributes
+    image(token: Tokens.Image): string {
+      const typed = this.parser.parseInline(token.tokens, this.parser.textRenderer);
+      const text = this.text({ type: 'text', raw: typed, text: withoutComments(typed) });
+      return Renderer.prototype.image.call(this, {
+        ...token,
+        tokens: [{ type: 'text', raw: text, text }]
+      });
+    }
+  },
+  tokenizer: {
+    // Marked doesn't escape text after an inline <pre>, <code>, <kbd> or <script>
+    inlineText(src: string): Tokens.Text | undefined {
+      const text = this.rules.inline.text.exec(src)?.[0];
+      return text ? { type: 'text', raw: text, text, escaped: false } : undefined;
+    }
+  }
+});
+
+let plainHtml = false;
+
+/**
+ * Makes everything in this file that renders Markdown show HTML as it was typed, hide comments, and
+ * link only to web and email addresses. Off by default. Set it before the first render, because
+ * components keep the HTML they have already rendered.
+ */
+export function setPlainHtml(on: boolean): void {
+  plainHtml = on;
+}
+
 /** Renders a reader's own Markdown. HTML stays as text, so `#include <stdio.h>` doesn't lose its end. */
 export function renderNote(source: string): string {
   return renderMarkdownWithLatex(source, false, markedWithoutHtml);
@@ -78,11 +128,17 @@ export function renderMarkdownWithLatex(
     return '';
   }
 
+  if (plainHtml) parser = markedPlainHtml;
+
   const codePlaceholders: string[] = [];
   const mathPlaceholders: string[] = [];
 
-  // 1. Protect fenced code blocks (```...``` or ~~~...~~~) and inline code (`...`) first
-  let text = source.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`/g, (match) => {
+  // 1. Protect fenced code blocks (```...``` or ~~~...~~~) and inline code (`...`) first. With plain
+  // HTML, protect comments too, so that a dollar sign in one can't start math that hides its end.
+  const protectedText = plainHtml
+    ? /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|<!--[\s\S]*?-->/g
+    : /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`/g;
+  let text = source.replace(protectedText, (match) => {
     const idx = codePlaceholders.length;
     codePlaceholders.push(match);
     return `@@QST_CODE_${idx}@@`;
@@ -100,7 +156,7 @@ export function renderMarkdownWithLatex(
       });
       mathPlaceholders.push(`<div class="qst-math-block">${html}</div>`);
     } catch {
-      mathPlaceholders.push(`<code>$$${expr}$$</code>`);
+      mathPlaceholders.push(`<code>$$${escapeHtml(expr)}$$</code>`);
     }
     return `@@QST_MATH_${idx}@@`;
   });
@@ -120,7 +176,7 @@ export function renderMarkdownWithLatex(
       });
       mathPlaceholders.push(`<span class="qst-math-inline">${html}</span>`);
     } catch {
-      mathPlaceholders.push(`<code>$${expr}$</code>`);
+      mathPlaceholders.push(`<code>$${escapeHtml(expr)}$</code>`);
     }
     return `@@QST_MATH_${idx}@@`;
   });
