@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "folder": "calculus-1",
+    "title": "Calculus I Foundations",
+    "description": "Limits, derivatives and integrals for a first calculus course, from the idea of a limit to the Fundamental Theorem, with an optional precalculus review.",
+    "subjects": [
+      "Mathematics"
+    ]
+  }
+]
