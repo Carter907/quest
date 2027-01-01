@@ -6,7 +6,7 @@ import type { CatalogEntry } from '../src/catalog.ts';
 import { CATALOG_MARKER, groupBySubject, insertCatalog } from '../src/catalogHtml.ts';
 
 function graph(title: string, subjects: string[], more: Partial<CatalogEntry> = {}): CatalogEntry {
-  return { address: `https://example.com/${encodeURIComponent(title)}/`, title, description: '', subjects, ...more };
+  return { folder: 'one', title, description: '', subjects, ...more };
 }
 
 const render = (entries: CatalogEntry[]) => insertCatalog(`<main>${CATALOG_MARKER}</main>`, entries);
@@ -27,11 +27,9 @@ test('a graph is listed under each of its subjects, in order', () => {
   );
 });
 
-test('text from other websites is never read as HTML', () => {
+test('text from authors is never read as HTML', () => {
   const attack = `"'><script>alert(1)</script>&amp;$&`;
-  const html = render([
-    graph(attack, [attack, 'Law'], { description: attack, address: `https://example.com/?"><script>'` })
-  ]);
+  const html = render([graph(attack, [attack, 'Law'], { description: attack, folder: attack })]);
   assert.doesNotMatch(html, /<script/);
   const safe = '&quot;&#39;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&amp;amp;$&amp;';
   for (const tag of ['h2', 'a', 'p']) assert.ok(html.includes(`>${safe}</${tag}>`), tag);
@@ -46,6 +44,10 @@ test('subject links lead to their groups', () => {
   assert.equal(ids.length, 3);
   assert.deepEqual(links, ids);
   assert.doesNotMatch(render([graph('One', ['Law'])]), /<nav/);
+});
+
+test('a graph links to its address in the archive', () => {
+  assert.match(render([graph('One', ['Law'], { folder: 'calculus-1' })]), /href="https:\/\/study\.qstweb\.org\/calculus-1\/"/);
 });
 
 test('an empty catalog says so', () => {

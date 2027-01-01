@@ -9,7 +9,7 @@ import { insertCatalog } from './src/catalogHtml.ts';
 
 const siteFile = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-// Runs last, so nothing else reads text that came from other websites.
+// Runs last, so nothing else reads text that came from the archive's authors.
 function catalogPlugin(): Plugin {
   return {
     name: 'catalog',

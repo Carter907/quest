@@ -140,8 +140,8 @@ Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commi
 ### 3. Build the hub
 
 - [x] **Add `apps/hub/`:** a static React app with the landing page's header, footer and colors. It loads `graphs.json` and lists graphs by subject. It must show every value as plain text, and say so when the list can't be loaded.
-- [ ] **Make the catalog a subset.** `pnpm catalog add calculus` copies a graph's details from `graphs.json`. The catalog page is still built ahead of time. Take out the old Calculus entry.
-- [ ] **Link to the hub** from the landing page and catalog.
+- [x] **Make the catalog a subset.** `pnpm catalog add calculus-1` copies a graph's details from `graphs.json`. The catalog page is still built ahead of time. Take out the old Calculus entry.
+- [x] **Link to the hub** from the landing page and catalog.
 
 ### 4. Launch
 
