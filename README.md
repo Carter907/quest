@@ -54,6 +54,8 @@ Any other host for static websites works too, in any folder of the site. Some ne
 
 To make the website in a terminal, run `quest build` in the graph's folder. It writes the website to a folder named `public`, or to the one you give with `--out`. It lists the course files it left out, and `--include` adds one by its path in the graph, such as `--include .materials/week-1.pdf`.
 
+To put several graphs on one website, run `quest build --library ./graphs --out site` with the folder that holds them. Each graph gets the address of its folder, such as `/linear-algebra/`. Course files are always left out, HTML in guides and questions shows as typed, and there is no home page.
+
 - **To update it,** share the graph again or run `quest build` again, and upload the result to the same site. On Netlify, drop it on the project's Deploys page. Keep the same address, because a new one breaks the old link and readers lose their progress.
 - **Anyone with the link can open it.** Search engines are asked not to list it, unless you allow them when you share, or with `--allow-search`.
 - **Your own progress and notes are never included.**
