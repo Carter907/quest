@@ -33,6 +33,8 @@ Usage:
                         Find problems in a graph's guides, links, questions, quizzes and curriculums
   quest build [graph] [--out public] [--include <course file>]... [--allow-search]
                         Make the website that Share makes, in a folder
+  quest build --library [folder] [--out public] [--allow-search]
+                        Make one website from every graph in a folder
   quest mcp <library>   Let Claude work with the library, over standard input and output
   quest serve [library] [--port 4180]
                         Open the library in a browser on this computer. Without one, reopen the last
@@ -45,6 +47,10 @@ archive, such as authors, a license, sizes and safe images.
 "quest build" makes nothing if the graph has errors. Building again updates the folder, and leaves files you added
 alone. Course files are left out unless you name them with --include, by their paths in the graph's folder. Only
 share files you have the right to. Search engines are asked not to list the website unless you use --allow-search.
+
+With --library, every folder directly inside must be a graph, and its name becomes its address, such as
+linear-algebra. Use lowercase letters, numbers and single hyphens. Course files are always left out, and HTML in
+guides and questions shows as typed. The website goes outside the library, and graphs.json in it lists the graphs.
 
 <library> is a folder that holds graphs, or a single graph. Claude Code and Claude Desktop start
 "quest mcp" themselves. To add it to Claude Code:

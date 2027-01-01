@@ -30,6 +30,7 @@ func runBuild(args []string) error {
 	var opts buildOptions
 	flags.StringVar(&opts.out, "out", "public", "")
 	flags.BoolVar(&opts.allowSearch, "allow-search", false, "")
+	isLibrary := flags.Bool("library", false, "")
 	flags.Func("include", "", func(file string) error {
 		opts.include = append(opts.include, path.Clean(filepath.ToSlash(file)))
 		return nil
@@ -44,10 +45,16 @@ func runBuild(args []string) error {
 	if len(folders) == 1 {
 		dir = folders[0]
 	} else if len(folders) > 1 {
+		if *isLibrary {
+			return errors.New("quest build --library needs one library folder")
+		}
 		return errors.New("quest build needs one graph folder")
 	}
 	if opts.out == "" {
 		return errors.New("--out needs a folder")
+	}
+	if *isLibrary {
+		return buildLibrary(os.Stdout, dir, webviewer.Files(), opts)
 	}
 	return build(os.Stdout, dir, webviewer.Files(), opts)
 }
@@ -57,8 +64,8 @@ func build(w io.Writer, dir string, viewer fs.FS, opts buildOptions) error {
 	if !graph.IsGraph(dir) {
 		return notGraph(dir)
 	}
-	if _, err := fs.Stat(viewer, "index.html"); err != nil {
-		return errors.New(`this quest was built without its web viewer: run "make build-local" in the quest repository`)
+	if err := checkViewer(viewer); err != nil {
+		return err
 	}
 	if holds, err := holdsGraph(opts.out, dir); err != nil {
 		return err
@@ -108,6 +115,48 @@ func build(w io.Writer, dir string, viewer fs.FS, opts buildOptions) error {
 	}
 	_, err = fmt.Fprintf(w, "\nBuilt the website in %s. Upload that folder to a web host, because opening its index.html shows nothing.\n", opts.out)
 	return err
+}
+
+// buildLibrary writes one website with every graph in a folder. It writes nothing if any graph has errors.
+func buildLibrary(w io.Writer, dir string, viewer fs.FS, opts buildOptions) error {
+	if len(opts.include) > 0 {
+		return errors.New("--include doesn't work with --library, which always leaves course files out")
+	}
+	if err := checkViewer(viewer); err != nil {
+		return err
+	}
+	compiled, err := bundle.CompileLibrary(dir)
+	if err != nil {
+		return err
+	}
+	if err := compiled.UpdateFolder(opts.out, bundle.SiteOptions{Viewer: viewer, AllowSearch: opts.allowSearch}); err != nil {
+		return fmt.Errorf("can't make the website: %w", err)
+	}
+
+	var issues []graph.ValidationIssueDTO
+	var addresses strings.Builder
+	for _, g := range compiled.Graphs {
+		for _, warning := range g.Warnings {
+			issues = append(issues, graph.ValidationIssueDTO{Severity: "warning", Message: g.Name + ": " + warning})
+		}
+		fmt.Fprintf(&addresses, "  %s/\n", g.Name)
+	}
+	if err := printIssues(w, issues); err != nil {
+		return err
+	}
+	if len(compiled.Graphs) == 0 {
+		_, err = fmt.Fprintf(w, "\nBuilt the website in %s, but the library has no graphs.\n", opts.out)
+		return err
+	}
+	_, err = fmt.Fprintf(w, "\nBuilt the website in %s. It has no home page, and its graphs are at:\n%s", opts.out, addresses.String())
+	return err
+}
+
+func checkViewer(viewer fs.FS) error {
+	if _, err := fs.Stat(viewer, "index.html"); err != nil {
+		return errors.New(`this quest was built without its web viewer: run "make build-local" in the quest repository`)
+	}
+	return nil
 }
 
 // holdsGraph reports whether out is the graph's own folder or one above it.

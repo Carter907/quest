@@ -29,12 +29,12 @@ Authors will send graphs as pull requests to a public repository. After checks a
 | `graphs.qstweb.org` | A hub that lists every graph in the archive | No |
 | `study.qstweb.org/<name>/` | The graphs, sharing one copy of the viewer | No |
 
-These parts aren't built either:
+The commands that it needs are built:
 
-- **`quest build --library`** will make one website from a folder of graphs, with a `graphs.json` that lists them.
-- **HTML in guides and questions will show as typed** on library websites. All the graphs there share one address, so a script in one could change readers' progress in another.
+- **`quest build --library`** makes [one website from a folder of graphs](./PUBLIC_ARCHIVE.md#quest-build---library), with a `graphs.json` that lists them. [`library.go`](../packages/bundle/library.go) puts it together.
+- **`quest check --publish`** applies [the archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish), so authors can run the same checks as their pull request.
 
-`quest check --publish` already applies [the archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish), so authors can run the same checks as their pull request.
+**HTML in guides and questions shows as typed** on library websites. All the graphs there share one address, so a script in one could change readers' progress in another.
 
 ## Catalog
 
@@ -64,7 +64,7 @@ Changes to guides and questions need only the first step.
 
 ## Privacy and safety
 
-- **A website runs what its author wrote.** HTML in guides and questions isn't removed, so scripts in it can run. Websites in different folders of one address share the browser's storage, so put only graphs you trust on the same one.
+- **A website runs what its author wrote,** except a library website. HTML in guides and questions isn't removed, so scripts in it can run. Websites in different folders of one address share the browser's storage, so put only graphs you trust on the same one.
 - **Everything in a website is public to anyone with its address.** That includes every image that the graph's text links to inside the graph's folder. Images from other websites stay as links, so those websites can see who reads the graph.
 - **Keep inline scripts out of the viewer.** The theme script is a separate file, so that a host, including the planned archive, can block inline scripts with its headers.
 
@@ -80,7 +80,7 @@ Published websites keep the viewer and data they were made with, but readers' br
 
 - **Keep shared websites updatable.** Their readers' progress is saved under names from `progressKey()` in `storage.ts`, so a new version must still find it.
 - **Don't rename or move the catalog's fields.** It reads `manifest.json` from websites made by older and newer versions of `quest`.
-- **Only add fields to `graphs.json`** once it exists, because the hub will be deployed separately from the graphs.
+- **Only add fields to `graphs.json`,** because the hub will be deployed separately from the graphs.
 - **Never publish local details.** The bundle structs leave out the graph's location on disk, raw source and modified times. They also nest shared engine types such as `QuizItemDTO`, so a field added there is published too.
 - **Keep the release hash repeatable.** `release_hash` in `manifest.json` must be the same for the same content, so leave timestamps and random values out of it.
 - **Compile strictly.** `Compile` uses `LoadFullStrict` and refuses source files that link outside the graph. The local app loads tolerantly because the author is still editing.
