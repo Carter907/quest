@@ -1,4 +1,4 @@
-import type { CatalogEntry } from './catalog.ts';
+import { graphAddress, type CatalogEntry } from './catalog.ts';
 
 /** The comment in catalog.html that the list replaces. */
 export const CATALOG_MARKER = '<!-- catalog -->';
@@ -54,14 +54,15 @@ function renderGroup({ name, id, entries }: SubjectGroup): string {
     </section>`;
 }
 
-function renderEntry({ address, title, description }: CatalogEntry): string {
+function renderEntry(entry: CatalogEntry): string {
+  const { title, description } = entry;
   const text = description
     ? `<p dir="auto" class="mt-1.5 line-clamp-4 text-sm leading-relaxed text-muted wrap-anywhere">${escapeHtml(description)}</p>`
     : '';
   return `
         <li>
           <h3 dir="auto" class="text-base font-semibold text-main wrap-anywhere">
-            <a href="${escapeHtml(address)}" target="_blank" rel="noopener noreferrer" class="underline decoration-border-focus underline-offset-4 transition hover:decoration-current">${escapeHtml(title)}</a>
+            <a href="${escapeHtml(graphAddress(entry))}" target="_blank" rel="noopener noreferrer" class="underline decoration-border-focus underline-offset-4 transition hover:decoration-current">${escapeHtml(title)}</a>
           </h3>
           ${text}
         </li>`;
