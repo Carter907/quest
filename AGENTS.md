@@ -1,6 +1,6 @@
 # Agent guide
 
-Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer and a landing site. Setup and everyday commands are in [README.md](./README.md).
+Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer, a landing site and a graph hub. Setup and everyday commands are in [README.md](./README.md).
 
 ## Map
 
@@ -14,11 +14,12 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
 | `apps/web-viewer/` | The learner app for websites made from graphs. Its build, `dist-export/`, works in any folder of any host and is built into the `quest` program |
 | `apps/site/` | Landing page at qstweb.org and its `/catalog` page, built from `catalog.json`. [Updating it](./docs/WEB_PLATFORM.md#catalog) takes `pnpm catalog` and a deploy |
+| `apps/hub/` | The page at graphs.qstweb.org that lists every graph in the public archive. It [reads `graphs.json`](./docs/WEB_PLATFORM.md#hub) from the archive's website when it opens |
 | `examples/intro-graph/` | Small graph for manual testing |
 
 **The engine** is in the [`qst`](https://github.com/Carter907/qst) repository, in `engine/`. This Go code loads, validates and edits graphs, questions, quizzes, curriculums, practice history, readers' notes, learners, teaching styles and plans. In this guide, `engine/` always means that folder. [Changing it](#changing-the-engine) takes a commit in `qst` first.
 
-Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-viewer`. It has the privacy rules and data contracts.
+Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-viewer` or `hub`. It has the privacy rules and data contracts.
 
 ## Rules
 
@@ -40,6 +41,7 @@ Read [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md) before changing `web-viewer`
 - **Keep requests to the server out of `qst-editor`.** Its components get their store from `useStudio()`, and reach files only through `StudioClient`.
 - **Use `makeObservable` in `LayoutStore` and `CurriculumStore`.** `qst-editor` subclasses them, and `makeAutoObservable` doesn't support subclassing.
 - **Use the color tokens in `packages/qst-ui/src/styles/tokens.css`.** Don't hardcode colors. JavaScript that needs a value, like the Mermaid renderer, calls `readCssToken()`.
+- **Check the landing site and the hub together.** They share `packages/qst-ui/src/styles/landing.css`.
 - **Load heavy libraries on demand.** MathLive, Compute Engine and Mermaid must stay out of the viewer's first download.
 
 ### Generated files

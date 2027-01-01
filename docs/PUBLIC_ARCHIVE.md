@@ -19,7 +19,7 @@ reader ──> graphs.qstweb.org (hub) ─┘ <── loads the list ───�
 |---|---|---|
 | `qstweb.org` | Landing page | `apps/site` |
 | `qstweb.org/catalog` | A few graphs picked by the maintainer | `apps/site` |
-| `graphs.qstweb.org` | The hub, which lists every graph | `apps/hub`, new |
+| `graphs.qstweb.org` | The hub, which lists every graph | `apps/hub` |
 | `study.qstweb.org/<name>/` | The graphs themselves | `quest build --library`, run by the graphs repository |
 
 ## Decisions
@@ -139,7 +139,7 @@ Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commi
 
 ### 3. Build the hub
 
-- [ ] **Add `apps/hub/`:** a static React app with the landing page's header, footer and colors. It loads `graphs.json` and lists graphs by subject. It must show every value as plain text, and say so when the list can't be loaded.
+- [x] **Add `apps/hub/`:** a static React app with the landing page's header, footer and colors. It loads `graphs.json` and lists graphs by subject. It must show every value as plain text, and say so when the list can't be loaded.
 - [ ] **Make the catalog a subset.** `pnpm catalog add calculus` copies a graph's details from `graphs.json`. The catalog page is still built ahead of time. Take out the old Calculus entry.
 - [ ] **Link to the hub** from the landing page and catalog.
 
