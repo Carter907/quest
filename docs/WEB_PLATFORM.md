@@ -2,7 +2,7 @@
 
 How graphs get onto the web, why it works this way, and the rules that keep readers safe.
 
-Today, authors make a website from a graph and host it themselves. A public archive of graphs is [planned](#planned-public-archive) but not built. Graphs that the old upload service published at `<graph-id>.qstweb.org` stay online until the archive launches, but the code here can't update them.
+Authors can make a website from a graph and host it themselves, or send the graph to the [public archive](#public-archive). The old upload service, which published graphs at `<graph-id>.qstweb.org`, is switched off.
 
 ## Websites for any host
 
@@ -16,20 +16,18 @@ Share in `quest` downloads a graph as a website in a ZIP, and `quest build` writ
 - **Search engines are asked to stay away.** Only the page's `robots` meta tag does this, and the author can remove it when sharing, or with `quest build --allow-search`.
 - **Uploading is up to the author.** `quest` never sends a graph anywhere, and never holds a host's key. The host sets the response headers.
 
-## Planned: public archive
+## Public archive
 
-**Not online yet.** [The plan](./PUBLIC_ARCHIVE.md) has the decisions, checks and steps.
+Authors send graphs as pull requests to [`quest-graphs`](https://github.com/Carter907/quest-graphs). After checks and human review, merging one publishes it. [The plan](./PUBLIC_ARCHIVE.md) has the decisions, checks and steps.
 
-Authors will send graphs as pull requests to a public repository. After checks and human review, merging one publishes it.
-
-| Address | What it is | Built? |
+| Address | What it is | Deployed by |
 |---|---|---|
-| `qstweb.org` | Landing page, from [`apps/site`](../apps/site) | Yes |
-| `qstweb.org/catalog` | Graphs picked by the maintainer | Yes, but [empty until the archive is online](#catalog) |
-| `graphs.qstweb.org` | [A hub](#hub) that lists every graph in the archive, from [`apps/hub`](../apps/hub) | Yes, but not online yet |
-| `study.qstweb.org/<name>/` | The graphs, sharing one copy of the viewer | No |
+| `qstweb.org` | Landing page, from [`apps/site`](../apps/site) | `make site-deploy` |
+| `qstweb.org/catalog` | [Graphs picked by the maintainer](#catalog) | `make site-deploy` |
+| `graphs.qstweb.org` | [A hub](#hub) that lists every graph in the archive, from [`apps/hub`](../apps/hub) | `make hub-deploy` |
+| `study.qstweb.org/<name>/` | The graphs, sharing one copy of the viewer | A merge in `quest-graphs` |
 
-The commands that it needs are built:
+It uses two commands:
 
 - **`quest build --library`** makes [one website from a folder of graphs](./PUBLIC_ARCHIVE.md#quest-build---library), with a `graphs.json` that lists them. [`library.go`](../packages/bundle/library.go) puts it together.
 - **`quest check --publish`** applies [the archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish), so authors can run the same checks as their pull request.
@@ -56,8 +54,6 @@ pnpm catalog refresh                 # copy the latest details of every graph
 pnpm catalog remove linear-algebra
 ```
 
-**It's empty until the archive is online,** because there is nothing to copy from yet.
-
 Nothing here runs by itself. After a listed graph's title, description or subjects change in the archive:
 
 1. Run `pnpm catalog refresh`.
@@ -75,7 +71,7 @@ Changes to guides and questions need neither.
 
 - **A website runs what its author wrote,** except a library website. HTML in guides and questions isn't removed, so scripts in it can run. Websites in different folders of one address share the browser's storage, so put only graphs you trust on the same one.
 - **Everything in a website is public to anyone with its address.** That includes every image that the graph's text links to inside the graph's folder. Images from other websites stay as links, so those websites can see who reads the graph.
-- **Keep inline scripts out of the viewer.** The theme script is a separate file, so that a host, including the planned archive, can block inline scripts with its headers.
+- **Keep inline scripts out of the viewer.** The theme script is a separate file, so that a host, including the archive, can block inline scripts with its headers.
 
 ## Data contracts
 

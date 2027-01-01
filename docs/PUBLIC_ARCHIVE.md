@@ -147,10 +147,10 @@ Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commi
 
 Each step here is public or can't be undone, so each needs the maintainer's yes.
 
-- [ ] **Release `quest`** with the new commands, because the graphs repository runs a fixed release.
-- [ ] **Create the graphs repository**, with one folder per graph and instructions for authors. Choose its name then.
-- [ ] **Check pull requests.** A pull request may change only one graph's folder. Checks run without secrets, and never through `pull_request_target`.
-- [ ] **Deploy `study.qstweb.org` on merge**, built with `--allow-search`. Its headers block scripts, forms and images from elsewhere, as a second layer if a check misses something. Only `graphs.json` may be read by other websites.
+- [x] **Release `quest`** with the new commands, because the graphs repository runs a fixed release.
+- [x] **Create the graphs repository**, with one folder per graph and instructions for authors. Choose its name then.
+- [x] **Check pull requests.** A pull request may change only one graph's folder. Checks run without secrets, and never through `pull_request_target`.
+- [x] **Deploy `study.qstweb.org` on merge**, built with `--allow-search`. Its headers block scripts, forms and images from elsewhere, as a second layer if a check misses something. Only `graphs.json` may be read by other websites.
 - [ ] **Deploy the hub**, then the catalog with its first picks.
 - [ ] **Shut down the old service:** the Workers, their KV records and the R2 bucket. This deletes the published graphs for good.
 
