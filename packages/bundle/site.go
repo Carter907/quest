@@ -58,11 +58,25 @@ func (b *CompiledBundle) eachSiteFile(opts SiteOptions, write func(name string, 
 		return fmt.Errorf("write .nojekyll: %w", err)
 	}
 
-	err = fs.WalkDir(opts.Viewer, ".", func(name string, entry fs.DirEntry, err error) error {
+	if err := eachViewerFile(opts.Viewer, write); err != nil {
+		return err
+	}
+
+	for _, f := range b.SortedFiles() {
+		if err := write("data/"+f.Path, f.Data); err != nil {
+			return fmt.Errorf("write %s: %w", f.Path, err)
+		}
+	}
+	return nil
+}
+
+// eachViewerFile calls write with every file that the viewer's page loads.
+func eachViewerFile(viewer fs.FS, write func(name string, data []byte) error) error {
+	err := fs.WalkDir(viewer, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || name == "index.html" || name == ".keep" { // .keep is only for building quest
 			return err
 		}
-		data, err := fs.ReadFile(opts.Viewer, name)
+		data, err := fs.ReadFile(viewer, name)
 		if err != nil {
 			return err
 		}
@@ -70,12 +84,6 @@ func (b *CompiledBundle) eachSiteFile(opts SiteOptions, write func(name string, 
 	})
 	if err != nil {
 		return fmt.Errorf("copy viewer: %w", err)
-	}
-
-	for _, f := range b.SortedFiles() {
-		if err := write("data/"+f.Path, f.Data); err != nil {
-			return fmt.Errorf("write %s: %w", f.Path, err)
-		}
 	}
 	return nil
 }

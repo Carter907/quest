@@ -30,14 +30,21 @@ type siteFile struct {
 func (b *CompiledBundle) UpdateFolder(dir string, opts SiteOptions) error {
 	// Make every file first, so that a failure here leaves the folder as it was.
 	var files []siteFile
-	var names []string
 	err := b.eachSiteFile(opts, func(name string, data []byte) error {
 		files = append(files, siteFile{name, data})
-		names = append(names, name)
 		return nil
 	})
 	if err != nil {
 		return err
+	}
+	return updateFolder(dir, files)
+}
+
+// updateFolder makes a folder hold files, as UpdateFolder describes. One record lists them all.
+func updateFolder(dir string, files []siteFile) error {
+	names := make([]string, len(files))
+	for i, f := range files {
+		names[i] = f.name
 	}
 
 	if err := os.MkdirAll(dir, 0o755); err != nil {

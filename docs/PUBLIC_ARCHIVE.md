@@ -119,7 +119,7 @@ Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commi
 - [x] **Update `qst` here**, once that commit is pushed.
 - [x] **Add plain HTML to `packages/qst-ui/src/markdown.ts`.** One setting, off by default, covers every place that renders Markdown. It shows HTML as typed, hides comments, and allows only web and email links. A comment followed by a tag must hide only the comment. Escape the text shown when math can't be rendered, which isn't escaped today.
 - [x] **Let graphs share a viewer.** Find the MathLive fonts beside the viewer's own files, not the graph's page. Turn on plain HTML when the page asks for it.
-- [ ] **Write library sites in `packages/bundle/`.** Split the file updating in `folder.go` from the list of files, so that one record covers all the graphs.
+- [x] **Write library sites in `packages/bundle/`.** Split the file updating in `folder.go` from the list of files, so that one record covers all the graphs.
 - [ ] **Add `quest build --library`**, with docs.
 - [ ] **Add `quest check --publish`** in a new `apps/local/internal/publish/`, with docs.
 

@@ -195,6 +195,8 @@ type CompileOptions struct {
 	Now func() time.Time
 	// IncludeMaterial reports whether to include a course file, by its Material.Path. Nil includes them all.
 	IncludeMaterial func(path string) bool
+	// NoMaterials leaves out every course file without looking for them, so missing ones give no warnings.
+	NoMaterials bool
 }
 
 // Compile reads a qst workspace directory and builds a deterministic split-JSON CompiledBundle.
@@ -367,6 +369,10 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 			}
 			for mi := range c.Units[ui].Materials {
 				m := &c.Units[ui].Materials[mi]
+				if opts.NoMaterials {
+					m.Exists, m.DataPath = false, ""
+					continue
+				}
 				material, dataPath, warn := bundleCurriculumMaterial(absRoot, m.Path, opts.IncludeMaterial, files)
 				if warn != "" {
 					media.warnings = append(media.warnings, warn)
