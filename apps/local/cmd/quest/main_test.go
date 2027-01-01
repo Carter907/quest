@@ -75,6 +75,7 @@ func TestBadCommands(t *testing.T) {
 		{[]string{"nope"}, "unknown command"},
 		{[]string{"check", t.TempDir()}, "isn't a graph"},
 		{[]string{"check", "a", "b"}, "needs one graph folder"},
+		{[]string{"check", "a", "--publish", "b"}, "needs one graph folder"},
 		{[]string{"build", t.TempDir()}, "isn't a graph"},
 		{[]string{"build", "a", "b"}, "needs one graph folder"},
 		{[]string{"build", "a", "--out", ""}, "--out needs a folder"},
@@ -173,6 +174,33 @@ func TestCheck(t *testing.T) {
 			if (err != nil) != tt.fails || string(out) != tt.want {
 				t.Errorf("quest check with guide %s: err %v, output %q", tt.guide, err, out)
 			}
+		}
+	}
+}
+
+func TestCheckPublish(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "demo")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{
+		"manifest.yaml": "title: Demo\nscopes: [concept]\n",
+		"Loops.md":      "---\nscope: concept\n---\n# Loops\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if out, err := questCommand(t, "check", dir).Output(); err != nil || string(out) != "0 errors, 0 warnings\n" {
+		t.Errorf("quest check: err %v, output %q", err, out)
+	}
+	// The flag can come before or after the folder.
+	for _, args := range [][]string{{"check", "--publish", dir}, {"check", dir, "--publish"}} {
+		out, err := questCommand(t, args...).Output()
+		if err == nil || !strings.HasPrefix(string(out), "error: the manifest has no authors\n") ||
+			!strings.HasSuffix(string(out), "2 errors, 2 warnings\n") {
+			t.Errorf("quest %v: err %v, output %q", args, err, out)
 		}
 	}
 }

@@ -39,6 +39,7 @@ var publishedImageExtensions = map[string]bool{
 type mediaCollector struct {
 	workspaceRoot string
 	files         map[string][]byte // bundle-relative path (e.g. "media/images/fig1.png") -> bytes
+	images        map[string]string // the same images, as CompiledBundle.Images lists them
 	warnings      []string
 }
 
@@ -46,6 +47,7 @@ func newMediaCollector(workspaceRoot string) *mediaCollector {
 	return &mediaCollector{
 		workspaceRoot: workspaceRoot,
 		files:         make(map[string][]byte),
+		images:        make(map[string]string),
 	}
 }
 
@@ -124,6 +126,11 @@ func (mc *mediaCollector) collect(target string, sourceDir string, where string)
 		return "", false
 	}
 
+	imagePath := filepath.ToSlash(relToRoot)
+	if _, seen := mc.images[imagePath]; !seen {
+		mc.images[imagePath] = ""
+	}
+
 	// The lexical check above does not see symlinks, so repeat it on the resolved paths.
 	targetReal, err := filepath.EvalSymlinks(candidate)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -161,7 +168,7 @@ func (mc *mediaCollector) collect(target string, sourceDir string, where string)
 		}
 	}
 
-	bundleRel := "media/" + visiblePath(filepath.ToSlash(relToRoot))
+	bundleRel := "media/" + visiblePath(imagePath)
 	if _, exists := mc.files[bundleRel]; !exists {
 		data, err := os.ReadFile(targetReal)
 		if err != nil {
@@ -169,6 +176,7 @@ func (mc *mediaCollector) collect(target string, sourceDir string, where string)
 			return "", false
 		}
 		mc.files[bundleRel] = data
+		mc.images[imagePath] = bundleRel
 	}
 	return "/data/" + encodePathSegments(bundleRel) + suffix, true
 }
@@ -191,7 +199,7 @@ func replaceOutsideCode(text string, re *regexp.Regexp, replace func(sub []strin
 	if matches == nil {
 		return text
 	}
-	code := codeRanges(text)
+	code := CodeRanges(text)
 	var out strings.Builder
 	last := 0
 	for _, m := range matches {
@@ -210,8 +218,8 @@ func replaceOutsideCode(text string, re *regexp.Regexp, replace func(sub []strin
 	return out.String()
 }
 
-// codeRanges finds the fenced code blocks and code spans in a Markdown text, as pairs of start and end offsets.
-func codeRanges(text string) [][2]int {
+// CodeRanges finds the fenced code blocks and code spans in a Markdown text, as pairs of start and end offsets.
+func CodeRanges(text string) [][2]int {
 	var ranges [][2]int
 	fence, fenceStart := "", 0
 	paragraph := 0 // where the text since the last blank line or code block starts

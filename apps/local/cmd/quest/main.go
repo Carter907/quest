@@ -19,6 +19,7 @@ import (
 	"github.com/Carter907/quest/apps/local/frontend"
 	"github.com/Carter907/quest/apps/local/internal/library"
 	"github.com/Carter907/quest/apps/local/internal/mcpserver"
+	"github.com/Carter907/quest/apps/local/internal/publish"
 	"github.com/Carter907/quest/apps/local/internal/webserver"
 	webviewer "github.com/Carter907/quest/apps/web-viewer"
 
@@ -28,7 +29,8 @@ import (
 const usage = `quest works with a library of Quest graphs on this computer.
 
 Usage:
-  quest check [graph]   Find problems in a graph's guides, links, questions, quizzes and curriculums
+  quest check [graph] [--publish]
+                        Find problems in a graph's guides, links, questions, quizzes and curriculums
   quest build [graph] [--out public] [--include <course file>]... [--allow-search]
                         Make the website that Share makes, in a folder
   quest mcp <library>   Let Claude work with the library, over standard input and output
@@ -37,7 +39,8 @@ Usage:
   quest version         Print the version
 
 <graph> is one graph's folder, and is the current folder if you leave it out. "quest check" exits with 1 if it
-finds errors. It can't tell whether an answer is right.
+finds errors. It can't tell whether an answer is right. With --publish, it also checks the rules of the public
+archive, such as authors, a license, sizes and safe images.
 
 "quest build" makes nothing if the graph has errors. Building again updates the folder, and leaves files you added
 alone. Course files are left out unless you name them with --include, by their paths in the graph's folder. Only
@@ -82,25 +85,31 @@ func run(args []string) error {
 	}
 }
 
-// runCheck prints what the check_graph tool reports.
+// runCheck prints what the check_graph tool reports, and with --publish also what the public archive's rules find.
 func runCheck(args []string) error {
 	flags := flag.NewFlagSet("check", flag.ContinueOnError)
 	flags.Usage = func() { fmt.Fprint(os.Stderr, usage) }
-	if err := flags.Parse(args); errors.Is(err, flag.ErrHelp) {
+	forArchive := flags.Bool("publish", false, "also check the public archive's rules")
+	folders, err := parseFolders(flags, args)
+	if errors.Is(err, flag.ErrHelp) {
 		return nil
 	} else if err != nil {
 		return err
 	}
 	dir := "."
-	if flags.NArg() == 1 {
-		dir = flags.Arg(0)
-	} else if flags.NArg() > 1 {
+	if len(folders) == 1 {
+		dir = folders[0]
+	} else if len(folders) > 1 {
 		return errors.New("quest check needs one graph folder")
 	}
 	if !graph.IsGraph(dir) {
 		return notGraph(dir)
 	}
-	res, err := workspace.Check(dir)
+	check := workspace.Check
+	if *forArchive {
+		check = publish.Check
+	}
+	res, err := check(dir)
 	if err != nil {
 		return err
 	}

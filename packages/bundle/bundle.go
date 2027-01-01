@@ -164,6 +164,7 @@ type CompiledFile struct {
 type CompiledBundle struct {
 	Manifest  Manifest
 	Files     map[string]CompiledFile // keyed by CompiledFile.Path
+	Images    map[string]string       // the path in Files of each image, or "" if it was left out, by its path in the graph's folder
 	Materials []Material              // every usable course file that a curriculum lists, even if left out
 	Warnings  []string
 }
@@ -472,6 +473,7 @@ func Compile(workspaceDir string, opts CompileOptions) (*CompiledBundle, error) 
 	return &CompiledBundle{
 		Manifest:  manifest,
 		Files:     files,
+		Images:    media.images,
 		Materials: materials,
 		Warnings:  media.warnings,
 	}, nil

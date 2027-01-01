@@ -29,7 +29,7 @@
 One new Go program, `quest`, has four commands. All use the engine in the [`qst`](https://github.com/Carter907/qst) repository:
 
 - **`quest mcp`** is started by Claude Code or Claude Desktop.
-- **`quest check [graph]`** runs the same checks as the server from a terminal.
+- **`quest check [graph]`** runs the same checks as the server from a terminal. With `--publish`, it also checks [the public archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish).
 - **`quest build [graph]`** makes the website that Share makes, in a folder. Building again removes only the files that it made before, which `.quest-build.json` in that folder lists. It refuses a folder that has files but no such list.
 - **`quest serve [library]`** serves the browser app and its API, and sends file changes to the page as they happen. Edit mode lists the same problems as `quest check`, and refuses questions and curriculums that the MCP server would refuse.
 

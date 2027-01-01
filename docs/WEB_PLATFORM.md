@@ -32,8 +32,9 @@ Authors will send graphs as pull requests to a public repository. After checks a
 These parts aren't built either:
 
 - **`quest build --library`** will make one website from a folder of graphs, with a `graphs.json` that lists them.
-- **`quest check --publish`** will apply the archive's rules, so authors run the same checks as their pull request.
 - **HTML in guides and questions will show as typed** on library websites. All the graphs there share one address, so a script in one could change readers' progress in another.
+
+`quest check --publish` already applies [the archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish), so authors can run the same checks as their pull request.
 
 ## Catalog
 

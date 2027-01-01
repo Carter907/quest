@@ -1,6 +1,6 @@
 # Plan: public archive of graphs
 
-- **Status:** design agreed 2026-12-31. Nothing is built yet.
+- **Status:** design agreed 2026-12-31. The ticked [steps](#steps) are built.
 - **Goal:** replace the upload service with a public archive. Authors send graphs as GitHub pull requests, and readers find them on a hub that looks like the landing page.
 
 ## How it fits together
@@ -78,7 +78,11 @@ site/
 
 ## `quest check --publish`
 
-It runs the ordinary checks, then these.
+```bash
+quest check --publish linear-algebra
+```
+
+It runs the ordinary checks, then these. It only reads, and exits with 1 if it finds errors.
 
 **Errors:**
 
@@ -97,6 +101,15 @@ It runs the ordinary checks, then these.
 - Fewer than five guides, no questions, or guides with no links between them
 - HTML images, which library sites show as text
 - A folder name that can't be an address. `quest build --library` refuses it.
+
+**Details:**
+
+- **Part of the graph** means the manifest, guides, questions, quizzes, curriculums, and the images that they show.
+- **Course files** aren't part of it, so they don't count towards the sizes. Those that exist get the warning about other files, because they would be public.
+- **Sizes** count a megabyte as a million bytes.
+- **Ignored files:** it doesn't read `.gitignore`, because `quest` can't run Git. It also warns about files that Git would leave out.
+- **Images in code samples** don't count, but those in Mermaid diagrams do. If it isn't clear whether something is a code sample, the image counts.
+- **An SVG's DOCTYPE** can't have definitions, because they can hide scripts.
 
 ## Steps
 
@@ -121,7 +134,7 @@ Each commit also updates the Makefile, CI, `AGENTS.md`, the README and the commi
 - [x] **Let graphs share a viewer.** Find the MathLive fonts beside the viewer's own files, not the graph's page. Turn on plain HTML when the page asks for it.
 - [x] **Write library sites in `packages/bundle/`.** Split the file updating in `folder.go` from the list of files, so that one record covers all the graphs.
 - [ ] **Add `quest build --library`**, with docs.
-- [ ] **Add `quest check --publish`** in a new `apps/local/internal/publish/`, with docs.
+- [x] **Add `quest check --publish`** in a new `apps/local/internal/publish/`, with docs.
 
 ### 3. Build the hub
 

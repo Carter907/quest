@@ -20,6 +20,11 @@ const LibrarySchemaVersion = 1
 // Matches the folder names that can be addresses. None can clash with _viewer or graphs.json.
 var graphAddressRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
+// IsGraphAddress reports whether a graph's folder can have this name in a library, where it is also the graph's address.
+func IsGraphAddress(name string) bool {
+	return graphAddressRe.MatchString(name)
+}
+
 // CompiledLibrary holds every graph of a library, ready to become one website.
 type CompiledLibrary struct {
 	Graphs []LibraryGraph // sorted by name
@@ -98,7 +103,7 @@ func compileLibraryGraph(root, name string) (LibraryGraph, []string) {
 	if !graph.IsGraph(dir) {
 		return LibraryGraph{}, []string{"isn't a graph, because it has no manifest.yaml"}
 	}
-	if !graphAddressRe.MatchString(name) {
+	if !IsGraphAddress(name) {
 		return LibraryGraph{}, []string{"can't be an address: use lowercase letters, numbers and single hyphens, such as linear-algebra"}
 	}
 	// Check links before reading any file, because even an error about a file could show what is in it.

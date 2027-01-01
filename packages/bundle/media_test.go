@@ -1,6 +1,7 @@
 package bundle
 
 import (
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -151,6 +152,28 @@ func TestRewriteMarkdownMedia(t *testing.T) {
 }
 
 // An image link must not publish a reader's notes, or any other file that isn't a picture.
+func TestCompileListsImages(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "manifest.yaml"), "title: Images\nscopes: [definition]\n")
+	writeFile(t, filepath.Join(root, ".art", "a b.png"), "A")
+	writeFile(t, filepath.Join(root, "notes.txt"), "B")
+	writeFile(t, filepath.Join(root, "unused.png"), "C")
+	writeFile(t, filepath.Join(root, "guides", "intro.md"), "---\nscope: definition\n---\n# Intro\n\n"+
+		"![x](../.art/a%20b.png) ![x](../notes.txt) ![x](gone.png) ![x](../../out.png) ![x](https://example.com/x.png)\n")
+
+	compiled, err := Compile(root, CompileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{".art/a b.png": "media/_.art/a b.png", "notes.txt": "", "guides/gone.png": ""}
+	if !maps.Equal(compiled.Images, want) {
+		t.Errorf("got %q, want %q", compiled.Images, want)
+	}
+	if file := compiled.Files[compiled.Images[".art/a b.png"]]; string(file.Data) != "A" {
+		t.Errorf("the image's file has %q", file.Data)
+	}
+}
+
 func TestCompileLeavesOutFilesThatAreNotImages(t *testing.T) {
 	const secret = "SECRET-NOTES"
 	root := t.TempDir()
