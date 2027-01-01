@@ -25,7 +25,7 @@ Authors will send graphs as pull requests to a public repository. After checks a
 | Address | What it is | Built? |
 |---|---|---|
 | `qstweb.org` | Landing page, from [`apps/site`](../apps/site) | Yes |
-| `qstweb.org/catalog` | Graphs picked by the maintainer | Yes, as a [list of websites on any host](#catalog). It will list only graphs from the archive. |
+| `qstweb.org/catalog` | Graphs picked by the maintainer | Yes, but [empty until the archive is online](#catalog) |
 | `graphs.qstweb.org` | [A hub](#hub) that lists every graph in the archive, from [`apps/hub`](../apps/hub) | Yes, but not online yet |
 | `study.qstweb.org/<name>/` | The graphs, sharing one copy of the viewer | No |
 
@@ -48,29 +48,28 @@ The hub lists every graph in the archive by subject. When it opens, it reads `ht
 
 ## Catalog
 
-[`catalog.json`](../apps/site/catalog.json) lists graphs that the maintainer picked for `qstweb.org`, on any host. `pnpm catalog` changes it by copying each graph's title, description and subjects from the `data/manifest.json` on its website.
+[`catalog.json`](../apps/site/catalog.json) lists graphs that the maintainer picked from the archive for `qstweb.org`. `pnpm catalog` changes it by copying each graph's title, description and subjects from `https://study.qstweb.org/graphs.json`. A graph is named by its folder in the archive.
 
 ```bash
-pnpm catalog add https://example.com/calculus/   # list a graph
-pnpm catalog refresh                             # copy the latest details of every graph
-pnpm catalog remove https://example.com/calculus/
+pnpm catalog add linear-algebra      # list a graph
+pnpm catalog refresh                 # copy the latest details of every graph
+pnpm catalog remove linear-algebra
 ```
 
-Nothing here runs by itself. After changing a listed graph's title, description or subjects:
+**It's empty until the archive is online,** because there is nothing to copy from yet.
 
-1. Make the website again, and upload it to the same address.
-2. Run `pnpm catalog refresh`. If it says `No change`, the host may still be serving the old files, so wait and run it again.
-3. Commit `catalog.json`, then run `make site-deploy`. Pushing doesn't deploy the site.
+Nothing here runs by itself. After a listed graph's title, description or subjects change in the archive:
 
-Changes to guides and questions need only the first step.
+1. Run `pnpm catalog refresh`.
+2. Commit `catalog.json`, then run `make site-deploy`. Pushing doesn't deploy the site.
 
-- **Only graphs with subjects can be listed.** Add them in the graph's settings, then upload the website again first.
+Changes to guides and questions need neither.
+
+- **Only graphs with subjects can be listed.** The hub puts the others under Other, but the catalog has no such heading.
 - **Use the same subject names in every graph.** Each name gets its own heading, and only differences in case are ignored, so "Math" and "Mathematics" would be two. `pnpm catalog` points out new headings and lists the ones already there.
-- **Listing a graph gives its address away for good.** Removing it from the catalog doesn't take the website down or make its address secret again.
-- **Take a graph off the catalog before you take its website down.** No check looks for dead links, but `pnpm catalog refresh` reports a graph that it can't read, and keeps it listed.
-- **Other websites aren't trusted.** [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, and pages must show them as plain text.
+- **Take a graph off the catalog before it leaves the archive.** No check looks for dead links, but `pnpm catalog refresh` reports a graph that isn't in the archive, and keeps it listed.
+- **The archive's list isn't trusted.** Its text comes from many authors. [`catalog.ts`](../apps/site/src/catalog.ts) checks every value, links come only from folder names, and pages must show the values as plain text.
 - **The list is part of the built page.** [`catalogHtml.ts`](../apps/site/src/catalogHtml.ts) writes it into `qstweb.org/catalog` when the site is built. A graph appears under each of its subjects.
-- **Search engines can find the catalog page,** and follow its links to every listed graph. Each website still asks them not to list it, unless its author allowed that.
 
 ## Privacy and safety
 
@@ -80,18 +79,17 @@ Changes to guides and questions need only the first step.
 
 ## Data contracts
 
-Published websites keep the viewer and data they were made with, but readers' browsers and the catalog carry over to newer code. A change can pass every test here and still lose a reader's progress or break the catalog.
+Published websites keep the viewer and data they were made with, but readers' browsers carry over to newer code, and the hub and catalog are deployed apart from the graphs. A change can pass every test here and still lose a reader's progress or break the hub.
 
 | Contract | Defined in | Must match |
 |---|---|---|
-| Website data files and `manifest.json` | [`bundle.go`](../packages/bundle/bundle.go) | [`models.ts`](../packages/qst-ui/src/models.ts), and [`catalog.ts`](../apps/site/src/catalog.ts) for the title, description and subjects |
-| `graphs.json` | [`library.go`](../packages/bundle/library.go) | [`library.ts`](../apps/hub/src/library.ts), which refuses another `schema_version` |
+| Website data files and `manifest.json` | [`bundle.go`](../packages/bundle/bundle.go) | [`models.ts`](../packages/qst-ui/src/models.ts) |
+| `graphs.json` | [`library.go`](../packages/bundle/library.go) | [`library.ts`](../apps/hub/src/library.ts) in the hub and [`catalog.ts`](../apps/site/src/catalog.ts) in the site, which refuse another `schema_version` |
 | Saved reader progress | [`storage.ts`](../packages/qst-ui/src/storage.ts) | Progress already in readers' browsers, and backups that readers exported |
 | Readers' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in readers' browsers, and [`journal.go`](https://github.com/Carter907/qst/blob/main/engine/journal/journal.go) in `qst`, because backups from the local app use the same format |
 
 - **Keep shared websites updatable.** Their readers' progress is saved under names from `progressKey()` in `storage.ts`, so a new version must still find it.
-- **Don't rename or move the catalog's fields.** It reads `manifest.json` from websites made by older and newer versions of `quest`.
-- **Only add fields to `graphs.json`,** because the hub will be deployed separately from the graphs.
+- **Only add fields to `graphs.json`,** because the hub and catalog will be deployed separately from the graphs.
 - **Never publish local details.** The bundle structs leave out the graph's location on disk, raw source and modified times. They also nest shared engine types such as `QuizItemDTO`, so a field added there is published too.
 - **Keep the release hash repeatable.** `release_hash` in `manifest.json` must be the same for the same content, so leave timestamps and random values out of it.
 - **Compile strictly.** `Compile` uses `LoadFullStrict` and refuses source files that link outside the graph. The local app loads tolerantly because the author is still editing.
