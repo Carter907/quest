@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7" fill="#16181b" stroke="#2a2e35" stroke-width="1.5" />
+
+  <!-- Two linked guides leading to the star -->
+  <path d="M20.2 12 L7.4 17.4 L16.8 25 Z" stroke="#858e9c" stroke-width="2.4" stroke-linejoin="round" />
+  <g fill="#858e9c">
+    <rect x="4.1" y="14.1" width="6.6" height="6.6" rx="1.6" />
+    <rect x="13.5" y="21.7" width="6.6" height="6.6" rx="1.6" />
+  </g>
+
+  <!-- Gold star: the goal -->
+  <polygon points="20.2,3.2 23.1,9.1 29,12 23.1,14.9 20.2,20.8 17.3,14.9 11.4,12 17.3,9.1" fill="#d8c04a" />
+  <g fill="#a88f1c">
+    <polygon points="20.2,12 20.2,3.2 23.1,9.1" />
+    <polygon points="20.2,12 29,12 23.1,14.9" />
+    <polygon points="20.2,12 20.2,20.8 17.3,14.9" />
+    <polygon points="20.2,12 11.4,12 17.3,9.1" />
+  </g>
+</svg>

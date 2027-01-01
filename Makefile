@@ -1,6 +1,7 @@
 .PHONY: check test test-ts test-go build build-ts build-local build-quest sync-brand check-brand \
 	sync-segments check-segments \
-	viewer-dev local-dev site-dev site-preview site-deploy
+	viewer-dev local-dev site-dev site-preview site-deploy \
+	hub-dev hub-preview hub-deploy
 
 check: check-brand check-segments
 	pnpm check
@@ -54,3 +55,12 @@ site-preview:
 
 site-deploy:
 	pnpm deploy:site
+
+hub-dev:
+	pnpm dev:hub
+
+hub-preview:
+	pnpm --filter @qst/hub preview:worker
+
+hub-deploy:
+	pnpm deploy:hub
