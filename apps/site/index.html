@@ -94,11 +94,11 @@
         </a>
 
         <nav aria-label="Primary" class="hidden items-center gap-1 md:flex">
-          <a href="#preview" class="btn btn-ghost">
+          <a href="#preview" class="btn btn-ghost max-lg:hidden">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-interface" /></svg>
             <span>Preview</span>
           </a>
-          <a href="#overview" class="btn btn-ghost">
+          <a href="#overview" class="btn btn-ghost max-lg:hidden">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-layers" /></svg>
             <span>How It Works</span>
           </a>
@@ -109,6 +109,10 @@
           <a href="/catalog" class="btn btn-ghost">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-library" /></svg>
             <span>Catalog</span>
+          </a>
+          <a href="https://graphs.qstweb.org/" class="btn btn-ghost">
+            <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-layers" /></svg>
+            <span>All Graphs</span>
           </a>
         </nav>
 
@@ -858,6 +862,10 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
                 Anyone with the link can read and practice, with no account or download. Your own progress and notes
                 are never included.
               </p>
+              <p class="mt-2 text-sm leading-relaxed text-muted">
+                To see what others have shared,
+                <a href="https://graphs.qstweb.org/" class="text-body underline decoration-border underline-offset-[3px] hover:text-main">browse all graphs</a>.
+              </p>
             </div>
           </div>
 
@@ -1040,6 +1048,7 @@ derivative of <span class="tok-ent">$f(g(x))$</span> is:
         <p>Quest is free and open source, under the AGPLv3.</p>
         <div class="flex items-center gap-5 text-muted">
           <a href="/catalog" class="transition hover:text-main">Catalog</a>
+          <a href="https://graphs.qstweb.org/" class="transition hover:text-main">All Graphs</a>
           <a
             href="https://github.com/Carter907/quest"
             target="_blank"

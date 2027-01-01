@@ -76,11 +76,11 @@
         </a>
 
         <nav aria-label="Primary" class="hidden items-center gap-1 md:flex">
-          <a href="/#preview" class="btn btn-ghost">
+          <a href="/#preview" class="btn btn-ghost max-lg:hidden">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-interface" /></svg>
             <span>Preview</span>
           </a>
-          <a href="/#overview" class="btn btn-ghost">
+          <a href="/#overview" class="btn btn-ghost max-lg:hidden">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-layers" /></svg>
             <span>How It Works</span>
           </a>
@@ -91,6 +91,10 @@
           <a href="/catalog" aria-current="page" class="btn btn-ghost text-main">
             <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-library" /></svg>
             <span>Catalog</span>
+          </a>
+          <a href="https://graphs.qstweb.org/" class="btn btn-ghost">
+            <svg class="icon icon-sm opacity-75" aria-hidden="true"><use href="#icon-layers" /></svg>
+            <span>All Graphs</span>
           </a>
         </nav>
 
@@ -131,8 +135,9 @@
     <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-16 sm:px-6 sm:py-20">
       <h1 class="font-editorial text-3xl font-bold tracking-tight text-main sm:text-4xl">Catalog</h1>
       <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-        Knowledge graphs to read and practice with, grouped by subject. Each one opens as its own website, with no
-        account or download.
+        A short list of knowledge graphs to start with, grouped by subject. Each one opens as its own website, with no
+        account or download. To see the rest, browse
+        <a href="https://graphs.qstweb.org/" class="text-body underline decoration-border underline-offset-[3px] hover:text-main">all graphs</a>.
       </p>
 
       <!-- vite.config.ts fills this in from catalog.json -->
@@ -145,6 +150,7 @@
         <p>Quest is free and open source, under the AGPLv3.</p>
         <div class="flex items-center gap-5 text-muted">
           <a href="/catalog" aria-current="page" class="transition hover:text-main">Catalog</a>
+          <a href="https://graphs.qstweb.org/" class="transition hover:text-main">All Graphs</a>
           <a
             href="https://github.com/Carter907/quest"
             target="_blank"
