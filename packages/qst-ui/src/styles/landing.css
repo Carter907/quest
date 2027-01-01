@@ -1,0 +1,176 @@
+/* What the landing site and the graph hub share, on top of tokens.css and primitives.css. */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-primary);
+    color: var(--color-main);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-primary);
+    color: var(--color-main);
+  }
+
+  code, pre {
+    font-family: var(--font-mono);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-border-focus);
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Hero CTA size modifier matching Editorial Scholar primitives */
+.btn-lg {
+  height: 38px;
+  padding: 0 14px;
+  gap: 7px;
+  font-size: 13.5px;
+}
+
+.btn-icon {
+  width: 30px;
+  padding: 0;
+}
+
+/* Unified @qst/ui outline icon grammar */
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-sm {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-md {
+  width: 20px;
+  height: 20px;
+}
+
+/* Theme toggle icon visibility */
+.icon-sun {
+  display: inline-block;
+}
+.icon-moon {
+  display: none;
+}
+:root[data-theme="light"] .icon-sun {
+  display: none;
+}
+:root[data-theme="light"] .icon-moon {
+  display: inline-block;
+}
+
+/* =========================================================================
+ * Painted Landscape Artwork
+ * Flat gray shapes with a few bold spots of color. Only paintings use these
+ * colors, so they live here and not in the shared tokens.
+ * ========================================================================= */
+.landscape {
+  --art-sky: #24282d;
+  --art-halo: #46433e;
+  --art-dot: #a3a9b1;
+  --art-far: #3b424a;
+  --art-mid: #3a4149;
+  --art-hill: #454c55;
+  --art-near: #15171a;
+  --art-path: #a9afb8;
+  --art-star: #d6b93a;
+  --art-red: #c4452f;
+  --art-green: #3f7d55;
+  --art-blue: #4a7196;
+  --art-shadow: #33383f;
+  --art-tree-mid: #30363d;
+  --art-tree-front: #1a1d20;
+  --art-trunk: #141619;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  background: var(--art-sky);
+}
+
+:root[data-theme="light"] .landscape {
+  --art-sky: #e5e7ea;
+  --art-halo: #f5efdc;
+  --art-dot: #ffffff;
+  --art-far: #ced3d9;
+  --art-mid: #ced3d9;
+  --art-hill: #b9bfc7;
+  --art-near: #8d959f;
+  --art-path: #f4f2ea;
+  --art-star: #cfae2c;
+  --art-shadow: #a3aab3;
+  --art-tree-mid: #9fa8b2;
+  --art-tree-front: #737d89;
+  --art-trunk: #6a737e;
+}
+
+.art-halo { fill: var(--art-halo); }
+.art-dot { fill: var(--art-dot); }
+.art-far { fill: var(--art-far); }
+.art-mid { fill: var(--art-mid); }
+.art-hill { fill: var(--art-hill); }
+.art-near { fill: var(--art-near); }
+.art-path { fill: var(--art-path); }
+.art-star { fill: var(--art-star); }
+.art-red { fill: var(--art-red); }
+.art-green { fill: var(--art-green); }
+.art-blue { fill: var(--art-blue); }
+.art-shadow { fill: var(--art-shadow); }
+.art-tree-mid { fill: var(--art-tree-mid); }
+.art-tree-front { fill: var(--art-tree-front); }
+.art-trunk { fill: var(--art-trunk); }
+
+/* Paper texture: fine speckle, then soft uneven patches of paint */
+.landscape::before,
+.landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  mix-blend-mode: soft-light;
+}
+
+.landscape::before {
+  opacity: 0.18;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.landscape::after {
+  opacity: 0.26;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .03' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+}
