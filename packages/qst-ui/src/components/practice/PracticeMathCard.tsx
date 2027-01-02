@@ -164,9 +164,9 @@ const PracticeMathCard = observer(function PracticeMathCard({
                   <span key={`${exp}-${idx}`} className="inline-flex items-center gap-1.5">
                     {idx > 0 && <span className="text-[10px] text-dim">or</span>}
                     <span
-                      className="qst-inline-md"
+                      className="qst-inline-md text-[13px]"
                       dangerouslySetInnerHTML={{
-                        __html: renderMarkdownWithLatex(`$${exp}$`, true)
+                        __html: renderMarkdownWithLatex(`$\\displaystyle ${exp}$`, true)
                       }}
                     />
                   </span>

@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { useQstStore } from '../../backend';
-import { segmentLabel } from '../../stores/segments';
+import { readerSegmentLabel } from '../../stores/segments';
 import MarkdownView from '../shared/MarkdownView';
 import PracticeChoiceCard from './PracticeChoiceCard';
 import PracticeBlankCard from './PracticeBlankCard';
@@ -380,11 +380,11 @@ const PracticeRunner = observer(function PracticeRunner() {
             ) : (card.segment || card.guide_id) ? (
               <button
                 type="button"
-                className="ml-auto bg-transparent border border-border rounded-[3px] px-1.5 py-0.5 text-[9.5px] font-medium font-mono text-dim cursor-pointer transition-all duration-100 whitespace-nowrap hover:border-border-focus hover:text-main hover:bg-card"
+                className="ml-auto min-w-0 max-w-full truncate bg-transparent border border-border rounded-[3px] px-1.5 py-0.5 text-[9.5px] font-medium font-mono text-dim cursor-pointer transition-all duration-100 hover:border-border-focus hover:text-main hover:bg-card"
                 onClick={() => void studio.practice.syncPracticeCardAnchor(true)}
                 title="Focus anchored lines in the Guide Viewer"
               >
-                {card.segment ? segmentLabel(card.segment, 'Lines ') : 'Show Source'}
+                {card.segment ? readerSegmentLabel(card.segment, 'Lines ') : 'Show Source'}
               </button>
             ) : null}
           </div>
@@ -635,7 +635,7 @@ const PracticeRunner = observer(function PracticeRunner() {
                   type="button"
                   className="w-full text-left bg-card border border-border rounded px-2 py-1.5 flex flex-col gap-0.5 cursor-pointer text-inherit transition-colors duration-100 hover:border-border-focus hover:bg-card-hover"
                   onClick={() => void studio.practice.jumpToPracticeCardSource(item)}
-                  title={`Open ${item.guide_id} ${item.segment ? `(${segmentLabel(item.segment, 'Lines ')})` : ''} in reader`}
+                  title={`Open ${item.guide_id} ${item.segment ? `(${readerSegmentLabel(item.segment, 'Lines ')})` : ''} in reader`}
                 >
                   <div className="flex justify-between items-center gap-1.5">
                     <span className="text-[11px] font-medium text-main whitespace-nowrap overflow-hidden text-ellipsis">
@@ -643,7 +643,7 @@ const PracticeRunner = observer(function PracticeRunner() {
                     </span>
                     {item.segment && (
                       <span className="text-[9px] text-dim font-mono shrink-0">
-                        {segmentLabel(item.segment, 'L')}
+                        {readerSegmentLabel(item.segment, 'L')}
                       </span>
                     )}
                   </div>

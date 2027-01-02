@@ -314,6 +314,17 @@ export function segmentLabel(segment: string | null | undefined, linePrefix: str
   return /(^|,)\s*[#@]/.test(s) ? s : `${linePrefix}${s}`;
 }
 
+/** Labels a stored segment for readers, who don't need the selector's syntax: `Limits`, not `## Limits`. */
+export function readerSegmentLabel(segment: string | null | undefined, linePrefix: string): string {
+  return segmentLabel(segment, linePrefix)
+    .split(',')
+    .map((part) => {
+      const label = part.trim();
+      return label.startsWith('#') ? stripClosingHashes(label.replace(/^#+/, '')) : label;
+    })
+    .join(', ');
+}
+
 /** Describes what a segment resolves to while it is being typed. */
 export function describeSegment(
   fileBody: string,
