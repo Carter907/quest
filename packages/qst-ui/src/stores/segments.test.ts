@@ -8,6 +8,7 @@ import {
   normalizeRanges,
   parseLinesParam,
   resolveSegment,
+  readerSegmentLabel,
   segmentLabel,
   segmentToRanges,
   toFileBody
@@ -73,6 +74,12 @@ describe('segment helpers', () => {
     expect(segmentLabel('4, ## Limits', 'L')).toBe('4, ## Limits');
     expect(segmentLabel('@limits', 'L')).toBe('@limits');
     expect(segmentLabel('ALL', 'L')).toBe('Whole guide');
+  });
+
+  it('leaves heading syntax out of labels for readers', () => {
+    expect(readerSegmentLabel('## Finding Delta, ### C# ##', 'L')).toBe('Finding Delta, C#');
+    expect(readerSegmentLabel('4-8,12', 'Lines ')).toBe('Lines 4-8, 12');
+    expect(readerSegmentLabel('', 'L')).toBe('Whole guide');
   });
 
   it('describes a segment as it is typed', () => {

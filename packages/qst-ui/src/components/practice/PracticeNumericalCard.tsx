@@ -98,7 +98,7 @@ const PracticeNumericalCard = observer(function PracticeNumericalCard({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-1.5">
-        <span className="field-label [&_code]:font-mono [&_code]:text-[10px] [&_code]:bg-surface [&_code]:px-[3px] [&_code]:rounded-[2px]">
+        <span className="field-label [&_code]:normal-case [&_code]:tracking-normal [&_code]:text-muted">
           {useMathLive ? (
             'Enter a numerical expression using the math editor:'
           ) : (
@@ -204,7 +204,7 @@ const PracticeNumericalCard = observer(function PracticeNumericalCard({
               <span className="text-dim font-semibold uppercase text-[9px] tracking-[0.4px]">
                 Expected:
               </span>
-              <span className="qst-inline-md">
+              <span className="qst-inline-md text-[13px]">
                 {expected.primaryIsMarkdown ? (
                   <span
                     dangerouslySetInnerHTML={{

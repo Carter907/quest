@@ -293,9 +293,9 @@ const PracticeBlankCard = observer(function PracticeBlankCard({
                     <span key={`${exp}-${idx}`} className="inline-flex items-center gap-1">
                       {idx > 0 && <span className="text-dim text-[10px]">or</span>}
                       <span
-                        className="qst-inline-md"
+                        className="qst-inline-md text-[13px]"
                         dangerouslySetInnerHTML={{
-                          __html: renderMarkdownWithLatex(`$${exp}$`, true)
+                          __html: renderMarkdownWithLatex(`$\\displaystyle ${exp}$`, true)
                         }}
                       />
                     </span>
