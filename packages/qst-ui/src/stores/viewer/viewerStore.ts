@@ -292,6 +292,13 @@ export class ViewerStore implements QstAppState {
     );
 
     reaction(
+      () => this.pageTitle,
+      (title) => {
+        if (title && typeof document !== 'undefined') document.title = title;
+      }
+    );
+
+    reaction(
       () => this.guideOnScreen,
       () => {
         // Leaving the welcome page can pass through the guide behind it on the way to another.
@@ -303,6 +310,28 @@ export class ViewerStore implements QstAppState {
   /** Name to save this graph's view under. Titles can repeat in a library, but addresses can't. */
   get storageNamespace(): string {
     return this.options.basePath || this.graph?.title || 'qst-web';
+  }
+
+  /** The browser's title for the page, with what is open first, so that tabs and history can be told apart. */
+  get pageTitle(): string {
+    const graphTitle = this.graph?.title ?? '';
+    return [this.openPageName, graphTitle].filter(Boolean).join(' · ');
+  }
+
+  /** What is open inside the graph. Empty on the welcome page. */
+  private get openPageName(): string {
+    if (this.welcomeOpen) return '';
+    if (this.workspaceMode === 'quizzes') {
+      const { standaloneQuizzes, selectedQuizId } = this.quiz;
+      return standaloneQuizzes.find((q) => q.id === selectedQuizId)?.title || 'Quizzes';
+    }
+    if (this.workspaceMode === 'curriculums') {
+      const { curriculums, selectedCurriculumId } = this.curriculum;
+      const title = curriculums.find((c) => c.id === selectedCurriculumId)?.title;
+      // A curriculum often shares the graph's title
+      return title && title !== this.graph?.title ? title : 'Curriculums';
+    }
+    return this.layout.graphCenterView === 'map' ? 'Map' : this.selectedGuideId;
   }
 
   // --- Initialization & Bundle Loading ---
@@ -351,9 +380,6 @@ export class ViewerStore implements QstAppState {
         this.quiz.setStandaloneQuizzes(manifest.standalone_quizzes || []);
         this.curriculum.setSummaries(manifest.curriculums || []);
         this.practice.onGraphLoaded(manifest.graph);
-        if (typeof document !== 'undefined' && this.graph.title) {
-          document.title = this.graph.title;
-        }
       });
 
       const initialRoute = typeof window !== 'undefined' ? this.readRoute() : null;
@@ -414,9 +440,6 @@ export class ViewerStore implements QstAppState {
           this.manifest = manifest;
           this.graph = manifest.graph;
           this.practice.onGraphRefreshed(manifest.graph);
-          if (typeof document !== 'undefined' && manifest.graph.title) {
-            document.title = manifest.graph.title;
-          }
         }
         this.quiz.onQuizzesRefreshed(quizList, quizDetail);
         this.curriculum.onCurriculumsRefreshed(curriculumList, curriculumDetail);
@@ -490,6 +513,7 @@ export class ViewerStore implements QstAppState {
     if (!this.graph) return;
     this.applyingRoute = true;
     this.welcomeOpen = route.mode === 'welcome';
+    const missing = this.missingFrom(route);
     try {
       if (route.mode === 'welcome') {
         this.workspaceMode = 'graph';
@@ -546,7 +570,7 @@ export class ViewerStore implements QstAppState {
         await this.selectGuide(targetGuide, { skipUrlSync: true });
 
         const lines = graphRoute.lines;
-        if (lines && lines.length > 0) {
+        if (lines && lines.length > 0 && !missing) {
           runInAction(() => {
             this.selectedRanges = normalizeRanges(lines, this.guideBodyLines.length);
           });
@@ -560,7 +584,32 @@ export class ViewerStore implements QstAppState {
       }
     } finally {
       this.applyingRoute = false;
+      if (missing) {
+        this.notices.info(`${missing} isn't in this graph. It may have been renamed or deleted.`, {
+          sticky: true
+        });
+        this.syncUrl(true);
+      }
     }
+  }
+
+  /** What an address asks for that the graph doesn't have, as the start of a sentence. Empty if nothing. */
+  private missingFrom(route: AppRoute): string {
+    const lacks = (list: { id: string }[], id?: string) =>
+      Boolean(id) && !list.some((entry) => entry.id === id);
+    if (route.mode === 'graph' && lacks(this.graph?.guides || [], route.guideId)) {
+      return `The guide "${route.guideId}"`;
+    }
+    if (route.mode === 'quizzes' && lacks(this.quiz.standaloneQuizzes, route.quizId)) {
+      return `The quiz "${route.quizId}"`;
+    }
+    if (
+      route.mode === 'curriculums' &&
+      lacks(this.curriculum.curriculums, route.curriculumId)
+    ) {
+      return `The curriculum "${route.curriculumId}"`;
+    }
+    return '';
   }
 
   /** Readies a guide behind other pages, so the graph workspace has one to show. */

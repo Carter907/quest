@@ -283,3 +283,43 @@ describe('reading positions', () => {
     expect(store.readingPositions.has('A')).toBe(false);
   });
 });
+
+describe('addresses and titles', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says so when a link leads to something that is gone, and corrects the address', async () => {
+    const store = await open(demo());
+    const replaceState = vi.fn();
+    const visit = async (pathname: string) => {
+      vi.stubGlobal('window', {
+        location: { pathname, search: '', hash: '' },
+        history: { replaceState, pushState: vi.fn() }
+      });
+      await store.handlePopState();
+    };
+
+    await visit('/guide/B');
+    expect(store.notices.notices).toEqual([]);
+
+    await visit('/guide/Gone');
+    expect(store.selectedGuideId).toBe('A');
+    expect(store.notices.notices.at(-1)?.text).toContain('The guide "Gone" isn\'t in this graph');
+    expect(replaceState.mock.lastCall?.[2]).toContain('/guide/A');
+
+    await visit('/quizzes/gone');
+    expect(store.quiz.selectedQuizId).toBe('early');
+    expect(store.notices.notices.at(-1)?.text).toContain('The quiz "gone"');
+  });
+
+  it('names what is open in the page title', async () => {
+    const store = await open(demo());
+    expect(store.pageTitle).toBe('Demo');
+    store.openGuide('B');
+    expect(store.pageTitle).toBe('B · Demo');
+    store.openGraphView('map');
+    expect(store.pageTitle).toBe('Map · Demo');
+    await store.quiz.selectStandaloneQuiz('late');
+    store.setWorkspaceMode('quizzes');
+    expect(store.pageTitle).toBe('late · Demo');
+  });
+});

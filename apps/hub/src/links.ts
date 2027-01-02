@@ -6,4 +6,4 @@ const ARCHIVE = 'https://github.com/Carter907/quest-graphs';
 export const INSTRUCTIONS = `${ARCHIVE}/blob/main/CONTRIBUTING.md`;
 export const GRAPH_FOLDERS = `${ARCHIVE}/tree/main/graphs`;
 export const ISSUES = `${ARCHIVE}/issues`;
-export const CONTACT = 'speers.carter@gmail.com';
+export const CONTACT = 'support@qstweb.org';
