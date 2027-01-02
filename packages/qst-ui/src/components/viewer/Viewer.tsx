@@ -315,7 +315,11 @@ const Viewer = observer(function Viewer({
             {studio.layout.graphCenterView === 'map' ? (
               <MetroMapView />
             ) : (
-              <GuideViewer focused endSlot={<GuideEnd />} />
+              <GuideViewer
+                focused
+                endSlot={<GuideEnd />}
+                readingPositions={studio.readingPositions}
+              />
             )}
 
             {studio.layout.rightPaneOpen && (

@@ -4,6 +4,7 @@ import { useQstStore } from '../../backend';
 import { opensWithTitle } from '../../guideTitle';
 import type { RenderedGuideBlock } from '../../markdown';
 import MarkdownView from '../shared/MarkdownView';
+import { useReadingPosition } from './useReadingPosition';
 
 const ROW_GRID = 'grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 px-1 sm:px-2';
 
@@ -191,6 +192,8 @@ export interface GuideViewerProps {
   emptyBodyMessage?: string;
   /** Shown after the guide's text, in line with it. */
   endSlot?: ReactNode;
+  /** Where the reader was in each guide. The page returns there, and keeps it up to date. */
+  readingPositions?: Map<string, number>;
 }
 
 const GuideViewer = observer(function GuideViewer({
@@ -202,7 +205,8 @@ const GuideViewer = observer(function GuideViewer({
   hideLineAnchorPill = false,
   emptySlot,
   emptyBodyMessage,
-  endSlot
+  endSlot,
+  readingPositions
 }: GuideViewerProps) {
   const studio = useQstStore();
   const viewerRef = useRef<HTMLElement | null>(null);
@@ -222,6 +226,7 @@ const GuideViewer = observer(function GuideViewer({
   }, [startLine, studio.selectedGuideId, Boolean(editorSlot)]);
 
   const hasActiveSegment = studio.selectedRanges.length > 0;
+  const scrollRef = useReadingPosition(studio.selectedGuide?.id, readingPositions);
 
   return (
     <main className="bg-primary flex flex-col overflow-hidden min-w-0" ref={viewerRef}>
@@ -269,6 +274,7 @@ const GuideViewer = observer(function GuideViewer({
               // A new element for each guide, so it opens at the top instead of at the last
               // guide's scroll position.
               key={studio.selectedGuide.id}
+              ref={scrollRef}
               className={`flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 ${
                 focused ? 'qst-reader' : ''
               }`}

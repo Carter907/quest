@@ -1,5 +1,5 @@
 import { configure } from 'mobx';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QstBackend } from '../../backend';
 import type { journal } from '../../models';
 import type { DataProvider } from './dataProvider';
@@ -259,5 +259,27 @@ describe('giving up on a question', () => {
       ['late', 'y', false],
       [id, 'B', false]
     ]);
+  });
+});
+
+describe('reading positions', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('returns to a place on Back, and opens a chosen guide at the top', async () => {
+    const store = await open(demo());
+    await store.selectGuide('B');
+    store.readingPositions.set('B', 400);
+    await store.selectGuide('A');
+    store.readingPositions.set('A', 90);
+
+    const location = { pathname: '/guide/B', search: '', hash: '' };
+    vi.stubGlobal('window', { location });
+    await store.handlePopState();
+    expect(store.selectedGuideId).toBe('B');
+    expect(store.readingPositions.get('B')).toBe(400);
+
+    vi.unstubAllGlobals();
+    await store.selectGuide('A');
+    expect(store.readingPositions.has('A')).toBe(false);
   });
 });

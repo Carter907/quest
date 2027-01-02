@@ -61,6 +61,8 @@ export class ViewerStore implements QstAppState {
   readonly options: ViewerOptions;
   private allItems: quiz.QuizItemDTO[] = [];
   private applyingRoute = false;
+  /** How far down each guide the reader was, for returning to it. Choosing another guide opens it at the top. */
+  readonly readingPositions = new Map<string, number>();
   private initPromise: Promise<void> | null = null;
   private refreshProblem = 0;
 
@@ -276,6 +278,7 @@ export class ViewerStore implements QstAppState {
         options: false,
         allItems: false,
         applyingRoute: false,
+        readingPositions: false,
         initPromise: false,
         refreshProblem: false,
         notices: false,
@@ -875,6 +878,7 @@ export class ViewerStore implements QstAppState {
     const preserveAnchor = options?.preserveAnchor ?? false;
 
     const practiceRunning = this.practice.practiceSession.stage === 'running';
+    if (!this.applyingRoute && id !== this.selectedGuideId) this.readingPositions.delete(id);
     runInAction(() => {
       this.selectedGuideId = id;
       if (!preserveAnchor) {
