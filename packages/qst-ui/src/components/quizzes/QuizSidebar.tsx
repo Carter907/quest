@@ -249,14 +249,6 @@ const QuizSidebar = observer(function QuizSidebar() {
             <button
               type="button"
               className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
-              onClick={() => void studio.quiz.reloadStandaloneQuizzes()}
-              title="Reload standalone quizzes from quizzes/"
-            >
-              Reload
-            </button>
-            <button
-              type="button"
-              className="bg-transparent border-none text-dim text-[11px] cursor-pointer px-1 py-0.5 rounded-[2px] hover:text-main"
               onClick={() => {
                 studio.layout.quizSidebarOpen = false;
               }}
