@@ -31,6 +31,8 @@ export interface GuideSidebarProps {
   getFolderClassName?: (node: GuideFolderNode) => string;
   onFolderDragOver?: (e: DragEvent<HTMLDivElement>, node: GuideFolderNode) => void;
   onFolderDrop?: (e: DragEvent<HTMLDivElement>, node: GuideFolderNode) => void;
+  /** Names a folder in the list. Defaults to its name on disk. */
+  getFolderName?: (node: GuideFolderNode) => string;
   getFolderTooltip?: (node: GuideFolderNode, isCollapsed: boolean) => string | undefined;
   getFolderHasError?: (node: GuideFolderNode, isCollapsed: boolean) => boolean;
   renderFolderActions?: (node: GuideFolderNode) => ReactNode;
@@ -148,7 +150,7 @@ const GuideSidebar = observer(function GuideSidebar(props: GuideSidebarProps) {
         >
           <span className="flex items-center gap-1.5 min-w-0 mr-1.5">
             <span
-              className={`text-xs whitespace-nowrap overflow-hidden text-ellipsis ${
+              className={`text-xs leading-snug break-words min-w-0 ${
                 isSelected ? 'font-semibold text-main' : 'font-medium text-main'
               } ${
                 hasError
@@ -219,7 +221,7 @@ const GuideSidebar = observer(function GuideSidebar(props: GuideSidebarProps) {
                   : ''
               }`}
             >
-              {node.name}
+              {props.getFolderName?.(node) ?? node.name}
             </span>
             <span className="text-[10px] font-mono text-dim shrink-0">
               {node.guideCount}

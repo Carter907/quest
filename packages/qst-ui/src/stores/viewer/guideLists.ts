@@ -26,7 +26,8 @@ function findTopicGuide(guides: Guide[]): Guide | undefined {
   return topics.length === 1 ? topics[0] : undefined;
 }
 
-function nameFolder(path: string): string {
+/** Names a folder for readers: `limits-and-continuity` becomes `Limits and continuity`. */
+export function nameFolder(path: string): string {
   const words = (path.split('/').pop() ?? '').replace(/[-_]+/g, ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
