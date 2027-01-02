@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { QstProvider } from '../../backend';
 import { PANEL_WIDTH_CONFIGS } from '../../stores/panelWidths';
+import { nameFolder } from '../../stores/viewer/guideLists';
 import type { ViewerStore } from '../../stores/viewer/viewerStore';
 import CommandPalette, { type PaletteItem } from '../layout/CommandPalette';
 import PanelResizeHandle from '../layout/PanelResizeHandle';
@@ -297,7 +298,7 @@ const Viewer = observer(function Viewer({
                     : 'relative'
                 }`}
               >
-                <GuideSidebar />
+                <GuideSidebar getFolderName={(folder) => nameFolder(folder.path)} />
                 {!studio.layout.isCompactViewport && (
                   <PanelResizeHandle
                     side="left"
