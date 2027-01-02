@@ -4,10 +4,35 @@ import {
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   normalizeWheelDeltaY,
+  openingTransform,
   stepSmoothZoom,
   zoomTransformAroundPoint,
   type ViewportTransform
 } from './mapZoom';
+
+describe('openingTransform', () => {
+  const phone = { width: 390, height: 760 };
+
+  it('keeps a wide map readable, around the chosen guide', () => {
+    const { x, y, scale } = openingTransform(phone, { width: 1900, height: 200 }, { x: 900, y: 80 });
+    expect(scale).toBe(1);
+    expect(x + 900).toBe(195); // the middle of the screen
+    expect(y).toBe(280); // the map is short enough to center whole
+  });
+
+  it('leaves no empty space past the ends of the map', () => {
+    const map = { width: 1900, height: 200 };
+    expect(openingTransform(phone, map, { x: 90, y: 80 }).x).toBe(32);
+    expect(openingTransform(phone, map, { x: 1850, y: 80 }).x).toBe(390 - 32 - 1900);
+  });
+
+  it('shows all of a small map', () => {
+    expect(openingTransform(phone, { width: 300, height: 100 }, { x: 10, y: 10 })).toMatchObject({
+      x: expect.closeTo((390 - 300 * (326 / 300)) / 2),
+      scale: expect.closeTo(326 / 300)
+    });
+  });
+});
 
 describe('mapZoom', () => {
   it('normalizes wheel deltas across pixel, line, and page modes and clamps spikes', () => {

@@ -17,6 +17,7 @@ import {
   computeWheelZoomFactor,
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
+  openingTransform,
   stepSmoothZoom,
   zoomTransformAroundPoint,
   type ViewportTransform,
@@ -290,6 +291,40 @@ const MetroMapView = observer(function MetroMapView({
     ],
   );
 
+  /** Shows the whole map, or on a small screen as much of it as stays readable. */
+  const openView = useCallback(() => {
+    const el = containerRef.current;
+    if (!el || !studio.layout.isCompactViewport) {
+      fitToView(false);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0 || layout.nodes.length === 0) return;
+    // A guide inside a collapsed topic has no tile, so show the topic instead.
+    const topics = collectAncestorIds(guides, selectedGuideId);
+    const node =
+      layout.nodes.find((n) => n.guideId === selectedGuideId) ??
+      layout.nodes
+        .filter((n) => topics.has(n.guideId))
+        .sort((a, b) => b.depth - a.depth)[0] ??
+      layout.nodes[0];
+    animateToTransform(
+      openingTransform(rect, layout.bounds, {
+        x: node.x + node.width / 2,
+        y: node.y + Math.min(node.height / 2, 120),
+      }),
+      0,
+    );
+  }, [
+    fitToView,
+    layout.nodes,
+    layout.bounds,
+    guides,
+    selectedGuideId,
+    animateToTransform,
+    studio.layout,
+  ]);
+
   const centerOnGuide = useCallback(
     (guideId: string, animate = true) => {
       const el = containerRef.current;
@@ -311,15 +346,18 @@ const MetroMapView = observer(function MetroMapView({
   // Refit cleanly after layout updates when requested (initial load, Expand/Collapse All)
   useEffect(() => {
     if (pendingFitRef.current && layout.nodes.length > 0) {
-      pendingFitRef.current = false;
-      const frame = requestAnimationFrame(() => fitToView(false));
+      // Stays pending until it runs, since a layout change cancels this frame and asks again.
+      const frame = requestAnimationFrame(() => {
+        pendingFitRef.current = false;
+        openView();
+      });
       return () => cancelAnimationFrame(frame);
     }
   }, [
     layout.bounds.width,
     layout.bounds.height,
     layout.nodes.length,
-    fitToView,
+    openView,
   ]);
 
   // Auto-expand ancestry and pan when selection changes externally (sidebar / Ctrl+P / keyboard)
