@@ -37,6 +37,7 @@
   --color-tint-hover: rgba(238, 241, 245, 0.075);
   --color-tint-strong: rgba(238, 241, 245, 0.06);
   --color-tint-border: rgba(238, 241, 245, 0.11);
+  --color-scroll-edge: rgba(238, 241, 245, 0.22);
   --color-scrim: rgba(8, 9, 11, 0.60);
   --color-scrim-strong: rgba(8, 9, 11, 0.74);
 
@@ -127,6 +128,7 @@
   --color-tint-hover: rgba(22, 24, 28, 0.075);
   --color-tint-strong: rgba(22, 24, 28, 0.06);
   --color-tint-border: rgba(22, 24, 28, 0.13);
+  --color-scroll-edge: rgba(22, 24, 28, 0.2);
   --color-scrim: rgba(22, 24, 28, 0.28);
   --color-scrim-strong: rgba(22, 24, 28, 0.42);
 
