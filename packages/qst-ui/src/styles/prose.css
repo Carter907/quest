@@ -189,7 +189,13 @@
 .qst-math-block {
   margin: 10px 0;
   padding: 10px 14px;
-  background: var(--color-card);
+  /* A shade at an edge shows that more is hidden there. The first two layers move with the math and cover it at the ends. */
+  background:
+    linear-gradient(to right, var(--color-card) 40%, transparent) left / 48px 100% no-repeat local,
+    linear-gradient(to left, var(--color-card) 40%, transparent) right / 48px 100% no-repeat local,
+    linear-gradient(to right, var(--color-scroll-edge), transparent) left / 20px 100% no-repeat scroll,
+    linear-gradient(to left, var(--color-scroll-edge), transparent) right / 20px 100% no-repeat scroll,
+    var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: 2px;
   overflow-x: auto;
@@ -198,6 +204,14 @@
 }
 .qst-math-inline {
   color: var(--color-main);
+}
+/* Punctuation that sits inside the math's box, so it can't wrap alone, but looks like the text around it. */
+.qst-math-punct {
+  font-family: var(--font-sans);
+}
+.qst-prose:not(.qst-prose-compact) .qst-math-punct {
+  font-family: var(--font-serif);
+  color: var(--color-body);
 }
 .katex {
   font-size: 1.03em !important;

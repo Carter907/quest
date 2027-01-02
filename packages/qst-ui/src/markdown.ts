@@ -99,6 +99,22 @@ const markedPlainHtml = new Marked(markedOptions, {
   }
 });
 
+/**
+ * Moves punctuation into the unbreakable box at either end of inline math. Browsers can otherwise
+ * put a lone period on the next line, whatever `white-space` says. Returns nothing if it can't.
+ */
+function joinPunctuation(math: string, before: string, after: string): string {
+  const box = '<span class="base">';
+  const end = '</span></span></span></span>'; // the box, and KaTeX's and our own wrappers
+  if (!math.startsWith('<span class="qst-math-inline">') || !math.includes(box) || !math.endsWith(end)) {
+    return '';
+  }
+  const wrap = (text: string) => (text ? `<span class="qst-math-punct">${text}</span>` : '');
+  return (
+    math.slice(0, -end.length).replace(box, () => box + wrap(before)) + wrap(after) + end
+  );
+}
+
 let plainHtml = false;
 
 /**
@@ -191,7 +207,14 @@ export function renderMarkdownWithLatex(
     ? (parser.parseInline(text) as string)
     : (parser.parse(text) as string);
 
-  // 6. Restore rendered KaTeX HTML
+  // 6. Restore inline math together with the punctuation that touches it
+  rendered = rendered.replace(
+    /((?<![^\s>])[(\[]+)?@@QST_MATH_(\d+)@@([.,;:!?)\]’”]+(?!\w))?/g,
+    (match, before = '', idxStr: string, after = '') =>
+      joinPunctuation(mathPlaceholders[Number(idxStr)] ?? '', before, after) || match
+  );
+
+  // 7. Restore rendered KaTeX HTML
   rendered = rendered.replace(/@@QST_MATH_(\d+)@@/g, (_, idxStr) => {
     return mathPlaceholders[Number(idxStr)] ?? '';
   });

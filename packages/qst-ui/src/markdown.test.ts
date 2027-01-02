@@ -19,6 +19,15 @@ describe('renderMarkdownWithLatex', () => {
     expect(html).toContain('hljs-title');
   });
 
+  it('keeps punctuation on the same line as inline math', () => {
+    const html = renderMarkdownWithLatex('So ($x$), then $y$. Next $z$ alone.\n\n$$w$$.');
+    const text = html.replace(/<[^>]+>/g, '');
+    expect(text).toContain('So (x), then y. Next z alone.');
+    expect([...html.matchAll(/qst-math-punct">([^<]+)/g)].map((m) => m[1])).toEqual(['(', '),', '.']);
+    // The period belongs to the last box of the math, which can't break
+    expect(html).toMatch(/<span class="qst-math-punct">\.<\/span><\/span><\/span><\/span><\/span> Next/);
+  });
+
   it('keeps untagged and unrecognized fenced code blocks as plain monospace', () => {
     const untagged = renderMarkdownWithLatex('```\nplain <text> & $not_math$\n```');
     expect(untagged).toContain('<pre><code>plain &lt;text&gt; &amp; $not_math$');
