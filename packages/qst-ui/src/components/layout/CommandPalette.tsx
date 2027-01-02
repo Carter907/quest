@@ -317,7 +317,7 @@ const CommandPalette = observer(function CommandPalette({
               <button
                 key={it.id}
                 type="button"
-                className={`w-full flex justify-between items-center px-2.5 py-2 rounded-none border-0 border-l-2 text-xs cursor-pointer text-left transition-colors duration-75 ${
+                className={`w-full flex flex-wrap sm:flex-nowrap justify-between items-center gap-y-0.5 px-2.5 py-2 rounded-none border-0 border-l-2 text-xs cursor-pointer text-left transition-colors duration-75 ${
                   idx === safeSelectedIndex
                     ? 'bg-selection border-l-accent text-main'
                     : 'bg-transparent border-l-transparent text-muted hover:bg-card-hover hover:text-main'
@@ -328,7 +328,7 @@ const CommandPalette = observer(function CommandPalette({
                 }}
                 onMouseEnter={() => setSelectedIndex(idx)}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 max-w-full">
                   <span
                     className={`font-mono text-[9.5px] font-medium uppercase tracking-[0.07em] w-[72px] shrink-0 ${TAG_STYLES[it.category]}`}
                   >
@@ -337,7 +337,10 @@ const CommandPalette = observer(function CommandPalette({
                   <span className="whitespace-nowrap overflow-hidden text-ellipsis">{it.label}</span>
                 </div>
                 {it.detail && (
-                  <span className="font-mono text-[10.5px] text-dim shrink-0 ml-2">{it.detail}</span>
+                  // Under the name on a small screen, so that it never cuts the name off.
+                  <span className="font-mono text-[10.5px] text-dim truncate basis-full pl-20 sm:basis-auto sm:shrink-0 sm:pl-0 sm:ml-2">
+                    {it.detail}
+                  </span>
                 )}
               </button>
             ))
