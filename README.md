@@ -8,59 +8,34 @@ See it at [qstweb.org](https://qstweb.org).
 
 ## Use Quest
 
-1. Download `quest` from the [latest release](https://github.com/Carter907/quest/releases/latest), and unpack it:
+1. Download `quest` for Windows, macOS or Linux from the [latest release](https://github.com/Carter907/quest/releases/latest), and unpack it.
+2. Open a terminal in the unpacked folder, and run it with a folder for your graphs:
 
-   | System | File |
-   |---|---|
-   | Windows | `quest-windows-amd64.zip` |
-   | macOS with Apple silicon | `quest-darwin-arm64.tar.gz` |
-   | macOS with Intel | `quest-darwin-amd64.tar.gz` |
-   | Linux | `quest-linux-amd64.tar.gz` |
+   ```bash
+   mkdir graphs
+   ./quest serve graphs        # on Windows: .\quest.exe serve graphs
+   ```
 
-2. In a terminal, go to the unpacked folder and run `./quest serve` with the folder that holds your graphs, such as `./quest serve ~/graphs`. Next time, `./quest serve` reopens it.
-3. Open the link it prints. The link works until you stop `quest` with Ctrl+C.
+3. Open the link it prints, and click **New Graph…**.
 
-This is one way to lay out a graph's folder. Guides can go in other folders, such as one for each topic:
+If your system blocks the program, or you're not sure which file to download, see [Set it up](./docs/USING_QUEST.md#set-it-up).
 
-```text
-my-graph/
-├── manifest.yaml        # title, scopes and rules (quest.yaml also works)
-├── guides/*.md          # study guides
-├── items.yaml           # practice questions
-├── quizzes/*.yaml       # standalone quizzes
-├── curriculums/*.yaml   # study plans
-└── .materials/          # PDFs and handouts
-```
-
-**The first time,** your system may warn that it doesn't know the developer, because the downloads aren't signed. On Windows, choose More info, then Run anyway. On macOS, choose Open Anyway in System Settings, under Privacy & Security.
-
-**To write graphs with Claude Code,** run `claude mcp add quest -- /path/to/quest mcp /path/to/graphs`.
-
-**Dictation is optional.** To answer essay questions by voice, put [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli` and a model file in `qst-studio/stt` inside your system's config folder, or set `WHISPER_BIN` and `WHISPER_MODEL`. It runs offline.
-
-**Quest Studio,** the earlier desktop app, is retired and gets no more fixes. `quest` opens the same folders.
+To study a graph that someone else made, you don't need to install anything. Pick one at [graphs.qstweb.org](https://graphs.qstweb.org).
 
 ## Share a graph
 
-A shared graph is a website that anyone with the link can read and practice with, with no account.
+Click **Share** in the app to download your graph as a website, then put it on any web host. You can also build it in a terminal, or send it to the [public archive](https://github.com/Carter907/quest-graphs). [Sharing a graph](./docs/SHARING.md) explains each way.
 
-1. Open the graph in `quest`, and click **Share** beside its title. In a narrow window, the button is only in Read.
-2. Tick the course files to include. Only share files you have the right to. The others show as unavailable. Images in your guides are always included.
-3. Click **Download website**.
-4. Create a free [Netlify](https://app.netlify.com) account, add a project, and drop in the ZIP file. When Netlify asks, publish it publicly.
-5. If you want a different name in the link, change it before you send the link to anyone.
+## Learn more
 
-Any other host for static websites works too, in any folder of the site. Some need you to unzip the file first. The website needs a host, so opening its `index.html` on your computer shows nothing.
-
-To make the website in a terminal, run `quest build` in the graph's folder. It writes the website to a folder named `public`, or to the one you give with `--out`. It lists the course files it left out, and `--include` adds one by its path in the graph, such as `--include .materials/week-1.pdf`.
-
-To put several graphs on one website, run `quest build --library ./graphs --out site` with the folder that holds them. Each graph gets the address of its folder, such as `/linear-algebra/`. Course files are always left out, HTML in guides and questions shows as typed, and there is no home page.
-
-- **To update it,** share the graph again or run `quest build` again, and upload the result to the same site. On Netlify, drop it on the project's Deploys page. Keep the same address, because a new one breaks the old link and readers lose their progress.
-- **Anyone with the link can open it.** Search engines are asked not to list it, unless you allow them when you share, or with `--allow-search`.
-- **Your own progress and notes are never included.**
-- **Large course files can be a problem.** [Netlify suggests](https://docs.netlify.com/start/quickstarts/netlify-drop-quickstart/) staying under 50 MB in total and 10 MB for each file. The website itself takes about 15 MB, before your images and course files.
-- **Free Netlify sites show a [Powered by Netlify badge](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/).** Newer free accounts can't turn it off, but each reader can close it.
+| Page | What it covers |
+|---|---|
+| [What is a knowledge graph?](./docs/KNOWLEDGE_GRAPHS.md) | The idea, and how to study with one |
+| [Using the viewer](./docs/USING_THE_VIEWER.md) | Reading, notes, the map, practice and saved progress |
+| [Using Quest](./docs/USING_QUEST.md) | Setup, editing graphs, and where your files are |
+| [Writing with Claude](./docs/WRITING_WITH_CLAUDE.md) | Connecting Claude, and making a graph together |
+| [Sharing a graph](./docs/SHARING.md) | Every way to put a graph online |
+| [Commands](./docs/COMMANDS.md) | Every command and option |
 
 ## Develop
 
@@ -124,11 +99,10 @@ make hub-dev                                        # in the second one, then op
 - **Graph hub:** `make hub-preview`, then `make hub-deploy`.
 - **`quest`:** push a `vX.Y.Z` tag, following [the versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md). GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
 
-## More
+## For developers
 
-- [docs/USING_THE_VIEWER.md](./docs/USING_THE_VIEWER.md): how to read, practice and save progress in the web viewer
-- [docs/KNOWLEDGE_GRAPHS.md](./docs/KNOWLEDGE_GRAPHS.md): what a knowledge graph is, for learners
 - [AGENTS.md](./AGENTS.md): codebase map and rules for changing the code
+- [docs/LOCAL_APP.md](./docs/LOCAL_APP.md): how `quest` is designed
 - [docs/WEB_PLATFORM.md](./docs/WEB_PLATFORM.md): how web publishing works and why
 
 Licensed under the [GNU Affero General Public License v3.0](./LICENSE).
