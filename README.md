@@ -20,7 +20,7 @@ See it at [qstweb.org](https://qstweb.org).
 2. In a terminal, go to the unpacked folder and run `./quest serve` with the folder that holds your graphs, such as `./quest serve ~/graphs`. Next time, `./quest serve` reopens it.
 3. Open the link it prints. The link works until you stop `quest` with Ctrl+C.
 
-A graph folder looks like this:
+This is one way to lay out a graph's folder. Guides can go in other folders, such as one for each topic:
 
 ```text
 my-graph/
@@ -121,7 +121,7 @@ make hub-dev                                        # in the second one, then op
 ## Deploy
 
 - **Landing site:** `make site-preview` to test it, then `make site-deploy`.
-- **Graph hub:** `make hub-preview`, then `make hub-deploy`. It reads `study.qstweb.org`, so it says that the list didn't load until that site is up.
+- **Graph hub:** `make hub-preview`, then `make hub-deploy`.
 - **`quest`:** push a `vX.Y.Z` tag, following [the versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md). GitHub Actions builds the downloads, starts them on Linux, Windows and macOS, then publishes the release. To test the downloads without publishing, run the "Release quest" workflow by hand.
 
 ## More

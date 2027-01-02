@@ -1,4 +1,4 @@
-// Package publish checks a graph against the rules of the public archive, which docs/PUBLIC_ARCHIVE.md lists.
+// Package publish checks a graph against the rules of the public archive, which docs/WEB_PLATFORM.md lists.
 package publish
 
 import (

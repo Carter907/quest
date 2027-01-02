@@ -2,7 +2,7 @@
 
 How graphs get onto the web, why it works this way, and the rules that keep readers safe.
 
-Authors can make a website from a graph and host it themselves, or send the graph to the [public archive](#public-archive). The old upload service, which published graphs at `<graph-id>.qstweb.org`, is switched off.
+Authors can make a website from a graph and host it themselves, or send the graph to the [public archive](#public-archive).
 
 ## Websites for any host
 
@@ -18,7 +18,7 @@ Share in `quest` downloads a graph as a website in a ZIP, and `quest build` writ
 
 ## Public archive
 
-Authors send graphs as pull requests to [`quest-graphs`](https://github.com/Carter907/quest-graphs). After checks and human review, merging one publishes it. [The plan](./PUBLIC_ARCHIVE.md) has the decisions, checks and steps.
+Authors send graphs as pull requests to [`quest-graphs`](https://github.com/Carter907/quest-graphs). After checks and human review, merging one publishes it. There is no upload server.
 
 | Address | What it is | Deployed by |
 |---|---|---|
@@ -27,12 +27,68 @@ Authors send graphs as pull requests to [`quest-graphs`](https://github.com/Cart
 | `graphs.qstweb.org` | [A hub](#hub) that lists every graph in the archive, from [`apps/hub`](../apps/hub) | `make hub-deploy` |
 | `study.qstweb.org/<name>/` | The graphs, sharing one copy of the viewer | A merge in `quest-graphs` |
 
-It uses two commands:
+- **The hub and the graphs have separate addresses.** A bad graph then can't act as a reader who is signed in to the hub, if it ever has accounts. Readers' progress is saved by address, so moving the graphs would lose it.
+- **Search engines may list the hub and every graph,** because the archive is public.
+- **Checks on pull requests run without secrets,** and never through `pull_request_target`.
 
-- **`quest build --library`** makes [one website from a folder of graphs](./PUBLIC_ARCHIVE.md#quest-build---library), with a `graphs.json` that lists them. [`library.go`](../packages/bundle/library.go) puts it together.
-- **`quest check --publish`** applies [the archive's rules](./PUBLIC_ARCHIVE.md#quest-check---publish), so authors can run the same checks as their pull request.
+It uses two commands: [`quest build --library`](#library-websites) makes the website, and [`quest check --publish`](#what-quest-check---publish-checks) applies the archive's rules, so authors can run the same checks as their pull request.
 
-**HTML in guides and questions shows as typed** on library websites. All the graphs there share one address, so a script in one could change readers' progress in another.
+## Library websites
+
+`quest build --library ./graphs --out site` makes one website from a folder of graphs. [`library.go`](../packages/bundle/library.go) puts it together:
+
+```text
+site/
+  .nojekyll               lets GitHub Pages serve _viewer
+  .quest-build.json       lists every file quest made, for all graphs
+  graphs.json             what the hub and catalog show
+  _viewer/assets/...      the only copy of the viewer
+  calculus/index.html     loads ../_viewer/assets/
+  calculus/data/...
+```
+
+- **HTML in guides and questions shows as typed.** All the graphs share one address, so a script in one could change readers' progress in another, or show a fake sign-in form.
+- **`graphs.json`** has a format version. For each graph it gives the folder name, title, description, subjects, authors, license, and number of guides and questions.
+- **Addresses** come from folder names: lowercase letters, numbers and single hyphens, such as `linear-algebra`. Any other name is refused, so none can clash with `_viewer` or `graphs.json`.
+- **All or nothing.** A graph with errors stops the build. The message names the graph, and the old site stays as it was. Warnings don't stop it.
+- **Every visible folder must be a graph,** directly inside the library, so that a deleted manifest can't quietly take a graph offline. Hidden folders and `node_modules` are skipped. Unlike in `quest serve`, graphs can't be one folder down.
+- **Course files are always left out,** so `--include` is refused. Missing ones are only a warning.
+- **The output folder can't be in the library,** or the next build would take it for a graph. This includes the default, `public`, when the command runs in the library.
+- **Links to files outside the library are refused,** as in `quest serve`.
+- **`--allow-search`** applies to the whole site.
+- **Removing a graph** removes its files on the next build, and leaves files that `quest` didn't make.
+- **No home page** is made, because that's the hub's job.
+
+## What `quest check --publish` checks
+
+It runs the ordinary checks, then these. It only reads, and exits with 1 if it finds errors. `quest build` doesn't apply these rules.
+
+**Errors:**
+
+- No authors, or a license that isn't one of the seven Creative Commons licenses that [`qst` knows](https://github.com/Carter907/qst/blob/main/docs/format.md#license)
+- A file over 5 MB, or a graph over 50 MB, counting only files that are part of the graph
+- An image whose content doesn't match its type
+- An SVG with scripts, event handlers, `foreignObject` or outside links, because opening its address would run it on `study.qstweb.org`
+- An image from another website, including reference-style Markdown images. It can track readers, and can change after review.
+- A curriculum link that isn't `http` or `https`. `qst` checks this for `sources`, but not for curriculums.
+- A linked file or folder that is part of the graph
+
+**Warnings:**
+
+- A missing course file, which the ordinary check calls an error
+- Files that would be public in the repository but aren't part of the graph, including hidden ones
+- Fewer than five guides, no questions, or guides with no links between them
+- HTML images, which library websites show as text
+- A folder name that can't be an address, which `quest build --library` refuses
+
+**Details:**
+
+- **Part of the graph** means the manifest, guides, questions, quizzes, curriculums, and the images that they show.
+- **Course files** aren't part of it, so they don't count towards the sizes. Those that exist get the warning about other files, because they would be public.
+- **Sizes** count a megabyte as a million bytes.
+- **Ignored files:** it doesn't read `.gitignore`, because `quest` can't run Git. It also warns about files that Git would leave out.
+- **Images in code samples** don't count, but those in Mermaid diagrams do. If it isn't clear whether something is a code sample, the image counts.
+- **An SVG's DOCTYPE** can't have definitions, because they can hide scripts.
 
 ## Hub
 
@@ -85,7 +141,17 @@ Published websites keep the viewer and data they were made with, but readers' br
 | Readers' notes | [`browserNotes.ts`](../packages/qst-ui/src/stores/viewer/browserNotes.ts) | Notes already in readers' browsers, and [`journal.go`](https://github.com/Carter907/qst/blob/main/engine/journal/journal.go) in `qst`, because backups from the local app use the same format |
 
 - **Keep shared websites updatable.** Their readers' progress is saved under names from `progressKey()` in `storage.ts`, so a new version must still find it.
-- **Only add fields to `graphs.json`,** because the hub and catalog will be deployed separately from the graphs.
+- **Only add fields to `graphs.json`,** because the hub and catalog are deployed separately from the graphs.
 - **Never publish local details.** The bundle structs leave out the graph's location on disk, raw source and modified times. They also nest shared engine types such as `QuizItemDTO`, so a field added there is published too.
 - **Keep the release hash repeatable.** `release_hash` in `manifest.json` must be the same for the same content, so leave timestamps and random values out of it.
 - **Compile strictly.** `Compile` uses `LoadFullStrict` and refuses source files that link outside the graph. The local app loads tolerantly because the author is still editing.
+
+## Ideas for later
+
+None of these is planned yet, but the current design leaves room for them:
+
+- **A page for each graph on the hub,** with its contents and changes over time. It needs more fields in `graphs.json`.
+- **Suggesting a change** from a graph's page, through links to GitHub.
+- **Copying a graph to Quest.** The local app needs a safe way to accept a download.
+- **Stars and comments.** These need sign-in, a database and moderation, so they need a plan of their own.
+- **Search on the hub,** once the list is long.
