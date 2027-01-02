@@ -12,43 +12,82 @@ const ROW_GRID = 'grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap
 const FOCUSED_ROW_GRID =
   'grid grid-cols-[20px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 px-0 sm:px-2';
 
+function HighlightButton({
+  label,
+  title,
+  onClick,
+  children
+}: {
+  label: string;
+  title: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="w-8 h-7 [@media(hover:none)]:w-10 [@media(hover:none)]:h-9 flex items-center justify-center bg-transparent border-none p-0 text-muted cursor-pointer hover:bg-tint-hover hover:text-main"
+      onClick={onClick}
+      aria-label={label}
+      title={title}
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </button>
+  );
+}
+
 const HighlightChip = observer(function HighlightChip() {
   const studio = useQstStore();
-  const actionClass =
-    'bg-transparent border-0 border-b border-transparent p-0 text-muted cursor-pointer hover:text-accent hover:border-b-accent';
 
   return (
     <div className="flex justify-end pt-1.5 pr-1">
-      <div className="inline-flex items-center gap-3 bg-surface border border-border rounded-[2px] px-2 py-1 font-mono text-[11px]">
-        <span className="text-accent font-medium">L{studio.getActiveSegment()}</span>
+      <div
+        className="inline-flex items-center bg-surface border border-border rounded-[2px]"
+        role="group"
+        aria-label="Highlighted lines"
+      >
+        <span className="px-2.5 font-mono text-[11px] text-accent font-medium">
+          L{studio.getActiveSegment()}
+        </span>
         {studio.notes && (
-          <button
-            type="button"
-            className={actionClass}
+          <HighlightButton
+            label="Add note"
+            title="Add a note about these lines"
             onClick={() => studio.notes?.startNew()}
-            title="Write a note about these lines"
           >
-            Add note
-          </button>
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </HighlightButton>
         )}
         {studio.copyCurrentLink && (
-          <button
-            type="button"
-            className={actionClass}
-            onClick={() => void studio.copyCurrentLink?.()}
+          <HighlightButton
+            label="Copy link"
             title="Copy a link to these lines"
+            onClick={() => void studio.copyCurrentLink?.()}
           >
-            Copy link
-          </button>
+            <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+            <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+          </HighlightButton>
         )}
-        <button
-          type="button"
-          className={actionClass}
+        <HighlightButton
+          label="Clear highlight"
+          title="Clear the highlight (Esc)"
           onClick={() => studio.clearLineAnchor()}
-          title="Clear line highlight (Esc)"
         >
-          Clear
-        </button>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </HighlightButton>
       </div>
     </div>
   );

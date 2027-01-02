@@ -23,7 +23,7 @@ The two panel buttons in the top bar open what you need beside the text:
 - **Guide list**, on the left, shows every guide. You can filter it by name or by size. **Ctrl+B** opens and closes it.
 - **Details, notes and practice**, on the right, shows what the guide builds on, the smaller guides inside it, your notes, and its questions.
 
-**Point someone to a passage.** Move the mouse over a paragraph and click the line number that appears on its left. Shift+click another number to extend the highlight. **Copy link** then gives you a link that opens the guide at those lines, and **Esc** clears the highlight.
+**Point someone to a passage.** Move the mouse over a paragraph and click the line number that appears on its left. Shift+click another number to extend the highlight. The **Copy link** button beside the highlight then gives you a link that opens the guide at those lines, and **Esc** clears the highlight.
 
 **Copy code.** Move the mouse over a code block and click **Copy** in its corner. On a touch screen, the button is always there.
 
@@ -31,7 +31,7 @@ The two panel buttons in the top bar open what you need beside the text:
 
 ## Take notes
 
-To write a note about a passage, highlight it and click **Add note** beside the highlight. For a note about the whole guide, open the **Notes** tab on the right with nothing highlighted and click **New note**. You can use Markdown and LaTeX math.
+To write a note about a passage, highlight it and click **Add note**, the pencil beside the highlight. For a note about the whole guide, open the **Notes** tab on the right with nothing highlighted and click **New note**. You can use Markdown and LaTeX math.
 
 **Ctrl+Enter** (**Cmd+Enter** on a Mac) saves a note, and **Esc** cancels it. A note you haven't saved stays open while you visit other guides, but closing the page loses it.
 
