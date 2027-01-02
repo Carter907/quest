@@ -10,7 +10,7 @@ Quest is one Go module and one pnpm workspace. It holds a local browser app with
 | `packages/qst-editor/` | React and MobX: the guide, question, curriculum and graph settings editors with their stores. Each app shows them with `components/Studio.tsx`, and gives `StudioStore` a `StudioClient` that reads and saves graphs |
 | `packages/whisper/` | Go: turns recordings into text with whisper.cpp, for `quest serve` |
 | `packages/bundle/` | Go: compiles a graph into the files that the web viewer reads, and into a whole website for Share and `quest build` |
-| `apps/local/` | `quest`: the MCP server, `quest check`, `quest build` and `quest serve`, planned in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
+| `apps/local/` | `quest`: the MCP server, `quest check`, `quest build` and `quest serve`, described in [docs/LOCAL_APP.md](./docs/LOCAL_APP.md) |
 | `apps/local/frontend/` | The browser app that `quest serve` opens, built into the `quest` program |
 | `apps/web-viewer/` | The learner app for websites made from graphs. Its build, `dist-export/`, works in any folder of any host and is built into the `quest` program |
 | `apps/site/` | Landing page at qstweb.org and its `/catalog` page, built from `catalog.json`. [Updating it](./docs/WEB_PLATFORM.md#catalog) takes `pnpm catalog` and a deploy |
