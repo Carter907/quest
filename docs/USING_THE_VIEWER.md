@@ -4,7 +4,7 @@ The viewer is where you read a graph and practice what it teaches. You don't nee
 
 ## Find your way around
 
-A graph opens on its welcome page, which shows the graph's subjects if its author chose any, and lists every guide, then the books and sites the graph is based on if its author named them. The main button opens the first guide, or the last one you read. To come back later, open the menu under the graph's title and choose **About this graph**.
+A graph opens on its welcome page, which shows the graph's subjects if its author chose any, and lists every guide, one tour at a time if it has tours, then the books and sites the graph is based on if its author named them. The main button opens the first guide, or the last one you read. **View map** shows them all, and you can start with any of them. To come back later, open the menu under the graph's title and choose **About this graph**.
 
 The tabs beside the title switch between the parts of a graph:
 
@@ -21,13 +21,17 @@ To jump anywhere, press **Ctrl+P** (**Cmd+P** on a Mac) or the search button, th
 The two panel buttons in the top bar open what you need beside the text:
 
 - **Guide list**, on the left, shows every guide. You can filter it by name or by size. **Ctrl+B** opens and closes it.
-- **Details, notes and practice**, on the right, shows what the guide builds on, the smaller guides inside it, your notes, and its questions.
+- **Details, notes and practice**, on the right, has three tabs. **Details** lists the guide's sections and marks the one you're reading. It also shows the larger guides it's part of, and what to read first. **Full guide** beside a section opens the guide that covers it in more depth. The other tabs have your notes and the guide's questions.
+
+**Choose where to go next.** A graph has no fixed order. **Open map**, at the end of every guide, shows the guide among its neighbors, so you can pick one that builds on it.
 
 **Point someone to a passage.** Move the mouse over a paragraph and click the line number that appears on its left. Shift+click another number to extend the highlight. The **Copy link** button beside the highlight then gives you a link that opens the guide at those lines, and **Esc** clears the highlight.
 
 **Copy code.** Move the mouse over a code block and click **Copy** in its corner. On a touch screen, the button is always there.
 
-**Change how it looks.** The **⋯** menu has light and dark themes and zoom.
+**Change how it looks.** The **⋯** menu has light and dark themes and zoom. Its **Copy link** copies a link to what you're reading.
+
+**Get help.** The **?** button links to this page.
 
 ## Take notes
 
@@ -60,7 +64,7 @@ Most guides end with a **Practice** button. You can also choose a wider set of q
 | **Guide** | This guide |
 | **Subtree** | This guide and all the smaller guides inside it |
 | **Path** | This guide and everything it builds on |
-| **Tour** | One of the graph's reading orders |
+| **Tour** | One of the graph's tours |
 | **Graph** | Every guide |
 
 **Unseen** keeps only questions you haven't tried, and **Review** keeps the ones you last got wrong.
