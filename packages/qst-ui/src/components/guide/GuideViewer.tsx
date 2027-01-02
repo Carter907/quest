@@ -4,6 +4,7 @@ import { useQstStore } from '../../backend';
 import { opensWithTitle } from '../../guideTitle';
 import type { RenderedGuideBlock } from '../../markdown';
 import MarkdownView from '../shared/MarkdownView';
+import { useReaderLine } from './useReaderLine';
 import { useReadingPosition } from './useReadingPosition';
 
 const ROW_GRID = 'grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 px-1 sm:px-2';
@@ -128,7 +129,7 @@ export function GuideBlocksList({
         const isMiddle = isSelected && isPrevSelected && isNextSelected;
         const isSingle = isSelected && !isPrevSelected && !isNextSelected;
 
-        let rowClasses = `group ${focused ? FOCUSED_ROW_GRID : ROW_GRID} items-start transition-[background,opacity,border-color] duration-150 `;
+        let rowClasses = `group scroll-mt-4 ${focused ? FOCUSED_ROW_GRID : ROW_GRID} items-start transition-[background,opacity,border-color] duration-150 `;
 
         if (isSelected) {
           rowClasses +=
@@ -152,7 +153,7 @@ export function GuideBlocksList({
         }
 
         return (
-          <div key={keys[idx]} className={rowClasses}>
+          <div key={keys[idx]} className={rowClasses} data-line={blk.startLine}>
             <button
               type="button"
               className={`bg-transparent border-none ${
@@ -234,7 +235,12 @@ const GuideViewer = observer(function GuideViewer({
 
   const hasActiveSegment = studio.selectedRanges.length > 0;
   const rowGrid = focused ? FOCUSED_ROW_GRID : ROW_GRID;
-  const scrollRef = useReadingPosition(studio.selectedGuide?.id, readingPositions);
+  const scrollRef = useReadingPosition(
+    studio.selectedGuide?.id,
+    readingPositions,
+    () => studio.layout.readerJumpLine !== null
+  );
+  useReaderLine(scrollRef, studio.layout, studio.selectedGuide?.id, Boolean(editorSlot));
 
   return (
     <main className="bg-primary flex flex-col overflow-hidden min-w-0" ref={viewerRef}>

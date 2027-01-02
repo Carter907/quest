@@ -15,9 +15,15 @@ export interface ResolvedSegment extends LineRange {
   selector: string;
 }
 
+export interface Heading {
+  line: number;
+  level: number;
+  text: string;
+}
+
 interface BodyStructure {
   lineCount: number;
-  headings: { line: number; level: number; text: string }[];
+  headings: Heading[];
   markers: Map<string, LineRange[]>;
   markerError: string | null;
 }
@@ -232,6 +238,11 @@ export function resolveSegment(fileBody: string, segment: string): ResolvedSegme
     throw new Error(`segment ${JSON.stringify(segment)} contains no selectors`);
   }
   return resolved;
+}
+
+/** Every heading that a segment could name, in order. */
+export function listHeadings(fileBody: string): Heading[] {
+  return scanBody(fileBody).headings;
 }
 
 /** Restores the final newline that loading strips from a guide's `body`. */

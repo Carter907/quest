@@ -42,6 +42,11 @@ export class LayoutStore<TRightTab extends string = RightTab> {
   metroMapLocalMode: boolean = true;
   metroMapLastSelectedGuideId: string | null = null;
 
+  /** The line of the guide at the top of the page. Null while no guide is showing. */
+  readerLine: number | null = null;
+  /** A line that the guide should scroll to. The guide clears it once it does. */
+  readerJumpLine: number | null = null;
+
   leftPaneOpen: boolean = true;
   rightPaneOpen: boolean = true;
   quizSidebarOpen: boolean = true;
@@ -69,6 +74,8 @@ export class LayoutStore<TRightTab extends string = RightTab> {
       metroMapExpandAll: observable,
       metroMapLocalMode: observable,
       metroMapLastSelectedGuideId: observable,
+      readerLine: observable,
+      readerJumpLine: observable,
       leftPaneOpen: observable,
       rightPaneOpen: observable,
       quizSidebarOpen: observable,
@@ -109,6 +116,9 @@ export class LayoutStore<TRightTab extends string = RightTab> {
       setTheme: action.bound,
       toggleTheme: action.bound,
       setGraphCenterView: action.bound,
+      setReaderLine: action.bound,
+      jumpToReaderLine: action.bound,
+      takeReaderJump: action.bound,
       setActiveRightTab: action.bound,
       resetMetroMapState: action.bound
     });
@@ -463,6 +473,25 @@ export class LayoutStore<TRightTab extends string = RightTab> {
     if (this.graphCenterView === view) return;
     this.graphCenterView = view;
     this.host.onGraphCenterViewChange();
+  }
+
+  // --- Place in the Guide ---
+
+  setReaderLine(line: number | null) {
+    this.readerLine = line;
+  }
+
+  /** Scrolls the guide to a line, opening the guide first if the map is showing. */
+  jumpToReaderLine(line: number) {
+    this.readerJumpLine = line;
+    this.setGraphCenterView('reader');
+  }
+
+  /** Returns the line to scroll to, if any, and clears it. */
+  takeReaderJump(): number | null {
+    const line = this.readerJumpLine;
+    this.readerJumpLine = null;
+    return line;
   }
 
   resetMetroMapState(graphKey: string) {

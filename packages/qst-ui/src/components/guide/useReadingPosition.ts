@@ -1,12 +1,16 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 /** What a reader does to move the page themselves. */
-const READER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+export const READER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
-/** Returns a guide's scrolling element to where the reader left it, and remembers where they go from there. */
+/**
+ * Returns a guide's scrolling element to where the reader left it, and remembers where they go from there.
+ * `isGoingElsewhere` says whether the page is about to scroll to another place instead.
+ */
 export function useReadingPosition(
   guideId: string | undefined,
-  positions: Map<string, number> | undefined
+  positions: Map<string, number> | undefined,
+  isGoingElsewhere: () => boolean
 ): RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -15,7 +19,7 @@ export function useReadingPosition(
     if (!el || !guideId || !positions) return;
 
     const remember = () => positions.set(guideId, el.scrollTop);
-    const saved = positions.get(guideId) ?? 0;
+    const saved = isGoingElsewhere() ? 0 : (positions.get(guideId) ?? 0);
     if (saved === 0) {
       el.addEventListener('scroll', remember, { passive: true });
       return () => el.removeEventListener('scroll', remember);
