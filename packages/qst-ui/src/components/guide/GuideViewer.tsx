@@ -7,6 +7,9 @@ import MarkdownView from '../shared/MarkdownView';
 import { useReadingPosition } from './useReadingPosition';
 
 const ROW_GRID = 'grid grid-cols-[32px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 px-1 sm:px-2';
+/** Leaves more of a phone's width for the text. The column fits a line number, but not a range. */
+const FOCUSED_ROW_GRID =
+  'grid grid-cols-[20px_1fr] sm:grid-cols-[44px_1fr] gap-2 sm:gap-3 px-0 sm:px-2';
 
 const HighlightChip = observer(function HighlightChip() {
   const studio = useQstStore();
@@ -125,7 +128,7 @@ export function GuideBlocksList({
         const isMiddle = isSelected && isPrevSelected && isNextSelected;
         const isSingle = isSelected && !isPrevSelected && !isNextSelected;
 
-        let rowClasses = `group ${ROW_GRID} items-start transition-[background,opacity,border-color] duration-150 `;
+        let rowClasses = `group ${focused ? FOCUSED_ROW_GRID : ROW_GRID} items-start transition-[background,opacity,border-color] duration-150 `;
 
         if (isSelected) {
           rowClasses +=
@@ -152,7 +155,9 @@ export function GuideBlocksList({
           <div key={keys[idx]} className={rowClasses}>
             <button
               type="button"
-              className={`bg-transparent border-none text-[11px] font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${
+              className={`bg-transparent border-none ${
+                focused ? 'px-0 text-[10px] sm:px-1.5 sm:text-[11px]' : 'text-[11px]'
+              } font-mono py-0.5 text-right cursor-pointer transition-all duration-100 select-none ${
                 isSelected
                   ? 'opacity-100 text-accent font-semibold'
                   : `${restingNumberClass} group-hover:opacity-85 group-hover:text-main hover:!opacity-100 hover:text-main`
@@ -161,7 +166,9 @@ export function GuideBlocksList({
               title={`Highlight lines ${blk.startLine}-${blk.endLine} (Shift+click to extend)`}
             >
               {blk.startLine}
-              {blk.endLine > blk.startLine ? `–${blk.endLine}` : ''}
+              {blk.endLine > blk.startLine && (
+                <span className={focused ? 'hidden sm:inline' : ''}>–{blk.endLine}</span>
+              )}
             </button>
             <div className="relative min-w-0">
               {focused && <NoteMark blk={blk} />}
@@ -226,6 +233,7 @@ const GuideViewer = observer(function GuideViewer({
   }, [startLine, studio.selectedGuideId, Boolean(editorSlot)]);
 
   const hasActiveSegment = studio.selectedRanges.length > 0;
+  const rowGrid = focused ? FOCUSED_ROW_GRID : ROW_GRID;
   const scrollRef = useReadingPosition(studio.selectedGuide?.id, readingPositions);
 
   return (
@@ -280,7 +288,7 @@ const GuideViewer = observer(function GuideViewer({
               }`}
             >
               {focused && !opensWithTitle(studio.selectedGuide.body, studio.selectedGuide.id) && (
-                <div className={`max-w-[780px] mx-auto w-full ${ROW_GRID}`}>
+                <div className={`max-w-[780px] mx-auto w-full ${rowGrid}`}>
                   <div className="qst-prose col-start-2 min-w-0">
                     <h1>{studio.selectedGuide.id}</h1>
                   </div>
@@ -293,7 +301,7 @@ const GuideViewer = observer(function GuideViewer({
                 emptyMessage={emptyBodyMessage}
               />
               {endSlot && (
-                <div className={`max-w-[780px] mx-auto w-full ${ROW_GRID}`}>
+                <div className={`max-w-[780px] mx-auto w-full ${rowGrid}`}>
                   <div className="col-start-2 min-w-0">{endSlot}</div>
                 </div>
               )}
