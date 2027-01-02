@@ -7,6 +7,12 @@ export interface ViewportTransform {
 export const MAP_MIN_ZOOM = 0.08;
 export const MAP_MAX_ZOOM = 2.4;
 
+/** The smallest zoom that a map opens at on a small screen, where its labels can still be read. */
+export const COMPACT_OPENING_ZOOM = 1;
+
+/** Space kept between the map and the edge of the screen. */
+const OPENING_PAD = 32;
+
 /** Exponential smoothing rate (1/s) for wheel zoom interpolation. */
 export const WHEEL_ZOOM_SMOOTHING_LAMBDA = 16;
 
@@ -24,6 +30,30 @@ const MAX_NORMALIZED_DELTA = 240;
 
 export function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
+}
+
+/** Centers a map that fits the screen. Otherwise centers `focus`, without leaving space past the map's ends. */
+function placeAxis(screen: number, map: number, focus: number): number {
+  if (map + OPENING_PAD * 2 <= screen) return (screen - map) / 2;
+  return clamp(screen / 2 - focus, screen - OPENING_PAD - map, OPENING_PAD);
+}
+
+/** Where a map opens on a small screen: around `focus`, and zoomed in enough to read if the whole map wouldn't be. */
+export function openingTransform(
+  screen: { width: number; height: number },
+  map: { width: number; height: number },
+  focus: { x: number; y: number }
+): ViewportTransform {
+  const fit = Math.min(
+    (screen.width - OPENING_PAD * 2) / map.width,
+    (screen.height - OPENING_PAD * 2) / map.height
+  );
+  const scale = clamp(fit, COMPACT_OPENING_ZOOM, 1.1);
+  return {
+    x: placeAxis(screen.width, map.width * scale, focus.x * scale),
+    y: placeAxis(screen.height, map.height * scale, focus.y * scale),
+    scale
+  };
 }
 
 /**
