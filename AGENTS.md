@@ -1,6 +1,6 @@
 # Agent guide
 
-Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer, a landing site and a graph hub. Setup and everyday commands are in [README.md](./README.md).
+Quest is one Go module and one pnpm workspace. It holds a local browser app with an MCP server, a web viewer, a landing site and a graph hub. Setup and everyday commands are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Map
 
@@ -71,7 +71,7 @@ Before showing a change, run `make check` and `make test`. Run `make build` too 
 
 ## Releases
 
-[qst's versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md) also cover `quest`: how to choose a version number, what counts as a breaking change, and how to tag. Only tag a release when the user asks.
+[qst's versioning rules](https://github.com/Carter907/qst/blob/main/docs/versioning.md) also cover `quest`: how to choose a version number, what counts as a breaking change, and how to tag. [docs/RELEASING.md](./docs/RELEASING.md) has the steps. Only tag a release when the user asks.
 
 - **Check tags the way `qst` does.** `scripts/check-release-tag.sh` is a copy of the script in `qst`, so change both together.
 - **New manifest formats** go in the table in [qst's format guide](https://github.com/Carter907/qst/blob/main/docs/format.md#format-version), with the first version of `quest` that supports them.
